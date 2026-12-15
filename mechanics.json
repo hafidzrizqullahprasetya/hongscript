@@ -1,0 +1,684 @@
+{
+  "version": 1,
+  "values": [
+    {
+      "name": "char_width",
+      "group": "page",
+      "value": 0.1,
+      "unit": "inch",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — indents on a 0.1/0.05 inch grid, Courier 12 pt"
+    },
+    {
+      "name": "line_height",
+      "group": "page",
+      "value": 0.16666666666666666,
+      "unit": "inch",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — Size=12, Leading=Regular"
+    },
+    {
+      "name": "page_width_letter",
+      "group": "page",
+      "value": 8.5,
+      "unit": "inch",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — PageLayout/PageSize Width"
+    },
+    {
+      "name": "page_height_letter",
+      "group": "page",
+      "value": 11.0,
+      "unit": "inch",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — PageLayout/PageSize Height"
+    },
+    {
+      "name": "page_width_a4",
+      "group": "page",
+      "value": 8.27,
+      "unit": "inch",
+      "source": "own (ISO A4)"
+    },
+    {
+      "name": "page_height_a4",
+      "group": "page",
+      "value": 11.69,
+      "unit": "inch",
+      "source": "own (ISO A4)"
+    },
+    {
+      "name": "top_margin",
+      "group": "page",
+      "value": 72,
+      "unit": "pt",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — PageLayout TopMargin"
+    },
+    {
+      "name": "bottom_margin",
+      "group": "page",
+      "value": 72,
+      "unit": "pt",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — PageLayout BottomMargin"
+    },
+    {
+      "name": "header_margin",
+      "group": "page",
+      "value": 36,
+      "unit": "pt",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — PageLayout HeaderMargin"
+    },
+    {
+      "name": "footer_margin",
+      "group": "page",
+      "value": 36,
+      "unit": "pt",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — PageLayout FooterMargin"
+    },
+    {
+      "name": "lines_per_page_letter",
+      "group": "page",
+      "value": 54,
+      "unit": "lines",
+      "source": "derived: floor((11*72-72-72)/12)"
+    },
+    {
+      "name": "space_before_line",
+      "group": "page",
+      "value": 12,
+      "unit": "pt per blank line",
+      "source": "derived: SpaceBefore/12"
+    },
+    {
+      "name": "scene_number_left",
+      "group": "production",
+      "value": 0.75,
+      "unit": "inch",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — SceneNumberOptions LeftLocation"
+    },
+    {
+      "name": "scene_number_right",
+      "group": "production",
+      "value": 7.38,
+      "unit": "inch",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — SceneNumberOptions RightLocation"
+    },
+    {
+      "name": "revision_mark_location",
+      "group": "production",
+      "value": 7.75,
+      "unit": "inch",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — Revisions Location"
+    },
+    {
+      "name": "scene_number_scheme",
+      "group": "production",
+      "value": "1A",
+      "unit": "scheme",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — SceneNumberOptions NumberScheme"
+    },
+    {
+      "name": "eighths_per_page",
+      "group": "scene_length",
+      "value": 8,
+      "unit": "divisor",
+      "source": "decompiled sub_10023b0ec, constant at 0x10137a808"
+    },
+    {
+      "name": "eighth_lines",
+      "group": "scene_length",
+      "value": "lines_per_page / 8 (integer division)",
+      "unit": "lines",
+      "source": "decompiled sub_10023b0ec"
+    },
+    {
+      "name": "scene_eighths",
+      "group": "scene_length",
+      "value": "ceil(scene_lines / eighth_lines), at least 1",
+      "unit": "eighths",
+      "source": "decompiled sub_10023b0ec"
+    },
+    {
+      "name": "scene_length_text",
+      "group": "scene_length",
+      "value": "N/8 | W | W N/8",
+      "unit": "format",
+      "source": "decompiled sub_10023b0ec + observed SceneProperties Length=\"1 3/8\""
+    },
+    {
+      "name": "scene_lines_counted",
+      "group": "scene_length",
+      "value": "heading up to next heading incl. space-before lines, excl. MORE/CONT'D",
+      "unit": "rule",
+      "estimated": true
+    },
+    {
+      "name": "more_bottom_on",
+      "group": "mores",
+      "value": true,
+      "unit": "bool",
+      "source": "decompiled sub_100063444 (defaults); reader/writer sub_100478840"
+    },
+    {
+      "name": "more_text",
+      "group": "mores",
+      "value": "(MORE)",
+      "unit": "text",
+      "source": "decompiled sub_100063444"
+    },
+    {
+      "name": "contd_top_on",
+      "group": "mores",
+      "value": true,
+      "unit": "bool",
+      "source": "decompiled sub_100063444"
+    },
+    {
+      "name": "contd_text",
+      "group": "mores",
+      "value": "(CONT'D)",
+      "unit": "text",
+      "source": "decompiled sub_100063444"
+    },
+    {
+      "name": "scene_continued_bottom_on",
+      "group": "mores",
+      "value": false,
+      "unit": "bool",
+      "source": "decompiled sub_100063444"
+    },
+    {
+      "name": "scene_continued_bottom_text",
+      "group": "mores",
+      "value": "(CONTINUED)",
+      "unit": "text",
+      "source": "decompiled sub_100063444"
+    },
+    {
+      "name": "scene_continued_top_on",
+      "group": "mores",
+      "value": false,
+      "unit": "bool",
+      "source": "decompiled sub_100063444"
+    },
+    {
+      "name": "scene_continued_top_text",
+      "group": "mores",
+      "value": "CONTINUED:",
+      "unit": "text",
+      "source": "decompiled sub_100063444"
+    },
+    {
+      "name": "auto_character_contd",
+      "group": "mores",
+      "value": "same character speaks again in the same scene without its own extension",
+      "unit": "rule",
+      "source": "own, follows observed option DialogueBreaks AutomaticCharacterContinueds"
+    },
+    {
+      "name": "min_split_lines",
+      "group": "pagination",
+      "value": 2,
+      "unit": "lines",
+      "estimated": true
+    },
+    {
+      "name": "keep_with_next_lines",
+      "group": "pagination",
+      "value": 2,
+      "unit": "lines",
+      "estimated": true
+    },
+    {
+      "name": "transition_pull_lines",
+      "group": "pagination",
+      "value": 4,
+      "unit": "lines",
+      "estimated": true
+    },
+    {
+      "name": "break_at_sentences",
+      "group": "pagination",
+      "value": "cut after . ? ! … followed by a space when BreakDialogueAndActionAtSentences=Yes",
+      "unit": "rule",
+      "estimated": true
+    },
+    {
+      "name": "space_before_at_page_top",
+      "group": "pagination",
+      "value": "dropped",
+      "unit": "rule",
+      "estimated": true
+    },
+    {
+      "name": "dual_dialogue_split",
+      "group": "pagination",
+      "value": "never split; height = taller column",
+      "unit": "rule",
+      "estimated": true
+    },
+    {
+      "name": "smartlist_intro_separator",
+      "group": "smarttype",
+      "value": ". ",
+      "unit": "text",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — SceneIntros Separator"
+    },
+    {
+      "name": "smartlist_time_separator",
+      "group": "smarttype",
+      "value": " - ",
+      "unit": "text",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — TimesOfDay Separator"
+    },
+    {
+      "name": "note_range_model",
+      "group": "format",
+      "value": "paragraph chars + 1 separator per paragraph",
+      "unit": "rule",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input) — exact on tutorial shooting script; off by one in one other sample (open unknown)"
+    },
+    {
+      "name": "color_format",
+      "group": "format",
+      "value": "#RRRRGGGGBBBB (16 bit per channel)",
+      "unit": "format",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input)"
+    },
+    {
+      "name": "style_token_order",
+      "group": "format",
+      "value": "Bold+Italic+Underline+Strikeout+AllCaps",
+      "unit": "order",
+      "source": "observed: bundled .fdx/.fdxt sample files (read-only test input)"
+    },
+    {
+      "name": "default_font_name_written",
+      "group": "format",
+      "value": "Courier Prime",
+      "unit": "font",
+      "source": "own"
+    },
+    {
+      "name": "general_left_indent",
+      "group": "elements",
+      "value": 1.5,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "general_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "general_space_before",
+      "group": "elements",
+      "value": 0,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "scene_heading_left_indent",
+      "group": "elements",
+      "value": 1.5,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "scene_heading_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "scene_heading_space_before",
+      "group": "elements",
+      "value": 24,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "action_left_indent",
+      "group": "elements",
+      "value": 1.5,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "action_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "action_space_before",
+      "group": "elements",
+      "value": 12,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "character_left_indent",
+      "group": "elements",
+      "value": 3.5,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "character_right_indent",
+      "group": "elements",
+      "value": 7.25,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "character_space_before",
+      "group": "elements",
+      "value": 12,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "parenthetical_left_indent",
+      "group": "elements",
+      "value": 3.0,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "parenthetical_right_indent",
+      "group": "elements",
+      "value": 5.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "parenthetical_first_indent",
+      "group": "elements",
+      "value": -0.1,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "parenthetical_space_before",
+      "group": "elements",
+      "value": 0,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "dialogue_left_indent",
+      "group": "elements",
+      "value": 2.5,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "dialogue_right_indent",
+      "group": "elements",
+      "value": 6.0,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "dialogue_space_before",
+      "group": "elements",
+      "value": 0,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "transition_left_indent",
+      "group": "elements",
+      "value": 5.5,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "transition_right_indent",
+      "group": "elements",
+      "value": 7.1,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "transition_space_before",
+      "group": "elements",
+      "value": 12,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "shot_left_indent",
+      "group": "elements",
+      "value": 1.5,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "shot_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "shot_space_before",
+      "group": "elements",
+      "value": 12,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "cast_list_left_indent",
+      "group": "elements",
+      "value": 1.5,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "cast_list_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "cast_list_space_before",
+      "group": "elements",
+      "value": 0,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "new_act_left_indent",
+      "group": "elements",
+      "value": 1.0,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "new_act_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "new_act_space_before",
+      "group": "elements",
+      "value": 12,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "end_of_act_left_indent",
+      "group": "elements",
+      "value": 1.0,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "end_of_act_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "end_of_act_space_before",
+      "group": "elements",
+      "value": 24,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "summary_left_indent",
+      "group": "elements",
+      "value": 0.875,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "summary_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "summary_space_before",
+      "group": "elements",
+      "value": 12,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "outline_1_left_indent",
+      "group": "elements",
+      "value": 0.875,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "outline_1_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "outline_1_space_before",
+      "group": "elements",
+      "value": 16,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "outline_2_left_indent",
+      "group": "elements",
+      "value": 1.125,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "outline_2_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "outline_2_space_before",
+      "group": "elements",
+      "value": 14,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "outline_3_left_indent",
+      "group": "elements",
+      "value": 1.375,
+      "unit": "inch",
+      "source": "own (industry convention; new documents only)"
+    },
+    {
+      "name": "outline_3_right_indent",
+      "group": "elements",
+      "value": 7.5,
+      "unit": "inch",
+      "source": "own"
+    },
+    {
+      "name": "outline_3_space_before",
+      "group": "elements",
+      "value": 12,
+      "unit": "pt",
+      "source": "own"
+    },
+    {
+      "name": "screen_px_per_inch",
+      "group": "app",
+      "value": 80,
+      "unit": "px",
+      "source": "own"
+    },
+    {
+      "name": "zoom_range",
+      "group": "app",
+      "value": "60-250",
+      "unit": "percent",
+      "source": "own"
+    },
+    {
+      "name": "beat_grid_snap",
+      "group": "app",
+      "value": 20,
+      "unit": "px",
+      "source": "own"
+    },
+    {
+      "name": "beat_default_size",
+      "group": "app",
+      "value": "240x100",
+      "unit": "px",
+      "source": "own"
+    },
+    {
+      "name": "roundtrip_structural_identical",
+      "group": "tests",
+      "value": "117/117",
+      "unit": "files",
+      "source": "cargo test roundtrip::unchanged_files_come_back_the_same"
+    },
+    {
+      "name": "roundtrip_byte_identical",
+      "group": "tests",
+      "value": "59/117",
+      "unit": "files",
+      "source": "cargo test roundtrip::unchanged_files_come_back_the_same (rest differ only in indentation whitespace / empty <Text></Text> form)"
+    },
+    {
+      "name": "outline_elements_excluded_from_scene_length",
+      "group": "scene_length",
+      "value": "lines of PaginateAs Outline / Outline Body paragraphs are not counted",
+      "unit": "rule",
+      "source": "measured: SceneProperties Length in tutorial script, exact 2/37 -> 17/37, within 1/8: 19/37 -> 33/37"
+    },
+    {
+      "name": "scene_page_match_unlocked_samples",
+      "group": "tests",
+      "value": "48/60",
+      "unit": "scenes",
+      "source": "measured: SceneProperties Page vs HongScript layout (tutorial script, BBC TV template, 2 small templates)"
+    },
+    {
+      "name": "scene_length_within_one_eighth",
+      "group": "tests",
+      "value": "81/95",
+      "unit": "scenes",
+      "source": "measured: SceneProperties Length vs HongScript layout across 5 sample files"
+    }
+  ]
+}

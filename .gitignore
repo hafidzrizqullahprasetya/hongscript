@@ -1,0 +1,8 @@
+/target/
+/shots/
+.DS_Store
+.env
+.env.*
+*.fdx
+*.fdxt
+*.fountain
