@@ -1,0 +1,143 @@
+--- a/components/ui/suite-showcase.tsx
++++ b/components/ui/suite-showcase.tsx
+@@ -7,7 +7,7 @@
+ export interface SuiteApp {
+   id: string;
+   name: string;
+-  status: 'live' | 'roadmap';
++  status: 'live' | 'demo' | 'roadmap';
+   title: string;
+   description: string;
+   features: Array<{ title: string; desc: string }>;
+@@ -58,6 +58,18 @@
+       ],
+     },
+     {
++      id: 'script',
++      name: 'HongScript',
++      status: 'demo',
++      title: 'From scene breakdown to call sheet.',
++      description: 'A scheduling tool for assistant directors. Open the Zona Merah demo and see how a change to scene 29B affects the day.',
++      features: [
++        { title: 'Catch late calls', desc: 'Check makeup time against blocking and pickup before the crew arrives.' },
++        { title: 'Review a schedule change', desc: 'Compare the affected days, then apply the change or cancel.' },
++        { title: 'Keep continuity in sight', desc: 'Follow a prop or injury from the script to the recorded take.' },
++      ],
++    },
++    {
+       id: 'note',
+       name: 'HongNote',
+       status: 'roadmap',
+@@ -144,6 +156,18 @@
+       ],
+     },
+     {
++      id: 'script',
++      name: 'HongScript',
++      status: 'demo',
++      title: 'Dari breakdown ke call sheet.',
++      description: 'Alat penjadwalan untuk astrada. Buka demo Zona Merah dan lihat dampak perubahan scene 29B pada jadwal hari itu.',
++      features: [
++        { title: 'Cek jam panggilan', desc: 'Cocokkan durasi rias dengan jadwal jemput dan blocking pemain.' },
++        { title: 'Tinjau revisi jadwal', desc: 'Bandingkan hari yang terdampak sebelum menerapkan atau membatalkan usulan.' },
++        { title: 'Telusuri continuity', desc: 'Ikuti perubahan properti atau luka dari naskah sampai catatan take.' },
++      ],
++    },
++    {
+       id: 'note',
+       name: 'HongNote',
+       status: 'roadmap',
+@@ -201,15 +225,16 @@
+     <section id="suite" className="w-full bg-[#0E0E12] text-white py-8 sm:py-24 px-3.5 sm:px-12">
+       <div className="mx-auto max-w-6xl">
+         {/* Horizontal Segmented Tab Bar on Dark Canvas */}
+-        <div className="grid grid-cols-4 w-full max-w-xl mx-auto gap-1 p-1 rounded-xl bg-white/10 border border-white/15 mb-3.5 sm:mb-14">
++        <div className="flex flex-wrap justify-center sm:grid sm:grid-cols-5 w-full max-w-2xl mx-auto gap-1 p-1 rounded-xl bg-white/10 border border-white/15 mb-3.5 sm:mb-14">
+           {activeApps.map((app) => {
+             const isActive = app.id === activeTab;
+             return (
+               <button
+                 key={app.id}
+                 type="button"
++                aria-pressed={isActive}
+                 onClick={() => setActiveTab(app.id)}
+-                className={`px-2 sm:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl font-mono text-[11px] sm:text-sm font-medium whitespace-nowrap text-center transition-all duration-200 cursor-pointer ${isActive
++                className={`px-2.5 sm:px-3 min-h-11 sm:py-3 rounded-lg sm:rounded-xl font-mono text-[11px] sm:text-sm font-medium whitespace-nowrap text-center transition-all duration-200 cursor-pointer ${isActive
+                   ? 'bg-white text-[#101010] shadow-md font-bold'
+                   : 'text-white/65 hover:text-white hover:bg-white/5 border border-transparent'
+                   }`}
+@@ -232,7 +257,7 @@
+                 className={`size-2 rounded-full ${currentApp.status === 'live' ? 'bg-emerald-500' : 'border border-dashed border-black/50'}`}
+               />
+               <span>
+-                {currentApp.status === 'live'
++                {currentApp.status === 'demo' ? 'Demo · Zona Merah' : currentApp.status === 'live'
+                   ? lang === 'en'
+                     ? 'Live in web app'
+                     : 'Aktif di app web'
+@@ -270,6 +295,12 @@
+               ))}
+             </div>
+ 
++            {currentApp.status === 'demo' && (
++              <a className="mt-5 sm:mt-6 inline-flex items-center gap-2 rounded-full bg-[#101010] px-5 py-3 text-xs font-semibold !text-white hover:bg-[#b71c1c]" href="/hongscript/">
++                <img alt="" src="/screens/script-icon.png" width="22" height="22" />
++                {lang === 'en' ? 'Try HongScript' : 'Coba HongScript'}
++              </a>
++            )}
+             {currentApp.status === 'live' && (
+               <div className="mt-5 sm:mt-6">
+                 <a
+@@ -282,7 +313,13 @@
+             )}
+           </div>
+ 
+-          {/* Right Column: Realistic Dark Cinema Monitor */}
++          {currentApp.status === 'demo' ? (
++            <a className="block lg:col-span-7 relative z-10" href="/hongscript/">
++              <img className="rounded-xl border border-black/10 shadow-xl w-full h-auto"
++                src="/screens/hongscript-dark-29b.webp" width="1380" height="868"
++                alt={lang === 'en' ? 'Open scene 29B to check the makeup conflict' : 'Buka scene 29B untuk memeriksa bentrok jam rias'} />
++            </a>
++          ) : (
+           <div className="hidden lg:block lg:col-span-7 relative z-10 w-full">
+             <div className="rounded-2xl border border-white/15 bg-[#0A0B0E] p-4 sm:p-6 shadow-2xl min-h-[460px] sm:min-h-[480px] lg:h-[480px] flex flex-col justify-between overflow-hidden">
+               <AnimatePresence mode="wait">
+@@ -538,6 +575,7 @@
+               </AnimatePresence>
+             </div>
+           </div>
++          )}
+         </div>
+       </div>
+     </section>
+--- a/components/ui/motion-footer.tsx
++++ b/components/ui/motion-footer.tsx
+@@ -49,7 +49,7 @@
+ 
+       <div className="relative mx-auto max-w-6xl">
+         <div className="hong-footer-reveal border-y border-white/20 py-4 text-center font-mono text-[10px] uppercase tracking-[0.28em] text-white/55">
+-          HongLog <span className="px-4 text-[#e53935]">✦</span> HongCam <span className="px-4 text-[#e53935]">✦</span> HongNote <span className="px-4 text-[#e53935]">✦</span> HongGrade
++          HongLog <span className="px-4 text-[#e53935]">✦</span> HongCam <span className="px-4 text-[#e53935]">✦</span> HongScript <span className="px-4 text-[#e53935]">✦</span> HongNote <span className="px-4 text-[#e53935]">✦</span> HongGrade
+         </div>
+ 
+         {/* Live Web App & Contact CTA Section */}
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -638,3 +638,16 @@
+     transition: none;
+   }
+ }
++
++@media (max-width: 368px) {
++  #phone .react-phone-stage > div:first-child {
++    display: grid;
++    grid-template-columns: 1fr 1fr;
++    justify-items: center;
++    gap: 12px;
++  }
++  #phone .react-phone-stage > div:first-child > div {
++    grid-column: 1 / -1;
++    grid-row: 1;
++  }
++}
