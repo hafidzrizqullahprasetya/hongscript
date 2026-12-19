@@ -359,6 +359,7 @@ test('demo publik hanya menyertakan take simulasi dan kontak anonim', () => {
 import { newProject, reviewImport, addScene, detach } from './projects.ts';
 import { fieldCopy } from './field.ts';
 import { records, lexical } from './evidence.ts';
+import { search, permitted } from '../../server/rag.mjs';
 const spec = {
   no: '003',
   sequence: 'Episode 1',
@@ -444,6 +445,28 @@ test('Lembar set membatasi laporan untuk pembaca dan satu divisi', () => {
       if (sec.name === 'Kebutuhan per pemakaian') assert.ok(sec.rows.every((r) => r[0] === division));
     }
   }
+});
+test('RAG menolak kutipan palsu, mempertahankan pencarian luring saat embedding gagal', async () => {
+  const rows = records(p, [scene('29A').id]),
+    question = 'Tali ijuk';
+  const fake = async () => ({ id: rows[0].id, source: rows[0].source, quote: 'tidak ada di sumber' });
+  const embed = async () => [
+    [1, 0],
+    [1, 0],
+  ];
+  assert.equal(permitted({ question, sources: rows, consent: false }), false);
+  assert.equal(permitted({ question, sources: rows, consent: true }), true);
+  assert.equal((await search(question, rows, embed, fake)).quote, '');
+  const result = await search(
+    question,
+    rows,
+    async () => {
+      throw Error();
+    },
+    async (q, hits) => ({ ...hits[0], quote: 'Tali dua lilitan' }),
+  );
+  assert.equal(result.quote, 'Tali dua lilitan');
+  assert.equal(result.method, 'Kata kunci');
 });
 test('Jam kerja dan panggilan selalu dihitung dari draf aktif', () => {
   const s = scene('29B');
