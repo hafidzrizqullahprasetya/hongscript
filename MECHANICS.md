@@ -1,239 +1,141 @@
-# HongScript — aturan dan angka / rules and numbers
+# Mechanics sheet — Movie Magic Scheduling 10.16.12 (rebuild reference)
 
-HongScript adalah aplikasi penulisan skenario untuk kru film Indonesia. Tata letak
-dan alur kerjanya mengikuti program penulisan skenario yang umum dipakai. Kodenya,
-nama, warna, contoh naskah, daftar kata, dan semua teks antarmukanya ditulis
-sendiri. Tidak ada logo, ikon, gambar, teks bantuan, template, atau data bawaan
-aslinya yang disalin.
+The original is an Electron app. Its logic lives in `app.asar → build/main.js`
+(React + Redux bundle). Older line numbers below refer to the pretty-printed bundle
+produced by `js_sources_restore` (evidence ev_70e7a0d9…); minified function
+names are given as they appear there. Nothing here is copied code: these are the
+rules, written in plain words, which the Rust app implements on its own.
 
-Setiap angka di bawah punya asal yang jelas:
+## What the main program does (decompiled, Deep mode)
+The macOS executable `Contents/MacOS/Movie Magic Scheduling` (arm64, stripped, 134 912 bytes,
+sha256 1b60a1a0…) was opened and decompiled with the built-in engine (evidence ev_3329de75…,
+ev_2c1dcd20…, ev_09fbd534…). It holds only 10 functions and 2 strings:
+- `entry` **0x1000005a8**: calls `sub_100000608`, then asks the Electron fuse `IsRunAsNodeEnabled`;
+  if on and `ELECTRON_RUN_AS_NODE` is set and non-empty it starts Node
+  (`ElectronInitializeICUandStartNode`), otherwise it hands over to `ElectronMain`.
+- `sub_100000608` **0x100000608**: for stdin/stdout/stderr (fds 0, 1, 2) calls `fstat`; if it fails with
+  EBADF (errno 9) it reopens the stream on `/dev/null`.
+- The rest are import stubs (0x100000704–0x10000074c). Searching the program's strings for
+  schedule terms (daysOff, stripboard, eigths, dood…) finds nothing.
 
-- **observed**: dibaca langsung dari file contoh `.fdx`/`.fdxt` yang dikirim bersama
-  program aslinya. File-file itu hanya dibaca untuk menguji; tidak ada yang disalin
-  ke dalam aplikasi.
-- **decompiled**: dibaca dari kode program aslinya (slice arm64, decompiler bawaan).
-  Alamat fungsinya dicantumkan.
-- **estimated**: perkiraan, karena aturannya tidak bisa ditemukan di kode.
-- **own**: pilihan HongScript sendiri.
+So no scheduling rule lives in native code. Every rule below comes from the JavaScript bundle
+`app.asar → build/main.js` (3 983 314 bytes). Its functions have no addresses, so each rule cites the
+**byte offset** of the function in that original minified file (`main.js @ <offset>`), plus the
+minified name. The rebuild's Rust functions are named after each one.
 
-Nilai yang sama ada di `mechanics.json`.
-
----
-
-## 1. Format file (.fdx)
-
-| Aturan | Nilai | Asal |
-|---|---|---|
-| Elemen akar | `<FinalDraft DocumentType="Script" Template="No" Version="6">` | observed (semua file contoh) |
-| Isi naskah | `<Content>` → `<Paragraph Type=…>` → `<Text>` (satu run per gaya) | observed |
-| Atribut gaya run | `Style` = token yang digabung dengan `+`: `Bold+Italic+Underline+Strikeout+AllCaps` (urutan tetap) | observed |
-| Warna | `#RRRRGGGGBBBB`, 16 bit per kanal (8 bit HongScript diulang: `ff` → `ffff`) | observed |
-| Dialog ganda | `<Paragraph Type="General"><DualDialogue>…paragraf tokoh/dialog…</DualDialogue></Paragraph>` | observed |
-| Catatan naskah | `<ScriptNotes><ScriptNote Range="a,b" …>` dengan `a,b` = posisi karakter global | observed |
-| Model posisi catatan | tiap paragraf = jumlah karakter + 1 pemisah | observed (cocok persis di naskah syuting tutorial; selisih 1 di satu file lain, lihat Unknowns) |
-| Beat | `<ListItems><ListItem Type="Beat" Title Color><Content>…` | observed |
-| Posisi beat | `<DisplayBoards><DisplayBoard Type="Beat"><Item Id Left Top Width Height>` (piksel papan) | observed |
-| Tag produksi | `TagData/TagCategories` + `TagDefinitions(CatId, Id, Label, Number)`; run `<Text TagNumber=n>` menunjuk definisi | observed |
-| Revisi | `Revisions(ActiveSet, Location=7.75, RevisionMode)`, `Revision(ID, Mark, Name, PageColor)`; run `RevisionID=n` | observed |
-| Nomor adegan | `SceneNumberOptions(LeftLocation=0.75, RightLocation=7.38, NumberScheme="1A")`; paragraf `Number="5A"` | observed |
-| Properti adegan | `SceneProperties(Length="1 3/8", Page, Title, Color)` + `Summary` + `SceneArcBeats` | observed |
-| SmartType | `SmartType/Characters, Extensions, SceneIntros(Separator=". "), Locations, TimesOfDay(Separator=" - "), Transitions` | observed |
-
-### Simpan ulang tanpa rusak (round-trip)
-
-- Seluruh pohon XML disimpan di memori. Bagian yang tidak dikenali HongScript ikut
-  ditulis kembali apa adanya, dengan urutan atribut yang sama.
-- Yang dibangun ulang hanya bagian yang bisa diubah di HongScript:
-  - `Content`, `TitlePage/Content` dan `ScriptNotes` (posisi `Range` dihitung ulang);
-  - beat di `ListItems`, yang disusun ulang di tempatnya;
-  - `Item` beat di `DisplayBoard` (item jenis lain dan papan lain tidak disentuh);
-  - `TagDefinitions` yang baru;
-  - nama tokoh dan lokasi baru di SmartType.
-- `<x></x>` dan `<x/>` ditulis kembali dalam bentuk aslinya.
-- `SceneProperties Page/Length` dihitung ulang hanya kalau naskah diubah.
-- Hasil uji pada 117 file contoh (template, tutorial, naskah syuting):
-  - 117/117 sama secara struktur, baik elemen, atribut, teks, maupun urutannya;
-  - 59/117 sama persis sampai ke byte;
-  - sisanya hanya berbeda spasi indentasi atau `<Text></Text>` kosong di dalam paragraf yang ditulis `<Text/>`;
-  - menyimpan dua kali menghasilkan byte yang sama.
-
-### Jenis file lain
-
-- Fountain (`.fountain`): impor dan ekspor. Judul adegan diawali INT/EXT/EST/I/E/EKS atau `.`; tokoh = baris huruf besar sebelum dialog; `^` = dialog ganda; `>…<` = rata tengah; `TO:` di akhir = transisi; `*miring*`, `**tebal**`, `_garis bawah_`.
-- Teks biasa (`.txt`): ekspor berhalaman, 10 karakter per inci.
-- PDF: ekspor dengan huruf Courier bawaan PDF (base-14, WinAnsi). Halaman judul, nomor halaman, nomor adegan, tanda revisi `*`, garis bawah dan coret ikut tercetak.
-- Template `.fdxt` bisa dibuka sebagai dokumen baru tanpa judul.
-
-## 2. Ukuran halaman dan baris
-
-| Nama | Nilai | Satuan | Asal |
+| Rule | Original function | main.js byte offset | Rust |
 |---|---|---|---|
-| Lebar karakter | 0.1 | inci (10 karakter/inci, Courier 12 pt) | observed (semua indentasi kelipatan 0.1"/0.05") |
-| Tinggi baris | 1/6 | inci (12 pt) | observed (`Leading="Regular"`, `Size="12"`) |
-| Kertas bawaan | 8.5 × 11 | inci (US Letter); A4 = 8.27 × 11.69 | observed (`PageSize`) |
-| Margin atas/bawah | 72 / 72 | pt | observed (`PageLayout TopMargin/BottomMargin`) |
-| Margin kepala/kaki | 36 / 36 | pt | observed |
-| Baris per halaman | `floor((tinggi×72 − atas − bawah) / 12)` = 54 untuk Letter | baris | derived |
-| Spasi sebelum | `SpaceBefore / 12` baris kosong | baris | derived |
-| Posisi nomor adegan | kiri 0.75", kanan 7.38" | inci | observed |
-| Posisi tanda revisi | 7.75" | inci | observed |
-| Tampilan layar | 80 piksel per inci × zoom (60–250 %) | px | own |
+| Date ⇄ day number | `Nr`, `Yr`, `Tr`, `zr` (`Or` = integer division toward zero) | 2556700 / 2556793 / 2556846 / 2556966 / 2556658 | `parse_ymd`, chrono |
+| Day off / holiday status | `LA` | 2603450 | `day_status`, `weekday_bit` |
+| Strip colours, dates, shoot days, day totals | `RA` | 2604020 | `Schedule::strip_colors`, `compute_segment` |
+| Auto day breaks | `Ll` | 2643833 | `auto_day_breaks` |
+| Day-break text | `Al.getValue` | 2625443 | `day_break_title`, `fmt_total_pages` |
+| Page text in strips | `ul` | 2627957 | `fmt_eighths` |
+| HH:MM text | `vs` | 2587493 | `fmt_hm` |
+| DOOD flag constants | `Zl … ic`, `oc`, `rc` | 2653050 | `F_*`, `event_flag`, `special_flag` |
+| DOOD codes | `ac` | 2653393 | `dood_code` |
+| DOOD start/finish | `sc` | 2653658 | `compute_dood` |
+| DOOD holds | `lc` | 2653906 | `compute_dood` |
+| DOOD drop/pickup | `cc` | 2654054 | `compute_dood` |
+| DOOD grid, totals, day labels | `dc` | 2654403 | `compute_dood` |
+| Element totals | `uc` | 2657064 | `element_totals` |
+| Default days off 96 | `gr` | 2555327 | `DEFAULT_DAYS_OFF` |
+| Colour palette | `Qo` | 2543592 | `PALETTE` |
+| DOOD abbreviations | `rr` | 2552053 | `dood_code` |
 
-## 3. Elemen naskah (nilai standar HongScript)
+### Corrections made after reading these functions
+- `Al.getValue totalPages` prints the eighths even for whole pages and leaves the whole part blank when 0
+  ("2 0/8", " 3/8"); strip cells use `ul` ("2", "3/8"). The rebuild now uses both forms.
+- `Al.getValue endOfDay`: a day break's own text, upper-cased, replaces "END OF DAY" (" #n" kept outside the boneyard).
+- `Ll` shoot-time mode: a banner whose time reaches the limit, once the day already holds a strip that
+  added time, gets its day break placed **before** it and the banner's time is not carried over.
+  Pages and screen-time modes ignore banners. A limit of 0 breaks after every scene (no special case).
+- `LA` weekday bit checked numerically: `Tr(2024,1,1)` = 154803, (154803+2) mod 7 = 0 → Monday = 1.
+- Not rebuilt: `RA` also stores each day's earliest sunrise / latest sunset from sheets that carry
+  `sunrise`/`sunset` times; the rebuild's sheets have no such fields (the sample files don't use them).
 
-File yang dibuka memakai `ElementSettings` miliknya sendiri. Tabel ini hanya untuk dokumen baru.
+## Data model (sample schedules in build/json/*.json)
+- Schedule `{id, type:"schedule", name, contents}`.
+- `contents.category[id]` = `{name, color, code?, sortOrder, hidden, propertyDesc, allowHoldDays, allowDrop, minDropDays}`.
+  Special `code`s: `scriptDay, set, unit, location, sequence, intExt, dayNight, castMember`.
+- `contents.element[id]` = `{name, category_id, boardId (cast ID number), sortOrder, properties}`.
+- `contents.breakdown[id].sheets[]` = breakdown sheet: `scenes, intExt, dayNight, set, unit, location, sequence, scriptDay`
+  (element ids), `synopsis, eigths (page length in 1/8 pages), scriptPages, estHours, estMinutes, comments, elements{id:true}`.
+- `contents.stripboard[id]` = board `{name, segments[]}`; segment `{name, type:"normal"|"boneyard", strips[], calendar}`.
+- Strip types: `breakdown {sheet}`, `day` (day break), `banner {text, estHours?}`.
+- `calendar` = `{prodStart:"YYYYMMDD", daysOff (weekday bitmask), specialDays{date: holiday|travel|offday|workday}, events[]}`.
+- Event `{startDate, endDate, type: travel|fitting|rehearsal|unavailable|..., note, color, elements[]}`.
+- Default sample category list (Wonderful.json): Script Day, Set, Unit, Location, Sequence, Int/Ext, Time of Day,
+  Cast Members, Background Actors, Stunts, Vehicles, Props, Camera, Special Effects, Wardrobe, Makeup/Hair, Animals,
+  Animal Wrangler, Music, Sound, Art Department, Set Dressing, Greenery, Special Equipment, Security,
+  Additional Labor, Visual Effects, Mechanical Effects, Miscellaneous, Notes — with colours
+  `#0000FF #0099FF #007CC1 #00CCCC #00CC66 … #996600 #CC9900` (category palette `tr`, line 21001 area).
+- Int/Ext values: Int, Ext, Int/Ext, Ext/Int, Other. Time of Day: Day, Night, Dawn, Dusk, Morning, Evening, Sunrise, Sunset, Other.
 
-| Elemen | Kiri" | Kanan" | Spasi sblm (pt) | Rata | Kapital | Enter → | Tab → | Ctrl+ |
-|---|---|---|---|---|---|---|---|---|
-| Umum (General) | 1.5 | 7.5 | 0 | kiri | – | Umum | Umum | 0 |
-| Judul Adegan | 1.5 | 7.5 | 24 | kiri | ya | Aksi | Aksi | 1 |
-| Aksi | 1.5 | 7.5 | 12 | kiri | – | Aksi | Tokoh | 2 |
-| Tokoh | 3.5 | 7.25 | 12 | kiri | ya | Dialog | Transisi | 3 |
-| Parentetikal | 3.0 (baris 1 −0.1) | 5.5 | 0 | kiri | – | Dialog | Dialog | 4 |
-| Dialog | 2.5 | 6.0 | 0 | kiri | – | Aksi | Parentetikal | 5 |
-| Transisi | 5.5 | 7.1 | 12 | kanan | ya | Judul Adegan | Judul Adegan | 6 |
-| Shot | 1.5 | 7.5 | 12 | kiri | ya | Aksi | Aksi | 7 |
-| Daftar Pemain | 1.5 | 7.5 | 0 | kiri | – | Aksi | Aksi | 8 |
-| Babak Baru | 1.0 | 7.5 | 12 | tengah | ya, garis bawah, halaman baru | Judul Adegan | Judul Adegan | 9 |
-| Akhir Babak | 1.0 | 7.5 | 24 | tengah | ya, garis bawah | Babak Baru | Babak Baru | – |
-| Ringkasan / Kerangka 1–3 | 0.875–1.375 | 7.5 | 12–16 | kiri | (Kerangka 1–2) | Ringkasan | … | – |
+## Strip colours (RA, line ~23990; palette Qo, bundle offset 2543565)
+- Each rule maps (Int/Ext element, Day/Night element) → (text colour key, background colour key).
+- Lookup key `intExt + "_" + dayNight`; no rule → text `color13` (#333333), background `color16` (#D7D7D7).
+- Palette `color0..color78` (79 entries). Sample default rules:
+  Int Day → bg color14 #FFFFFF; Int Dawn/Morning/Sunrise → color1 #F8BEC2; Int Dusk/Sunset → color2 #EB9E39;
+  Int Evening/Night → white text on color3 #0029F8; Ext Day → color10 #FFFEB5; Ext Dawn/Morning/Sunrise → color9 #EBA1A7;
+  Ext Dusk/Sunset → color11 #EBB66D; Ext Evening/Night → white on color12 #709D26; Int/Ext & Ext/Int Day → color5 #FCFA7C,
+  Dawn/Morning/Sunrise → color8 #E0878E, Dusk/Sunset → color15 #FF9100, Evening/Night → white on color7 #5972F0.
+- Banner strips: white text on color78 #663301 (line 25257).
+- Day-break strips: background #333333 with white text (line 53187, 69702 default).
 
-Asal: **own**. Angkanya mengikuti konvensi industri yang dipakai di template yang diamati, tapi ditulis ulang sendiri.
+## Dates and days off (Nr/Yr/Tr/zr line 21179; LA line 23978)
+- Dates are stored `YYYYMMDD`; internally a day number (days since 1600-03-01 style epoch).
+- `daysOff` is a weekday bitmask: Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64. Default 96 (Sat+Sun), constant `gr = 96` line 21154.
+- A date's status: `specialDays[date]` if set (`workday` forces a work day); otherwise `offday` if its weekday bit is set.
 
-Aturan saat mengetik (asal: own, mengikuti alur kerja aslinya):
+## Shoot-day numbering (RA, lines 24000-24080)
+- Per normal segment: start at `prodStart`, skip forward over off days.
+- If the segment has no day-break strip, no strip gets a date or shoot day.
+- Strips get the current date and shoot day number `s` (starting 1). At each day break:
+  the break records the total est. time (minutes) and eighths of strips since the previous break
+  (banners add their est. time), then the date moves to the next non-off day and `s` increments.
+- Strips after the last day break are unscheduled (no date / day).
+- Boneyard strips never get dates.
 
-- **Enter**:
-  - di akhir paragraf: pindah ke elemen "Enter →";
-  - di paragraf kosong: muncul daftar pilihan elemen;
-  - di tengah paragraf: paragraf dipecah.
-- **Tab**:
-  - di paragraf kosong: ganti ke elemen "Tab →" (Aksi → Tokoh → Transisi …);
-  - di Dialog: buat Parentetikal baru.
-- **Shift+Tab**: kembali ke elemen sebelumnya dalam daftar.
-- **Parentetikal**: tanda `()` otomatis; mengetik `)` di depan `)` cukup melompatinya.
-- **Judul adegan otomatis**: paragraf Aksi yang diawali `INT. `, `EXT. `, `INT/EXT. `, `I/E. `, `EST. `, `INT./EXT. `, `EKS. ` langsung menjadi Judul Adegan.
-- **Tanda kutip lengkung**: kalau "Smart quotes" menyala, `"` dan `'` berubah menjadi “ ” ‘ ’.
-- **Ctrl+Enter**: paragraf ini mulai di halaman baru (`StartsNewPage="Yes"`).
-- **SmartType** (saran muncul saat mengetik):
-  - judul adegan: awalan → lokasi (setelah `. `) → waktu (setelah ` - `);
-  - tokoh: nama dan ekstensi `(V.O.)`, `(O.S.)`, `(LANJ.)`…;
-  - transisi.
-  - Pilih dengan ↑ ↓ dan Enter atau Tab.
-- **Daftar SmartType bawaan** (own, bahasa Indonesia dan Inggris):
-  - waktu: PAGI, SIANG, SORE, MALAM, SUBUH, SENJA, DINI HARI, DAY, NIGHT…;
-  - transisi: POTONG KE:, KEMBALI KE:, CUT TO:, FADE OUT…
-- Nama tokoh dan lokasi yang dipakai di naskah otomatis masuk daftar saat file disimpan.
+## Day-break strip text (class Al.getValue, line ~25110)
+- `END OF DAY #n` (or custom text uppercased + ` #n`), date, `Total Pages: W n/8` (whole part omitted when 0; `0` when none),
+  `EST TIME: HH:MM` (vs, line 23307).
 
-## 4. Panjang adegan (per delapan halaman)
+## Auto day breaks (Ll, line 25750)
+- Remove every existing day break, then walk breakdown strips in order with an accumulator.
+- Mode `pg`: limit = 8×pages + eighths. Adding a strip whose sheet makes accumulated ≥ limit inserts a
+  day break right after that strip and resets the accumulator; otherwise accumulate.
+- Mode `shootTime`: same with estHours×60+estMinutes against hours×60+minutes.
+- Mode `screenTime`: same with screen-time seconds.
+- A final day break is always appended after the last strip. Menu presets: "insert by pg 8th's",
+  "8 pg per day", "insert by time to shoot", "insert by screen time", "remove all day breaks".
 
-| Aturan | Nilai | Asal |
-|---|---|---|
-| Satu "per delapan" | `baris_per_halaman / 8` (pembagian bulat) | decompiled `sub_10023b0ec`, konstanta 8 di `0x10137a808` |
-| Jumlah per delapan | `ceil(baris_adegan / satu_per_delapan)`, minimal 1 | decompiled `sub_10023b0ec` |
-| Teks | `N/8` jika < 8; `W` jika pas; `W N/8` jika lebih (contoh `1 3/8`) | decompiled + observed (`Length="1 3/8"`) |
-| Baris adegan | dari judul adegan sampai sebelum judul berikutnya, termasuk baris kosong spasi sebelum, tanpa baris (MORE)/(CONT'D) | estimated |
-| Elemen kerangka tidak dihitung | baris Ringkasan / Kerangka / Catatan (`PaginateAs="Outline"` atau `"Outline Body"`) memakan tempat di halaman, tapi tidak dihitung dalam panjang adegan | measured (lihat di bawah) |
+## Day Out of Days (dc/sc/lc/cc/ac, lines 26170-26330)
+Bit flags per element per calendar day:
+`start=1, work=2, finish=4, drop=8, pickup=16, hold=32, offday=64, holiday=128, travel(co)=512,
+ fitting=1024, rehearsal=2048, travel=4096, counted=8192`.
+1. Work (2) on every date where a scheduled strip's sheet contains the element (or it is the sheet's set/location etc.).
+   Calendar events of type travel/fitting/rehearsal add those bits for their elements and widen the range.
+2. First work day gets Start, last gets Finish; off/holiday bits outside the range are cleared.
+3. Off days (64) and holidays (128) are applied inside the start..finish range (holidays always).
+4. If the element's category/element allows hold days: every non-work day between start and finish that is
+   not off/holiday/travel becomes Hold (32). If drop is also allowed and the longest idle gap is
+   longer than `minDropDays` (default 1), the gap start is Drop (8) and its end Pickup (16) and holds inside are cleared.
+   Without hold days, travel inside the range is cleared.
+5. Counts: work days = days with work/fitting/rehearsal/travel; held days = holds; holiday days = holidays after start.
+6. Codes (ac, line 26196, defaults `rr` line 21001): Start "S", Hold "H", Pickup "P", Holiday "/", Work "W",
+   Drop "D", Finish "F", Co.Travel "M", Travel "TR", Rehearsal "R", Fitting "FT"; concatenated in the order
+   fitting, rehearsal, travel, cotravel, holiday, hold, start, pickup, work, drop, finish → e.g. "SW", "W", "WF", "SWF".
+7. Day header shows the shoot day number, or "OFF" for off days.
 
-**Pengukuran terhadap hasil program aslinya.** File contoh menyimpan halaman dan panjang setiap adegan yang dihitung oleh program aslinya (`SceneProperties Page/Length`). Tes `compare_scene_pages_with_samples` (`cargo test -- --ignored`) membandingkannya dengan hasil HongScript:
+## Screens (electron menu labels and openTab IPC, line 79949)
+Breakdown, Stripboard (Board), Calendar, DOOD, Elements, Red Flags, Reports. Reports list (TR, line 62189):
+Breakdown, Calendar, Conflicts, Daily Category Total, DOOD, DOOD Summary, Element Detail, Element List,
+One-line Schedule, One-Line Vertical, Red Flags, Shooting Schedule.
 
-| File contoh | Adegan | Halaman sama | Panjang sama persis | Panjang selisih ≤ 1/8 |
-|---|---|---|---|---|
-| Naskah tutorial | 37 | 25 | 17 | 33 |
-| Naskah syuting tutorial | 35 | 3 (*) | 16 | 28 |
-| Template serial TV BBC | 20 | 20 | 12 | 17 |
-| Dua template kecil | 3 | 3 | 2 | 3 |
+## Element totals (uc, line 26330)
+For each element: occurrences (scenes), total eighths, days (distinct shoot days), start/finish dates, work/hold/holiday days.
 
-(*) Halaman di naskah syuting terkunci (ada halaman `7A`), jadi nomor halaman yang tersimpan berasal dari draf lama dan tidak bisa dibandingkan.
-
-Aturan "elemen kerangka tidak dihitung" ditemukan dari pengukuran ini. Tanpa aturan itu, panjang di naskah tutorial hanya sama persis pada 2 adegan dan selisih ≤ 1/8 pada 19 adegan.
-
-## 5. (MORE) dan (CONT'D)
-
-| Nama | Nilai | Asal |
-|---|---|---|
-| Bawah halaman, dialog terpotong | `(MORE)` menyala | decompiled `sub_100063444` (nilai bawaan), reader/writer `sub_100478840` |
-| Atas halaman berikutnya | `(CONT'D)` setelah nama tokoh, menyala | decompiled `sub_100063444` |
-| Adegan terpotong, bawah | `(CONTINUED)` mati | decompiled `sub_100063444` |
-| Adegan terpotong, atas | `CONTINUED:` mati | decompiled `sub_100063444` |
-| (CONT'D) otomatis | tokoh yang bicara lagi di adegan yang sama tanpa ekstensi sendiri | own (mengikuti opsi `DialogueBreaks AutomaticCharacterContinueds`, observed) |
-
-## 6. Pemotongan halaman
-
-Mesin halaman aslinya ("FDPaigeText") tidak bisa diurai dari kode yang di-strip. Semua aturan di bagian ini **estimated**. Hasilnya diukur di bagian 4: 48 dari 60 judul adegan jatuh di halaman yang sama dengan program aslinya pada file yang halamannya tidak terkunci.
-
-| Nama | Nilai | Satuan |
-|---|---|---|
-| Baris minimum tiap sisi paragraf Aksi/Dialog yang terpotong | 2 | baris |
-| Judul adegan dan nama tokoh harus bersama baris berikutnya | 2 | baris |
-| Paragraf sebelum transisi ikut pindah jika pendek | ≤ 4 | baris |
-| Potong di akhir kalimat (`.`, `?`, `!`, `…` diikuti spasi) | jika `BreakDialogueAndActionAtSentences="Yes"` | – |
-| Spasi sebelum di baris pertama halaman | dihapus | – |
-| Dialog ganda | dua kolom berdampingan; tinggi = kolom terpanjang; tidak dipotong | – |
-| Dialog terpotong | `(MORE)` di bawah, `NAMA (CONT'D)` di atas halaman berikutnya | – |
-
-## 7. Nomor adegan, revisi, tag
-
-- Skema nomor `1A` (own, mengikuti `NumberScheme="1A"`, observed):
-  - "Beri nomor ulang" memberi 1, 2, 3… mulai dari angka pilihan;
-  - "Pertahankan nomor lama" memberi adegan baru nomor sebelumnya + huruf: 5 → 5A → 5B; setelah Z menjadi ZA;
-  - adegan sebelum nomor pertama menjadi A1, B1….
-- Hilangkan adegan: isi adegan dihapus dan judulnya menjadi `OMITTED`. Nomornya tetap.
-- Mode Revisi: teks baru mendapat `RevisionID` dari set aktif dan diwarnai dengan warna set itu. Di margin kanan (7.75") muncul tanda `*`.
-- Set revisi standar untuk dokumen baru (own): Biru, Merah Muda, Kuning, Hijau, Emas, Krem, Salem, Ceri, Cokelat Muda, Putih ke-2 (nama Indonesia, warna sendiri).
-- Tag: menandai teks terpilih memberi `TagNumber` (nomor terbesar + 1). Laporan breakdown mengelompokkan item per kategori dan adegan.
-- Kategori tag standar untuk dokumen baru (own, 16 kategori Indonesia):
-  - Pemeran, Figuran, Stunt, Kendaraan, Properti, Efek Khusus, Kostum, Tata Rias & Rambut, Hewan, Musik, Suara, Set Dressing, Efek Visual (VFX), Kamera & Alat Khusus, Lokasi, Catatan.
-
-## 8. Laporan
-
-| Laporan | Isi |
-|---|---|
-| Adegan | nomor, judul adegan, halaman, panjang (per delapan), tokoh, judul |
-| Tokoh | jumlah adegan, ucapan, kata dialog, halaman pertama |
-| Daftar Pemain | sama dengan laporan tokoh, diurutkan dari ucapan terbanyak |
-| Lokasi | lokasi, INT/EXT, waktu, jumlah adegan, halaman |
-| Catatan | halaman, judul, jenis, penulis, isi |
-| Tag (breakdown) | kategori, item, adegan |
-| Statistik | halaman, adegan, kata, porsi dialog, INT/EXT, siang/malam, paragraf per elemen |
-
-Semua laporan bisa disalin atau diekspor ke CSV.
-
-## 9. Aplikasi
-
-- **Bahasa antarmuka**:
-  - Indonesia (bawaan) dan Inggris; bisa diganti kapan saja lewat tombol ID/EN.
-  - Nama elemen di dalam file tetap bahasa Inggris (yang dibaca program lain); di layar diterjemahkan.
-- **Huruf naskah di layar**: Cousine (SIL OFL), metrik sama dengan Courier.
-- **Nama huruf yang ditulis di file baru**: `Courier Prime`.
-- **Simpan otomatis**: tiap N menit, salinan pemulihan disimpan di folder data aplikasi. Opsi cadangan `.bak` tersedia. Saat menutup ada peringatan kalau ada perubahan yang belum disimpan.
-- **Urungkan**: memakai cuplikan seluruh paragraf, catatan, dan dialog ganda. Mengetik huruf demi huruf digabung menjadi satu langkah.
-- **Papan beat**: beat bisa diseret dan melekat ke kisi 20 px. Ukuran bawaan beat 240 × 100 px.
-
----
-
-## Belum selesai / Unfinished
-
-Fitur program aslinya yang belum dibuat di HongScript. Daftar yang sama ada di menu
-Bantuan → Fitur yang Belum Selesai.
-
-1. Kolaborasi langsung lewat internet
-2. Asisten AI
-3. Registrasi produk dan akun daring
-4. Pembacaan naskah dengan suara komputer (Table Read)
-5. Pemeriksa ejaan dan tesaurus
-6. Bandingkan naskah (ScriptCompare)
-7. Lacak perubahan (terima/tolak suntingan)
-8. Kunci halaman dan halaman A (12A, 12B)
-9. Baris alternatif (alts)
-10. Penyunting beat busur tokoh (`SceneArcBeats` dibaca dan disimpan utuh, tapi belum bisa diubah)
-11. Peta cerita (Story Map; papan `StoryMap` disimpan utuh, tapi tidak ditampilkan)
-12. Sprint menulis dan statistik menulis dari waktu ke waktu
-13. Mengembalikan adegan yang dihilangkan (OMITTED); bisa lewat Urungkan selama aplikasi masih terbuka
-14. Penyunting kepala dan kaki halaman lengkap (yang ada saat ini hanya nomor halaman di kanan atas, dibaca dari file)
-15. Watermark pada ekspor PDF
-16. Cetak langsung ke printer (sekarang lewat ekspor PDF)
-17. Pemotongan halaman persis seperti aslinya (aturannya masih perkiraan, lihat bagian 6)
-18. Template bawaan Final Draft tidak disertakan (file `.fdxt` milik pengguna bisa dibuka)
-19. Impor dari PDF, Word, atau Celtx
-20. Huruf selain Courier di layar dan PDF (run dengan `Font` lain ditampilkan dengan Cousine, tapi nama hurufnya tetap disimpan)
-21. Gambar di dalam naskah, tabel, dan penanda halaman lain di kepala/kaki (dibiarkan utuh di file, tapi tidak ditampilkan)
+## File format
+- Native `.mmsx` is encrypted with a key array in electron.js (`Nd`); not reproduced (open unknown).
+  The rebuild saves/opens the same schedule JSON structure as the sample files (`build/json/*.json`).

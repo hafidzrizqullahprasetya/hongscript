@@ -1,1700 +1,1491 @@
-//! The script document: paragraphs with styled runs, element settings, and
-//! everything else in a Final Draft file kept as an XML tree for lossless saving.
+//! Schedule data model (same JSON shape as the original's schedule files) and the
+//! scheduling rules written down in MECHANICS.md.
 
-use crate::xml::{self, Element, Node, XmlDocument};
-use std::collections::BTreeMap;
+use chrono::{Datelike, Duration, NaiveDate};
+use serde::{Deserialize, Deserializer, Serialize};
+use std::collections::{BTreeMap, HashMap};
 
-// ------------------------------------------------------------------ runs
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Run {
-    pub text: String,
-    /// Attributes of the original `<Text>` element, in order.
-    pub attrs: Vec<(String, String)>,
-    /// A non-text inline element (e.g. DynamicLabel) kept as-is; it has no characters.
-    pub inline: Option<Element>,
+pub fn new_id() -> String {
+    uuid::Uuid::new_v4().to_string()
 }
 
-impl Run {
-    pub fn plain(text: &str) -> Run {
-        Run { text: text.to_string(), attrs: Vec::new(), inline: None }
-    }
-    pub fn attr(&self, k: &str) -> Option<&str> {
-        self.attrs.iter().find(|(a, _)| a == k).map(|(_, v)| v.as_str())
-    }
-    pub fn set_attr(&mut self, k: &str, v: &str) {
-        if let Some(s) = self.attrs.iter_mut().find(|(a, _)| a == k) {
-            s.1 = v.to_string();
-        } else {
-            self.attrs.push((k.to_string(), v.to_string()));
-        }
-    }
-    pub fn remove_attr(&mut self, k: &str) {
-        self.attrs.retain(|(a, _)| a != k);
-    }
-    pub fn style(&self) -> StyleFlags {
-        StyleFlags::parse(self.attr("Style").unwrap_or(""))
-    }
-    pub fn char_len(&self) -> usize {
-        self.text.chars().count()
-    }
-    pub fn revision(&self) -> u32 {
-        self.attr("RevisionID").and_then(|v| v.parse().ok()).unwrap_or(0)
-    }
-    pub fn tag_number(&self) -> Option<u32> {
-        self.attr("TagNumber").and_then(|v| v.parse().ok())
-    }
+// ---------- tolerant number / string fields ----------
+
+fn de_i64<'de, D: Deserializer<'de>>(d: D) -> Result<i64, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    Ok(match v {
+        serde_json::Value::Number(n) => n.as_f64().unwrap_or(0.0) as i64,
+        serde_json::Value::String(s) => s.trim().parse::<f64>().unwrap_or(0.0) as i64,
+        serde_json::Value::Bool(b) => b as i64,
+        _ => 0,
+    })
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct StyleFlags {
-    pub bold: bool,
-    pub italic: bool,
-    pub underline: bool,
-    pub strike: bool,
-    pub all_caps: bool,
-    pub hidden: bool,
+fn de_string<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    Ok(match v {
+        serde_json::Value::String(s) => s,
+        serde_json::Value::Number(n) => n.to_string(),
+        serde_json::Value::Bool(b) => b.to_string(),
+        _ => String::new(),
+    })
 }
 
-impl StyleFlags {
-    pub fn parse(s: &str) -> StyleFlags {
-        let mut f = StyleFlags::default();
-        for part in s.split('+') {
-            match part.trim() {
-                "Bold" => f.bold = true,
-                "Italic" => f.italic = true,
-                "Underline" | "DoubleUnderline" | "DottedUnderline" | "WordUnderline" => f.underline = true,
-                "Strikeout" => f.strike = true,
-                "AllCaps" => f.all_caps = true,
-                "HiddenText" => f.hidden = true,
-                _ => {}
-            }
-        }
-        f
-    }
-    pub fn union(self, o: StyleFlags) -> StyleFlags {
-        StyleFlags {
-            bold: self.bold || o.bold,
-            italic: self.italic || o.italic,
-            underline: self.underline || o.underline,
-            strike: self.strike || o.strike,
-            all_caps: self.all_caps || o.all_caps,
-            hidden: self.hidden || o.hidden,
-        }
-    }
+fn de_opt_i64<'de, D: Deserializer<'de>>(d: D) -> Result<Option<i64>, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    Ok(match v {
+        serde_json::Value::Number(n) => n.as_i64(),
+        serde_json::Value::String(s) => s.parse().ok(),
+        _ => None,
+    })
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StyleKey {
-    Bold,
-    Italic,
-    Underline,
-    Strikeout,
-    AllCaps,
+fn de_bool<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    Ok(match v {
+        serde_json::Value::Bool(b) => b,
+        serde_json::Value::Number(n) => n.as_i64().unwrap_or(0) != 0,
+        serde_json::Value::String(s) => s == "true",
+        _ => false,
+    })
 }
 
-impl StyleKey {
-    pub fn token(self) -> &'static str {
-        match self {
-            StyleKey::Bold => "Bold",
-            StyleKey::Italic => "Italic",
-            StyleKey::Underline => "Underline",
-            StyleKey::Strikeout => "Strikeout",
-            StyleKey::AllCaps => "AllCaps",
-        }
-    }
+fn de_u32<'de, D: Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    de_i64(d).map(|v| v.max(0) as u32)
 }
 
-fn style_set(style: &str, key: StyleKey, on: bool) -> String {
-    let mut parts: Vec<String> = style.split('+').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-    parts.retain(|p| p != key.token());
-    if on {
-        parts.push(key.token().to_string());
-    }
-    // Final Draft writes styles in a fixed order.
-    let order = ["Bold", "Italic", "Underline", "DoubleUnderline", "DottedUnderline", "WordUnderline", "Strikeout", "AllCaps", "HiddenText"];
-    parts.sort_by_key(|p| order.iter().position(|o| o == p).unwrap_or(99));
-    parts.join("+")
-}
+// ---------- model ----------
 
-// ------------------------------------------------------------- paragraphs
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Para {
-    /// Attributes of `<Paragraph>` in order (including Type, Number, id).
-    pub attrs: Vec<(String, String)>,
-    pub runs: Vec<Run>,
-    /// Non-text children before the first Text (SceneProperties, ...).
-    pub before: Vec<Node>,
-    /// Non-text children after the last Text.
-    pub after: Vec<Node>,
-    /// Index of the dual-dialogue wrapper this paragraph belongs to.
-    pub dual: Option<usize>,
-}
-
-pub const FORMAT_ATTRS: [&str; 9] =
-    ["Alignment", "FirstIndent", "Leading", "LeftIndent", "RightIndent", "SpaceBefore", "Spacing", "StartsNewPage", "OutlineLevel"];
-
-impl Para {
-    pub fn new(kind: &str, text: &str) -> Para {
-        let mut p = Para { attrs: vec![("Type".into(), kind.into())], runs: Vec::new(), before: Vec::new(), after: Vec::new(), dual: None };
-        if !text.is_empty() {
-            p.runs.push(Run::plain(text));
-        }
-        p
-    }
-    pub fn attr(&self, k: &str) -> Option<&str> {
-        self.attrs.iter().find(|(a, _)| a == k).map(|(_, v)| v.as_str())
-    }
-    pub fn set_attr(&mut self, k: &str, v: &str) {
-        if let Some(s) = self.attrs.iter_mut().find(|(a, _)| a == k) {
-            s.1 = v.to_string();
-        } else {
-            self.attrs.push((k.to_string(), v.to_string()));
-        }
-    }
-    pub fn remove_attr(&mut self, k: &str) {
-        self.attrs.retain(|(a, _)| a != k);
-    }
-    pub fn kind(&self) -> &str {
-        self.attr("Type").unwrap_or("General")
-    }
-    pub fn set_kind(&mut self, k: &str) {
-        if self.kind() == k {
-            return;
-        }
-        self.set_attr("Type", k);
-        for a in FORMAT_ATTRS {
-            if a != "StartsNewPage" {
-                self.remove_attr(a);
-            }
-        }
-        if k != "Scene Heading" {
-            self.remove_attr("Number");
-        }
-    }
-    pub fn text(&self) -> String {
-        let mut s = String::new();
-        for r in &self.runs {
-            s.push_str(&r.text);
-        }
-        s
-    }
-    pub fn char_len(&self) -> usize {
-        self.runs.iter().map(|r| r.char_len()).sum()
-    }
-    pub fn number(&self) -> Option<&str> {
-        self.attr("Number").filter(|s| !s.is_empty())
-    }
-    pub fn starts_new_page(&self) -> Option<bool> {
-        self.attr("StartsNewPage").map(|v| v == "Yes")
-    }
-
-    /// Run index and offset inside it for a char position. Positions at a run
-    /// boundary belong to the run on the left (so typing continues its style).
-    fn locate(&self, pos: usize) -> Option<(usize, usize)> {
-        let mut acc = 0;
-        let mut last_text = None;
-        for (i, r) in self.runs.iter().enumerate() {
-            if r.inline.is_some() {
-                continue;
-            }
-            let l = r.char_len();
-            if pos <= acc + l {
-                return Some((i, pos - acc));
-            }
-            acc += l;
-            last_text = Some((i, l));
-        }
-        last_text
-    }
-
-    /// Splits runs so that `pos` is a run boundary; returns the index of the
-    /// first run starting at or after `pos`.
-    fn split_at_boundary(&mut self, pos: usize) -> usize {
-        let mut acc = 0;
-        let mut i = 0;
-        while i < self.runs.len() {
-            let l = self.runs[i].char_len();
-            if self.runs[i].inline.is_some() {
-                if acc >= pos {
-                    return i;
-                }
-                i += 1;
-                continue;
-            }
-            if pos == acc {
-                return i;
-            }
-            if pos < acc + l {
-                let off = pos - acc;
-                let byte = char_to_byte(&self.runs[i].text, off);
-                let right = self.runs[i].text[byte..].to_string();
-                self.runs[i].text.truncate(byte);
-                let mut r2 = self.runs[i].clone();
-                r2.text = right;
-                self.runs.insert(i + 1, r2);
-                return i + 1;
-            }
-            acc += l;
-            i += 1;
-        }
-        self.runs.len()
-    }
-
-    /// Inserts text at `pos`. `revision` > 0 marks the inserted text with that
-    /// revision set; `template` gives attributes for a paragraph with no runs.
-    pub fn insert(&mut self, pos: usize, s: &str, revision: u32, template: &[(String, String)]) {
-        if s.is_empty() {
-            return;
-        }
-        match self.locate(pos) {
-            None => {
-                let mut r = Run { text: s.to_string(), attrs: template.to_vec(), inline: None };
-                if revision > 0 {
-                    r.set_attr("RevisionID", &revision.to_string());
-                }
-                self.runs.push(r);
-            }
-            Some((ri, off)) => {
-                let cur_rev = self.runs[ri].revision();
-                if revision > 0 && cur_rev != revision {
-                    let idx = self.split_at_boundary(pos);
-                    let base = if idx > 0 { idx - 1 } else { 0 };
-                    let mut r = self.runs.get(base).cloned().unwrap_or_else(|| Run::plain(""));
-                    r.inline = None;
-                    r.text = s.to_string();
-                    r.set_attr("RevisionID", &revision.to_string());
-                    r.remove_attr("TagNumber");
-                    self.runs.insert(idx, r);
-                } else {
-                    let byte = char_to_byte(&self.runs[ri].text, off);
-                    self.runs[ri].text.insert_str(byte, s);
-                }
-            }
-        }
-    }
-
-    pub fn delete(&mut self, a: usize, b: usize) {
-        if a >= b {
-            return;
-        }
-        let i = self.split_at_boundary(a);
-        let j = self.split_at_boundary(b);
-        let removed: Vec<Run> = self.runs.drain(i..j).collect();
-        // keep inline elements that fell inside the range
-        let mut k = i;
-        for r in removed {
-            if r.inline.is_some() {
-                self.runs.insert(k, r);
-                k += 1;
-            }
-        }
-        self.normalize();
-    }
-
-    /// Splits the paragraph at `pos`; self keeps the left part, the right part
-    /// (same element, no Number/id/SceneProperties) is returned.
-    pub fn split(&mut self, pos: usize) -> Para {
-        let i = self.split_at_boundary(pos);
-        let right_runs: Vec<Run> = self.runs.drain(i..).collect();
-        let mut attrs: Vec<(String, String)> = self.attrs.iter().filter(|(k, _)| k != "Number" && k != "id").cloned().collect();
-        attrs.retain(|(k, _)| k != "StartsNewPage" || true);
-        let mut right = Para { attrs, runs: right_runs, before: Vec::new(), after: Vec::new(), dual: self.dual };
-        right.normalize();
-        if right.runs.is_empty() {
-            if let Some(last) = self.runs.iter().rev().find(|r| r.inline.is_none()) {
-                let mut r = last.clone();
-                r.text.clear();
-                r.remove_attr("TagNumber");
-                right.runs.push(r);
-            }
-        }
-        self.normalize();
-        right
-    }
-
-    pub fn append(&mut self, other: Para) {
-        self.runs.extend(other.runs);
-        self.after.extend(other.after);
-        self.normalize();
-    }
-
-    pub fn set_style(&mut self, a: usize, b: usize, key: StyleKey, on: bool) {
-        if a >= b {
-            return;
-        }
-        let i = self.split_at_boundary(a);
-        let j = self.split_at_boundary(b);
-        for r in &mut self.runs[i..j] {
-            if r.inline.is_some() {
-                continue;
-            }
-            let ns = style_set(r.attr("Style").unwrap_or(""), key, on);
-            r.set_attr("Style", &ns);
-        }
-        self.normalize();
-    }
-
-    pub fn style_at(&self, pos: usize) -> StyleFlags {
-        match self.locate(pos) {
-            Some((i, _)) => self.runs[i].style(),
-            None => StyleFlags::default(),
-        }
-    }
-
-    pub fn set_run_attr(&mut self, a: usize, b: usize, key: &str, value: Option<&str>) {
-        if a >= b {
-            return;
-        }
-        let i = self.split_at_boundary(a);
-        let j = self.split_at_boundary(b);
-        for r in &mut self.runs[i..j] {
-            if r.inline.is_some() {
-                continue;
-            }
-            match value {
-                Some(v) => r.set_attr(key, v),
-                None => r.remove_attr(key),
-            }
-        }
-        self.normalize();
-    }
-
-    pub fn set_all_runs_attr(&mut self, key: &str, value: &str) {
-        for r in &mut self.runs {
-            if r.inline.is_none() && r.attr(key).is_some() {
-                r.set_attr(key, value);
-            }
-        }
-        self.normalize();
-    }
-
-    /// Merges neighbouring runs with identical attributes and drops empty runs
-    /// (keeping one empty run when the paragraph would otherwise lose its attributes).
-    pub fn normalize(&mut self) {
-        let mut out: Vec<Run> = Vec::with_capacity(self.runs.len());
-        for r in self.runs.drain(..) {
-            if r.inline.is_none() && r.text.is_empty() {
-                if out.is_empty() {
-                    out.push(r);
-                }
-                continue;
-            }
-            if let Some(last) = out.last_mut() {
-                if last.inline.is_none() && r.inline.is_none() && (last.attrs == r.attrs || last.text.is_empty()) {
-                    if last.text.is_empty() {
-                        *last = r;
-                    } else {
-                        last.text.push_str(&r.text);
-                    }
-                    continue;
-                }
-            }
-            out.push(r);
-        }
-        self.runs = out;
-    }
-
-    // -------- scene properties (index card data)
-    pub fn scene_props(&self) -> Option<&Element> {
-        self.before.iter().chain(self.after.iter()).find_map(|n| match n {
-            Node::Element(e) if e.name == "SceneProperties" => Some(e),
-            _ => None,
-        })
-    }
-    pub fn scene_props_mut(&mut self) -> &mut Element {
-        let pos = self.before.iter().position(|n| matches!(n, Node::Element(e) if e.name == "SceneProperties"));
-        let idx = match pos {
-            Some(i) => i,
-            None => {
-                let mut e = Element::new("SceneProperties");
-                e.set_attr("Length", "");
-                e.set_attr("Page", "");
-                e.set_attr("Title", "");
-                self.before.insert(0, Node::Element(e));
-                0
-            }
-        };
-        match &mut self.before[idx] {
-            Node::Element(e) => e,
-            _ => unreachable!(),
-        }
-    }
-    pub fn scene_title(&self) -> String {
-        self.scene_props().and_then(|e| e.attr("Title")).unwrap_or("").to_string()
-    }
-    pub fn scene_summary(&self) -> String {
-        self.scene_props().and_then(|e| e.child("Summary")).map(rich_text_of).unwrap_or_default()
-    }
-    pub fn set_scene_summary(&mut self, text: &str) {
-        let sp = self.scene_props_mut();
-        let sum = sp.ensure_child("Summary");
-        sum.children.clear();
-        sum.children.push(Node::Element(note_paragraph(text, "Arial")));
-    }
-    pub fn scene_color(&self) -> Option<String> {
-        self.scene_props().and_then(|e| e.attr("Color")).map(|s| s.to_string())
-    }
-}
-
-pub fn char_to_byte(s: &str, ci: usize) -> usize {
-    s.char_indices().nth(ci).map(|(b, _)| b).unwrap_or(s.len())
-}
-
-/// Text of all `<Text>` descendants, paragraphs joined with newlines.
-pub fn rich_text_of(el: &Element) -> String {
-    let mut lines = Vec::new();
-    for p in el.elements_named("Paragraph") {
-        let mut s = String::new();
-        for t in p.elements_named("Text") {
-            s.push_str(&t.text());
-        }
-        lines.push(s);
-    }
-    lines.join("\n")
-}
-
-/// A paragraph in the side-note style Final Draft uses for notes and summaries.
-pub fn note_paragraph(text: &str, font: &str) -> Element {
-    let mut wrapper = Element::new("__wrap");
-    for (i, line) in text.split('\n').enumerate() {
-        let _ = i;
-        let mut p = Element::with_attrs(
-            "Paragraph",
-            &[
-                ("Alignment", "Left"),
-                ("FirstIndent", "0.00"),
-                ("Leading", "Regular"),
-                ("LeftIndent", "0.00"),
-                ("RightIndent", "1.39"),
-                ("SpaceBefore", "0"),
-                ("Spacing", "1"),
-                ("StartsNewPage", "No"),
-            ],
-        );
-        if !line.is_empty() {
-            let mut t = Element::with_attrs(
-                "Text",
-                &[("AdornmentStyle", "0"), ("Background", "#FFFFFFFFFFFF"), ("Color", "#000000000000"), ("Font", font), ("RevisionID", "0"), ("Size", "12"), ("Style", "")],
-            );
-            t.children.push(Node::Text(line.to_string()));
-            p.children.push(Node::Element(t));
-        }
-        wrapper.children.push(Node::Element(p));
-    }
-    // single paragraph is the common case; multi-line text becomes one paragraph
-    // per line, which callers flatten.
-    if wrapper.children.len() == 1 {
-        if let Node::Element(p) = wrapper.children.remove(0) {
-            return p;
-        }
-    }
-    wrapper
-}
-
-pub fn set_rich_text(el: &mut Element, text: &str, font: &str) {
-    el.children.retain(|n| !matches!(n, Node::Element(e) if e.name == "Paragraph"));
-    let p = note_paragraph(text, font);
-    if p.name == "__wrap" {
-        for c in p.children {
-            el.children.push(c);
-        }
-    } else {
-        el.children.push(Node::Element(p));
-    }
-}
-
-// --------------------------------------------------------- element settings
-
-#[derive(Clone, Debug)]
-pub struct ElementSpec {
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Schedule {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(rename = "type", deserialize_with = "de_string")]
+    pub kind: String,
+    #[serde(deserialize_with = "de_string")]
     pub name: String,
-    pub left: f32,
-    pub right: f32,
-    pub first: f32,
-    pub space_before: f32,
-    pub spacing: f32,
-    pub align: Align,
-    pub starts_new_page: bool,
-    pub style: StyleFlags,
-    pub font_size: f32,
-    pub return_key: String,
-    pub tab_key: String,
-    pub paginate_as: String,
-    pub shortcut: String,
+    pub contents: Contents,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Align {
-    Left,
-    Center,
-    Right,
-    Full,
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Contents {
+    pub breakdown: BTreeMap<String, Breakdown>,
+    pub category: BTreeMap<String, Category>,
+    pub element: BTreeMap<String, Element>,
+    pub stripboard: BTreeMap<String, Stripboard>,
+    pub rules: BTreeMap<String, Rule>,
+    pub redflag: BTreeMap<String, RedFlag>,
+    /// Production details for the call sheet (HongFilms).
+    pub meta: ProductionMeta,
+    /// Camera takes exchanged with DaVinci Resolve (DIT CSV).
+    pub takes: Vec<Take>,
 }
 
-impl Align {
-    pub fn parse(s: &str) -> Align {
-        match s {
-            "Center" => Align::Center,
-            "Right" => Align::Right,
-            "Full" => Align::Full,
-            _ => Align::Left,
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct ProductionMeta {
+    pub company: String,
+    pub prod_number: String,
+    pub script_draft: String,
+    pub breakdown_by: String,
+    pub producer: String,
+    pub director: String,
+    pub dop: String,
+    pub first_ad: String,
+    pub second_ad: String,
+    pub script_supervisor: String,
+    pub art_director: String,
+    pub sound: String,
+    pub hospital: String,
+    pub basecamp: String,
+    pub weather: String,
+    /// "HH:MM"
+    pub crew_call: String,
+    pub note: String,
+    pub production_office: String,
+    pub crew_parking: String,
+    pub hospital_address: String,
+    /// emergency numbers, e.g. "112 · Ambulans 118"
+    pub emergency: String,
+    /// walkie-talkie channels, e.g. "Ch 1 Produksi · Ch 2 Kamera"
+    pub walkie: String,
+    pub catering: String,
+    pub contacts: Vec<Contact>,
+    /// per shoot day ("1", "2", ...): weather and a note for that day's call sheet
+    pub days: BTreeMap<String, DayMeta>,
+}
+
+/// A person on the call sheet's contact list.
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct Contact {
+    pub role: String,
+    pub name: String,
+    pub phone: String,
+    /// department for the call sheet crew list, e.g. "Kamera"
+    pub dept: String,
+    /// call time: empty = crew call, "HH:MM" = fixed, "-1:00" / "+0:30" = relative to the day's crew call
+    pub call: String,
+}
+
+impl Contact {
+    /// This person's call time on a day with the given crew call (minutes after midnight).
+    pub fn call_at(&self, crew_call: i64) -> i64 {
+        let t = self.call.trim();
+        if let Some(rest) = t.strip_prefix('-') {
+            crew_call - parse_hm(rest).unwrap_or(0)
+        } else if let Some(rest) = t.strip_prefix('+') {
+            crew_call + parse_hm(rest).unwrap_or(0)
+        } else {
+            parse_hm(t).unwrap_or(crew_call)
         }
     }
 }
 
-/// HongScript's own defaults for standard screenplay elements (inches from the
-/// left paper edge, space before in points). See MECHANICS.md.
-pub fn default_specs() -> Vec<ElementSpec> {
-    let mk = |name: &str, l: f32, r: f32, f: f32, sb: f32, al: Align, caps: bool, ret: &str, tab: &str, pag: &str, sc: &str| ElementSpec {
-        name: name.into(),
-        left: l,
-        right: r,
-        first: f,
-        space_before: sb,
-        spacing: 1.0,
-        align: al,
-        starts_new_page: false,
-        style: StyleFlags { all_caps: caps, ..Default::default() },
-        font_size: 12.0,
-        return_key: ret.into(),
-        tab_key: tab.into(),
-        paginate_as: pag.into(),
-        shortcut: sc.into(),
-    };
-    let mut v = vec![
-        mk("General", 1.5, 7.5, 0.0, 0.0, Align::Left, false, "General", "General", "General", "0"),
-        mk("Scene Heading", 1.5, 7.5, 0.0, 24.0, Align::Left, true, "Action", "Action", "Scene Heading", "1"),
-        mk("Action", 1.5, 7.5, 0.0, 12.0, Align::Left, false, "Action", "Character", "Action", "2"),
-        mk("Character", 3.5, 7.25, 0.0, 12.0, Align::Left, true, "Dialogue", "Transition", "Character", "3"),
-        mk("Parenthetical", 3.0, 5.5, -0.1, 0.0, Align::Left, false, "Dialogue", "Dialogue", "Parenthetical", "4"),
-        mk("Dialogue", 2.5, 6.0, 0.0, 0.0, Align::Left, false, "Action", "Parenthetical", "Dialogue", "5"),
-        mk("Transition", 5.5, 7.1, 0.0, 12.0, Align::Right, true, "Scene Heading", "Scene Heading", "Transition", "6"),
-        mk("Shot", 1.5, 7.5, 0.0, 12.0, Align::Left, true, "Action", "Action", "Scene Heading", "7"),
-        mk("Cast List", 1.5, 7.5, 0.0, 0.0, Align::Left, false, "Action", "Action", "Action", "8"),
-        mk("New Act", 1.0, 7.5, 0.0, 12.0, Align::Center, true, "Scene Heading", "Scene Heading", "Scene Heading", "9"),
-        mk("End of Act", 1.0, 7.5, 0.0, 24.0, Align::Center, true, "New Act", "New Act", "Character", ""),
-        mk("Summary", 0.875, 7.5, 0.0, 12.0, Align::Left, false, "Summary", "Outline 1", "Outline Body", ""),
-        mk("Outline 1", 0.875, 7.5, 0.0, 16.0, Align::Left, true, "Summary", "Outline 2", "Outline", ""),
-        mk("Outline 2", 1.125, 7.5, 0.0, 14.0, Align::Left, true, "Summary", "Outline 3", "Outline", ""),
-        mk("Outline 3", 1.375, 7.5, 0.0, 12.0, Align::Left, false, "Summary", "Summary", "Outline", ""),
-    ];
-    for s in v.iter_mut() {
-        if s.name == "New Act" {
-            s.starts_new_page = true;
-            s.style.underline = true;
+/// Weather and notes for one shoot day.
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct DayMeta {
+    /// crew call for this day only ("HH:MM"); empty uses the production crew call
+    pub crew_call: String,
+    /// condition in words, e.g. "Cerah berawan", "Hujan ringan sore"
+    pub weather: String,
+    pub temp_high: String,
+    pub temp_low: String,
+    /// chance of rain, e.g. "70%"
+    pub rain: String,
+    pub wind: String,
+    pub sunrise: String,
+    pub sunset: String,
+    pub note: String,
+}
+
+/// Sky condition read from the weather text, for the call sheet icon.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Sky {
+    Clear,
+    PartlyCloudy,
+    Cloudy,
+    LightRain,
+    Rain,
+    Storm,
+    Fog,
+}
+
+/// Reads the sky condition from Indonesian or English weather words.
+pub fn classify_sky(text: &str) -> Sky {
+    let t = text.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| t.contains(w));
+    if has(&["petir", "badai", "storm", "thunder"]) {
+        Sky::Storm
+    } else if has(&["hujan lebat", "hujan deras", "heavy rain"]) {
+        Sky::Rain
+    } else if has(&["hujan", "gerimis", "rain", "drizzle", "shower"]) {
+        Sky::LightRain
+    } else if has(&["kabut", "fog", "mist", "berasap", "haze"]) {
+        Sky::Fog
+    } else if has(&["cerah berawan", "berawan sebagian", "partly", "cerah-berawan"]) {
+        Sky::PartlyCloudy
+    } else if has(&["berawan", "mendung", "cloud", "overcast"]) {
+        Sky::Cloudy
+    } else {
+        Sky::Clear
+    }
+}
+
+/// First number followed by a degree sign, e.g. "Hujan 24°C" gives 24.
+pub fn first_temp(text: &str) -> Option<i64> {
+    let i = text.find('°')?;
+    let digits: String = text[..i].chars().rev().take_while(|c| c.is_ascii_digit() || *c == '-').collect::<Vec<_>>().into_iter().rev().collect();
+    digits.parse().ok()
+}
+
+/// Time after a word such as "Sunset" in free text, e.g. "Sunset 17:51 WIB" gives "17:51".
+fn time_after(text: &str, word: &str) -> Option<String> {
+    let lower = text.to_lowercase();
+    let i = lower.find(&word.to_lowercase())? + word.len();
+    let rest: String = text[i..].trim_start().chars().take_while(|c| c.is_ascii_digit() || *c == ':' || *c == '.').collect();
+    (rest.len() >= 4).then_some(rest)
+}
+
+impl ProductionMeta {
+    /// Weather and note for a shoot day, filling blanks from the production-wide weather text.
+    pub fn day(&self, shoot_day: i64) -> DayMeta {
+        let mut d = self.days.get(&shoot_day.to_string()).cloned().unwrap_or_default();
+        if d.weather.is_empty() {
+            d.weather = self.weather.split('·').next().unwrap_or("").trim().to_string();
         }
-        if s.name == "End of Act" {
-            s.style.underline = true;
+        if d.temp_high.is_empty() {
+            if let Some(t) = first_temp(&self.weather) {
+                d.temp_high = t.to_string();
+            }
+        }
+        if d.sunrise.is_empty() {
+            d.sunrise = time_after(&self.weather, "sunrise").unwrap_or_default();
+        }
+        if d.sunset.is_empty() {
+            d.sunset = time_after(&self.weather, "sunset").unwrap_or_default();
+        }
+        d
+    }
+}
+
+/// "HH:MM" or "HH.MM" as minutes after midnight.
+pub fn parse_hm(text: &str) -> Option<i64> {
+    let mut it = text.trim().split([':', '.']);
+    let h = it.next()?.trim().parse::<i64>().ok()?;
+    let m = match it.next() { Some(m) => m.trim().parse::<i64>().ok()?, None => 0 };
+    if it.next().is_some() || !(0..48).contains(&h) || !(0..60).contains(&m) { return None; }
+    Some(h * 60 + m)
+}
+
+impl ProductionMeta {
+    pub fn crew_call_minutes(&self) -> i64 {
+        parse_hm(&self.crew_call).unwrap_or(6 * 60)
+    }
+}
+
+/// One camera take, with the columns of a DaVinci Resolve media pool CSV.
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct Take {
+    pub camera: String,
+    pub lens: String,
+    pub reel: String,
+    pub file_name: String,
+    pub episode: String,
+    pub slate: String,
+    pub scene: String,
+    pub shot: String,
+    pub take: String,
+    pub shot_type: String,
+    /// YES / NG / CHOOSE
+    pub good: String,
+    pub description: String,
+    pub comments: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Breakdown {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(deserialize_with = "de_string")]
+    pub name: String,
+    pub sheets: Vec<Sheet>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct Sheet {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(deserialize_with = "de_string")]
+    pub scenes: String,
+    #[serde(rename = "intExt", deserialize_with = "de_string")]
+    pub int_ext: String,
+    #[serde(rename = "dayNight", deserialize_with = "de_string")]
+    pub day_night: String,
+    #[serde(deserialize_with = "de_string")]
+    pub set: String,
+    #[serde(deserialize_with = "de_string")]
+    pub unit: String,
+    #[serde(deserialize_with = "de_string")]
+    pub location: String,
+    #[serde(deserialize_with = "de_string")]
+    pub sequence: String,
+    #[serde(rename = "scriptDay", deserialize_with = "de_string")]
+    pub script_day: String,
+    #[serde(deserialize_with = "de_string")]
+    pub synopsis: String,
+    /// Page length in eighths of a page (the original's field name is spelled "eigths").
+    #[serde(rename = "eigths", deserialize_with = "de_i64")]
+    pub eighths: i64,
+    #[serde(rename = "scriptPages", deserialize_with = "de_string")]
+    pub script_pages: String,
+    #[serde(rename = "estHours", deserialize_with = "de_i64")]
+    pub est_hours: i64,
+    #[serde(rename = "estMinutes", deserialize_with = "de_i64")]
+    pub est_minutes: i64,
+    #[serde(rename = "screenTimeMins", deserialize_with = "de_i64")]
+    pub screen_mins: i64,
+    #[serde(rename = "screenTimeSecs", deserialize_with = "de_i64")]
+    pub screen_secs: i64,
+    pub elements: BTreeMap<String, bool>,
+    #[serde(deserialize_with = "de_string")]
+    pub comments: String,
+}
+
+impl Sheet {
+    pub fn est_minutes_total(&self) -> i64 {
+        self.est_hours * 60 + self.est_minutes
+    }
+    pub fn screen_secs_total(&self) -> i64 {
+        self.screen_mins * 60 + self.screen_secs
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct Category {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(deserialize_with = "de_string")]
+    pub name: String,
+    #[serde(deserialize_with = "de_string")]
+    pub color: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(rename = "sortOrder", deserialize_with = "de_i64")]
+    pub sort_order: i64,
+    #[serde(deserialize_with = "de_bool")]
+    pub hidden: bool,
+    #[serde(deserialize_with = "de_bool")]
+    pub exclude: bool,
+    #[serde(rename = "allowHoldDays", deserialize_with = "de_bool")]
+    pub allow_hold_days: bool,
+    #[serde(rename = "allowDrop", deserialize_with = "de_bool")]
+    pub allow_drop: bool,
+    #[serde(rename = "minDropDays", deserialize_with = "de_i64")]
+    pub min_drop_days: i64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct Element {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(deserialize_with = "de_string")]
+    pub name: String,
+    #[serde(deserialize_with = "de_string")]
+    pub category_id: String,
+    #[serde(rename = "boardId", deserialize_with = "de_string")]
+    pub board_id: String,
+    #[serde(rename = "sortOrder", deserialize_with = "de_i64")]
+    pub sort_order: i64,
+    #[serde(rename = "allowHoldDays", deserialize_with = "de_bool")]
+    pub allow_hold_days: bool,
+    #[serde(rename = "allowDrop", deserialize_with = "de_bool")]
+    pub allow_drop: bool,
+    #[serde(rename = "minDropDays", deserialize_with = "de_i64")]
+    pub min_drop_days: i64,
+    #[serde(deserialize_with = "de_bool")]
+    pub exclude: bool,
+    pub properties: BTreeMap<String, serde_json::Value>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Stripboard {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(deserialize_with = "de_string")]
+    pub name: String,
+    #[serde(deserialize_with = "de_string")]
+    pub description: String,
+    pub segments: Vec<Segment>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Segment {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(deserialize_with = "de_string")]
+    pub name: String,
+    #[serde(rename = "type", deserialize_with = "de_string")]
+    pub kind: String,
+    pub strips: Vec<Strip>,
+    pub calendar: Calendar,
+}
+
+impl Segment {
+    pub fn is_boneyard(&self) -> bool {
+        self.kind == "boneyard"
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct Strip {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(rename = "type", deserialize_with = "de_string")]
+    pub kind: String,
+    #[serde(skip_serializing_if = "String::is_empty", deserialize_with = "de_string")]
+    pub sheet: String,
+    #[serde(skip_serializing_if = "String::is_empty", deserialize_with = "de_string")]
+    pub text: String,
+    #[serde(rename = "estHours", skip_serializing_if = "is_zero", deserialize_with = "de_i64")]
+    pub est_hours: i64,
+    #[serde(rename = "estMinutes", skip_serializing_if = "is_zero", deserialize_with = "de_i64")]
+    pub est_minutes: i64,
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "de_opt_string")]
+    pub date: Option<String>,
+    #[serde(rename = "shootDay", skip_serializing_if = "Option::is_none", deserialize_with = "de_opt_i64")]
+    pub shoot_day: Option<i64>,
+}
+
+fn is_zero(v: &i64) -> bool {
+    *v == 0
+}
+
+fn de_opt_string<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    Ok(match v {
+        serde_json::Value::String(s) => Some(s),
+        serde_json::Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    })
+}
+
+impl Strip {
+    pub fn breakdown(sheet: &str) -> Self {
+        Strip { id: new_id(), kind: "breakdown".into(), sheet: sheet.into(), ..Default::default() }
+    }
+    pub fn day() -> Self {
+        Strip { id: new_id(), kind: "day".into(), ..Default::default() }
+    }
+    pub fn banner(text: &str) -> Self {
+        Strip { id: new_id(), kind: "banner".into(), text: text.into(), ..Default::default() }
+    }
+    pub fn is_day(&self) -> bool {
+        self.kind == "day"
+    }
+    pub fn is_breakdown(&self) -> bool {
+        self.kind == "breakdown"
+    }
+    pub fn is_banner(&self) -> bool {
+        self.kind == "banner" || self.kind == "unitBanner"
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(default)]
+pub struct Calendar {
+    #[serde(rename = "prodStart", deserialize_with = "de_string")]
+    pub prod_start: String,
+    #[serde(rename = "daysOff", deserialize_with = "de_u32")]
+    pub days_off: u32,
+    #[serde(rename = "specialDays")]
+    pub special_days: BTreeMap<String, String>,
+    pub events: Vec<Event>,
+}
+
+impl Default for Calendar {
+    fn default() -> Self {
+        Calendar {
+            prod_start: fmt_ymd(chrono::Local::now().date_naive()),
+            days_off: DEFAULT_DAYS_OFF,
+            special_days: BTreeMap::new(),
+            events: Vec::new(),
         }
     }
-    v
 }
 
-fn parse_spec(el: &Element, fallback: &ElementSpec) -> ElementSpec {
-    let mut s = fallback.clone();
-    s.name = el.attr("Type").unwrap_or(&fallback.name).to_string();
-    if let Some(f) = el.child("FontSpec") {
-        s.style = StyleFlags::parse(f.attr("Style").unwrap_or(""));
-        if let Some(sz) = f.attr("Size").and_then(|v| v.parse().ok()) {
-            s.font_size = sz;
-        }
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Event {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(rename = "startDate", deserialize_with = "de_string")]
+    pub start_date: String,
+    #[serde(rename = "endDate", deserialize_with = "de_string")]
+    pub end_date: String,
+    #[serde(deserialize_with = "de_string")]
+    pub note: String,
+    #[serde(rename = "type", deserialize_with = "de_string")]
+    pub kind: String,
+    #[serde(rename = "eventName", deserialize_with = "de_string")]
+    pub event_name: String,
+    #[serde(deserialize_with = "de_string")]
+    pub color: String,
+    pub elements: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct Rule {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(rename = "intExt", deserialize_with = "de_string")]
+    pub int_ext: String,
+    #[serde(rename = "dayNight", deserialize_with = "de_string")]
+    pub day_night: String,
+    #[serde(deserialize_with = "de_string")]
+    pub color: String,
+    #[serde(rename = "backgroundColor", deserialize_with = "de_string")]
+    pub background_color: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct RedFlag {
+    #[serde(deserialize_with = "de_string")]
+    pub id: String,
+    #[serde(deserialize_with = "de_string")]
+    pub note: String,
+    #[serde(rename = "startDate", deserialize_with = "de_string")]
+    pub start_date: String,
+    #[serde(rename = "endDate", deserialize_with = "de_string")]
+    pub end_date: String,
+    #[serde(rename = "elementId", deserialize_with = "de_string")]
+    pub element_id: String,
+    #[serde(rename = "flagType", deserialize_with = "de_string")]
+    pub flag_type: String,
+    #[serde(deserialize_with = "de_string")]
+    pub color: String,
+}
+
+// ---------- constants from the original ----------
+
+/// Days-off weekday bitmask default (Sat + Sun).
+pub const DEFAULT_DAYS_OFF: u32 = 96;
+/// Text / background colour keys used when no strip rule matches (ko / Eo, line 20150).
+pub const DEFAULT_TEXT_KEY: &str = "color13";
+pub const DEFAULT_BG_KEY: &str = "color16";
+
+/// Strip palette color0..color78 (HongFilms colours; keys stay stable for saved files).
+pub const PALETTE: [&str; 79] = [
+    "#000000", "#F6D3D6", "#F3C27E", "#3557C8", "#007CC1", "#F7EE9A", "#EBB66D", "#6A7FD8", "#E7A3A8",
+    "#EDB8BC", "#FFF6C4", "#EEC48A", "#5A8A3A", "#1A1B22", "#FFFFFF", "#F5A54A", "#D7D7D7", "#0033F0",
+    "#555555", "#8E8E8E", "#AAAAAA", "#EBEBEB", "#FA003F", "#FA9900", "#FFFF66", "#70CB00", "#61FAFE",
+    "#0000FF", "#5C33AD", "#EA3EF9", "#F6CDC8", "#F9E2C9", "#FAEDAD", "#D8E6CF", "#B4E4F6", "#CCDDF0",
+    "#D2CDE4", "#FF66C2", "#FA8181", "#F1C696", "#FBE195", "#B4CFA1", "#9EBBC2", "#9CBDE3", "#A89FCE",
+    "#C89FB4", "#E55C4C", "#FF6600", "#FAD467", "#92B976", "#2AA9E4", "#8074B8", "#B17495", "#B62714",
+    "#D78A3C", "#E9BB40", "#69A600", "#008B7D", "#437ABB", "#3747AC", "#924B6D", "#990000", "#A2591B",
+    "#B18622", "#006600", "#204450", "#1D4A86", "#2B1F67", "#61213E", "#541209", "#6E4B3F", "#705616",
+    "#2A4318", "#162D35", "#143157", "#1B1542", "#3E172A", "#3C3C3C", "#663301",
+];
+
+/// HongFilms colours offered for new categories.
+pub const CATEGORY_COLORS: [&str; 23] = [
+    "#D32F2F", "#3F7DD8", "#2E9E6B", "#E3A008", "#E8742A", "#8A63D2", "#2D9CDB", "#1E9C8A", "#C2185B", "#5C6BC0", "#B5473A", "#5FA052", "#7E8CE0", "#A0522D", "#B05FC6", "#D9629B", "#3B82C4", "#9C7A3C", "#5D8AA8", "#7A8290", "#9AA1AC", "#A6895A", "#B8A04A",
+];
+
+pub fn palette_hex(key: &str) -> &str {
+    if key.starts_with('#') {
+        return key;
     }
-    if let Some(p) = el.child("ParagraphSpec") {
-        let num = |k: &str, d: f32| p.attr(k).and_then(|v| v.parse::<f32>().ok()).unwrap_or(d);
-        s.left = num("LeftIndent", s.left);
-        s.right = num("RightIndent", s.right);
-        s.first = num("FirstIndent", s.first);
-        s.space_before = num("SpaceBefore", s.space_before);
-        s.spacing = num("Spacing", s.spacing);
-        if let Some(a) = p.attr("Alignment") {
-            s.align = Align::parse(a);
-        }
-        if let Some(v) = p.attr("StartsNewPage") {
-            s.starts_new_page = v == "Yes";
-        }
+    key.strip_prefix("color")
+        .and_then(|n| n.parse::<usize>().ok())
+        .and_then(|i| PALETTE.get(i).copied())
+        .unwrap_or("#D7D7D7")
+}
+
+pub fn parse_hex(hex: &str) -> [u8; 3] {
+    let h = hex.trim_start_matches('#');
+    if !h.is_ascii() { return [200, 200, 200]; }
+    if h.len() >= 6 {
+        let p = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).unwrap_or(0);
+        [p(0), p(2), p(4)]
+    } else if h.len() == 3 {
+        let p = |i: usize| u8::from_str_radix(&h[i..i + 1], 16).unwrap_or(0) * 17;
+        [p(0), p(1), p(2)]
+    } else {
+        [200, 200, 200]
     }
-    if let Some(b) = el.child("Behavior") {
-        if let Some(v) = b.attr("ReturnKey") {
-            s.return_key = v.into();
-        }
-        if let Some(v) = b.attr("TabKey") {
-            s.tab_key = v.into();
-        }
-        if let Some(v) = b.attr("PaginateAs") {
-            s.paginate_as = v.into();
-        }
-        if let Some(v) = b.attr("Shortcut") {
-            s.shortcut = v.into();
-        }
+}
+
+// ---------- dates ----------
+
+pub fn parse_ymd(s: &str) -> Option<NaiveDate> {
+    let s = s.trim();
+    if s.as_bytes().get(..8).is_some_and(|prefix| prefix.iter().all(u8::is_ascii_digit)) {
+        NaiveDate::from_ymd_opt(s[0..4].parse().ok()?, s[4..6].parse().ok()?, s[6..8].parse().ok()?)
+    } else {
+        NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()
     }
-    s
 }
 
-fn spec_to_xml(s: &ElementSpec) -> Element {
-    let mut el = Element::with_attrs("ElementSettings", &[("Type", &s.name)]);
-    let mut style = String::new();
-    for (on, k) in [(s.style.bold, StyleKey::Bold), (s.style.italic, StyleKey::Italic), (s.style.underline, StyleKey::Underline), (s.style.all_caps, StyleKey::AllCaps)] {
-        if on {
-            style = style_set(&style, k, true);
-        }
+pub fn fmt_ymd(d: NaiveDate) -> String {
+    d.format("%Y%m%d").to_string()
+}
+
+/// Weekday bit as the original's LA(): Mon=1, Tue=2, ... Sun=64.
+pub fn weekday_bit(d: NaiveDate) -> u32 {
+    1 << d.weekday().num_days_from_monday()
+}
+
+/// "offday", "holiday", "travel" or None (a work day). A special day of "workday" forces work.
+pub fn day_status(cal: &Calendar, d: NaiveDate) -> Option<String> {
+    let special = cal.special_days.get(&fmt_ymd(d));
+    if special.map(|s| s.as_str()) == Some("workday") {
+        return None;
     }
-    el.children.push(Node::Element(Element::with_attrs(
-        "FontSpec",
-        &[("AdornmentStyle", "0"), ("Font", FONT_NAME), ("RevisionID", "0"), ("Size", &format!("{}", s.font_size)), ("Style", &style)],
-    )));
-    let al = match s.align {
-        Align::Left => "Left",
-        Align::Center => "Center",
-        Align::Right => "Right",
-        Align::Full => "Full",
-    };
-    el.children.push(Node::Element(Element::with_attrs(
-        "ParagraphSpec",
-        &[
-            ("Alignment", al),
-            ("FirstIndent", &format!("{:.2}", s.first)),
-            ("Leading", "Regular"),
-            ("LeftIndent", &fmt_in(s.left)),
-            ("RightIndent", &fmt_in(s.right)),
-            ("SpaceBefore", &format!("{}", s.space_before)),
-            ("Spacing", &format!("{}", s.spacing)),
-            ("StartsNewPage", if s.starts_new_page { "Yes" } else { "No" }),
-            ("Type", &s.name),
-        ],
-    )));
-    el.children.push(Node::Element(Element::with_attrs(
-        "Behavior",
-        &[("PaginateAs", &s.paginate_as), ("ReturnKey", &s.return_key), ("TabKey", &s.tab_key), ("Shortcut", &s.shortcut)],
-    )));
-    el
+    if let Some(s) = special {
+        return Some(s.clone());
+    }
+    if cal.days_off & weekday_bit(d) != 0 {
+        Some("offday".into())
+    } else {
+        None
+    }
 }
 
-fn fmt_in(v: f32) -> String {
-    let s = format!("{:.3}", v);
-    let s = s.trim_end_matches('0').to_string();
-    if s.ends_with('.') { format!("{s}00") } else if s.split('.').nth(1).map(|d| d.len()).unwrap_or(0) == 1 { format!("{s}0") } else { s }
+/// Eighths as "W n/8" the way the original prints page counts.
+pub fn fmt_eighths(e: i64) -> String {
+    if e <= 0 {
+        return "0".into();
+    }
+    let w = e / 8;
+    let r = e % 8;
+    match (w, r) {
+        (0, r) => format!("{r}/8"),
+        (w, 0) => format!("{w}"),
+        (w, r) => format!("{w} {r}/8"),
+    }
 }
 
-/// Font name HongScript writes into files it creates. Final Draft falls back to
-/// its own Courier when the font is not installed.
-pub const FONT_NAME: &str = "Courier Prime";
-
-// ----------------------------------------------------------- other settings
-
-#[derive(Clone, Debug)]
-pub struct PageSetup {
-    pub width: f32,
-    pub height: f32,
-    pub top: f32,
-    pub bottom: f32,
-    pub header: f32,
-    pub footer: f32,
-    pub break_at_sentences: bool,
-    pub smart_quotes: bool,
+/// Day-break page total text:
+/// whole pages left blank when 0, the eighths always shown ("2 0/8", " 3/8"), "0" when empty.
+pub fn fmt_total_pages(e: i64) -> String {
+    if e <= 0 {
+        return "0".into();
+    }
+    let (w, r) = (e / 8, e % 8);
+    match (w, r) {
+        (_, 0) => w.to_string(),
+        (0, _) => format!("{r}/8"),
+        _ => format!("{w} {r}/8"),
+    }
 }
 
-#[derive(Clone, Debug)]
-pub struct Mores {
-    pub dialogue_bottom: String,
-    pub dialogue_top: String,
-    pub bottom_on: bool,
-    pub top_on: bool,
-    pub auto_contd: bool,
-    pub scene_bottom: String,
-    pub scene_top: String,
-    pub scene_bottom_on: bool,
-    pub scene_top_on: bool,
-    pub scene_contd_number: bool,
+pub fn fmt_hm(mins: i64) -> String {
+    format!("{:02}:{:02}", mins / 60, mins % 60)
 }
+
+// ---------- computed strip info ----------
 
 #[derive(Clone, Debug, Default)]
-pub struct SmartLists {
-    pub characters: Vec<String>,
-    pub extensions: Vec<String>,
-    pub intros: Vec<String>,
-    pub intro_sep: String,
-    pub locations: Vec<String>,
-    pub times: Vec<String>,
-    pub time_sep: String,
-    pub transitions: Vec<String>,
+pub struct StripInfo {
+    pub date: Option<NaiveDate>,
+    pub shoot_day: Option<i64>,
+    /// For day breaks: totals of the day that ends here.
+    pub day_eighths: i64,
+    pub day_minutes: i64,
 }
 
-#[derive(Clone, Debug)]
-pub struct RevisionSet {
-    pub id: u32,
-    pub name: String,
-    pub mark: String,
-    pub color: [u8; 3],
-}
-
-#[derive(Clone, Debug)]
-pub struct Revisions {
-    pub active: u32,
-    pub mode: bool,
-    pub location: f32,
-    pub sets: Vec<RevisionSet>,
-    pub shown_all: bool,
-}
-
-#[derive(Clone, Debug)]
-pub struct SceneNumbering {
-    pub left: bool,
-    pub right: bool,
-    pub left_loc: f32,
-    pub right_loc: f32,
-}
-
-#[derive(Clone, Debug)]
-pub struct TagCategory {
-    pub id: String,
-    pub name: String,
-    pub number: u32,
-    pub color: [u8; 3],
-}
-
-#[derive(Clone, Debug)]
-pub struct TagDef {
-    pub id: String,
-    pub cat_id: String,
-    pub label: String,
-    pub number: u32,
-}
-
-#[derive(Clone, Debug)]
-pub struct ScriptNote {
-    /// The original element (kept for unknown attributes and rich text).
-    pub el: Element,
-    /// Anchor (paragraph index, char offset) for start and end of the range.
-    pub start: (usize, usize),
-    pub end: (usize, usize),
-}
-
-impl ScriptNote {
-    pub fn title(&self) -> String {
-        self.el.attr("Name").unwrap_or("").to_string()
+impl Schedule {
+    pub fn breakdown(&self) -> Option<&Breakdown> {
+        self.contents.breakdown.values().next()
     }
-    pub fn body(&self) -> String {
-        rich_text_of(&self.el)
-    }
-    pub fn color(&self) -> [u8; 3] {
-        self.el.attr("Color").map(parse_color).unwrap_or([255, 210, 80])
-    }
-    pub fn kind(&self) -> String {
-        self.el.attr("Type").unwrap_or("").to_string()
-    }
-}
-
-#[derive(Clone, Debug)]
-pub struct Beat {
-    pub el: Element,
-    pub pos: [f32; 2],
-    pub size: [f32; 2],
-    pub item: Option<Element>,
-}
-
-impl Beat {
-    pub fn id(&self) -> String {
-        self.el.attr("Id").unwrap_or("").to_string()
-    }
-    pub fn title(&self) -> String {
-        self.el.attr("Title").unwrap_or("").to_string()
-    }
-    pub fn body(&self) -> String {
-        self.el.child("Content").map(rich_text_of).unwrap_or_default()
-    }
-    pub fn color(&self) -> Option<[u8; 3]> {
-        self.el.attr("Color").map(parse_color)
-    }
-}
-
-/// Final Draft colours are `#RRRRGGGGBBBB` (16 bits per channel).
-pub fn parse_color(s: &str) -> [u8; 3] {
-    let h = s.trim_start_matches('#');
-    let parse = |part: &str| u8::from_str_radix(part.get(0..2).unwrap_or("00"), 16).unwrap_or(0);
-    if h.len() >= 12 {
-        [parse(&h[0..4]), parse(&h[4..8]), parse(&h[8..12])]
-    } else if h.len() >= 6 {
-        [parse(&h[0..2]), parse(&h[2..4]), parse(&h[4..6])]
-    } else {
-        [0, 0, 0]
-    }
-}
-
-pub fn color_to_fd(c: [u8; 3]) -> String {
-    format!("#{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}", c[0], c[0], c[1], c[1], c[2], c[2])
-}
-
-// ------------------------------------------------------------------ document
-
-#[derive(Clone, Debug)]
-pub struct DualWrap {
-    pub attrs: Vec<(String, String)>,
-    /// Non-paragraph children of `<DualDialogue>` (spell-check lists...).
-    pub extra: Vec<Node>,
-    /// Children of the wrapping paragraph after `<DualDialogue>` (often an empty `<Text/>`).
-    pub tail: Vec<Node>,
-}
-
-#[derive(Clone)]
-pub struct Document {
-    pub xml: XmlDocument,
-    pub paras: Vec<Para>,
-    pub duals: Vec<DualWrap>,
-    /// Non-paragraph children of `<Content>` with the paragraph index they preceded.
-    pub content_extra: Vec<(usize, Node)>,
-    pub title_page: Vec<Para>,
-    pub notes: Vec<ScriptNote>,
-    pub beats: Vec<Beat>,
-    pub specs: Vec<ElementSpec>,
-    pub page: PageSetup,
-    pub mores: Mores,
-    pub smart: SmartLists,
-    pub revisions: Revisions,
-    pub numbering: SceneNumbering,
-    pub tag_cats: Vec<TagCategory>,
-    pub tag_defs: Vec<TagDef>,
-    pub target_pages: u32,
-    pub edited: bool,
-}
-
-impl Document {
-    // ---------------------------------------------------------- loading
-    pub fn from_fdx(data: &str) -> Result<Document, String> {
-        let xml = xml::parse(data)?;
-        if xml.root.name != "FinalDraft" {
-            return Err("Bukan file Final Draft (tidak ada <FinalDraft>)".into());
+    pub fn breakdown_mut(&mut self) -> &mut Breakdown {
+        if self.contents.breakdown.is_empty() {
+            let id = new_id();
+            self.contents.breakdown.insert(id.clone(), Breakdown { id, name: "Default".into(), sheets: vec![] });
         }
-        let mut doc = Document {
-            xml,
-            paras: Vec::new(),
-            duals: Vec::new(),
-            content_extra: Vec::new(),
-            title_page: Vec::new(),
-            notes: Vec::new(),
-            beats: Vec::new(),
-            specs: Vec::new(),
-            page: PageSetup { width: 8.5, height: 11.0, top: 72.0, bottom: 72.0, header: 36.0, footer: 36.0, break_at_sentences: true, smart_quotes: true },
-            mores: Mores {
-                dialogue_bottom: "(MORE)".into(),
-                dialogue_top: "(CONT'D)".into(),
-                bottom_on: true,
-                top_on: true,
-                auto_contd: true,
-                scene_bottom: "(CONTINUED)".into(),
-                scene_top: "CONTINUED:".into(),
-                scene_bottom_on: false,
-                scene_top_on: false,
-                scene_contd_number: false,
-            },
-            smart: SmartLists::default(),
-            revisions: Revisions { active: 1, mode: false, location: 7.75, sets: Vec::new(), shown_all: false },
-            numbering: SceneNumbering { left: true, right: true, left_loc: 0.75, right_loc: 7.38 },
-            tag_cats: Vec::new(),
-            tag_defs: Vec::new(),
-            target_pages: 120,
-            edited: false,
-        };
-        doc.load_content();
-        doc.load_settings();
-        doc.load_notes();
-        doc.load_beats();
-        Ok(doc)
+        self.contents.breakdown.values_mut().next().unwrap()
     }
-
-    fn load_content(&mut self) {
-        let content = self.xml.root.child("Content").cloned().unwrap_or_default();
-        let mut paras = Vec::new();
-        let mut duals = Vec::new();
-        let mut extra = Vec::new();
-        for n in &content.children {
-            match n {
-                Node::Element(e) if e.name == "Paragraph" => {
-                    if let Some(dd) = e.child("DualDialogue") {
-                        let idx = duals.len();
-                        let mut wrap = DualWrap { attrs: e.attrs.clone(), extra: Vec::new(), tail: Vec::new() };
-                        let mut after = false;
-                        for c in &e.children {
-                            match c {
-                                Node::Element(x) if x.name == "DualDialogue" => after = true,
-                                Node::Text(t) if t.trim().is_empty() => {}
-                                other if after => wrap.tail.push(other.clone()),
-                                _ => {}
-                            }
-                        }
-                        for c in &dd.children {
-                            match c {
-                                Node::Element(p) if p.name == "Paragraph" => {
-                                    let mut para = para_from_xml(p);
-                                    para.dual = Some(idx);
-                                    paras.push(para);
-                                }
-                                Node::Text(t) if t.trim().is_empty() => {}
-                                other => wrap.extra.push(other.clone()),
-                            }
-                        }
-                        duals.push(wrap);
-                    } else {
-                        paras.push(para_from_xml(e));
-                    }
-                }
-                Node::Text(t) if t.trim().is_empty() => {}
-                other => extra.push((paras.len(), other.clone())),
+    pub fn sheet_map(&self) -> HashMap<&str, &Sheet> {
+        let mut m = HashMap::new();
+        if let Some(b) = self.breakdown() {
+            for s in &b.sheets {
+                m.insert(s.id.as_str(), s);
             }
         }
-        self.paras = paras;
-        self.duals = duals;
-        self.content_extra = extra;
-        if self.paras.is_empty() {
-            self.paras.push(Para::new("Scene Heading", ""));
-        }
-        self.title_page = self
-            .xml
-            .root
-            .child("TitlePage")
-            .and_then(|t| t.child("Content"))
-            .map(|c| c.elements_named("Paragraph").map(para_from_xml).collect())
-            .unwrap_or_default();
+        m
     }
-
-    pub fn load_settings(&mut self) {
-        let defaults = default_specs();
-        let root = &self.xml.root;
-        let mut specs = Vec::new();
-        for el in root.elements_named("ElementSettings") {
-            let name = el.attr("Type").unwrap_or("General");
-            let fb = defaults.iter().find(|d| d.name == name).cloned().unwrap_or_else(|| {
-                let mut g = defaults[0].clone();
-                g.name = name.to_string();
-                g
-            });
-            specs.push(parse_spec(el, &fb));
-        }
-        for d in &defaults {
-            if !specs.iter().any(|s| s.name == d.name) && matches!(d.name.as_str(), "General" | "Scene Heading" | "Action" | "Character" | "Parenthetical" | "Dialogue" | "Transition" | "Shot") {
-                specs.push(d.clone());
+    pub fn sheet(&self, id: &str) -> Option<&Sheet> {
+        self.breakdown()?.sheets.iter().find(|s| s.id == id)
+    }
+    pub fn sheet_mut(&mut self, id: &str) -> Option<&mut Sheet> {
+        self.breakdown_mut().sheets.iter_mut().find(|s| s.id == id)
+    }
+    pub fn elem_name(&self, id: &str) -> String {
+        self.contents.element.get(id).map(|e| e.name.clone()).unwrap_or_default()
+    }
+    pub fn category_by_code(&self, code: &str) -> Option<&Category> {
+        self.contents.category.values().find(|c| c.code.as_deref() == Some(code))
+    }
+    pub fn sorted_categories(&self) -> Vec<&Category> {
+        let mut v: Vec<&Category> = self.contents.category.values().collect();
+        v.sort_by(|a, b| a.sort_order.cmp(&b.sort_order).then(a.name.cmp(&b.name)));
+        v
+    }
+    pub fn elements_of(&self, cat_id: &str) -> Vec<&Element> {
+        let mut v: Vec<&Element> = self.contents.element.values().filter(|e| e.category_id == cat_id).collect();
+        v.sort_by(|a, b| natural_key(&a.board_id).cmp(&natural_key(&b.board_id)).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+        v
+    }
+    pub fn elements_of_code(&self, code: &str) -> Vec<&Element> {
+        match self.category_by_code(code) {
+            Some(c) => {
+                let id = c.id.clone();
+                let mut v = self.elements_of(&id);
+                v.sort_by_key(|e| e.sort_order);
+                v
             }
-        }
-        self.specs = specs;
-
-        if let Some(pl) = root.child("PageLayout") {
-            let n = |k: &str, d: f32| pl.attr(k).and_then(|v| v.parse::<f32>().ok()).unwrap_or(d);
-            self.page.top = n("TopMargin", 72.0);
-            self.page.bottom = n("BottomMargin", 72.0);
-            self.page.header = n("HeaderMargin", 36.0);
-            self.page.footer = n("FooterMargin", 36.0);
-            self.page.break_at_sentences = pl.attr("BreakDialogueAndActionAtSentences") != Some("No");
-            self.page.smart_quotes = pl.attr("UsesSmartQuotes") != Some("No");
-            if let Some(ps) = pl.child("PageSize") {
-                self.page.width = ps.attr("Width").and_then(|v| v.parse().ok()).unwrap_or(8.5);
-                self.page.height = ps.attr("Height").and_then(|v| v.parse().ok()).unwrap_or(11.0);
-            }
-        }
-        if let Some(m) = root.child("MoresAndContinueds") {
-            if let Some(d) = m.child("DialogueBreaks") {
-                let yes = |k: &str, def: bool| d.attr(k).map(|v| v == "Yes").unwrap_or(def);
-                self.mores.dialogue_bottom = d.attr("DialogueBottom").unwrap_or("(MORE)").into();
-                self.mores.dialogue_top = d.attr("DialogueTop").unwrap_or("(CONT'D)").into();
-                self.mores.bottom_on = yes("BottomOfPage", true);
-                self.mores.top_on = yes("TopOfNext", true);
-                self.mores.auto_contd = yes("AutomaticCharacterContinueds", true);
-            }
-            if let Some(s) = m.child("SceneBreaks") {
-                let yes = |k: &str, def: bool| s.attr(k).map(|v| v == "Yes").unwrap_or(def);
-                self.mores.scene_bottom = s.attr("SceneBottom").unwrap_or("(CONTINUED)").into();
-                self.mores.scene_top = s.attr("SceneTop").unwrap_or("CONTINUED:").into();
-                self.mores.scene_bottom_on = yes("SceneBottomOfPage", false);
-                self.mores.scene_top_on = yes("SceneTopOfNext", false);
-                self.mores.scene_contd_number = yes("ContinuedNumber", false);
-            }
-        }
-        let list = |parent: Option<&Element>, name: &str| -> Vec<String> {
-            parent.map(|p| p.elements_named(name).map(|e| e.text().trim().to_string()).filter(|s| !s.is_empty()).collect()).unwrap_or_default()
-        };
-        if let Some(st) = root.child("SmartType") {
-            self.smart.characters = list(st.child("Characters"), "Character");
-            self.smart.extensions = list(st.child("Extensions"), "Extension");
-            self.smart.intros = list(st.child("SceneIntros"), "SceneIntro");
-            self.smart.intro_sep = st.child("SceneIntros").and_then(|e| e.attr("Separator")).unwrap_or(". ").to_string();
-            self.smart.locations = list(st.child("Locations"), "Location");
-            self.smart.times = list(st.child("TimesOfDay"), "TimeOfDay");
-            self.smart.time_sep = st.child("TimesOfDay").and_then(|e| e.attr("Separator")).unwrap_or(" - ").to_string();
-            self.smart.transitions = list(st.child("Transitions"), "Transition");
-        }
-        if self.smart.intro_sep.is_empty() {
-            self.smart.intro_sep = ". ".into();
-        }
-        if self.smart.time_sep.is_empty() {
-            self.smart.time_sep = " - ".into();
-        }
-        if let Some(r) = root.child("Revisions") {
-            self.revisions.active = r.attr("ActiveSet").and_then(|v| v.parse().ok()).unwrap_or(1);
-            self.revisions.mode = r.attr("RevisionMode") == Some("Yes");
-            self.revisions.location = r.attr("Location").and_then(|v| v.parse().ok()).unwrap_or(7.75);
-            self.revisions.shown_all = r.attr("RevisionsShown") == Some("All");
-            self.revisions.sets = r
-                .elements_named("Revision")
-                .map(|e| RevisionSet {
-                    id: e.attr("ID").and_then(|v| v.parse().ok()).unwrap_or(0),
-                    name: e.attr("Name").unwrap_or("").into(),
-                    mark: e.attr("Mark").unwrap_or("*").into(),
-                    color: e.attr("PageColor").map(parse_color).unwrap_or([255, 255, 255]),
-                })
-                .collect();
-        }
-        if let Some(s) = root.child("SceneNumberOptions") {
-            self.numbering.left = s.attr("ShowNumbersOnLeft") != Some("No");
-            self.numbering.right = s.attr("ShowNumbersOnRight") != Some("No");
-            self.numbering.left_loc = s.attr("LeftLocation").and_then(|v| v.parse().ok()).unwrap_or(0.75);
-            self.numbering.right_loc = s.attr("RightLocation").and_then(|v| v.parse().ok()).unwrap_or(7.38);
-        }
-        if let Some(td) = root.child("TagData") {
-            self.tag_cats = td
-                .child("TagCategories")
-                .map(|c| {
-                    c.elements_named("TagCategory")
-                        .map(|e| TagCategory {
-                            id: e.attr("Id").unwrap_or("").into(),
-                            name: e.attr("Name").unwrap_or("").into(),
-                            number: e.attr("Number").and_then(|v| v.parse().ok()).unwrap_or(0),
-                            color: e.attr("Color").map(parse_color).unwrap_or([120, 120, 120]),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            self.tag_cats.sort_by_key(|c| c.number);
-            self.tag_defs = td
-                .child("TagDefinitions")
-                .map(|c| {
-                    c.elements_named("TagDefinition")
-                        .map(|e| TagDef {
-                            id: e.attr("Id").unwrap_or("").into(),
-                            cat_id: e.attr("CatId").unwrap_or("").into(),
-                            label: e.attr("Label").unwrap_or("").into(),
-                            number: e.attr("Number").and_then(|v| v.parse().ok()).unwrap_or(0),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-        }
-        if let Some(t) = root.child("TargetScriptLength") {
-            self.target_pages = t.text().trim().parse().unwrap_or(120);
+            None => vec![],
         }
     }
 
-    fn load_notes(&mut self) {
-        let offsets = self.para_offsets();
-        let mut notes = Vec::new();
-        if let Some(sn) = self.xml.root.child("ScriptNotes") {
-            for e in sn.elements_named("ScriptNote") {
-                let (a, b) = e
-                    .attr("Range")
-                    .and_then(|r| {
-                        let mut it = r.split(',').map(|x| x.trim().parse::<usize>().ok());
-                        Some((it.next()??, it.next()??))
-                    })
-                    .unwrap_or((0, 0));
-                notes.push(ScriptNote { el: e.clone(), start: anchor_of(&offsets, &self.paras, a), end: anchor_of(&offsets, &self.paras, b) });
+    /// Text colour and background (hex) for a sheet's strip, from the I/E + D/N rules.
+    pub fn strip_colors(&self, sheet: &Sheet) -> (String, String) {
+        for r in self.contents.rules.values() {
+            if r.int_ext == sheet.int_ext && r.day_night == sheet.day_night {
+                return (palette_hex(&r.color).to_string(), palette_hex(&r.background_color).to_string());
             }
         }
-        self.notes = notes;
+        (palette_hex(DEFAULT_TEXT_KEY).into(), palette_hex(DEFAULT_BG_KEY).into())
     }
 
-    fn load_beats(&mut self) {
-        let items: BTreeMap<String, Element> = self
-            .xml
-            .root
-            .child("DisplayBoards")
-            .and_then(|d| d.elements_named("DisplayBoard").find(|b| b.attr("Type") == Some("Beat")))
-            .map(|b| b.elements_named("Item").map(|i| (i.attr("Id").unwrap_or("").to_string(), i.clone())).collect())
-            .unwrap_or_default();
-        let mut beats = Vec::new();
-        if let Some(li) = self.xml.root.child("ListItems") {
-            for (n, e) in li.elements_named("ListItem").filter(|e| e.attr("Type") == Some("Beat")).enumerate() {
-                let id = e.attr("Id").unwrap_or("").to_string();
-                let item = items.get(&id).cloned();
-                let num = |it: &Option<Element>, k: &str, d: f32| it.as_ref().and_then(|i| i.attr(k)).and_then(|v| v.parse::<f32>().ok()).unwrap_or(d);
-                let pos = [num(&item, "Left", 40.0 + (n % 4) as f32 * 260.0), num(&item, "Top", 40.0 + (n / 4) as f32 * 140.0)];
-                let size = [num(&item, "Width", 240.0), num(&item, "Height", 100.0)];
-                beats.push(Beat { el: e.clone(), pos, size, item });
+    /// Cast IDs on a sheet, ordered by number.
+    pub fn cast_ids(&self, sheet: &Sheet) -> String {
+        let cast = self.category_by_code("castMember").map(|c| c.id.clone()).unwrap_or_default();
+        let mut ids: Vec<String> = sheet
+            .elements
+            .keys()
+            .filter_map(|id| self.contents.element.get(id))
+            .filter(|e| e.category_id == cast)
+            .map(|e| if e.board_id.is_empty() { e.name.chars().take(3).collect() } else { e.board_id.clone() })
+            .collect();
+        ids.sort_by_key(|s| natural_key(s));
+        ids.join(", ")
+    }
+
+    /// Element ids a sheet uses: its linked elements plus set/location/etc. header fields.
+    pub fn sheet_element_ids(sheet: &Sheet) -> Vec<String> {
+        let mut v: Vec<String> = sheet.elements.iter().filter(|(_, on)| **on).map(|(k, _)| k.clone()).collect();
+        for f in [&sheet.int_ext, &sheet.day_night, &sheet.set, &sheet.unit, &sheet.script_day, &sheet.sequence, &sheet.location] {
+            if !f.is_empty() {
+                v.push(f.clone());
             }
-        }
-        self.beats = beats;
-    }
-
-    /// Global character offset of each paragraph start (each paragraph counts
-    /// its characters plus one separator), the model used for note ranges.
-    pub fn para_offsets(&self) -> Vec<usize> {
-        let mut v = Vec::with_capacity(self.paras.len());
-        let mut acc = 0;
-        for p in &self.paras {
-            v.push(acc);
-            acc += p.char_len() + 1;
         }
         v
     }
 
-    // ---------------------------------------------------------- saving
-    pub fn to_fdx(&self) -> String {
-        let mut x = self.xml.clone();
-        let root = &mut x.root;
-        // Content
-        let mut content_children: Vec<Node> = Vec::new();
-        let mut extra_iter = self.content_extra.iter().peekable();
-        let mut i = 0;
-        while i < self.paras.len() {
-            while let Some((at, n)) = extra_iter.peek() {
-                if *at <= i {
-                    content_children.push(n.clone());
-                    extra_iter.next();
-                } else {
-                    break;
-                }
-            }
-            let p = &self.paras[i];
-            if let Some(d) = p.dual {
-                let mut j = i;
-                let mut inner = Element::new("DualDialogue");
-                let wrap = self.duals.get(d);
-                if let Some(w) = wrap {
-                    inner.children.extend(w.extra.iter().cloned());
-                }
-                while j < self.paras.len() && self.paras[j].dual == Some(d) {
-                    inner.children.push(Node::Element(para_to_xml(&self.paras[j])));
-                    j += 1;
-                }
-                let mut outer = Element::new("Paragraph");
-                outer.attrs = wrap.map(|w| w.attrs.clone()).unwrap_or_else(|| vec![("Type".into(), "General".into())]);
-                outer.children.push(Node::Element(inner));
-                if let Some(w) = wrap {
-                    outer.children.extend(w.tail.iter().cloned());
-                }
-                content_children.push(Node::Element(outer));
-                i = j;
-            } else {
-                content_children.push(Node::Element(para_to_xml(p)));
-                i += 1;
-            }
-        }
-        for (_, n) in extra_iter {
-            content_children.push(n.clone());
-        }
-        root.ensure_child("Content").children = content_children;
-
-        // Title page
-        if !self.title_page.is_empty() || root.child("TitlePage").is_some() {
-            let tp = root.ensure_child("TitlePage");
-            let c = tp.ensure_child("Content");
-            c.children = self.title_page.iter().map(|p| Node::Element(para_to_xml(p))).collect();
-        }
-
-        // Script notes with recomputed ranges
-        let offsets = self.para_offsets();
-        let total: usize = self.paras.iter().map(|p| p.char_len() + 1).sum();
-        let had_notes = root.child("ScriptNotes").is_some();
-        if had_notes || !self.notes.is_empty() {
-            let sn = root.ensure_child("ScriptNotes");
-            sn.children.retain(|n| !matches!(n, Node::Element(e) if e.name == "ScriptNote"));
-            for note in &self.notes {
-                let mut e = note.el.clone();
-                let a = offset_of(&offsets, &self.paras, note.start).min(total);
-                let b = offset_of(&offsets, &self.paras, note.end).min(total).max(a);
-                let new_range = format!("{a},{b}");
-                if e.attr("Range") != Some(new_range.as_str()) {
-                    e.set_attr("Range", &new_range);
-                }
-                sn.children.push(Node::Element(e));
-            }
-        }
-
-        // Beats: walk the original lists in place so their order and any other
-        // kinds of items (acts, story-map entries, text boxes) stay as they were.
-        if !self.beats.is_empty() || root.child("ListItems").is_some() {
-            let current: BTreeMap<String, &Beat> = self.beats.iter().map(|b| (b.id(), b)).collect();
-            let li = root.ensure_child("ListItems");
-            let old_beat_ids: Vec<String> = li.elements_named("ListItem").filter(|e| e.attr("Type") == Some("Beat")).map(|e| e.attr("Id").unwrap_or("").to_string()).collect();
-            let mut kids: Vec<Node> = Vec::new();
-            let mut last_beat = None;
-            for n in li.children.drain(..) {
-                match n {
-                    Node::Element(e) if e.name == "ListItem" && e.attr("Type") == Some("Beat") => {
-                        if let Some(b) = current.get(e.attr("Id").unwrap_or("")) {
-                            kids.push(Node::Element(b.el.clone()));
-                            last_beat = Some(kids.len());
-                        }
-                    }
-                    Node::Text(t) if t.trim().is_empty() => {}
-                    other => kids.push(other),
-                }
-            }
-            let mut at = last_beat.unwrap_or(0);
-            for b in &self.beats {
-                if !old_beat_ids.contains(&b.id()) {
-                    kids.insert(at, Node::Element(b.el.clone()));
-                    at += 1;
-                }
-            }
-            li.children = kids;
-            let boards = root.ensure_child("DisplayBoards");
-            if !boards.elements_named("DisplayBoard").any(|b| b.attr("Type") == Some("Beat")) {
-                boards.children.insert(
-                    0,
-                    Node::Element(Element::with_attrs(
-                        "DisplayBoard",
-                        &[("Height", "10000"), ("Id", &new_id()), ("ScrollOrigin", "0,0"), ("Type", "Beat"), ("Width", "24000"), ("ZoomLevel", "100.000")],
-                    )),
-                );
-            }
-            let board_item = |beat: &Beat| -> Element {
-                let mut it = beat.item.clone().unwrap_or_else(|| Element::new("Item"));
-                let set_num = |it: &mut Element, k: &str, v: f32| {
-                    let s = format!("{}", v.round() as i64);
-                    if it.attr(k).and_then(|o| o.parse::<f32>().ok()).map(|o| o.round() as i64) != Some(v.round() as i64) {
-                        it.set_attr(k, &s);
-                    }
-                };
-                set_num(&mut it, "Height", beat.size[1]);
-                if it.attr("Id").is_none() {
-                    it.set_attr("Id", &beat.id());
-                }
-                set_num(&mut it, "Left", beat.pos[0]);
-                set_num(&mut it, "Top", beat.pos[1]);
-                set_num(&mut it, "Width", beat.size[0]);
-                it
-            };
-            for n in boards.children.iter_mut() {
-                let Node::Element(b) = n else { continue };
-                let is_beat_board = b.attr("Type") == Some("Beat");
-                let mut seen: Vec<String> = Vec::new();
-                let mut kids = Vec::new();
-                for c in b.children.drain(..) {
-                    match c {
-                        Node::Element(e) if e.name == "Item" => {
-                            let id = e.attr("Id").unwrap_or("").to_string();
-                            if let Some(beat) = current.get(&id) {
-                                seen.push(id);
-                                kids.push(Node::Element(if is_beat_board { board_item(beat) } else { e }));
-                            } else if !old_beat_ids.contains(&id) {
-                                kids.push(Node::Element(e));
-                            }
-                        }
-                        other => kids.push(other),
-                    }
-                }
-                if is_beat_board {
-                    for beat in &self.beats {
-                        if !seen.contains(&beat.id()) {
-                            kids.push(Node::Element(board_item(beat)));
-                        }
-                    }
-                }
-                b.children = kids;
-            }
-        }
-
-        // Tag definitions (new ones are appended)
-        if !self.tag_defs.is_empty() {
-            let td = root.ensure_child("TagData");
-            let defs = td.ensure_child("TagDefinitions");
-            let existing: Vec<String> = defs.elements_named("TagDefinition").map(|e| e.attr("Id").unwrap_or("").to_string()).collect();
-            for d in &self.tag_defs {
-                if !existing.contains(&d.id) {
-                    defs.children.push(Node::Element(Element::with_attrs(
-                        "TagDefinition",
-                        &[("CatId", &d.cat_id), ("Id", &d.id), ("Label", &d.label), ("Number", &d.number.to_string())],
-                    )));
-                }
-            }
-            let ids: Vec<&String> = self.tag_defs.iter().map(|d| &d.id).collect();
-            defs.children.retain(|n| match n {
-                Node::Element(e) if e.name == "TagDefinition" => ids.iter().any(|i| Some(i.as_str()) == e.attr("Id")),
-                _ => true,
-            });
-        }
-
-        // SmartType: add newly used characters and locations
-        if let Some(st) = root.child_mut("SmartType") {
-            sync_list(st, "Characters", "Character", &self.smart.characters);
-            sync_list(st, "Locations", "Location", &self.smart.locations);
-        }
-        // Scene properties: page and length are derived values; refresh them only
-        // after the person edited the script so untouched files stay identical.
-        xml::serialize(&x)
+    pub fn max_board_id(&self, cat_id: &str) -> i64 {
+        self.contents
+            .element
+            .values()
+            .filter(|e| e.category_id == cat_id)
+            .filter_map(|e| e.board_id.parse::<i64>().ok())
+            .max()
+            .unwrap_or(0)
     }
 
-    // ------------------------------------------------------ queries
-    pub fn spec(&self, kind: &str) -> ElementSpec {
-        if let Some(s) = self.specs.iter().find(|s| s.name == kind) {
-            return s.clone();
+    /// Finds an element by name in a category or creates it. Returns its id.
+    pub fn ensure_element(&mut self, cat_id: &str, name: &str) -> String {
+        let name = name.trim();
+        if let Some(e) = self.contents.element.values().find(|e| e.category_id == cat_id && e.name.eq_ignore_ascii_case(name)) {
+            return e.id.clone();
         }
-        if let Some(s) = default_specs().into_iter().find(|s| s.name == kind) {
-            return s;
+        let is_cast = self.contents.category.get(cat_id).and_then(|c| c.code.as_deref()) == Some("castMember");
+        let board_id = if is_cast { (self.max_board_id(cat_id) + 1).to_string() } else { String::new() };
+        let sort = self.contents.element.values().filter(|e| e.category_id == cat_id).count() as i64 + 1;
+        let id = new_id();
+        self.contents.element.insert(
+            id.clone(),
+            Element {
+                id: id.clone(),
+                name: name.to_string(),
+                category_id: cat_id.to_string(),
+                board_id,
+                sort_order: sort,
+                min_drop_days: 1,
+                ..Default::default()
+            },
+        );
+        id
+    }
+
+    /// Adds a new sheet and puts its strip at the end of every board's first normal segment.
+    pub fn add_sheet(&mut self, sheet: Sheet) -> String {
+        let id = sheet.id.clone();
+        self.breakdown_mut().sheets.push(sheet);
+        for b in self.contents.stripboard.values_mut() {
+            if let Some(seg) = b.segments.iter_mut().find(|s| !s.is_boneyard()) {
+                seg.strips.push(Strip::breakdown(&id));
+            }
         }
-        let mut g = self.specs.iter().find(|s| s.name == "General").cloned().unwrap_or_else(|| default_specs()[0].clone());
-        g.name = kind.into();
-        g
+        id
     }
 
-    /// Element names in menu order.
-    pub fn element_names(&self) -> Vec<String> {
-        self.specs.iter().map(|s| s.name.clone()).collect()
-    }
-
-    pub fn scenes(&self) -> Vec<usize> {
-        self.paras.iter().enumerate().filter(|(_, p)| p.kind() == "Scene Heading").map(|(i, _)| i).collect()
-    }
-
-    /// Paragraph range [start, end) of the scene starting at heading `h`.
-    pub fn scene_range(&self, h: usize) -> (usize, usize) {
-        let mut e = h + 1;
-        while e < self.paras.len() && self.paras[e].kind() != "Scene Heading" {
-            e += 1;
+    pub fn delete_sheet(&mut self, id: &str) {
+        self.breakdown_mut().sheets.retain(|s| s.id != id);
+        for b in self.contents.stripboard.values_mut() {
+            for seg in &mut b.segments {
+                seg.strips.retain(|s| s.sheet != id);
+            }
         }
-        (h, e)
     }
 
-    pub fn character_name(text: &str) -> String {
-        let t = text.trim();
-        let base = match t.find('(') {
-            Some(i) => &t[..i],
-            None => t,
-        };
-        base.trim().trim_end_matches('^').trim().to_uppercase()
-    }
-
-    pub fn characters(&self) -> Vec<(String, usize)> {
-        let mut m: BTreeMap<String, usize> = BTreeMap::new();
-        for p in &self.paras {
-            if p.kind() == "Character" {
-                let n = Self::character_name(&p.text());
-                if !n.is_empty() {
-                    *m.entry(n).or_default() += 1;
+    pub fn delete_element(&mut self, id: &str) {
+        self.contents.element.remove(id);
+        for s in &mut self.breakdown_mut().sheets {
+            s.elements.remove(id);
+            for f in [&mut s.int_ext, &mut s.day_night, &mut s.set, &mut s.unit, &mut s.script_day, &mut s.sequence, &mut s.location] {
+                if f == id {
+                    f.clear();
                 }
             }
         }
-        m.into_iter().collect()
+        for b in self.contents.stripboard.values_mut() {
+            for seg in &mut b.segments {
+                for ev in &mut seg.calendar.events {
+                    ev.elements.retain(|e| e != id);
+                }
+            }
+        }
+        self.contents.redflag.retain(|_, f| f.element_id != id);
     }
 
-    pub fn tag_cat(&self, id: &str) -> Option<&TagCategory> {
-        self.tag_cats.iter().find(|c| c.id == id)
-    }
-    pub fn tag_def_by_number(&self, n: u32) -> Option<&TagDef> {
-        self.tag_defs.iter().find(|d| d.number == n)
-    }
-
-    pub fn revision_color(&self, id: u32) -> Option<[u8; 3]> {
-        self.revisions.sets.iter().find(|s| s.id == id).map(|s| s.color)
-    }
-
-    // ----------------------------------------------------- settings writes
-    pub fn write_page_setup(&mut self) {
-        let p = self.page.clone();
-        let pl = self.xml.root.ensure_child("PageLayout");
-        pl.set_attr("BottomMargin", &format!("{}", p.bottom));
-        pl.set_attr("BreakDialogueAndActionAtSentences", yn(p.break_at_sentences));
-        pl.set_attr("FooterMargin", &format!("{}", p.footer));
-        pl.set_attr("HeaderMargin", &format!("{}", p.header));
-        pl.set_attr("TopMargin", &format!("{}", p.top));
-        pl.set_attr("UsesSmartQuotes", yn(p.smart_quotes));
-        let ps = pl.ensure_child("PageSize");
-        ps.set_attr("Height", &format!("{:.2}", p.height));
-        ps.set_attr("Width", &format!("{:.2}", p.width));
-    }
-
-    pub fn write_mores(&mut self) {
-        let m = self.mores.clone();
-        let mc = self.xml.root.ensure_child("MoresAndContinueds");
-        let d = mc.ensure_child("DialogueBreaks");
-        d.set_attr("AutomaticCharacterContinueds", yn(m.auto_contd));
-        d.set_attr("BottomOfPage", yn(m.bottom_on));
-        d.set_attr("DialogueBottom", &m.dialogue_bottom);
-        d.set_attr("DialogueTop", &m.dialogue_top);
-        d.set_attr("TopOfNext", yn(m.top_on));
-        let s = mc.ensure_child("SceneBreaks");
-        s.set_attr("ContinuedNumber", yn(m.scene_contd_number));
-        s.set_attr("SceneBottom", &m.scene_bottom);
-        s.set_attr("SceneBottomOfPage", yn(m.scene_bottom_on));
-        s.set_attr("SceneTop", &m.scene_top);
-        s.set_attr("SceneTopOfNext", yn(m.scene_top_on));
-    }
-
-    pub fn write_revisions(&mut self) {
-        let r = self.revisions.clone();
-        let el = self.xml.root.ensure_child("Revisions");
-        el.set_attr("ActiveSet", &r.active.to_string());
-        el.set_attr("RevisionMode", yn(r.mode));
-        el.set_attr("RevisionsShown", if r.shown_all { "All" } else { "Active" });
-        for n in el.children.iter_mut() {
-            if let Node::Element(e) = n {
-                if e.name == "Revision" {
-                    let id: u32 = e.attr("ID").and_then(|v| v.parse().ok()).unwrap_or(0);
-                    if let Some(s) = r.sets.iter().find(|s| s.id == id) {
-                        if e.attr("Name") != Some(s.name.as_str()) {
-                            e.set_attr("Name", &s.name);
-                        }
+    /// Makes sure each board has a normal segment and a boneyard, every sheet sits on each board,
+    /// and every element's category exists.
+    pub fn normalize(&mut self) {
+        if self.kind.is_empty() {
+            self.kind = "schedule".into();
+        }
+        if self.id.is_empty() {
+            self.id = new_id();
+        }
+        for breakdown in self.contents.breakdown.values_mut() {
+            for sheet in &mut breakdown.sheets {
+                sheet.elements.retain(|_, enabled| *enabled);
+            }
+        }
+        let sheet_ids: Vec<String> = self.breakdown().map(|b| b.sheets.iter().map(|s| s.id.clone()).collect()).unwrap_or_default();
+        if self.contents.stripboard.is_empty() {
+            let id = new_id();
+            self.contents.stripboard.insert(id.clone(), Stripboard { id, name: "Default Stripboard".into(), ..Default::default() });
+        }
+        for b in self.contents.stripboard.values_mut() {
+            if !b.segments.iter().any(|s| !s.is_boneyard()) {
+                b.segments.insert(0, Segment { id: new_id(), name: "Utama".into(), kind: "normal".into(), ..Default::default() });
+            }
+            if !b.segments.iter().any(|s| s.is_boneyard()) {
+                let cal = b.segments[0].calendar.clone();
+                b.segments.push(Segment { id: new_id(), name: "Cadangan".into(), kind: "boneyard".into(), calendar: cal, ..Default::default() });
+            }
+            for seg in &mut b.segments {
+                for s in &mut seg.strips {
+                    if s.id.is_empty() {
+                        s.id = new_id();
                     }
                 }
             }
-        }
-    }
-
-    pub fn write_numbering(&mut self) {
-        let n = self.numbering.clone();
-        let el = self.xml.root.ensure_child("SceneNumberOptions");
-        el.set_attr("ShowNumbersOnLeft", yn(n.left));
-        el.set_attr("ShowNumbersOnRight", yn(n.right));
-    }
-
-    pub fn write_specs(&mut self) {
-        let specs = self.specs.clone();
-        let root = &mut self.xml.root;
-        for s in &specs {
-            let new_el = spec_to_xml(s);
-            let mut found = false;
-            for n in root.children.iter_mut() {
-                if let Node::Element(e) = n {
-                    if e.name == "ElementSettings" && e.attr("Type") == Some(s.name.as_str()) {
-                        // update only the values we manage, keep the rest
-                        if let (Some(p), Some(np)) = (e.child_mut("ParagraphSpec"), new_el.child("ParagraphSpec")) {
-                            for k in ["Alignment", "FirstIndent", "LeftIndent", "RightIndent", "SpaceBefore", "Spacing", "StartsNewPage"] {
-                                let nv = np.attr(k).unwrap_or("").to_string();
-                                let ov = p.attr(k).and_then(|v| v.parse::<f32>().ok());
-                                let nvf = nv.parse::<f32>().ok();
-                                if ov.is_some() && nvf.is_some() && (ov.unwrap() - nvf.unwrap()).abs() < 1e-4 {
-                                    continue;
-                                }
-                                if p.attr(k) != Some(nv.as_str()) {
-                                    p.set_attr(k, &nv);
-                                }
-                            }
-                        }
-                        if let (Some(b), Some(nb)) = (e.child_mut("Behavior"), new_el.child("Behavior")) {
-                            for k in ["ReturnKey", "TabKey"] {
-                                let nv = nb.attr(k).unwrap_or("").to_string();
-                                if b.attr(k) != Some(nv.as_str()) {
-                                    b.set_attr(k, &nv);
-                                }
-                            }
-                        }
-                        found = true;
-                    }
-                }
-            }
-            if !found {
-                // insert after the last ElementSettings
-                let pos = root.children.iter().rposition(|n| matches!(n, Node::Element(e) if e.name == "ElementSettings")).map(|p| p + 1).unwrap_or(root.children.len());
-                root.children.insert(pos, Node::Element(new_el));
-            }
-        }
-    }
-
-    pub fn write_target(&mut self) {
-        let t = self.target_pages;
-        self.xml.root.ensure_child("TargetScriptLength").set_text(&t.to_string());
-    }
-
-    pub fn remember_smart_words(&mut self) {
-        for (name, _) in self.characters() {
-            if !self.smart.characters.iter().any(|c| c.eq_ignore_ascii_case(&name)) {
-                self.smart.characters.push(name);
-            }
-        }
-        let headings: Vec<String> = self.scenes().iter().map(|&i| self.paras[i].text()).collect();
-        for h in headings {
-            if let Some(loc) = heading_location(&h, &self.smart) {
-                if !loc.is_empty() && !self.smart.locations.iter().any(|c| c.eq_ignore_ascii_case(&loc)) {
-                    self.smart.locations.push(loc);
-                }
-            }
-        }
-    }
-
-    /// Updates Page/Length of each scene's properties (derived data).
-    pub fn refresh_scene_props(&mut self, info: &[(usize, usize, usize)]) {
-        if !self.edited {
-            return;
-        }
-        for &(para, page, eighths) in info {
-            if let Some(p) = self.paras.get_mut(para) {
-                if p.scene_props().is_some() {
-                    let sp = p.scene_props_mut();
-                    let len = eighths_text(eighths);
-                    if sp.attr("Length") != Some(len.as_str()) {
-                        sp.set_attr("Length", &len);
-                    }
-                    let pg = page.to_string();
-                    if sp.attr("Page") != Some(pg.as_str()) {
-                        sp.set_attr("Page", &pg);
-                    }
+            let on_board: std::collections::HashSet<String> =
+                b.segments.iter().flat_map(|s| s.strips.iter().filter(|x| x.is_breakdown()).map(|x| x.sheet.clone())).collect();
+            let missing: Vec<String> = sheet_ids.iter().filter(|id| !on_board.contains(*id)).cloned().collect();
+            if let Some(seg) = b.segments.iter_mut().find(|s| s.is_boneyard()) {
+                for id in missing {
+                    seg.strips.push(Strip::breakdown(&id));
                 }
             }
         }
     }
 }
 
-fn yn(b: bool) -> &'static str {
-    if b { "Yes" } else { "No" }
+/// Sort key that orders "2" before "10" and "12A" after "12".
+pub fn natural_key(s: &str) -> (i64, String) {
+    let digits: String = s.trim().chars().take_while(|c| c.is_ascii_digit()).collect();
+    let n = digits.parse::<i64>().unwrap_or(i64::MAX);
+    (n, s.trim().to_lowercase())
 }
 
-fn sync_list(st: &mut Element, parent: &str, item: &str, values: &[String]) {
-    let p = st.ensure_child(parent);
-    let existing: Vec<String> = p.elements_named(item).map(|e| e.text().trim().to_string()).collect();
-    for v in values {
-        if !existing.iter().any(|e| e.eq_ignore_ascii_case(v)) {
-            let mut e = Element::new(item);
-            e.set_text(v);
-            p.children.push(Node::Element(e));
+/// Assigns dates and shoot-day numbers to a segment's strips (the original's RA()).
+pub fn compute_segment(seg: &Segment, sheets: &HashMap<&str, &Sheet>) -> Vec<StripInfo> {
+    let mut out = vec![StripInfo::default(); seg.strips.len()];
+    let boneyard = seg.is_boneyard();
+    let last_day = seg.strips.iter().rposition(|s| s.is_day());
+    let mut unscheduled = last_day.is_none();
+    let mut date = parse_ymd(&seg.calendar.prod_start);
+    if let Some(d) = date.as_mut() {
+        let mut guard = 0;
+        while day_status(&seg.calendar, *d).is_some() && guard < 3660 {
+            *d += Duration::days(1);
+            guard += 1;
         }
     }
+    let mut day_no: i64 = 1;
+    let mut minutes = 0;
+    let mut eighths = 0;
+    for (i, strip) in seg.strips.iter().enumerate() {
+        if !unscheduled {
+            out[i].date = if boneyard { None } else { date };
+            out[i].shoot_day = Some(day_no);
+        }
+        if strip.is_day() {
+            unscheduled = Some(i) == last_day;
+            out[i].day_minutes = minutes;
+            out[i].day_eighths = eighths;
+            minutes = 0;
+            eighths = 0;
+            if !boneyard {
+                if let Some(d) = date.as_mut() {
+                    *d += Duration::days(1);
+                    let mut guard = 0;
+                    while day_status(&seg.calendar, *d).is_some() && guard < 3660 {
+                        *d += Duration::days(1);
+                        guard += 1;
+                    }
+                }
+            }
+            out[i].shoot_day = Some(day_no);
+            day_no += 1;
+        } else if strip.is_breakdown() {
+            if let Some(s) = sheets.get(strip.sheet.as_str()) {
+                minutes += s.est_minutes_total();
+                eighths += s.eighths;
+            }
+        } else if strip.is_banner() {
+            minutes += strip.est_hours * 60 + strip.est_minutes;
+        }
+    }
+    out
 }
 
-/// Location part of a scene heading: between the intro (INT./EXT.) and the time separator.
-pub fn heading_location(h: &str, smart: &SmartLists) -> Option<String> {
-    let up = h.trim().to_uppercase();
-    let mut rest = up.as_str();
-    let mut intros: Vec<String> = smart.intros.clone();
-    intros.extend(["INT", "EXT", "I/E", "INT/EXT", "EXT/INT", "EKS", "INT./EXT", "EXT./INT"].iter().map(|s| s.to_string()));
-    intros.sort_by_key(|s| std::cmp::Reverse(s.len()));
-    for i in &intros {
-        if let Some(r) = rest.strip_prefix(i.as_str()) {
-            rest = r.trim_start_matches(['.', ' ']);
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum AutoBreak {
+    Pages,
+    ShootTime,
+    ScreenTime,
+}
+
+/// Removes every day break and inserts new ones.
+/// Pages and screen time only look at scene strips; a strip that brings the running total to the
+/// limit or past it gets a day break right after it. Shoot time also counts banners: a banner that
+/// reaches the limit, once the day already holds a strip, gets its day break placed before it.
+/// A day break always follows the last strip.
+pub fn auto_day_breaks(seg: &mut Segment, sheets: &HashMap<&str, &Sheet>, mode: AutoBreak, limit: i64) {
+    let mut strips: Vec<Strip> = seg.strips.iter().filter(|s| !s.is_day()).cloned().collect();
+    let n = strips.len();
+    if n == 0 {
+        seg.strips = strips;
+        return;
+    }
+    let mut acc = 0;
+    let mut counted = 0; // strips that added time to the current day (C in Ll)
+    let mut offset = 0;
+    for i in 0..n {
+        let t = i + offset;
+        if i == n - 1 {
+            strips.insert(t + 1, Strip::day());
             break;
         }
-    }
-    let sep = smart.time_sep.trim();
-    let loc = if !sep.is_empty() {
-        match rest.rfind(&format!(" {sep} ")) {
-            Some(i) => &rest[..i],
-            None => rest.trim_end_matches(&format!(" {sep}")),
-        }
-    } else {
-        rest
-    };
-    Some(loc.trim().to_string())
-}
-
-pub fn heading_time(h: &str, smart: &SmartLists) -> String {
-    let up = h.trim().to_uppercase();
-    let sep = smart.time_sep.trim();
-    match up.rfind(&format!(" {sep} ")) {
-        Some(i) => up[i + sep.len() + 2..].trim().to_string(),
-        None => String::new(),
-    }
-}
-
-pub fn heading_intro(h: &str) -> String {
-    let up = h.trim().to_uppercase();
-    up.split(['.', ' ']).next().unwrap_or("").to_string()
-}
-
-pub fn eighths_text(e: usize) -> String {
-    if e == 0 {
-        return "0".into();
-    }
-    let whole = e / 8;
-    let rem = e % 8;
-    if whole == 0 {
-        format!("{rem}/8")
-    } else if rem == 0 {
-        format!("{whole}")
-    } else {
-        format!("{whole} {rem}/8")
-    }
-}
-
-fn anchor_of(offsets: &[usize], paras: &[Para], off: usize) -> (usize, usize) {
-    if offsets.is_empty() {
-        return (0, 0);
-    }
-    let idx = match offsets.binary_search(&off) {
-        Ok(i) => i,
-        Err(i) => i.saturating_sub(1),
-    };
-    let within = off - offsets[idx];
-    (idx, within.min(paras[idx].char_len() + 1))
-}
-
-fn offset_of(offsets: &[usize], paras: &[Para], a: (usize, usize)) -> usize {
-    if offsets.is_empty() {
-        return 0;
-    }
-    let i = a.0.min(offsets.len() - 1);
-    offsets[i] + a.1.min(paras[i].char_len() + 1)
-}
-
-pub fn para_from_xml(e: &Element) -> Para {
-    let mut p = Para { attrs: e.attrs.clone(), runs: Vec::new(), before: Vec::new(), after: Vec::new(), dual: None };
-    let structural = e.children.iter().any(|n| matches!(n, Node::Element(_)));
-    for n in &e.children {
-        match n {
-            Node::Element(c) if c.name == "Text" => {
-                p.runs.push(Run { text: c.text(), attrs: c.attrs.clone(), inline: None });
+        let strip = &strips[t];
+        let (value, banner) = match mode {
+            AutoBreak::Pages => {
+                if !strip.is_breakdown() {
+                    continue;
+                }
+                (sheets.get(strip.sheet.as_str()).map(|s| s.eighths).unwrap_or(0), false)
             }
-            Node::Element(c) if c.name == "DynamicLabel" => {
-                p.runs.push(Run { text: String::new(), attrs: Vec::new(), inline: Some(c.clone()) });
+            AutoBreak::ScreenTime => {
+                if !strip.is_breakdown() {
+                    continue;
+                }
+                (sheets.get(strip.sheet.as_str()).map(|s| s.screen_secs_total()).unwrap_or(0), false)
             }
-            Node::Text(t) if structural && t.trim().is_empty() => {}
-            other => {
-                if p.runs.is_empty() {
-                    p.before.push(other.clone());
+            AutoBreak::ShootTime => {
+                if strip.is_breakdown() {
+                    (sheets.get(strip.sheet.as_str()).map(|s| s.est_minutes_total()).unwrap_or(0), false)
+                } else if strip.is_banner() {
+                    (strip.est_hours * 60 + strip.est_minutes, true)
                 } else {
-                    p.after.push(other.clone());
+                    continue;
+                }
+            }
+        };
+        let total = acc + value;
+        if banner {
+            if total >= limit && counted != 0 {
+                strips.insert(t, Strip::day());
+                offset += 1;
+                counted = 0;
+                acc = 0;
+            } else {
+                if total > acc {
+                    counted += 1;
+                }
+                acc += value;
+            }
+        } else if total >= limit {
+            strips.insert(t + 1, Strip::day());
+            offset += 1;
+            counted = 0;
+            acc = 0;
+        } else {
+            if total > acc {
+                counted += 1;
+            }
+            acc += value;
+        }
+    }
+    seg.strips = strips;
+}
+
+// ---------- Day Out of Days ----------
+
+pub const F_START: u32 = 1;
+pub const F_WORK: u32 = 2;
+pub const F_FINISH: u32 = 4;
+pub const F_DROP: u32 = 8;
+pub const F_PICKUP: u32 = 16;
+pub const F_HOLD: u32 = 32;
+pub const F_OFF: u32 = 64;
+pub const F_HOLIDAY: u32 = 128;
+pub const F_COTRAVEL: u32 = 512;
+pub const F_FITTING: u32 = 1024;
+pub const F_REHEARSAL: u32 = 2048;
+pub const F_TRAVEL: u32 = 4096;
+pub const F_COUNTED: u32 = 8192;
+
+fn event_flag(kind: &str) -> u32 {
+    match kind {
+        "travel" => F_TRAVEL,
+        "fitting" => F_FITTING,
+        "rehearsal" => F_REHEARSAL,
+        _ => 0,
+    }
+}
+
+fn special_flag(kind: &str) -> u32 {
+    match kind {
+        "travel" => F_COTRAVEL,
+        "holiday" => F_HOLIDAY,
+        "offday" => F_OFF,
+        _ => 0,
+    }
+}
+
+/// DOOD code text for a day's flags (the original's ac(), default abbreviations).
+pub fn dood_code(f: u32) -> String {
+    let mut s = String::new();
+    if f & F_FITTING != 0 {
+        s += "FT";
+    }
+    if f & F_REHEARSAL != 0 {
+        s += "R";
+    }
+    if f & F_TRAVEL != 0 {
+        s += "TR";
+    }
+    if f & F_COTRAVEL != 0 {
+        s += "M";
+    }
+    if f & F_HOLIDAY != 0 {
+        s += "/";
+    }
+    if f & F_HOLD != 0 {
+        s += "H";
+    }
+    if f & F_START != 0 {
+        s += "S";
+    }
+    if f & F_PICKUP != 0 {
+        s += "P";
+    }
+    if f & F_WORK != 0 {
+        s += "W";
+    }
+    if f & F_DROP != 0 {
+        s += "D";
+    }
+    if f & F_FINISH != 0 {
+        s += "F";
+    }
+    s
+}
+
+#[derive(Clone, Debug)]
+pub struct DoodRow {
+    pub element_id: String,
+    pub flags: Vec<u32>,
+    pub start_index: Option<usize>,
+    pub end_index: Option<usize>,
+    pub work_days: i64,
+    pub held_days: i64,
+    pub holiday_days: i64,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Dood {
+    pub start: Option<NaiveDate>,
+    pub days: usize,
+    pub day_labels: Vec<String>,
+    pub rows: Vec<DoodRow>,
+}
+
+/// Day Out of Days for the given elements over one segment (the original's dc()).
+pub fn compute_dood(schedule: &Schedule, seg: &Segment, element_ids: &[String]) -> Dood {
+    let sheets = schedule.sheet_map();
+    let info = compute_segment(seg, &sheets);
+    let cal = &seg.calendar;
+    let Some(prod_start) = parse_ymd(&cal.prod_start) else { return Dood::default() };
+
+    // element -> set of work dates
+    let mut work: HashMap<String, Vec<NaiveDate>> = HashMap::new();
+    let mut first = prod_start;
+    let mut last = prod_start;
+    let mut day_of_date: HashMap<NaiveDate, i64> = HashMap::new();
+    for (strip, inf) in seg.strips.iter().zip(&info) {
+        let Some(d) = inf.date else { continue };
+        if strip.is_day() {
+            if let Some(n) = inf.shoot_day {
+                day_of_date.insert(d, n);
+            }
+            last = last.max(d);
+        }
+        if strip.is_breakdown() {
+            if let Some(s) = sheets.get(strip.sheet.as_str()) {
+                for id in Schedule::sheet_element_ids(s) {
+                    work.entry(id).or_default().push(d);
+                }
+            }
+            last = last.max(d);
+        }
+    }
+    // events
+    let wanted: std::collections::HashSet<&String> = element_ids.iter().collect();
+    let mut extra: HashMap<String, HashMap<NaiveDate, u32>> = HashMap::new();
+    let mut add_extra = |el: &str, a: NaiveDate, b: NaiveDate, flag: u32, first: &mut NaiveDate, last: &mut NaiveDate| {
+        let mut d = a;
+        let mut guard = 0;
+        while d <= b && guard < 400 {
+            *first = (*first).min(d);
+            *last = (*last).max(d);
+            *extra.entry(el.to_string()).or_default().entry(d).or_insert(0) |= flag;
+            d += Duration::days(1);
+            guard += 1;
+        }
+    };
+    for ev in &cal.events {
+        let flag = event_flag(&ev.kind);
+        if flag == 0 {
+            continue;
+        }
+        let (Some(a), Some(b)) = (parse_ymd(&ev.start_date), parse_ymd(&ev.end_date)) else { continue };
+        for el in &ev.elements {
+            if wanted.contains(el) {
+                add_extra(el, a, b, flag, &mut first, &mut last);
+            }
+        }
+    }
+    for rf in schedule.contents.redflag.values() {
+        let flag = event_flag(&rf.flag_type);
+        if flag == 0 || !wanted.contains(&rf.element_id) {
+            continue;
+        }
+        let (Some(a), Some(b)) = (parse_ymd(&rf.start_date), parse_ymd(&rf.end_date)) else { continue };
+        add_extra(&rf.element_id.clone(), a, b, flag, &mut first, &mut last);
+    }
+
+    // week-aligned range, weeks starting on Sunday
+    let start = first - Duration::days(first.weekday().num_days_from_sunday() as i64);
+    let end = last + Duration::days(6 - last.weekday().num_days_from_sunday() as i64);
+    let days = ((end - start).num_days() + 1).max(1) as usize;
+
+    let mut rows = Vec::new();
+    for id in element_ids {
+        let el = schedule.contents.element.get(id);
+        let cat = el.and_then(|e| schedule.contents.category.get(&e.category_id));
+        let allow_hold = el.map(|e| e.allow_hold_days).unwrap_or(false) || cat.map(|c| c.allow_hold_days).unwrap_or(false);
+        let allow_drop = el.map(|e| e.allow_drop).unwrap_or(false) || cat.map(|c| c.allow_drop).unwrap_or(false);
+        let min_drop = el.map(|e| e.min_drop_days).filter(|v| *v > 0).or(cat.map(|c| c.min_drop_days)).unwrap_or(1).max(1);
+
+        let mut f = vec![0u32; days];
+        let ex = extra.get(id);
+        let wd = work.get(id);
+        for (n, slot) in f.iter_mut().enumerate() {
+            let d = start + Duration::days(n as i64);
+            if let Some(m) = ex {
+                *slot |= m.get(&d).copied().unwrap_or(0);
+            }
+            if let Some(w) = wd {
+                if w.contains(&d) {
+                    *slot |= F_WORK;
                 }
             }
         }
+        // start / finish (sc)
+        let mut si = None;
+        for (n, v) in f.iter_mut().enumerate() {
+            if *v & F_WORK != 0 {
+                *v |= F_START;
+                si = Some(n);
+                break;
+            }
+            *v &= !(F_COTRAVEL | 256);
+        }
+        let mut ei = None;
+        for n in (0..days).rev() {
+            if f[n] & F_WORK != 0 {
+                f[n] |= F_FINISH;
+                ei = Some(n);
+                break;
+            }
+            f[n] &= !(F_COTRAVEL | 256);
+        }
+        // calendar off days / holidays
+        for n in 0..days {
+            let inside = matches!((si, ei), (Some(a), Some(b)) if n >= a && n <= b);
+            let d = start + Duration::days(n as i64);
+            let flag = day_status(cal, d).map(|k| special_flag(&k)).unwrap_or(0);
+            if flag == F_HOLIDAY || inside {
+                f[n] |= flag;
+            }
+        }
+        if allow_hold {
+            // holds (lc)
+            if let (Some(a), Some(b)) = (si, ei) {
+                for v in f.iter_mut().take(b + 1).skip(a) {
+                    if *v & (F_OFF | F_HOLIDAY | F_COTRAVEL | 256 | F_WORK) == 0 {
+                        *v |= F_HOLD;
+                    }
+                }
+                // drop / pickup (cc)
+                if allow_drop {
+                    let (mut gs, mut ge, mut best, mut best_off) = (0usize, 0usize, 0i64, 0i64);
+                    let (mut prev, mut len, mut offs) = (a, 0i64, 0i64);
+                    for t in a..=b {
+                        if f[t] & (F_WORK | F_FITTING | F_REHEARSAL | F_TRAVEL) != 0 {
+                            if len > best || (len == best && offs > best_off) {
+                                gs = prev;
+                                ge = t;
+                                best = len;
+                                best_off = offs;
+                            }
+                            prev = t;
+                            len = 0;
+                            offs = 0;
+                        }
+                        len += 1;
+                        if f[t] & (F_HOLIDAY | F_COTRAVEL) != 0 {
+                            offs += 1;
+                        }
+                    }
+                    if best > min_drop {
+                        f[gs] |= F_DROP;
+                        f[ge] |= F_PICKUP;
+                        for v in f.iter_mut().take(ge).skip(gs + 1) {
+                            if *v & (F_HOLD | F_COTRAVEL) != 0 {
+                                *v = 0;
+                            }
+                            *v &= !F_COUNTED;
+                        }
+                    }
+                }
+            }
+        } else if let (Some(a), Some(b)) = (si, ei) {
+            for v in f.iter_mut().take(b + 1).skip(a) {
+                *v &= !F_COTRAVEL;
+            }
+        }
+        // totals
+        let (mut on, mut any_work) = (false, false);
+        let (mut w, mut h, mut hol) = (0, 0, 0);
+        for v in f.iter_mut() {
+            let o = *v;
+            if o & F_START != 0 || o & F_PICKUP != 0 {
+                on = true;
+            }
+            if o & F_WORK != 0 {
+                any_work = true;
+            }
+            if o & (F_WORK | F_FITTING | F_TRAVEL | F_REHEARSAL) != 0 {
+                *v |= F_COUNTED;
+                w += 1;
+            } else if o & F_HOLD != 0 {
+                h += 1;
+            } else if allow_hold && on && o & (F_HOLIDAY | F_COTRAVEL) != 0 {
+                w += 1;
+            }
+            if on && o & F_HOLIDAY != 0 {
+                hol += 1;
+            }
+            if on {
+                *v |= F_COUNTED;
+            }
+            if o & F_DROP != 0 || o & F_FINISH != 0 {
+                on = false;
+            }
+        }
+        if !any_work {
+            w = 0;
+        }
+        rows.push(DoodRow { element_id: id.clone(), flags: f, start_index: si, end_index: ei, work_days: w, held_days: h, holiday_days: hol });
     }
-    p
+    let day_labels = (0..days)
+        .map(|n| {
+            let d = start + Duration::days(n as i64);
+            if day_status(cal, d).as_deref() == Some("offday") {
+                "OFF".to_string()
+            } else {
+                day_of_date.get(&d).map(|v| v.to_string()).unwrap_or_default()
+            }
+        })
+        .collect();
+    Dood { start: Some(start), days, day_labels, rows }
 }
 
-pub fn para_to_xml(p: &Para) -> Element {
-    let mut e = Element::new("Paragraph");
-    e.attrs = p.attrs.clone();
-    e.children.extend(p.before.iter().cloned());
-    for r in &p.runs {
-        if let Some(i) = &r.inline {
-            e.children.push(Node::Element(i.clone()));
-        } else {
-            let mut t = Element::new("Text");
-            t.attrs = r.attrs.clone();
-            if !r.text.is_empty() {
-                t.children.push(Node::Text(r.text.clone()));
+/// Totals per element over a segment: scenes, eighths, distinct shoot days.
+#[derive(Clone, Debug, Default)]
+pub struct ElementTotals {
+    pub occurrences: i64,
+    pub eighths: i64,
+    pub days: i64,
+}
+
+pub fn element_totals(schedule: &Schedule, seg: &Segment) -> HashMap<String, ElementTotals> {
+    let sheets = schedule.sheet_map();
+    let info = compute_segment(seg, &sheets);
+    let mut m: HashMap<String, (ElementTotals, Option<i64>)> = HashMap::new();
+    for (strip, inf) in seg.strips.iter().zip(&info) {
+        if !strip.is_breakdown() {
+            continue;
+        }
+        let Some(s) = sheets.get(strip.sheet.as_str()) else { continue };
+        for id in Schedule::sheet_element_ids(s) {
+            let e = m.entry(id).or_default();
+            e.0.occurrences += 1;
+            e.0.eighths += s.eighths;
+            if inf.shoot_day.is_some() && e.1 != inf.shoot_day {
+                e.1 = inf.shoot_day;
+                e.0.days += 1;
             }
-            e.children.push(Node::Element(t));
         }
     }
-    e.children.extend(p.after.iter().cloned());
-    e
-}
-
-pub fn new_id() -> String {
-    uuid::Uuid::new_v4().to_string()
+    m.into_iter().map(|(k, v)| (k, v.0)).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn edit_runs() {
-        let mut p = Para::new("Action", "Hello world");
-        p.set_style(0, 5, StyleKey::Bold, true);
-        assert_eq!(p.runs.len(), 2);
-        p.insert(5, "!", 0, &[]);
-        assert_eq!(p.text(), "Hello! world");
-        let r = p.split(6);
-        assert_eq!(p.text(), "Hello!");
-        assert_eq!(r.text(), " world");
-        p.append(r);
-        assert_eq!(p.text(), "Hello! world");
-        p.delete(0, 7);
-        assert_eq!(p.text(), "world");
+    fn sheet(id: &str, eighths: i64, mins: i64) -> Sheet {
+        Sheet { id: id.into(), eighths, est_minutes: mins, ..Default::default() }
+    }
+
+    fn kinds(seg: &Segment) -> String {
+        seg.strips.iter().map(|s| if s.is_day() { 'D' } else if s.is_banner() { 'B' } else { 'S' }).collect()
     }
 
     #[test]
-    fn eighths() {
-        assert_eq!(eighths_text(3), "3/8");
-        assert_eq!(eighths_text(8), "1");
-        assert_eq!(eighths_text(11), "1 3/8");
+    fn total_pages_text() {
+        assert_eq!(fmt_total_pages(0), "0");
+        assert_eq!(fmt_total_pages(3), "3/8");
+        assert_eq!(fmt_total_pages(16), "2");
+        assert_eq!(fmt_total_pages(13), "1 5/8");
+    }
+
+    #[test]
+    fn auto_breaks_by_pages() {
+        let a = sheet("a", 5, 0);
+        let b = sheet("b", 4, 0);
+        let c = sheet("c", 2, 0);
+        let map: HashMap<&str, &Sheet> = [("a", &a), ("b", &b), ("c", &c)].into_iter().collect();
+        let mut seg = Segment::default();
+        seg.strips = vec![Strip::breakdown("a"), Strip::breakdown("b"), Strip::breakdown("c")];
+        auto_day_breaks(&mut seg, &map, AutoBreak::Pages, 8);
+        assert_eq!(kinds(&seg), "SSDSD");
+    }
+
+    #[test]
+    fn auto_breaks_banner_goes_before() {
+        let a = sheet("a", 0, 300);
+        let b = sheet("b", 0, 60);
+        let map: HashMap<&str, &Sheet> = [("a", &a), ("b", &b)].into_iter().collect();
+        let mut banner = Strip::banner("MOVE");
+        banner.est_hours = 2;
+        let mut seg = Segment::default();
+        seg.strips = vec![Strip::breakdown("a"), banner, Strip::breakdown("b")];
+        auto_day_breaks(&mut seg, &map, AutoBreak::ShootTime, 360);
+        assert_eq!(kinds(&seg), "SDBSD");
+    }
+
+    #[test]
+    fn weekday_bits_match_original() {
+        // 2024-01-01 was a Monday: bit 1; Sunday 2024-01-07: bit 64.
+        assert_eq!(weekday_bit(NaiveDate::from_ymd_opt(2024, 1, 1).unwrap()), 1);
+        assert_eq!(weekday_bit(NaiveDate::from_ymd_opt(2024, 1, 7).unwrap()), 64);
+    }
+}
+
+/// Indonesian date text. `Tgl::Pendek` = "Sen 2 Nov", `Tgl::Sedang` = "Sen, 2 Nov 2026",
+/// `Tgl::Panjang` = "Senin, 2 November 2026", `Tgl::Bulan` = "November 2026", `Tgl::Hari` = "Sen".
+#[derive(Clone, Copy)]
+pub enum Tgl {
+    Pendek,
+    Sedang,
+    Panjang,
+    Bulan,
+    Hari,
+}
+
+pub fn tgl(d: chrono::NaiveDate, style: Tgl) -> String {
+    use chrono::Datelike;
+    const HARI: [&str; 7] = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+    const HARI3: [&str; 7] = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+    const BULAN: [&str; 12] = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const BULAN3: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    let w = d.weekday().num_days_from_monday() as usize;
+    let m = d.month0() as usize;
+    match style {
+        Tgl::Pendek => format!("{} {} {}", HARI3[w], d.day(), BULAN3[m]),
+        Tgl::Sedang => format!("{}, {} {} {}", HARI3[w], d.day(), BULAN3[m], d.year()),
+        Tgl::Panjang => format!("{}, {} {} {}", HARI[w], d.day(), BULAN[m], d.year()),
+        Tgl::Bulan => format!("{} {}", BULAN[m], d.year()),
+        Tgl::Hari => HARI3[w].to_string(),
+    }
+}
+
+/// "19 Nov 2026 22:24" for print footers.
+pub fn now_stamp() -> String {
+    let n = chrono::Local::now();
+    let d = n.date_naive();
+    use chrono::Datelike;
+    const BULAN3: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    format!("{} {} {} {}", d.day(), BULAN3[d.month0() as usize], d.year(), n.format("%H:%M"))
+}
+
+#[cfg(test)]
+mod tgl_tests {
+    use super::*;
+    #[test]
+    fn indonesian_dates() {
+        let d = chrono::NaiveDate::from_ymd_opt(2026, 11, 2).unwrap();
+        assert_eq!(tgl(d, Tgl::Panjang), "Senin, 2 November 2026");
+        assert_eq!(tgl(d, Tgl::Pendek), "Sen 2 Nov");
+        assert_eq!(tgl(d, Tgl::Hari), "Sen");
+    }
+}
+
+#[cfg(test)]
+mod sky_tests {
+    use super::*;
+
+    #[test]
+    fn weather_words() {
+        assert_eq!(classify_sky("Cerah"), Sky::Clear);
+        assert_eq!(classify_sky("Cerah berawan"), Sky::PartlyCloudy);
+        assert_eq!(classify_sky("Mendung"), Sky::Cloudy);
+        assert_eq!(classify_sky("Hujan ringan sore 24°C"), Sky::LightRain);
+        assert_eq!(classify_sky("Hujan lebat"), Sky::Rain);
+        assert_eq!(classify_sky("Hujan disertai petir"), Sky::Storm);
+        assert_eq!(classify_sky("Berkabut pagi"), Sky::Fog);
+        assert_eq!(first_temp("Hujan ringan sore 24°C · Sunset 17:51"), Some(24));
+        let m = ProductionMeta { weather: "Hujan ringan sore 24°C · Sunset 17:51 WIB".into(), ..Default::default() };
+        let d = m.day(1);
+        assert_eq!(d.weather, "Hujan ringan sore 24°C");
+        assert_eq!(d.temp_high, "24");
+        assert_eq!(d.sunset, "17:51");
+    }
+}
+
+#[test]
+fn malformed_project_fields_do_not_split_unicode() {
+    assert_eq!(parse_ymd("2026-01🥲"), None);
+    assert_eq!(parse_hex("a🟠b"), [200, 200, 200]);
+}
+
+#[test]
+fn input_times_do_not_roll_into_the_next_hour() {
+    assert_eq!(parse_hm("06.30"), Some(390));
+    for invalid in ["06:75", "07:aa", "06:00:30", "9223372036854775807"] {
+        assert_eq!(parse_hm(invalid), None);
     }
 }

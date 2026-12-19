@@ -1,33 +1,34 @@
 # HongScript
 
-HongScript adalah aplikasi desktop untuk menulis skenario dalam bahasa Indonesia atau Inggris. Aplikasi ini dibuat dengan Rust dan egui melalui eframe.
+HongScript adalah aplikasi desktop untuk penjadwalan produksi film. Buka **Menu proyek** untuk membuat proyek, membuka jadwal JSON atau MMSJ, atau mengimpor CSV DaVinci Resolve. Aplikasi menampilkan proyek contoh saat pertama dibuka. Simpan proyek dengan Cmd+S.
 
-- Buka dan simpan naskah Final Draft (`.fdx`), Fountain, dan teks biasa.
-- Susun adegan, karakter, dan dialog dengan format skenario.
-- Ekspor naskah ke PDF.
+## Breakdown dan ekspor
 
-## Menjalankan aplikasi
+1. Di **Breakdown Naskah**, pilih **+ Scene Baru**. Isi nomor scene, set, waktu, lokasi, halaman naskah, estimasi, dan sinopsis. Tambahkan pemain serta kebutuhan tiap departemen.
+2. Di **Menu proyek → Info produksi**, isi nomor produksi, draf dan tanggal naskah, serta nama penyusun breakdown.
+3. Pilih **Ekspor breakdown…** untuk satu scene atau seluruh proyek. Pilih A4 atau Letter, orientasi tegak atau mendatar, dan margin 5–35 mm. Tentukan apakah kategori kosong dan catatan continuity ikut dicetak. Gunakan **Pratinjau** untuk memeriksa hasil sebelum menyimpan PDF.
+4. Pilih **Rekap CSV…** untuk daftar semua scene dengan satu kolom per departemen. Panjang dinyatakan sebagai jumlah unit seperdelapan halaman. Misalnya, 10 berarti 1 2/8 halaman.
 
-Pasang Rust stable yang mendukung edisi 2024 beserta Cargo. Dari direktori proyek, jalankan perintah berikut.
+Setiap scene dimulai di halaman baru. Bila isi panjang, lembar lanjutan mengulang judul produksi dan nomor scene. Struktur lembar mengacu pada [contoh My First Job in Film](https://community.myfirstjobinfilm.com/paperwork/script-breakdown.pdf) dan [panduan StudioBinder](https://s.studiobinder.com/wp-content/uploads/2021/09/A-Filmmakers-Guide-to-Script-Breakdowns-E-Book-StudioBinder.pdf).
 
-```sh
-cargo run --locked
-```
+Pilihan kertas, orientasi, dan margin tersedia juga pada call sheet, papan jadwal, log DIT, dan laporan. Tabel pada dokumen tersebut diperkecil atau diperbesar secara proporsional. Margin tambahan dihitung dari tepi tata letak asli.
 
-Untuk langsung membuka naskah, berikan lokasi berkas sebagai argumen.
+## Pengembangan
 
-```sh
-cargo run --locked -- "Naskah Saya.fdx"
-```
-
-## Pengujian
+Gunakan Rust edisi 2024 dan Cargo. Jalankan dari direktori proyek.
 
 ```sh
-cargo test --locked
+cargo run --release --locked
+cargo test --release --all-targets --locked
+cargo run --release --locked -- --export-pdf target/contoh
 ```
 
-Sebagian pengujian kompatibilitas FDX memerlukan berkas contoh lokal yang tidak disertakan dalam repo. Lihat [aturan format dan tata letak](MECHANICS.md) untuk detail implementasi dan batasan aplikasi.
+Untuk membuka proyek dari Terminal, tambahkan lokasi berkas setelah `--`. Gunakan `HONGSCRIPT_DEMO=zona` saat mengekspor untuk menguji contoh Zona Merah.
 
-## Font
+## Paket Mac
 
-Font Cousine di `assets/fonts/` disertakan dengan [SIL Open Font License 1.1](assets/fonts/OFL.txt).
+```sh
+./scripts/package-macos.sh --local
+```
+
+Hasilnya ada di `target/HongScript.app` dan `target/HongScript.dmg`. Paket lokal memakai tanda tangan ad hoc. Untuk distribusi, siapkan identitas Developer ID Application dan profil notarytool di Keychain, lalu jalankan `./scripts/package-macos.sh --notarize` dengan variabel `DEVELOPER_ID_APPLICATION` dan `NOTARY_PROFILE`. Lihat [panduan notarisasi Apple](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
