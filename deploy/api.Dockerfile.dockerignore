@@ -14,3 +14,4 @@ desktop/production/*
 !desktop/production/questions.json
 !server/rag.mjs
 !server/team.mjs
+!server/workspace.mjs

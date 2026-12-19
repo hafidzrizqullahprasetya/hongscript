@@ -61,3 +61,5 @@ Untuk membuka proyek dari Terminal, tambahkan lokasi berkas setelah `--`. Gunaka
 ```
 
 Hasilnya ada di `target/HongScript.app` dan `target/HongScript.dmg`. Paket lokal memakai tanda tangan ad hoc. Untuk distribusi, siapkan identitas Developer ID Application dan profil notarytool di Keychain, lalu jalankan `./scripts/package-macos.sh --notarize` dengan variabel `DEVELOPER_ID_APPLICATION` dan `NOTARY_PROFILE`. Lihat [panduan notarisasi Apple](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+
+Panduan [masuk dengan Google dan ruang kerja](docs/akun-workspace.md).
