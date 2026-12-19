@@ -16,8 +16,8 @@ services:
       timeout: 4s
       retries: 10
   api:
-    image: hongscript-api:local
-    pull_policy: never
+    image: ghcr.io/hafidzrizqullahprasetya/hongscript-api:latest
+    pull_policy: always
     restart: unless-stopped
     depends_on:
       db:
@@ -36,8 +36,8 @@ services:
       timeout: 5s
       retries: 8
   web:
-    image: hongscript-web:local
-    pull_policy: never
+    image: ghcr.io/hafidzrizqullahprasetya/hongscript-web:latest
+    pull_policy: always
     depends_on:
       api:
         condition: service_healthy
