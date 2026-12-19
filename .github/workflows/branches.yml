@@ -1,0 +1,26 @@
+name: Alur branch
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Periksa sumber dan tujuan PR
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        shell: bash
+        run: |
+          if [[ "$BASE_BRANCH" == main ]]; then
+            [[ "$HEAD_BRANCH" == dev && "$HEAD_REPO" == "$GITHUB_REPOSITORY" ]] || {
+              echo "::error::Rilis ke main harus dari dev di repo ini."
+              exit 1
+            }
+          elif [[ "$BASE_BRANCH" != dev || ! "$HEAD_BRANCH" =~ ^(feat|fix|docs|chore)/[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "::error::Gunakan feat/, fix/, docs/ atau chore/ dengan nama tugas dan arahkan PR ke dev."
+            exit 1
+          fi
