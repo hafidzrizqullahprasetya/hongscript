@@ -1,3 +1,4 @@
+import { workspace } from './workspace.mjs';
 import { team, initializeTeam } from './team.mjs';
 import { betterAuth } from 'better-auth';
 import { toNodeHandler, fromNodeHeaders } from 'better-auth/node';
@@ -77,6 +78,7 @@ const server = createServer(async (req, res) => {
       return send(200, {
         providers: Object.keys(providers),
         name: session?.user.name || null,
+        email: session?.user.email || null,
         account: user || null,
         model,
       });
@@ -135,35 +137,8 @@ const server = createServer(async (req, res) => {
       }
     }
     if (path === '/api/project') {
-      if (typeof data.key !== 'string' || !/^[a-zA-Z0-9-]{1,75}$/.test(data.key))
-        return send(400, { error: 'ID proyek salah.' });
-      if (data.read === true) {
-        const { rows } = await pool.query(
-          'SELECT payload,revision,updated FROM workspace WHERE owner_id=$1 AND key=$2',
-          [user, data.key],
-        );
-        return send(200, rows[0] ?? { revision: 0 });
-      }
-      if (
-        !data.payload?.contents?.breakdown ||
-        data.key !== data.payload.id ||
-        !Number.isSafeInteger(data.revision) ||
-        data.revision < 0
-      )
-        return send(400, { error: 'Salinan tidak valid.' });
-      const result =
-        data.revision === 0
-          ? await pool.query(
-              'INSERT INTO workspace(owner_id,key,revision,payload) VALUES($1,$2,1,$3) ON CONFLICT DO NOTHING RETURNING revision',
-              [user, data.key, data.payload],
-            )
-          : await pool.query(
-              'UPDATE workspace SET payload=$3,revision=revision+1,updated=now() WHERE owner_id=$1 AND key=$2 AND revision=$4 RETURNING revision',
-              [user, data.key, data.payload, data.revision],
-            );
-      if (!result.rowCount)
-        return send(409, { error: 'Versi di server berubah. Periksa salinan terbaru.' });
-      return send(200, result.rows[0]);
+      const [code, result] = await workspace(pool, user, data);
+      return send(code, result);
     }
     return send(404, { error: 'Tidak ditemukan.' });
   } catch {

@@ -1,97 +1,11 @@
 import { useState } from 'react';
 import { answer, suggestions } from './assistant';
-import { prod, type Doc } from './model';
+import { prod } from './model';
 import { type Proposal } from './revisions';
 import { type Action } from './Documents';
 import { type PanelProps } from './Day';
-import { native, read, remember } from '../data';
-export const served =
-  location.pathname === '/' && !native && ['http:', 'https:'].includes(location.protocol);
-export type Account = { name: string | null; account: string | null; providers: string[] };
-export async function post(path: string, body: unknown) {
-  const r = await fetch('/api/' + path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!r.ok) throw Error((await r.json()).error || 'Layanan sedang tidak tersedia.');
-  return r.json();
-}
-export function AccountMenu({
-  account,
-  p,
-  restore,
-}: {
-  account: Account;
-  p: Doc;
-  restore: (doc: Doc) => void;
-}) {
-  const [notice, say] = useState(''),
-    [confirmed, consent] = useState(false);
-  const key = 'cloud.' + account.account + '.' + p.id;
-  async function sync(download: boolean) {
-    try {
-      const reply = await post('project', {
-        key: p.id,
-        read: download,
-        revision: Number(read(key) || 0),
-        payload: download ? undefined : p,
-      });
-      if (download && !reply.payload) {
-        say('Belum ada salinan server.');
-        return;
-      }
-      if (download) restore(reply.payload);
-      remember(key, String(reply.revision));
-      say('Versi server ' + reply.revision);
-    } catch (e) {
-      say(String(e));
-    }
-  }
-  return account.account ? (
-    <>
-      <h3>{account.name}</h3>
-      <label className="inline">
-        <input type="checkbox" checked={confirmed} onChange={(e) => consent(e.target.checked)} />
-        Sertakan seluruh proyek termasuk catatan pribadi dan foto di akun saya.
-      </label>
-      <div className="actions">
-        <button disabled={!confirmed} className="solid" onClick={() => sync(false)}>
-          Cadangkan
-        </button>
-        <button className="outline" onClick={() => sync(true)}>
-          Buka salinan server
-        </button>
-        <button
-          onClick={async () => {
-            await post('auth/sign-out', {});
-            location.reload();
-          }}
-        >
-          Keluar
-        </button>
-      </div>
-      <p>{notice}</p>
-    </>
-  ) : (
-    <>
-      {account.providers.map((provider) => (
-        <button
-          key={provider}
-          onClick={async () => {
-            const response = await post('auth/sign-in/social', {
-              provider,
-              callbackURL: location.origin + '/',
-            });
-            if (response.url) location.assign(response.url);
-          }}
-        >
-          Masuk dengan {provider}
-        </button>
-      ))}
-    </>
-  );
-}
+import {native} from '../data';
+import {post,type Account} from './Account';
 import { useEffect, useRef, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { ArrowUp, ArrowUpRight, BookOpen, ClockCounterClockwise, X, Plus } from '@phosphor-icons/react';

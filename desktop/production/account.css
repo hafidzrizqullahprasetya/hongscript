@@ -1,0 +1,130 @@
+.account-panel {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.account-panel .account-lead,
+.account-panel .account-hint {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.account-panel .provider {
+  min-height: 48px;
+  background: white;
+  border: 1px solid var(--rule);
+}
+.account-panel .local-choice {
+  color: var(--muted);
+}
+.account-panel .identity,
+.account-panel .cloud-project {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.account-panel .identity b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: white;
+  flex: 0 0 40px;
+  height: 40px;
+}
+.account-panel .identity div,
+.account-panel .cloud-project span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.account-panel small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.account-panel .backup-panel {
+  background: #f6f7f9;
+  padding: 18px;
+  border-radius: 14px;
+}
+.account-panel .backup-panel label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.account-panel input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: none;
+  margin: 1px 0;
+  accent-color: var(--ink);
+}
+.account-panel .cloud-project {
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid var(--rule);
+}
+.account-panel .account-hint {
+  font-size: 13px;
+}
+.account-panel [role='alert'] {
+  color: #b51c22;
+}
+.account-panel [role='status'] {
+  font-size: 14px;
+}
+@media (max-width: 520px) {
+  .account-panel .cloud-project {
+    gap: 8px;
+  }
+  .account-panel .cloud-project > svg:first-child {
+    display: none;
+  }
+  .account-panel .identity button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .account-panel .cloud-project span:last-of-type {
+    max-width: 68px;
+  }
+}
+.account-trigger {
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  min-height: 40px;
+}
+.account-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100px;
+}
+@media (max-width: 1220px) {
+  .account-trigger {
+    width: 38px;
+    padding: 5px;
+  }
+  .account-trigger span {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  [data-preset='Modern'] .tools {
+    gap: 4px;
+  }
+  [data-preset='Modern'] .tools button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 365px) {
+  [data-preset='Modern'] .tools button {
+    padding-inline: 5px;
+  }
+  [data-preset='Modern'] .tools .preset button {
+    font-size: 11px;
+  }
+}
