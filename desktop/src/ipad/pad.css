@@ -1,0 +1,39 @@
+html[data-surface='ipad'] body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+html[data-surface='ipad'] :is(button, input, select) {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+html[data-surface='ipad'] :is(input, textarea, select) {
+  font-size: 16px;
+}
+html[data-surface='ipad'] .workspace {
+  height: calc(100dvh - 73px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+html[data-surface='ipad'] .popup {
+  max-height: 81dvh;
+}
+@media (max-width: 950px) {
+  html[data-surface='ipad'] .workspace {
+    height: calc(100dvh - 126px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 680px) {
+  html[data-surface='ipad'] .workspace {
+    height: auto;
+  }
+  .popup .grid3,
+  .popup .grid2 {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .popup {
+    padding: 16px;
+  }
+  .popup .grid3 label,
+  .popup .grid2 label {
+    margin: 5px 0;
+  }
+}
