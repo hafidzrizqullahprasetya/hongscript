@@ -1,8 +1,8 @@
 # Ruang kerja Modern
 
-Tampilan Modern mempertahankan banner scene, logo, daftar scene gelap, dan penanda scene merah. Di layar sempit, ketuk bilah nama proyek untuk membuka daftar scene dan tombol Simpan. Pilih scene untuk kembali ke breakdown. Tombol akun membuka ruang kerja pribadi di web.
+Tampilan Modern mempertahankan banner scene, logo, daftar scene gelap, dan penanda scene merah. Di layar sempit, ketuk nama proyek untuk membuka daftar adegan atau gunakan pemilih di bawah tab. Tombol **Simpan** tetap di atas. Buka **Menu produksi** untuk mengakses Tanya, Ekspor, pengaturan tampilan dan Ruang kerja di web. Lihat juga [alur kru](alur-kru.md).
 
-Tanya terbuka di atas lembar aktif. Gunakan Esc atau tombol tutup untuk kembali ke lembar dan kembalikan fokus ke Tanya. Pintasan Ctrl+J atau Cmd+J tetap tersedia. Animasi panel menghormati pengaturan gerakan perangkat.
+Tanya terbuka di atas lembar aktif. Gunakan Esc atau tombol tutup untuk kembali ke lembar dan kembalikan fokus ke Tanya di desktop atau Menu produksi di ponsel. Pintasan Ctrl+J atau Cmd+J tetap tersedia. Animasi panel menghormati pengaturan gerakan perangkat.
 
 ## Pemeriksaan visual
 

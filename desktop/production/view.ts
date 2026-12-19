@@ -15,6 +15,7 @@ import type { View, Scene, Call } from '../data.ts';
 export function hydrate(v: View, source: Project) {
   const doc = initialize(source);
   if (!source.contents.production) seedCues(doc);
+  if (v.key === 'zona' || v.key === 'volatile') prod(doc).example = true;
   return reflect(v, doc);
 }
 export function reflect(v: View, doc: Doc): View {
@@ -32,7 +33,11 @@ export function reflect(v: View, doc: Doc): View {
       cast: calls(doc, day),
     };
   });
-  const order = [...calendar.list.flatMap((d) => d.ids), ...calendar.unscheduled, ...calendar.reserve];
+  const order = [
+    ...calendar.list.flatMap((d) => d.ids),
+    ...calendar.unscheduled,
+    ...calendar.reserve,
+  ];
   const scenes = sheets(doc)
     .map((sh) => {
       const d = prod(doc).details[sh.id];
@@ -62,7 +67,9 @@ export function reflect(v: View, doc: Doc): View {
         minutes: minutes(sh),
         pages: fraction(sh.eigths),
         set: name(doc, sh.set),
-        time: name(doc, sh.dayNight),
+        time:
+          ({ Night: 'Malam', Day: 'Siang' } as Record<string, string>)[name(doc, sh.dayNight)] ||
+          name(doc, sh.dayNight),
         story: name(doc, sh.scriptDay),
         ie: name(doc, sh.intExt),
         place: name(doc, sh.location),

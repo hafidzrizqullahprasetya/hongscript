@@ -4,13 +4,13 @@ HongScript membantu astrada membedah naskah, mengatur hari syuting dan meninjau 
 
 ## Zona Merah · M2–M7
 
-Baca [hasil pengujian, batas pilot dan panduan rilis](docs/hasil-m2-m7.md). Mulai dari 29B di **Modern**. Garis merah di panel gelap menandai scene aktif. Untuk mencoba revisi tanpa mengubah jadwal, buka **Tanya** dan ketik “Pindahkan hari 3 ke 30 Oktober 2026”. Hari perjalanan akan ditolak.
+Baca [hasil pengujian, batas pilot dan panduan rilis](docs/hasil-m2-m7.md). Pilih **Coba proyek contoh** untuk membuka salinan terpisah di adegan 29B. [Panduan alur kru](docs/alur-kru.md) membahas persiapan proyek, jadwal Hari 3, penetapan revisi dan keluaran per penerima. Garis merah di panel gelap menandai scene aktif. Untuk mencoba revisi tanpa mengubah jadwal, buka **Tanya** dan ketik “Pindahkan hari 3 ke 30 Oktober 2026”. Hari perjalanan akan ditolak.
 
 Di `desktop/`, jalankan `npm ci`, lalu `npm run web` untuk web atau `npm run build` diikuti `npm run linux` untuk Linux. Pakai `~/.local/bin/npm-real` di mesin hub. Perintah `npm run preview:offline` sesudah `npm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.
 
 ## Desktop M1 untuk astrada
 
-Buka [panduan dan hasil M1](docs/m1/hasil.md) untuk menjalankan **Tauri + React** dari folder [desktop](desktop/package.json). Pilih **Classic | Modern** di atas layar. Coba **Ctrl+K** atau **Cmd+K** lalu ketik 29B, DOOD, Boneyard atau Day Break. Ikon folder membuka salinan JSON HongScript, draf dan cadangan.
+Buka [panduan dan hasil M1](docs/m1/hasil.md) untuk menjalankan **Tauri + React** dari folder [desktop](desktop/package.json). Pilih **Classic | Modern** di atas layar atau lewat **Menu produksi** di ponsel. Coba **Ctrl+K** atau **Cmd+K** lalu ketik 29B, DOOD, Boneyard atau Day Break. Ikon folder membuka salinan JSON HongScript, draf dan cadangan.
 
 ## Editor Rust egui
 

@@ -1,28 +1,54 @@
+import { crewData, type CrewData } from './field.ts';
 import { type Doc, prod, name, sheet, minutes, fraction, members } from './model.ts';
 import { slots, days, calls, dot, conflicts } from './schedule.ts';
 import { inventory, evidence } from './continuity.ts';
 export type Report = {
+  crew?: CrewData;
   title: string;
   subtitle: string;
   sections: { name: string; headers: string[]; rows: string[][] }[];
 };
-export const fields = ['Scene', 'Set', 'Jam', 'Halaman', 'Sinopsis', 'Instruksi', 'Lokasi', 'Durasi'];
-export function reports(p: Doc, day: number, unit = '', dept = '') {
+export const fields = [
+  'Scene',
+  'Set',
+  'Jam',
+  'Halaman',
+  'Sinopsis',
+  'Instruksi',
+  'Lokasi',
+  'Durasi',
+];
+export function reports(p: Doc, day: number, unit = '', dept = '', publishedAt = '') {
   const pr = prod(p),
     plan = slots(p, day),
     team = calls(p, day, unit);
   const scope = plan.timed.filter((x) => !unit || x.s.unit === unit);
   const subtitle = [
     p.name,
-    'Draf ' + pr.revision,
+    publishedAt
+      ? 'Revisi ' +
+        pr.revision +
+        ' · Ditetapkan ' +
+        new Date(publishedAt).toLocaleString('id-ID', {
+          timeZone: { WIB: 'Asia/Jakarta', WITA: 'Asia/Makassar', WIT: 'Asia/Jayapura' }[
+            pr.zone || 'WIB'
+          ],
+        }) +
+        ' ' +
+        pr.zone
+      : 'DRAF • UNTUK DITINJAU · Draf ' + pr.revision,
     'Hari ' + day,
-    plan.date,
-    name(p, unit) || 'Semua unit',
+    plan.date + ' · ' + (pr.zone || 'Zona belum dikonfirmasi'),
+    name(p, unit) ||
+      (scope.length && scope.every((t) => t.s.unit === scope[0].s.unit)
+        ? name(p, scope[0].s.unit) || 'Unit belum diisi'
+        : 'Semua unit'),
   ].join(' · ');
   const doc = (title: string): Report => ({ title, subtitle, sections: [] });
   const call = doc('Call sheet'),
     continuity = doc('Continuity'),
     department = doc('Departemen');
+  call.crew = crewData(p, day, unit);
   function table(out: Report, label: string, headers: string[], rows: string[][]) {
     if (rows.length) out.sections.push({ name: label, headers, rows });
   }
@@ -83,7 +109,7 @@ export function reports(p: Doc, day: number, unit = '', dept = '') {
     team.map((t) => [
       t.name,
       t.actor,
-      t.invalid ? 'Cek ulang' : dot(t.pickup),
+      t.independent ? 'Datang sendiri' : t.invalid ? 'Cek ulang' : dot(t.pickup),
       t.invalid ? 'Cek ulang' : dot(t.arrival),
       dot(t.call),
       dot(t.end),
@@ -100,8 +126,12 @@ export function reports(p: Doc, day: number, unit = '', dept = '') {
         t.name,
         [
           t.late ? 'Kurang ' + t.late + ' menit' : '',
-          t.invalid ? 'Jemput lama ' + dot(t.pickup) + ' tidak berlaku' : '',
-          t.transport.travel === null ? 'Konfirmasi perjalanan' : '',
+          t.invalid
+            ? t.independent
+              ? 'Periksa kedatangan'
+              : 'Jemput lama ' + dot(t.pickup) + ' tidak berlaku'
+            : '',
+          !t.independent && t.transport.travel === null ? 'Konfirmasi perjalanan' : '',
           ...t.uses.map((u) => name(p, u.el) + ' · ' + u.use.minutes + ' mnt'),
         ]
           .filter(Boolean)
@@ -181,7 +211,8 @@ export function reports(p: Doc, day: number, unit = '', dept = '') {
           ref(c.scene),
           name(p, c.subject),
           c.department + ' / ' + c.attribute,
-          c.entry + (src ? ' (dari ' + ref(src.scene) + (temporary ? ', sementara' : '') + ')' : ''),
+          c.entry +
+            (src ? ' (dari ' + ref(src.scene) + (temporary ? ', sementara' : '') + ')' : ''),
           c.change || '-',
           c.exit,
           actual
@@ -199,7 +230,11 @@ export function message(doc: Report) {
     ...doc.sections.flatMap((sec) => [
       '',
       '*' + sec.name + '*',
-      ...sec.rows.map((row) => row.map((v, i) => sec.headers[i] + ' ' + v).join(' · ')),
+      ...sec.rows.map((row) =>
+        sec.headers.length === 2 && sec.headers[0] === 'Bagian'
+          ? row.join(' · ')
+          : row.map((v, i) => sec.headers[i] + ' ' + v).join(' · '),
+      ),
     ]),
   ].join('\n');
 }

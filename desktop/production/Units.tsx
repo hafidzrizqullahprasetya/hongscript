@@ -78,7 +78,8 @@ export function Units({ p, id, change }: EditorProps) {
       </div>
       {collisions(list, unit).map(({ a, b }) => (
         <p role="alert" key={a.id + b.id}>
-          {name(p, a.element)} · Bentrok {a.unit} dan {b.unit} · {a.date}
+          {name(p, a.element)} · Bentrok {a.unit} (adegan {sheet(p, a.scene).scenes}) dan {b.unit}{' '}
+          (adegan {sheet(p, b.scene).scenes}) · {a.date}
         </p>
       ))}
       {list
@@ -99,8 +100,8 @@ export function Units({ p, id, change }: EditorProps) {
       <details className="meta">
         <summary>Tautkan take HongFilms Log</summary>
         <p className="desc">
-          Salinan pemilik · Masukkan ID dari data Log yang diizinkan. CSV kamera tanpa ID belum dapat
-          ditautkan otomatis.
+          Salinan pemilik · Masukkan ID dari data Log yang diizinkan. CSV kamera tanpa ID belum
+          dapat ditautkan otomatis.
         </p>
         {links(p, id, true).map((l) => (
           <p key={l.takeId}>

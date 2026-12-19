@@ -3,11 +3,21 @@ import { invoke } from '@tauri-apps/api/core';
 import { native } from '../data';
 import { fields, reports, message, csv, type Report } from './outputs';
 import { prod, name, sheet, type Doc, type Template } from './model';
-import { days } from './schedule';
+import { days, calendarDate } from './schedule';
 export type Action = (fn: (p: Doc) => void, note?: string) => void;
-export function Preview({ doc }: { doc: Report }) {
+export function Preview({ doc, crew = false }: { doc: Report; crew?: boolean }) {
+  // Escape the entire user-supplied label as CSS code points, including quotes and line breaks.
+  const heading = Array.from(
+    doc.title + ' · ' + doc.subtitle,
+    (c) => '\\' + c.codePointAt(0)!.toString(16) + ' ',
+  ).join('');
   return (
-    <article className="proof">
+    <article className={crew ? 'proof recipient' : 'proof'}>
+      <style>
+        {'@page { @top-left { content: "' +
+          heading +
+          '"; font: bold 9pt Arial; vertical-align:middle; } }'}
+      </style>
       <h2>{doc.title}</h2>
       <p>{doc.subtitle}</p>
       {doc.sections.map((sec) => (
@@ -42,7 +52,7 @@ export async function output(doc: Report, paper: string, format: string) {
   const content = format === 'txt' ? message(doc) : format === 'csv' ? csv(doc) : '';
   if (format === 'copy') {
     await navigator.clipboard.writeText(message(doc));
-    return 'Teks disalin ke papan klip. Belum dikirim.';
+    return 'Teks disalin. Tempel di WhatsApp untuk mengirim.';
   }
   if (native)
     return (
@@ -60,6 +70,32 @@ export async function output(doc: Report, paper: string, format: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   return 'Unduhan disiapkan.';
 }
+function Backup({ p, extras }: { p: Doc; extras: React.ReactNode }) {
+  return (
+    <details>
+      <summary>Cadangkan proyek · Berkas kerja</summary>
+      <p>JSON proyek menyertakan catatan pribadi dan foto. Simpan sendiri.</p>
+      {native ? (
+        extras
+      ) : (
+        <button
+          className="linkrow"
+          onClick={() => {
+            const link = document.createElement('a');
+            link.download = 'HongScript-draf-' + prod(p).revision + '.json';
+            link.href = URL.createObjectURL(
+              new Blob([JSON.stringify(p)], { type: 'application/json' }),
+            );
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+          }}
+        >
+          Unduh salinan JSON
+        </button>
+      )}
+    </details>
+  );
+}
 export function Documents({
   p,
   initial,
@@ -75,15 +111,29 @@ export function Documents({
     [unit, select] = useState(''),
     [index, set] = useState(0),
     [feedback, say] = useState('');
+  const [manual, setManual] = useState('');
   const [template, config] = useState<Template>(prod(p).template);
   const options = days(p).list;
-  const units = [...new Set(options.find((d) => d.day === day)?.ids.map((id) => sheet(p, id).unit))];
+  const units = [
+    ...new Set(
+      options
+        .find((d) => d.day === day)
+        ?.ids.map((id) => sheet(p, id).unit)
+        .filter(Boolean),
+    ),
+  ];
   const copy = { ...p, contents: { ...p.contents, production: { ...prod(p), template } } };
   const doc = options.length ? reports(copy, day, unit)[index] : undefined;
-  if (!doc) return <p>Tutup satu hari pada papan sebelum mencetak.</p>;
+  if (!doc)
+    return (
+      <>
+        <p>Tutup satu hari pada papan sebelum mencetak.</p>
+        <Backup p={p} extras={extras} />
+      </>
+    );
   return (
     <>
-      <style>{'@page{size:' + template.paper + ';margin:14mm}'}</style>
+      <style>{'@page{size:' + template.paper + ';margin:23mm 14mm 14mm}'}</style>
       <div className="actions">
         <select
           aria-label="Pilih hari laporan"
@@ -95,7 +145,7 @@ export function Documents({
         >
           {options.map((d) => (
             <option key={d.day} value={d.day}>
-              Hari {d.day} · {d.date}
+              Hari {d.day} · {calendarDate(d.date)}
             </option>
           ))}
         </select>
@@ -207,8 +257,16 @@ export function Documents({
             key={k}
             onClick={() =>
               output(doc, template.paper, k)
-                .then(say)
-                .catch((e) => say(String(e)))
+                .then((note) => {
+                  setManual('');
+                  say(note);
+                })
+                .catch((e) => {
+                  if (k === 'copy') {
+                    setManual(message(doc));
+                    say('Pilih dan salin teks secara manual.');
+                  } else say(String(e));
+                })
             }
           >
             {label}
@@ -216,29 +274,16 @@ export function Documents({
         ))}
       </div>
       <p role="status">{feedback}</p>
-      <details>
-        <summary>Ekspor berkas kerja</summary>
-        <p>JSON proyek menyertakan catatan pribadi dan foto. Simpan sendiri.</p>
-        {native ? (
-          extras
-        ) : (
-          <button
-            className="linkrow"
-            onClick={() => {
-              const link = document.createElement('a');
-              link.download = 'HongScript-draf-' + prod(p).revision + '.json';
-              link.href = URL.createObjectURL(
-                new Blob([JSON.stringify(p)], { type: 'application/json' }),
-              );
-              link.click();
-              setTimeout(() => URL.revokeObjectURL(link.href), 2000);
-              say('Salinan JSON disiapkan untuk dibuka di desktop.');
-            }}
-          >
-            Unduh salinan JSON
-          </button>
-        )}
-      </details>
+      {manual && manual === message(doc) && (
+        <textarea
+          readOnly
+          rows={8}
+          aria-label="Salin manual"
+          value={manual}
+          onFocus={(e) => e.target.select()}
+        />
+      )}
+      <Backup p={p} extras={extras} />
     </>
   );
 }

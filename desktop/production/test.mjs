@@ -91,7 +91,14 @@ test('04 strip order is separate, calendar skips travel and weekend, Adi is unav
   assert.equal(dailyWork(p).work.length, 7);
 });
 test('05 Work survives a break, midnight and setup', () => {
-  const x = timeline([scene('1')], { crew: 1290, prep: 90, move: 30, pause: 1410, rest: 60, change: 0 });
+  const x = timeline([scene('1')], {
+    crew: 1290,
+    prep: 90,
+    move: 30,
+    pause: 1410,
+    rest: 60,
+    change: 0,
+  });
   assert.deepEqual(
     x.blocks.map((b) => b.end - b.start),
     [90, 30, 60, 30],
@@ -111,7 +118,14 @@ test('06 One call per player, persistent locks and stale pickup', () => {
   );
   const resolved = calls(a, 3).find((c) => c.id === n.id);
   assert.deepEqual(
-    [resolved.call, resolved.end, resolved.late, resolved.pickup, resolved.invalid, resolved.arrival],
+    [
+      resolved.call,
+      resolved.end,
+      resolved.late,
+      resolved.pickup,
+      resolved.invalid,
+      resolved.arrival,
+    ],
     [780, 960, 0, 930, true, null],
   );
   prod(a).settings[3] = { ...settings(a, 3), crew: 930 };
@@ -332,7 +346,15 @@ test('M7 shared equipment and actor on two units, camera links survive renumber'
       ['B', 850, 920],
       ['C', 920, 940],
     ])
-      book(a, { id: crypto.randomUUID(), element, date: '2026-10-28', unit, scene: s.id, start, end });
+      book(a, {
+        id: crypto.randomUUID(),
+        element,
+        date: '2026-10-28',
+        unit,
+        scene: s.id,
+        start,
+        end,
+      });
   }
   for (const unit of ['A', 'B']) assert.equal(collisions(prod(a).bookings, unit).length, 2);
   assert.equal(collisions(prod(a).bookings, 'C').length, 0);
@@ -430,7 +452,10 @@ test('Tanya menghitung panggilan yang bertahan dan memakai pratinjau papan', () 
   assert.ok(days(doc).list[2].ids.includes(sid));
   assert.ok(days(next).list[3].ids.includes(sid));
   assert.throws(() => preview(next, proposal));
-  assert.equal(answer(doc, sid, 'day', 'Ganti tanggal ke 3 November').proposal.op.date, '2026-11-03');
+  assert.equal(
+    answer(doc, sid, 'day', 'Ganti tanggal ke 3 November').proposal.op.date,
+    '2026-11-03',
+  );
 });
 test('Lembar set membatasi laporan untuk pembaca dan satu divisi', () => {
   const doc = initialize(raw);
@@ -442,14 +467,19 @@ test('Lembar set membatasi laporan untuk pembaca dan satu divisi', () => {
     assert.ok(!JSON.stringify(copy).includes('Kontak diizinkan'));
     for (const sec of copy.flatMap((d) => d.sections)) {
       assert.ok(!sec.headers.includes('Sinopsis'));
-      if (sec.name === 'Kebutuhan per pemakaian') assert.ok(sec.rows.every((r) => r[0] === division));
+      if (sec.name === 'Kebutuhan per pemakaian')
+        assert.ok(sec.rows.every((r) => r[0] === division));
     }
   }
 });
 test('RAG menolak kutipan palsu, mempertahankan pencarian luring saat embedding gagal', async () => {
   const rows = records(p, [scene('29A').id]),
     question = 'Tali ijuk';
-  const fake = async () => ({ id: rows[0].id, source: rows[0].source, quote: 'tidak ada di sumber' });
+  const fake = async () => ({
+    id: rows[0].id,
+    source: rows[0].source,
+    quote: 'tidak ada di sumber',
+  });
   const embed = async () => [
     [1, 0],
     [1, 0],
@@ -474,4 +504,200 @@ test('Jam kerja dan panggilan selalu dihitung dari draf aktif', () => {
   assert.match(answer(p, s.id, 'scene', 'Kapan jemput Ning Narok?').text, /15.30/);
   assert.equal(answer(p, s.id, 'scene', 'Kapan wrap?').retrieval, undefined);
   assert.equal(answer(p, s.id, 'scene', 'Tali ijuk?').retrieval, true);
+});
+
+import { makeupPlan, makeupSuggestion, datedTime, blockers } from './schedule.ts';
+import { fraction, time } from './model.ts';
+
+test('Persiapan tanpa tanggal, nomor per episode dan pecahan bertahan dalam JSON', () => {
+  const doc = newProject(raw, raw.name, '', undefined, 'WITA');
+  assert.equal(prod(doc).example, undefined);
+  assert.deepEqual(reviewImport(doc).issues, []);
+  assert.equal(sheets(doc).length, 0);
+  const draft = {
+    ...spec,
+    no: '3A',
+    pages: 11,
+    players: '',
+    unit: '',
+    location: '',
+    scriptDay: '',
+    sequence: '',
+  };
+  const sid = addScene(doc, draft, 0);
+  addScene(doc, { ...draft, sequence: 'Episode 2' }, 0);
+  assert.throws(() => addScene(doc, draft, 0), /Nomor/);
+  const saved = initialize(JSON.parse(JSON.stringify(doc)));
+  assert.deepEqual(initialize(saved), saved);
+  assert.equal(prod(saved).zone, 'WITA');
+  assert.equal(sheet(saved, sid).unit, '');
+  assert.equal(sheet(saved, sid).location, '');
+  assert.equal(fraction(sheet(saved, sid).eigths), '1 3/8');
+  assert.equal(days(saved).list.length, 0);
+  assert.equal(days(saved).unscheduled[0], sid);
+  assert.equal(board(saved).main.calendar.prodStart, '');
+  assert.throws(() => preview(saved, propose(saved, { kind: 'break', sid })), /tanggal/);
+  const change = preview(saved, propose(saved, { kind: 'break', sid, start: '2027-01-05' }));
+  assert.deepEqual(days(change.next).list[0].ids, [sid]);
+  assert.equal(days(change.next).list[0].date, '2027-01-05');
+  assert.deepEqual(reviewImport(change.next).issues, []);
+  assert.equal(days(saved).list.length, 0);
+});
+test('Simulasi rias, jeda, perjalanan lintas tanggal dan datang sendiri', () => {
+  const c = calls(p, 3).find((c) => c.name === 'NING NAROK');
+  assert.deepEqual(makeupSuggestion(p, 3, c.id), { minutes: 780, basecamp: true });
+  assert.equal(c.latestStart, 840);
+  const trial = { locked: 780, pickup: 930, travel: null };
+  const sim = makeupPlan(1020, 180, trial);
+  assert.deepEqual(
+    [sim.end, sim.margin, sim.invalid, sim.arrival, sim.latestPickup],
+    [960, 60, true, null, null],
+  );
+  assert.equal(makeupPlan(1020, 180, { ...trial, travel: 45 }).latestPickup, null);
+  const early = { ...trial, travel: 45, buffer: 15, pickup: 720 };
+  const resolved = makeupPlan(1020, 180, early);
+  assert.deepEqual([resolved.latestPickup, resolved.arrival, resolved.invalid], [720, 765, false]);
+  assert.equal(makeupPlan(1020, 180, { ...early, locked: 840 }).margin, 0);
+  assert.ok(makeupPlan(1020, 180, { ...early, selfArrival: 766 }).invalid);
+  const midnight = makeupPlan(210, 180, { ...early, locked: 30, pickup: -30 });
+  assert.equal(midnight.latestPickup, -30);
+  assert.equal(time(-30), '23:30');
+  assert.match(datedTime('2027-01-01', -30), /31 Des 2026 · 23.30/);
+  const q = update(p, (n) => {
+    prod(n).transport['3/' + c.id] = early;
+  });
+  assert.throws(() => publish(q, 3), /kesiapan/);
+  prod(q).transport['3/' + c.id].earlyReady = true;
+  prod(q).divisionCalls = { '3/Makeup FX': 900 };
+  assert.throws(() => publish(q, 3), /Jam hadir Makeup FX/);
+  prod(q).divisionCalls['3/Makeup FX'] = 750;
+  assert.deepEqual(blockers(q, 3), []);
+  assert.equal(calls(p, 3).find((x) => x.id === c.id).call, 960);
+});
+test('Pindah 29B menjaga relasi dan membedakan kendala lama dari hari perjalanan', () => {
+  const doc = initialize(raw);
+  seedCues(doc);
+  const sid = scene('29B', doc).id;
+  const before = JSON.stringify(doc);
+  const result = preview(
+    doc,
+    propose(doc, { kind: 'move', sid, before: days(doc).list[3].boundary, reserve: false }),
+  );
+  const [old, target] = result.diffs;
+  assert.match(old.changes.join(' '), /29C · Maju 2 jam 45 menit/);
+  assert.match(old.changes.join(' '), /2 · Maju 1 jam 45 menit/);
+  assert.match(old.changes.join(' '), /ELLA .*tetap dibutuhkan di 29A, 29C/);
+  assert.match(old.changes.join(' '), /NING NAROK .*tetap dibutuhkan di 29C, 2/);
+  assert.match(target.changes.join(' '), /Jumat, 30 Okt 2026 · 00.45/);
+  assert.match(target.notes.join(' '), /Sudah ada · ADI/);
+  assert.match(target.notes.join(' '), /Jam perjalanan belum diketahui/);
+  assert.ok(old.notes.some((n) => n.includes('Acuan sementara')));
+  assert.deepEqual(prod(result.next).cues, prod(doc).cues);
+  assert.deepEqual(result.next.contents.takes, doc.contents.takes);
+  assert.deepEqual(sheets(result.next), sheets(doc));
+  assert.deepEqual(prod(result.next).details, prod(doc).details);
+  assert.equal(JSON.stringify(doc), before);
+});
+test('Keluaran divisi menolak data pribadi dan menandai draf dalam setiap format', () => {
+  const doc = initialize(raw),
+    id = scene('29B').id;
+  const marker = 'PRIVAT-XYZ';
+  prod(doc).details[id].private = marker + '-catatan';
+  prod(doc).details[id].shared = 'Jaga jarak dari api';
+  prod(doc).observations.push({ photo: marker + '-foto' });
+  prod(doc).documents = [{ text: marker + '-sumber' }];
+  doc.contents.meta.contacts[0].phone = marker + '-kontak';
+  sheet(doc, id).comments = marker + '-komentar';
+  sheet(doc, id).synopsis = marker + '-sinopsis';
+  doc.contents.meta.days[3].note += ' ' + marker + '-hari';
+  const docs = reports(doc, 3);
+  const [fx] = fieldCopy(docs, 'Makeup FX');
+  assert.ok(!fx.crew);
+  for (const out of [message(fx), JSON.stringify(fx), csv(fx)]) {
+    assert.ok(!out.includes(marker));
+    assert.ok(!out.includes('RISANG'));
+    assert.match(out, /DRAF • UNTUK DITINJAU/);
+    assert.match(out, /180 menit/);
+    assert.match(out, /13.00 di basecamp/);
+    assert.match(out, /Jaga jarak dari api/);
+  }
+  assert.deepEqual(fx.sections[0].rows[0], ['Jam hadir divisi', 'Belum dikonfirmasi']);
+  assert.ok(message(fx).indexOf('Siapkan') < message(fx).indexOf('Kru umum'));
+  assert.doesNotMatch(message(fieldCopy(docs, 'Pembaca')[0]), /prostetik|NING NAROK · 180/);
+  assert.deepEqual(fieldCopy(docs, 'Divisi tidak dikenal'), []);
+  const legacy = structuredClone(docs);
+  delete legacy[0].crew;
+  assert.ok(!JSON.stringify(fieldCopy(legacy, 'Makeup FX')).includes(marker));
+});
+test('Revisi dibekukan per hari dan unit, perubahan menyebut nilai yang sesuai penerima', () => {
+  const doc = initialize(raw);
+  const fx = calls(doc, 3).find((c) => c.name === 'NING NAROK');
+  prod(doc).transport['3/' + fx.id] = {
+    locked: 780,
+    pickup: 720,
+    travel: 45,
+    buffer: 15,
+    earlyReady: true,
+  };
+  prod(doc).divisionCalls = { '3/Makeup FX': 750 };
+  prod(doc).zone = 'WIT';
+  const a = publish(doc, 3);
+  const first = prod(a).archives[0],
+    original = JSON.stringify(first);
+  const b = update(a, (d) => {
+    prod(d).divisionCalls['3/Makeup FX'] = 740;
+    prod(d).meeting = { 3: 'Gerbang A' };
+  });
+  const second = prod(publish(b, 3)).archives[1];
+  const copy = fieldCopy(second.docs, 'Makeup FX', first.docs, first.revision)[0];
+  assert.match(copy.subtitle, /Ditetapkan .*WIT/);
+  assert.doesNotMatch(copy.subtitle, /DRAF/);
+  assert.match(message(copy), /12.30 → 12.20/);
+  assert.match(message(copy), /Gerbang A/);
+  assert.doesNotMatch(
+    JSON.stringify(fieldCopy(second.docs, 'Pembaca', first.docs, first.revision)[0].sections),
+    /12\.20/,
+  );
+  assert.equal(JSON.stringify(first), original);
+  const units = prod(publish(p, 1)).archives[0].units;
+  assert.equal(units.length, 2);
+  assert.ok(units.every((u) => u.docs[0].crew.work.length < 3));
+});
+test('Jam lintas unit yang kosong tidak menjadi bentrok pasti', () => {
+  const row = { date: '2027-05-06', element: 'a', unit: 'A', start: 10, end: 30 };
+  assert.deepEqual(collisions([row, { ...row, unit: 'B', start: null }]), []);
+  assert.deepEqual(collisions([row, { ...row, unit: 'B', start: 30, end: 40 }]), []);
+  assert.equal(collisions([row, { ...row, unit: 'B', start: 29, end: 40 }]).length, 1);
+});
+test('Proyek lama mempertahankan bacaan jam dan memerlukan konfirmasi zona', () => {
+  const legacy = initialize(raw);
+  delete prod(legacy).zone;
+  const doc = initialize(JSON.parse(JSON.stringify(legacy)));
+  assert.equal(prod(doc).zone, undefined);
+  assert.equal(slots(doc, 1).cfg.crew, slots(p, 1).cfg.crew);
+  assert.throws(() => publish(doc, 1), /zona/);
+  prod(doc).zone = 'WIB';
+  assert.doesNotThrow(() => publish(doc, 1));
+});
+
+test('Panggilan pribadi mengikuti pemain yang dipilih dan hanya adegannya', () => {
+  const doc = initialize(raw);
+  const c = calls(doc, 3).find((x) => x.name === 'NING NAROK');
+  const before = reports(doc, 3);
+  const first = fieldCopy(before, 'Pembaca', undefined, undefined, c.id)[0];
+  const text = message(first);
+  assert.match(text, /NING NAROK/);
+  assert.match(text, /Jemput · 15.30/);
+  assert.match(text, /Tiba · Belum dikonfirmasi/);
+  assert.match(text, /Adegan 29B/);
+  assert.doesNotMatch(text, /Adegan 29A|ELLA|Nadia Kirana|RISANG/);
+  assert.equal(first.crew, undefined);
+  const next = update(doc, (q) => {
+    prod(q).transport['3/' + c.id] = { locked: 780, pickup: 720, travel: 45, buffer: 15 };
+  });
+  const other = reports(next, 3);
+  assert.match(message(fieldCopy(other, 'Pembaca', before, 1, c.id)[0]), /15.30 → 12.00/);
+  assert.deepEqual(fieldCopy(before, 'Pembaca', undefined, undefined, 'unknown'), []);
+  assert.deepEqual(fieldCopy(before, 'Makeup FX', undefined, undefined, c.id), []);
+  assert.doesNotMatch(JSON.stringify(fieldCopy(before, 'Pembaca')), /Jemput|Nadia Kirana/);
 });
