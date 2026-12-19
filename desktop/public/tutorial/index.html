@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kunci Terakhir · Tutorial HongScript</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #19191f;
+        background: #f5f5f7;
+        font:
+          15px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Arial,
+          sans-serif;
+      }
+      header {
+        background: #18181d;
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 15px 4vw;
+      }
+      header b {
+        letter-spacing: -0.8px;
+        font-size: 19px;
+      }
+      header i {
+        font-style: normal;
+        font-weight: 800;
+        display: inline-block;
+        text-align: center;
+        background: #cf1932;
+        color: #fff;
+        border-radius: 8px;
+        width: 28px;
+        line-height: 28px;
+        margin-right: 6px;
+      }
+      header span {
+        font-size: 13px;
+        padding-left: 16px;
+        border-left: 1px solid #505158;
+        color: #dddde4;
+      }
+      a {
+        text-decoration: none;
+        font-weight: 600;
+        color: #ae1529;
+      }
+      header a {
+        color: #fff;
+        margin-left: auto;
+        font-size: 14px;
+      }
+      main {
+        width: min(92vw, 1640px);
+        margin: 3vh auto 32px;
+      }
+      h1 {
+        font-size: clamp(23px, 2.3vw, 38px);
+        letter-spacing: -0.045em;
+        margin: 0 0 8px;
+        line-height: 1.14;
+      }
+      p {
+        margin: 0 0 20px;
+        color: #52555e;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 21%);
+        gap: 22px;
+        align-items: start;
+      }
+      video {
+        display: block;
+        aspect-ratio: 16/9;
+        width: 100%;
+        background: #1a1a20;
+        border-radius: 14px;
+      }
+      nav {
+        padding: 12px;
+        background: white;
+        border: 1px solid #e0e0e6;
+        border-radius: 14px;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 4px 12px 12px;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 0;
+        border-radius: 8px;
+        background: white;
+        padding: 9px 10px;
+        color: inherit;
+        cursor: pointer;
+        text-align: left;
+        width: 100%;
+      }
+      button small {
+        font-variant-numeric: tabular-nums;
+        color: #747883;
+      }
+      button span {
+        font-size: 12px;
+        font-weight: 550;
+        color: #70717d;
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+      }
+      button:hover {
+        background: #f4f4f7;
+      }
+      button[aria-current],
+      button[aria-current] * {
+        background: #ffedef;
+        color: #be1128;
+        font-weight: 650;
+      }
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+      footer a:first-child {
+        background: #c5192f;
+        color: white;
+        border-radius: 9px;
+        padding: 10px 15px;
+      }
+      footer small {
+        color: #5e616c;
+        margin-left: auto;
+      }
+      details {
+        margin-top: 20px;
+        padding: 15px 18px;
+        background: #fff;
+        border-radius: 12px;
+        border: 1px solid #e1e2e7;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      details button {
+        line-height: 1.5;
+      }
+      :focus-visible {
+        outline: 3px solid #e92740;
+        outline-offset: 2px;
+      }
+      @media (max-width: 880px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        footer small {
+          display: none;
+        }
+        header span {
+          display: none;
+        }
+        details {
+          margin-top: 16px;
+        }
+        main {
+          margin-top: 22px;
+        }
+        video {
+          border-radius: 9px;
+        }
+        button {
+          min-height: 44px;
+        }
+      }
+      #subtitle {
+        display: none;
+      }
+      @media (max-width: 880px) {
+        #subtitle {
+          display: block;
+          margin: 12px 0 0;
+          min-height: 4.3em;
+          color: #22232a;
+          font-weight: 500;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b><i>H</i> HongScript</b><span>Latihan penjadwalan</span><a href="../">Buka HongScript ↗</a>
+    </header>
+    <main>
+      <h1>Atasi bentrok jadwal Bima</h1>
+      <p>
+        Di halaman awal HongScript, pilih <strong>Latihan Kunci Terakhir</strong>. Ikuti langkah di
+        video atau pilih bab yang ingin dicoba.
+      </p>
+      <div class="grid">
+        <section>
+          <video
+            controls
+            playsinline
+            preload="metadata"
+            poster="sampul.png"
+            aria-label="Tutorial penjadwalan Kunci Terakhir"
+            src="HongScript-Kunci-Terakhir.mp4"
+          >
+            <track kind="captions" src="teks.vtt" srclang="id" label="Bahasa Indonesia" />
+          </video>
+          <p id="subtitle"></p>
+          <footer>
+            <a href="HongScript-Kunci-Terakhir.mp4" download>Unduh video ↓</a
+            ><a href="teks.vtt" download>Unduh teks ↓</a
+            ><small>07.08 · Narasi sintetis bahasa Indonesia</small>
+          </footer>
+          <details>
+            <summary>Transkrip lengkap</summary>
+            <div id="transcript"></div>
+          </details>
+        </section>
+        <nav aria-label="Pilih bab"><h2>14 bab latihan</h2></nav>
+      </div>
+    </main>
+    <script src="player.js" defer></script>
+  </body>
+</html>

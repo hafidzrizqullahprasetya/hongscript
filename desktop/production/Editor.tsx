@@ -154,6 +154,7 @@ export function Details({ p, id, change }: EditorProps) {
                 department: field('department'),
                 minutes: +field('minutes'),
                 condition: field('condition'),
+                daily: field('daily') === 'on',
                 quantity: +field('qty'),
                 people,
               });
@@ -180,6 +181,14 @@ export function Details({ p, id, change }: EditorProps) {
               <input type="checkbox" name="include" defaultChecked={!!sh.elements[key]} />
               Gunakan rincian ini di {sh.scenes}
             </label>
+            <label className="inline">
+              <input type="checkbox" name="daily" defaultChecked={u.daily !== false} />
+              Hitung dalam total harian
+            </label>
+            <p className="desc">
+              Matikan jika orang atau barang yang sama sudah dihitung di adegan lain hari ini.
+              Periksa lagi setelah pindah hari.
+            </p>
             <div className="grid3">
               <label>
                 Jumlah

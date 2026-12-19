@@ -9,7 +9,7 @@ import {
   members,
   fraction,
 } from './model.ts';
-import { days, slots, calls, dailyWork } from './schedule.ts';
+import { board, days, slots, calls, dailyWork } from './schedule.ts';
 import { seedCues } from './continuity.ts';
 import type { View, Scene, Call } from '../data.ts';
 export function hydrate(v: View, source: Project) {
@@ -38,6 +38,10 @@ export function reflect(v: View, doc: Doc): View {
     ...calendar.unscheduled,
     ...calendar.reserve,
   ];
+  const { main, lanes } = board(doc);
+  const elsewhere = new Set(
+    lanes.filter((l) => l !== main).flatMap((l) => l.strips.map((st) => st.sheet)),
+  );
   const scenes = sheets(doc)
     .map((sh) => {
       const d = prod(doc).details[sh.id];
@@ -82,6 +86,10 @@ export function reflect(v: View, doc: Doc): View {
         slot: timed.get(sh.id) ?? null,
       };
     })
-    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    .sort(
+      (a, b) =>
+        (elsewhere.has(a.id) ? Infinity : order.indexOf(a.id)) -
+        (elsewhere.has(b.id) ? Infinity : order.indexOf(b.id)),
+    );
   return { ...v, name: doc.name, source: doc, scenes, calls: all, ...dailyWork(doc) };
 }

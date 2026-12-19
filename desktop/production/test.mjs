@@ -866,3 +866,160 @@ test('Dua belas laporan diturunkan dari draf dan mengecualikan data privat', () 
   const filtered = planReport(q, 0, castGroup(q), '', '2026-10-28', '2026-10-28');
   assert.equal(filtered.sections[0].rows.length, 4);
 });
+
+import { practice } from './practice.ts';
+import { activateLane, addLane, transfer } from './lanes.ts';
+import { laneClashes, dayIssues as planIssues } from './schedule.ts';
+import { mergeElements, renumber } from './catalog.ts';
+import { element as addElement } from './projects.ts';
+import { applyPlan, restoreBoard } from './planning.ts';
+import { displayCode } from './planReports.ts';
+import { workbook } from './workbook.ts';
+
+test('Latihan Kunci Terakhir · dampak jadwal, hold, hari figuran dan durasi', () => {
+  const q = practice(raw),
+    id = scene('12', q).id;
+  const total = (p) =>
+    planReport(p, 9, castGroup(p))
+      .sections[0].rows.filter((r) => r[1] === 'Figuran')
+      .map((r) => r[4]);
+  const work = (p) => dailyWork(p).work.map((r) => [r.name, r.work, r.hold]);
+  assert.deepEqual(total(q), ['6']);
+  assert.deepEqual(work(q), [
+    ['Nara', 2, 0],
+    ['Bima', 2, 1],
+  ]);
+  assert.equal(planIssues(q, 1).filter((x) => x.target === 'Bentrok').length, 1);
+  const before = board(q).main.strips.find((x) => x.sheet === scene('19', q).id).id;
+  const moved = preview(q, propose(q, { kind: 'move', sid: id, before, reserve: false })).next;
+  assert.deepEqual(work(moved), [
+    ['Nara', 3, 0],
+    ['Bima', 1, 0],
+  ]);
+  assert.deepEqual(total(moved), ['6', '0']);
+  const extra = Object.values(moved.contents.element).find((e) => e.name === 'Pengunjung kedai');
+  prod(moved).details[id].uses[extra.id].daily = true;
+  assert.deepEqual(total(moved), ['6', '6']);
+  assert.equal(planIssues(moved, 1).length, 0);
+  assert.equal(
+    planReport(moved, 11, castGroup(moved), '', '', '', { clashes: true }).sections.length,
+    0,
+  );
+  assert.equal(Object.keys(moved.contents.redflag).length, 1);
+  assert.equal(
+    sheets(moved).reduce((n, s) => n + minutes(s), 0),
+    660,
+  );
+});
+test('Subpapan · kalender terpisah, lintas unit, pemulihan dan agenda', () => {
+  const q = practice(raw),
+    id = scene('12', q).id,
+    second = addLane(q, 'Unit kedua', '2027-01-13');
+  const who = castIds(q, sheet(q, id))[1];
+  prod(q).settings[1] = structuredClone(slots(q, 1).cfg);
+  prod(q).settings[1].crew = 520;
+  saveBoard(q, 'A');
+  transfer(q, [id], second, '', true);
+  assert.throws(() => transfer(q, [id], second), /lain/);
+  const hits = laneClashes(q, '2027-01-13');
+  assert.deepEqual(
+    new Set(hits.map((x) => x.element)),
+    new Set([
+      who,
+      sheet(q, id).set,
+      sheet(q, id).location,
+      ...Object.keys(sheet(q, id).elements).filter((el) => name(q, el) === 'Kunci kuningan'),
+    ]),
+  );
+  assert.ok(planIssues(q, 3).some((x) => x.text.includes('Bima') && x.text.includes('Unit kedua')));
+  activateLane(q, second);
+  assert.notEqual(slots(q, 1).cfg.crew, 520);
+  assert.equal(days(q).list[0].date, '2027-01-13');
+  addEvent(q, 'fitting', '2027-01-11', '2027-01-11', [who], 'Contoh');
+  assert.equal(laneClashes(q, '2027-01-11').length, 0);
+  const all = planReport(q, 0, castGroup(q), '', '', '', { combine: true });
+  assert.deepEqual(
+    all.sections[0].rows.map((r) => r[0]),
+    ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-13'],
+  );
+  board(q).main.calendar.specialDays['20270113'] = 'offday';
+  assert.equal(days(q).list[0].date, '2027-01-14');
+  assert.equal(laneClashes(q, '2027-01-13').length, 0);
+  saveBoard(q, 'B');
+  const saved = JSON.parse(JSON.stringify(q));
+  assert.deepEqual(reviewImport(saved).issues, []);
+  activateLane(saved, 'main');
+  assert.equal(board(saved).main.calendar.events.length, 0);
+  assert.equal(slots(saved, 1).cfg.crew, 520);
+  restoreBoard(saved, prod(saved).boards[0].id);
+  assert.ok(days(saved).list[0].ids.includes(id));
+  restoreBoard(saved, prod(saved).boards[1].id);
+  assert.equal(days(saved).list[0].date, '2027-01-14');
+  assert.equal(board(saved).main.calendar.events.length, 1);
+});
+test('Banner waktu memengaruhi jam kru, penanda unit hanya rekap', () => {
+  const q = practice(raw),
+    id = scene('12', q).id,
+    before = slots(q, 1);
+  addBanner(q, id, 'Pindah', 25);
+  addBanner(q, id, 'A', 0, 'unit');
+  // The new block passes six hours of work and triggers the scheduled meal break.
+  assert.ok(slots(q, 1).blocks.some((b) => b.label === 'Istirahat' && b.end - b.start === 60));
+  assert.equal(slots(q, 1).timed[1].start, before.timed[1].start + 25 + 60);
+  assert.equal(slots(q, 1).wrap, before.wrap + 25 + 60);
+  assert.equal(slots(q, 1).timed[0].start, before.timed[0].start);
+  applyPlan(q, { kind: 'sort', scope: 'regroup', rules: [{ key: 'scenes', desc: false }], day: 1 });
+  assert.equal(days(q).list.length, 0);
+  assert.equal(board(q).main.strips[0].text, 'Pindah');
+  assert.ok(!board(q).main.strips.some((st) => st.bannerKind === 'unit'));
+});
+test('Pembagian otomatis berdasarkan halaman dan detik layar', () => {
+  const q = practice(raw);
+  applyPlan(q, { kind: 'auto', start: '2027-01-11', by: 'pages', minutes: 30, reset: true });
+  assert.deepEqual(
+    days(q).list.map((d) => d.ids.length),
+    [2, 2],
+  );
+  applyPlan(q, { kind: 'auto', start: '2027-01-11', by: 'screen', minutes: 80, reset: true });
+  assert.deepEqual(
+    days(q).list.map((d) => d.ids.length),
+    [1, 1, 1, 1],
+  );
+  delete prod(q).sceneInfo[scene('03', q).id];
+  assert.throws(
+    () =>
+      preview(
+        q,
+        propose(q, { kind: 'auto', start: '2027-01-11', by: 'screen', minutes: 90, reset: true }),
+      ),
+    /03/,
+  );
+});
+test('Gabung ID menjaga adegan, aturan kerja, relasi dan catatan ketersediaan', () => {
+  const q = practice(raw),
+    cid = castGroup(q),
+    source = castIds(q, scene('19', q))[0],
+    target = addElement(q, cid, 'Bima utama');
+  prod(q).lockedIds = [target];
+  prod(q).links = { [source]: [target] };
+  renumber(q, cid);
+  assert.equal(q.contents.element[target].boardId, '3');
+  mergeElements(q, source, target);
+  assert.equal(Object.values(q.contents.redflag)[0].elementId, target);
+  assert.ok(prod(q).dayRules[target].hold);
+  assert.equal(castIds(q, scene('19', q))[0], target);
+  assert.deepEqual(prod(q).links[target], []);
+  assert.throws(() => mergeElements(q, target, castIds(q, scene('03', q))[0]), /kunci/);
+  assert.deepEqual(reviewImport(q).issues, []);
+});
+test('Kode cetak mengikuti proyek tanpa mengubah hitungan dan catatan pribadi', async () => {
+  const q = practice(raw);
+  prod(q).codes = { S: 'M', W: 'K', F: 'S', FT: 'UK' };
+  assert.equal(displayCode(q, 'SWF · FT'), 'MKS · UK');
+  prod(q).details[scene('12', q).id].private = 'KETERANGAN RAHASIA';
+  const reports = [5, 6].map((k) => planReport(q, k, castGroup(q)));
+  const data = await workbook(reports).text();
+  assert.match(data, /worksheets\/sheet2.xml/);
+  assert.match(data, /MK/);
+  assert.doesNotMatch(data, /KETERANGAN RAHASIA|berhalangan/);
+});

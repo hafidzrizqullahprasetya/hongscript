@@ -14,7 +14,16 @@ import {
   Trash,
 } from '@phosphor-icons/react';
 import { name, prod, sheet, sheets, type Doc, category } from './model';
-import { days, board, calendarDate, dayOffset, slots, dot, dayIssues } from './schedule';
+import {
+  days,
+  board,
+  laneClashes,
+  calendarDate,
+  dayOffset,
+  slots,
+  dot,
+  dayIssues,
+} from './schedule';
 import {
   iso,
   compact,
@@ -26,7 +35,17 @@ import {
   addEvent,
   attach,
 } from './planning';
-import { planReport, reportNames, grid, castGroup, shortDate } from './planReports';
+import { downloadExcel } from './workbook';
+import { mergeElements, renumber } from './catalog';
+import {
+  planReport,
+  displayCode,
+  symbols,
+  reportNames,
+  grid,
+  castGroup,
+  shortDate,
+} from './planReports';
 import { output, Preview } from './Documents';
 import { Modal } from './Modal';
 import type { PlannerProps } from './Planner';
@@ -63,13 +82,21 @@ export function CalendarPanel({
     list = days(p).list;
   const [date, select] = useState(s.slot?.date || list[0]?.date || iso(cal.prodStart) || now());
   const [modal, setModal] = useState(''),
+    [person, setPerson] = useState(''),
     [filter, setFilter] = useState('all');
   const first = date.slice(0, 7) + '-01';
   const monday = dayOffset(first, -1440 * ((new Date(first).getUTCDay() + 6) % 7));
   const d = list.find((x) => x.date === date);
   const flags = Object.entries(p.contents.redflag);
-  const eventsAt = (k: string) => cal.events.filter((e) => e.startDate <= k && e.endDate >= k);
-  const flagsAt = (k: string) => flags.filter(([, f]) => f.startDate <= k && f.endDate >= k);
+  const hit = (sid: string) => !person || assigned(sheet(p, sid), person);
+  const eventsAt = (k: string) =>
+    cal.events.filter(
+      (e) => (!person || e.elements.includes(person)) && e.startDate <= k && e.endDate >= k,
+    );
+  const flagsAt = (k: string) =>
+    flags.filter(
+      ([, f]) => (!person || f.elementId === person) && f.startDate <= k && f.endDate >= k,
+    );
   const shift = (n: number) => {
     const x = new Date(first);
     x.setUTCMonth(x.getUTCMonth() + n);
@@ -95,6 +122,25 @@ export function CalendarPanel({
           </button>
           <div className="hs-grow" />
           <button onClick={() => select(s.slot?.date || list[0]?.date || now())}>Hari aktif</button>
+          {!compactView && (
+            <select
+              aria-label="Filter elemen kalender"
+              style={{ maxWidth: 165 }}
+              value={person}
+              onChange={(e) => setPerson(e.target.value)}
+            >
+              <option value="">Semua elemen</option>
+              {categoryIds(p).map((id) => (
+                <optgroup key={id} label={p.contents.category[id].name}>
+                  {values(p, id).map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          )}
           {!compactView && (
             <select
               aria-label="Filter kalender"
@@ -128,6 +174,20 @@ export function CalendarPanel({
               <button
                 key={key}
                 aria-label={calendarDate(key)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  select(key);
+                  setModal('Tambah agenda');
+                }}
+                onDragOver={(e) => {
+                  if (day) e.preventDefault();
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const sid = e.dataTransfer.getData('application/x-hongscript');
+                  if (day && v.scenes.some((s) => s.id === sid))
+                    review({ kind: 'move', sid, before: day.boundary, reserve: false });
+                }}
                 aria-pressed={date === key}
                 className={
                   key.slice(0, 7) !== date.slice(0, 7)
@@ -138,19 +198,24 @@ export function CalendarPanel({
                 }
                 onClick={() => {
                   select(key);
-                  if (day?.ids.length) pick(day.ids[0]);
+                  if (day?.ids.some(hit)) pick(day.ids.find(hit)!);
                 }}
               >
                 <b>{Number(key.slice(-2))}</b>
-                {day && ['all', 'shoot'].includes(filter) && (
+                {day && (!person || day.ids.some(hit)) && ['all', 'shoot'].includes(filter) && (
                   <strong>
                     H{day.day}
-                    <em> · {day.ids.length} adegan</em>
+                    <em> · {day.ids.filter(hit).length} adegan</em>
                   </strong>
                 )}
                 {kind && filter === 'all' && <small>{kind}</small>}
                 {!!events.length && ['all', 'extra'].includes(filter) && (
-                  <small>
+                  <small
+                    style={{
+                      borderLeft: events[0].color ? '4px solid ' + events[0].color : undefined,
+                      paddingLeft: 3,
+                    }}
+                  >
                     {eventNames[events[0].type] || 'Agenda'}
                     {events.length > 1 ? ' +' + (events.length - 1) : ''}
                   </small>
@@ -167,7 +232,7 @@ export function CalendarPanel({
         <h2>{calendarDate(date)}</h2>
         <p>
           {d
-            ? 'Hari ' + d.day + ' · ' + d.ids.length + ' adegan'
+            ? 'Hari ' + d.day + ' · ' + d.ids.filter(hit).length + ' adegan'
             : calendarTypes[cal.specialDays[compact(date)]] || 'Tidak ada adegan terjadwal'}
         </p>
         <div className="hs-line wrap">
@@ -183,6 +248,11 @@ export function CalendarPanel({
             className="hs-problem"
             key={x.key}
             onClick={() => {
+              if (x.key.startsWith('sub/')) {
+                pick(x.key.split('/')[1]);
+                show('Breakdown');
+                return;
+              }
               if (d?.ids[0]) pick(d.ids[0]);
               open(x.person ? 'Panggilan|' + x.person : x.target);
             }}
@@ -230,22 +300,24 @@ export function CalendarPanel({
           </div>
         ))}
         {d &&
-          slots(p, d.day).timed.map((t) => (
-            <button
-              className="hs-row"
-              key={t.s.id}
-              onClick={() => {
-                pick(t.s.id);
-                show('Papan');
-              }}
-            >
-              <b>{dot(t.start)}</b>
-              <span>
-                {t.s.scenes} · {name(p, t.s.set)}
-              </span>
-              <ArrowRight />
-            </button>
-          ))}
+          slots(p, d.day)
+            .timed.filter((x) => hit(x.s.id))
+            .map((t) => (
+              <button
+                className="hs-row"
+                key={t.s.id}
+                onClick={() => {
+                  pick(t.s.id);
+                  show('Papan');
+                }}
+              >
+                <b>{dot(t.start)}</b>
+                <span>
+                  {t.s.scenes} · {name(p, t.s.set)}
+                </span>
+                <ArrowRight />
+              </button>
+            ))}
         {!d && (
           <button onClick={() => show('Papan')}>
             Susun dari papan <ArrowRight />
@@ -349,7 +421,9 @@ function EventForm({
           say('Pilih elemen terlebih dahulu.');
           return;
         }
-        apply((q) => addEvent(q, kind, start, end, ids, String(f.get('note'))));
+        apply((q) =>
+          addEvent(q, kind, start, end, ids, String(f.get('note')), String(f.get('color') || '')),
+        );
       }}
     >
       <label>
@@ -363,6 +437,12 @@ function EventForm({
           ))}
         </select>
       </label>
+      {kind !== 'flag' && (
+        <label>
+          Warna agenda
+          <input type="color" name="color" defaultValue="#cc2334" />
+        </label>
+      )}
       <div className="grid2">
         <label>
           Tanggal
@@ -412,13 +492,39 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
     el = p.contents.element[id],
     cat = p.contents.category[cid];
   const g = grid(p, cid, unit);
-  const rows = g.rows.sort((a, b) =>
-    order === 'name'
-      ? a.name.localeCompare(b.name, 'id')
-      : order === 'work'
-        ? b.work - a.work
-        : b.hold - a.hold,
-  );
+  const [custom, configure] = useState(false),
+    [extra, setExtra] = useState(['', '', '']);
+  const [invalid, explain] = useState('');
+  const options = [
+    ['name', 'Nama A–Z'],
+    ['work', 'Terbanyak bekerja'],
+    ['hold', 'Terbanyak menunggu'],
+    ['id', 'ID papan'],
+    ['first', 'Mulai terawal'],
+  ];
+  const rows = g.rows.sort((a, b) => {
+    for (const key of [order, ...extra]) {
+      if (!key) continue;
+      const cmp =
+        key === 'work'
+          ? b.work - a.work
+          : key === 'hold'
+            ? b.hold - a.hold
+            : key === 'id'
+              ? String(p.contents.element[a.id].boardId).localeCompare(
+                  String(p.contents.element[b.id].boardId),
+                  'id',
+                  { numeric: true },
+                )
+              : key === 'first'
+                ? (a.days.findIndex((x) => x.includes('W')) + 1 || Infinity) -
+                  (b.days.findIndex((x) => x.includes('W')) + 1 || Infinity)
+                : a.name.localeCompare(b.name, 'id');
+      if (cmp) return cmp;
+    }
+    return 0;
+  });
+  const cross = g.columns.map((c) => new Set(laneClashes(p, c.date).map((x) => x.element)));
   const cell = (r: (typeof rows)[number], i: number) => {
     const content = r.cells[i];
     const sid = days(p).list[g.columns[i].day - 1]?.ids.find(
@@ -428,7 +534,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
       <td
         key={r.id + i}
         className={
-          content.includes('X')
+          content.includes('X') || cross[i].has(r.id)
             ? 'unavailable'
             : content.includes('W')
               ? 'working'
@@ -444,10 +550,11 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
               show('Papan');
             }}
           >
-            {content}
+            {cross[i].has(r.id) && <Warning aria-label="Bentrok antarunit" />}
+            {displayCode(p, content)}
           </button>
         ) : (
-          content || '–'
+          displayCode(p, content) || '–'
         )}
       </td>
     );
@@ -466,10 +573,79 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
         {unitChoice}
         <Categories p={p} value={cid} set={set} />
         <select aria-label="Urutan DOOD" value={order} onChange={(e) => sort(e.target.value)}>
-          <option value="name">Nama A–Z</option>
-          <option value="work">Terbanyak bekerja</option>
-          <option value="hold">Terbanyak menunggu</option>
+          {options.map(([k, title]) => (
+            <option key={k} value={k}>
+              {title}
+            </option>
+          ))}
         </select>
+        <button
+          className="lined"
+          onClick={() => {
+            explain('');
+            configure(true);
+          }}
+        >
+          <SlidersHorizontal /> Kode & urutan
+        </button>
+        {custom && (
+          <Modal name="Kode dan urutan DOOD" close={() => configure(false)}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                const entries = Object.keys(symbols).map((k) => [
+                  k,
+                  String(f.get(k)).trim().toUpperCase(),
+                ]);
+                if (new Set(entries.map((x) => x[1])).size !== entries.length) {
+                  explain('Gunakan kode yang berbeda untuk setiap status.');
+                  return;
+                }
+                setExtra([1, 2, 3].map((i) => String(f.get('sort' + i))));
+                change((q) => {
+                  prod(q).codes = Object.fromEntries(entries);
+                });
+                configure(false);
+              }}
+            >
+              <p className="desc">
+                Jika nilai sama, lanjutkan dengan aturan berikutnya. Urutan utama saat ini adalah{' '}
+                {options.find(([k]) => k === order)?.[1]}.
+              </p>
+              {extra.map((key, i) => (
+                <label key={i}>
+                  Urutan {i + 2}
+                  <select name={'sort' + (i + 1)} defaultValue={key}>
+                    <option value="">Lewati</option>
+                    {options.map(([k, title]) => (
+                      <option key={k} value={k}>
+                        {title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <strong>Kode proyek</strong>
+              <div className="grid3">
+                {Object.entries(symbols).map(([k, v]) => (
+                  <label key={k}>
+                    {v}
+                    <input
+                      name={k}
+                      required
+                      pattern="[a-zA-Z0-9]{1,4}"
+                      maxLength={4}
+                      defaultValue={prod(p).codes?.[k] || k}
+                    />
+                  </label>
+                ))}
+              </div>
+              {invalid && <p role="alert">{invalid}</p>}
+              <button className="solid">Simpan pengaturan</button>
+            </form>
+          </Modal>
+        )}
         <button className="lined" onClick={() => flip(!vertical)}>
           {vertical ? 'Tanggal di atas' : 'Tanggal di kiri'}
         </button>
@@ -535,8 +711,9 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
         </p>
       )}
       <p className="hs-legend">
-        S mulai · W bekerja · F selesai · H menunggu · D lepas · P kembali · FT fitting · R latihan
-        · TR perjalanan · M rapat · K kegiatan · X tidak tersedia
+        {Object.entries(symbols)
+          .map(([k, v]) => (prod(p).codes?.[k] || k) + ' ' + v.toLowerCase())
+          .join(' · ')}
       </p>
       {id && (
         <Modal name={'Aturan kerja · ' + el.name} close={() => edit('')}>
@@ -658,6 +835,13 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
           </small>
           <h2>{item.name}</h2>
           <p>{item.properties.actor}</p>
+          {Object.entries(item.properties)
+            .filter(([k]) => k !== 'actor')
+            .map(([k, v]) => (
+              <p key={k}>
+                {k} · {v}
+              </p>
+            ))}
           <div className="hs-line wrap">
             {canAttach && (
               <button
@@ -684,6 +868,14 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             <button className="lined" onClick={() => popup('Foto acuan')}>
               <ImageSquare /> Acuan
             </button>
+            <button className="lined" onClick={() => popup('Kelola ID')}>
+              {pr.lockedIds?.includes(id) ? 'ID terkunci' : 'Kelola ID'}
+            </button>
+            {canAttach && values(p, cid).length > 1 && (
+              <button className="lined" onClick={() => popup('Gabungkan elemen')}>
+                Gabungkan
+              </button>
+            )}
           </div>
           {(pr.links?.[id] || []).map((x) => (
             <div className="hs-row" key={x}>
@@ -753,7 +945,81 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
       )}
       {modal && (
         <Modal name={modal} close={close}>
-          {modal === 'Batas ketersediaan' ? (
+          {modal === 'Kelola ID' ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                const number = String(f.get('boardId')).trim();
+                if (!number || values(p, cid).some((el) => el.id !== id && el.boardId === number)) {
+                  say('ID kosong atau sudah terpakai.');
+                  return;
+                }
+                apply((q) => {
+                  const data = prod(q);
+                  data.lockedIds = (data.lockedIds ?? []).filter((k) => k !== id);
+                  if (f.has('lock')) data.lockedIds.push(id);
+                  q.contents.element[id].boardId = number;
+                  if (f.has('renumber')) renumber(q, cid);
+                });
+              }}
+            >
+              <label>
+                ID papan untuk {item.name}
+                <input
+                  name="boardId"
+                  readOnly={pr.lockedIds?.includes(id)}
+                  required
+                  maxLength={18}
+                  defaultValue={item.boardId}
+                />
+              </label>
+              <label className="inline">
+                <input name="lock" type="checkbox" defaultChecked={pr.lockedIds?.includes(id)} />
+                Kunci ID ini
+              </label>
+              <label className="inline">
+                <input name="renumber" type="checkbox" />
+                Nomori ulang semua ID yang tidak terkunci di {group.name}
+              </label>
+              <button className="solid">Simpan ID</button>
+            </form>
+          ) : modal === 'Gabungkan elemen' ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const to = String(new FormData(e.currentTarget).get('target'));
+                try {
+                  mergeElements(structuredClone(p), id, to);
+                } catch (err) {
+                  say((err as Error).message);
+                  return;
+                }
+                apply((q) => mergeElements(q, id, to));
+                choose(to);
+                search('');
+              }}
+            >
+              <p>
+                Semua adegan, agenda dan batas milik {item.name} akan beralih ke elemen tujuan. Nama
+                sumber akan hilang dari daftar aktif.
+              </p>
+              <label>
+                Gabungkan {item.name} ke
+                <select name="target" required defaultValue="">
+                  <option value="">Pilih elemen yang dipertahankan</option>
+                  {values(p, cid)
+                    .filter((x) => x.id !== id)
+                    .map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.boardId} · {x.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <button className="solid">Gabungkan elemen</button>
+            </form>
+          ) : modal === 'Batas ketersediaan' ? (
             <EventForm p={p} date={s.slot?.date || now()} id={id} apply={apply} />
           ) : modal === 'Foto acuan' ? (
             <>
@@ -851,6 +1117,15 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                   } else if (editing) {
                     const el = q.contents.element[id];
                     el.name = text;
+                    const property = String(f.get('property') || '').trim();
+                    if (
+                      property &&
+                      !['actor', '__proto__', 'constructor', 'prototype'].includes(property)
+                    ) {
+                      const value = String(f.get('value') || '').trim();
+                      if (value) el.properties[property] = value;
+                      else delete el.properties[property];
+                    }
                     if (group.code === 'castMember') el.properties.actor = actor;
                   } else choose(element(q, cid, text, actor));
                   search('');
@@ -876,7 +1151,31 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 </label>
               )}
               {modal === 'Edit elemen' && (
-                <p>Nama akan berubah di semua adegan yang memakai ID ini.</p>
+                <>
+                  <div className="grid2">
+                    <label>
+                      Properti tambahan
+                      <input
+                        name="property"
+                        list="hs-props"
+                        maxLength={45}
+                        placeholder="Ukuran kostum"
+                      />
+                      <datalist id="hs-props">
+                        {[...new Set(values(p, cid).flatMap((x) => Object.keys(x.properties)))]
+                          .filter((k) => k !== 'actor')
+                          .map((k) => (
+                            <option key={k}>{k}</option>
+                          ))}
+                      </datalist>
+                    </label>
+                    <label>
+                      Nilai
+                      <input name="value" maxLength={180} placeholder="Kosongkan untuk hapus" />
+                    </label>
+                  </div>
+                  <p>Nama akan berubah di semua adegan yang memakai ID ini.</p>
+                </>
               )}
               <button className="solid">Simpan</button>
             </form>
@@ -895,7 +1194,19 @@ export function ReportView({ v, open, unit, unitChoice }: PlannerProps) {
     [to, end] = useState(''),
     [msg, say] = useState(''),
     [preview, view] = useState(false);
-  const doc = planReport(p, which, cid, which === 10 ? '' : unit, from, to);
+  const [combine, join] = useState(false);
+  const [department, limit] = useState(''),
+    [groupDay, grouped] = useState(false),
+    [clashes, onlyClashes] = useState(false),
+    [summary, append] = useState(true);
+  const report = planReport(p, which, cid, which === 10 ? '' : unit, from, to, {
+    combine,
+    department: which === 2 || which === 3 ? department : '',
+    groupDay,
+    clashes,
+  });
+  const docs = which === 5 && summary ? [report, planReport(p, 6, cid, unit, from, to)] : [report];
+  const doc = { ...report, sections: docs.flatMap((d) => d.sections) };
   const invalid = !!(from && to && from > to);
   const save = (kind: string) =>
     output(doc, prod(p).template.paper, kind)
@@ -950,6 +1261,62 @@ export function ReportView({ v, open, unit, unitChoice }: PlannerProps) {
             <input type="date" value={to} onChange={(e) => end(e.target.value)} />
           </label>
           {which !== 10 && unitChoice}
+          {which === 0 && board(p).lanes.length > 1 && (
+            <label className="hs-switch">
+              <input type="checkbox" checked={combine} onChange={(e) => join(e.target.checked)} />
+              Gabungkan subpapan
+            </label>
+          )}
+          {(which === 2 || which === 3) && (
+            <select
+              aria-label="Filter kebutuhan"
+              value={department}
+              onChange={(e) => limit(e.target.value)}
+            >
+              <option value="">Semua kebutuhan</option>
+              {categoryIds(p).map((id) => (
+                <option key={id} value={id}>
+                  {p.contents.category[id].name}
+                </option>
+              ))}
+            </select>
+          )}
+          {which === 3 && (
+            <label className="hs-switch">
+              <input
+                type="checkbox"
+                checked={groupDay}
+                onChange={(e) => grouped(e.target.checked)}
+              />
+              Kelompokkan per hari
+            </label>
+          )}
+          {which === 5 && (
+            <label className="hs-switch">
+              <input type="checkbox" checked={summary} onChange={(e) => append(e.target.checked)} />
+              Sertakan ringkasan
+            </label>
+          )}
+          {which === 11 && (
+            <label className="hs-switch">
+              <input
+                type="checkbox"
+                checked={clashes}
+                onChange={(e) => onlyClashes(e.target.checked)}
+              />
+              Hanya yang bentrok
+            </label>
+          )}
+          <button
+            className="lined"
+            disabled={invalid || !doc.sections.length}
+            onClick={() => {
+              downloadExcel(docs);
+              say('Unduhan Excel disiapkan.');
+            }}
+          >
+            <DownloadSimple /> Excel
+          </button>
           {which >= 5 && which <= 8 && <Categories p={p} value={cid} set={group} />}
           <button
             className="lined"

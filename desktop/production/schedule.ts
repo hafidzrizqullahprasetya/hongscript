@@ -11,6 +11,7 @@ import {
   type DaySettings,
   type Doc,
   type Sheet,
+  type Segment,
   type Travel,
 } from './model.ts';
 
@@ -39,9 +40,34 @@ export function board(p: Doc) {
   function count(item: (typeof boards)[number]) {
     return item.segments.flatMap((g) => g.strips).filter((st) => st.type === 'day').length;
   }
-  const main = b.segments.find((g) => g.type !== 'boneyard')!,
-    reserve = b.segments.find((g) => g.type === 'boneyard')!;
-  return { main, reserve };
+  const lanes = b.segments.filter((g) => g.type !== 'boneyard');
+  const main = lanes.find((g) => laneKey(g) === prod(p).activeLane) ?? lanes[0];
+  const reserve = b.segments.find((g) => g.type === 'boneyard')!;
+  return { main, reserve, lanes, container: b };
+}
+export const laneKey = (g: Segment) => g.laneId || 'main';
+export const laneTitle = (g: Segment) => g.title || 'Unit utama';
+export function laneClashes(p: Doc, date: string) {
+  const { lanes, main } = board(p);
+  if (lanes.length < 2) return [];
+  const dayFor = (g: Segment) => days(p, g).list.find((d) => d.date === date)?.ids ?? [];
+  const shared = (id: string) => {
+    const sh = sheet(p, id);
+    return new Set([...members(sh), sh.set, sh.location].filter(Boolean));
+  };
+  const own = dayFor(main).map((id) => ({ id, keys: shared(id) }));
+  return lanes
+    .filter((g) => g !== main)
+    .flatMap((g) =>
+      dayFor(g).flatMap((other) => {
+        const keys = shared(other);
+        return own.flatMap((row) =>
+          Array.from(row.keys)
+            .filter((k) => keys.has(k))
+            .map((element) => ({ id: row.id, other, element, lane: g })),
+        );
+      }),
+    );
 }
 export function move(p: Doc, sid: string, before: string, parking: boolean) {
   const { main, reserve } = board(p);
@@ -55,8 +81,9 @@ export function move(p: Doc, sid: string, before: string, parking: boolean) {
   if (dest < 0) throw Error('Tujuan tidak ditemukan.');
   target.strips.splice(dest, 0, strip);
 }
-export function days(p: Doc) {
-  const { main, reserve } = board(p),
+export function days(p: Doc, segment?: Segment) {
+  const { main: active, reserve } = board(p),
+    main = segment ?? active,
     cal = main.calendar;
   const date = new Date(cal.prodStart.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3') + 'T12:00:00Z');
   const advance = () => date.setUTCDate(date.getUTCDate() + 1);
@@ -101,7 +128,11 @@ export function settings(p: Doc, day: number): DaySettings {
   return prod(p).settings[day] ?? { crew, prep: 60, move: 30, change: 0, pause: -1, rest: 60 };
 }
 export type Block = { start: number; end: number; label: string; id?: string };
-export function timeline(rows: Sheet[], cfg: DaySettings) {
+export function timeline(
+  rows: Sheet[],
+  cfg: DaySettings,
+  banners = new Map<string, { label: string; duration: number }[]>(),
+) {
   const blocks: Block[] = [];
   let now = cfg.crew,
     rested = false;
@@ -123,6 +154,7 @@ export function timeline(rows: Sheet[], cfg: DaySettings) {
   }
   if (rows.length) run('Persiapan', cfg.prep);
   rows.forEach((s, i) => {
+    for (const banner of banners.get(s.id) ?? []) run(banner.label, banner.duration);
     if (i > 0) run('Pergantian', cfg.change);
     if (i > 0 && s.set !== rows[i - 1].set) run('Pindah set', cfg.move);
     if (cfg.pause < 0 && !rested && now - cfg.crew >= 180 && now + minutes(s) - cfg.crew > 360) {
@@ -138,7 +170,18 @@ export function slots(p: Doc, day: number) {
   if (!d) throw Error('Hari tidak ditemukan.');
   const rows = d.ids.map((id) => sheet(p, id)),
     cfg = settings(p, day);
-  const { blocks, wrap } = timeline(rows, cfg);
+  const banners = new Map<string, { label: string; duration: number }[]>();
+  let pending: { label: string; duration: number }[] = [];
+  for (const st of board(p).main.strips) {
+    if (st.type === 'day') pending = [];
+    if (st.type === 'banner' && st.duration && st.bannerKind !== 'unit')
+      pending.push({ label: st.text || 'Jeda', duration: st.duration });
+    if (st.sheet) {
+      banners.set(st.sheet, pending);
+      pending = [];
+    }
+  }
+  const { blocks, wrap } = timeline(rows, cfg, banners);
   const timed = rows.map((s) => {
     const own = blocks.filter((b) => b.id === s.id);
     return { s, start: own[0]?.start ?? cfg.crew, end: own.at(-1)?.end ?? cfg.crew };
@@ -349,6 +392,22 @@ export function dayIssues(p: Doc, day: number) {
   const plan = slots(p, day);
   const result = new Map<string, DayIssue>();
   const add = (issue: DayIssue) => result.set(issue.key, issue);
+  for (const { id, other, element, lane } of laneClashes(p, plan.date))
+    add({
+      key: ['sub', id, other, element].join('/'),
+      target: 'Lintas unit',
+      text:
+        name(p, element) +
+        ' · ' +
+        laneTitle(board(p).main) +
+        ' (' +
+        sheet(p, id).scenes +
+        ') dan ' +
+        laneTitle(lane) +
+        ' (' +
+        sheet(p, other).scenes +
+        ')',
+    });
   for (const x of conflicts(p, day))
     add({
       key: 'conflict/' + x.element + '/' + x.note,

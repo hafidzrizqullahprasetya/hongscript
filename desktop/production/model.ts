@@ -24,6 +24,8 @@ export type Strip = {
   text?: string;
   date?: string;
   shootDay?: number;
+  bannerKind?: 'unit' | 'schedule';
+  duration?: number;
 };
 export type Calendar = {
   prodStart: string;
@@ -36,10 +38,23 @@ export type Calendar = {
     endDate: string;
     elements: string[];
     note: string;
+    color?: string;
   }[];
 };
-export type Segment = { type: string; calendar: Calendar; strips: Strip[] };
+export type LaneState = Pick<
+  Production,
+  'settings' | 'transport' | 'meeting' | 'divisionCalls' | 'availability' | 'archives' | 'decisions'
+> & { metaDays: Project['contents']['meta']['days'] };
+export type Segment = {
+  laneId?: string;
+  title?: string;
+  crewState?: LaneState;
+  type: string;
+  calendar: Calendar;
+  strips: Strip[];
+};
 export type Use = {
+  daily?: boolean;
   quantity: number;
   user: string;
   minutes: number;
@@ -107,11 +122,14 @@ export type Details = {
 export type Template = { paper: 'A4' | 'Letter'; compact: boolean; columns: string[] };
 export type Production = {
   zone?: Zone;
-  boards?: { id: string; title: string; main: Segment; reserve: Segment }[];
+  activeLane?: string;
+  lockedIds?: string[];
+  codes?: Record<string, string>;
+  boards?: { lanes?: Segment[]; id: string; title: string; main: Segment; reserve: Segment }[];
   references?: Record<string, string>;
   links?: Record<string, string[]>;
   dayRules?: Record<string, { hold: boolean; drop: boolean; gap: number }>;
-  sceneInfo?: Record<string, { screen: string; sunrise: string; sunset: string }>;
+  sceneInfo?: Record<string, { pages?: string; screen: string; sunrise: string; sunset: string }>;
   example?: boolean;
   preparing?: boolean;
   meeting?: Record<string, string>;

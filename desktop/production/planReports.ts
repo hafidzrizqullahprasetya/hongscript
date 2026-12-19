@@ -8,6 +8,7 @@ import {
   calendarDate,
   dayOffset,
   dayIssues,
+  laneTitle,
 } from './schedule.ts';
 import {
   values,
@@ -18,6 +19,8 @@ import {
   categoryIds,
   eventNames,
 } from './planning.ts';
+import { activateLane } from './lanes.ts';
+import { laneKey } from './schedule.ts';
 import type { Report } from './outputs.ts';
 
 export const reportNames = [
@@ -61,6 +64,30 @@ const extras: Record<string, string> = {
   meeting: 'M',
   other: 'K',
 };
+export const symbols: Record<string, string> = {
+  S: 'Mulai',
+  W: 'Kerja',
+  F: 'Selesai',
+  H: 'Tunggu',
+  D: 'Lepas',
+  P: 'Kembali',
+  FT: 'Fitting',
+  R: 'Latihan',
+  TR: 'Perjalanan',
+  M: 'Rapat',
+  K: 'Kegiatan',
+  X: 'Tidak tersedia',
+};
+export function displayCode(p: Doc, raw: string) {
+  const codes = prod(p).codes;
+  if (!codes) return raw;
+  return raw
+    .split(' · ')
+    .map((x) =>
+      Object.hasOwn(symbols, x) ? codes[x] || x : [...x].map((k) => codes[k] || k).join(''),
+    )
+    .join(' · ');
+}
 export function grid(p: Doc, cid: string, unit = '') {
   const el = values(p, cid);
   const work = dailyWork(
@@ -109,6 +136,7 @@ export function planReport(
   unit = '',
   from = '',
   to = '',
+  options: { combine?: boolean; department?: string; groupDay?: boolean; clashes?: boolean } = {},
 ): Report {
   const pr = prod(p);
   const cal = board(p).main.calendar;
@@ -124,6 +152,7 @@ export function planReport(
       'DRAF • UNTUK DITINJAU',
       'Draf ' + pr.revision,
       pr.zone || 'Zona belum dikonfirmasi',
+      laneTitle(board(p).main),
       name(p, unit) || 'Semua unit',
       from || to ? (from || 'Awal') + ' — ' + (to || 'akhir') : '',
     ]
@@ -143,12 +172,59 @@ export function planReport(
   const label = (d: { date: string; day: number }) => 'H' + d.day + ' · ' + shortDate(d.date);
   const labels = (s: Sheet) =>
     members(s)
+      .filter(
+        (k) => !options.department || p.contents.element[k].category_id === options.department,
+      )
       .map((id) => {
         const u = pr.details[s.id].uses[id];
         return u.department + ' · ' + name(p, id) + (u.quantity > 1 ? ' × ' + u.quantity : '');
       })
       .join(', ');
-  if (which === 0)
+  if (which === 0 && options.combine) {
+    doc.subtitle = [
+      p.name,
+      'DRAF • UNTUK DITINJAU',
+      'Draf ' + pr.revision,
+      pr.zone,
+      'Semua subpapan',
+      name(p, unit),
+      from,
+      to,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const combined = board(p)
+      .lanes.flatMap((l) => {
+        const copy = structuredClone(p);
+        activateLane(copy, laneKey(l));
+        return days(copy)
+          .list.filter((d) => inRange(d.date))
+          .flatMap((d) =>
+            slots(copy, d.day)
+              .timed.filter((t) => relevant(t.s))
+              .map((t) => ({
+                date: d.date,
+                start: t.start,
+                data: [
+                  d.date,
+                  laneTitle(l),
+                  datedTime(d.date, t.start),
+                  ref(t.s),
+                  name(p, t.s.set),
+                  fraction(t.s.eigths),
+                  String(minutes(t.s)),
+                ],
+              })),
+          );
+      })
+      .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
+    section(
+      'Jadwal lintas unit',
+      ['Tanggal', 'Subpapan', 'Jam', 'Adegan', 'Set', 'Hal.', 'Menit'],
+      combined.map((r) => r.data),
+    );
+  }
+  if (which === 0 && !options.combine)
     section(
       'Urutan per hari',
       ['Hari', 'Jam', 'Adegan', 'Set', 'INT/EXT', 'Waktu', 'Hal.', 'Menit'],
@@ -193,9 +269,21 @@ export function planReport(
             labels(r.s),
           ]),
       );
-  if (which === 3)
+  if (which === 3 && options.groupDay)
+    for (const d of list)
+      section(
+        'Hari ' + d.day + ' · ' + calendarDate(d.date),
+        ['Adegan', 'Set', 'Sinopsis', 'Kebutuhan'],
+        rows
+          .filter((r) => r.day === d.day)
+          .map((r) => [ref(r.s), name(p, r.s.set), r.s.synopsis, labels(r.s)]),
+      );
+  if (which === 3 && !options.groupDay)
     for (const s of sheets(p).filter(
-      (s) => relevant(s) && (!(from || to) || rows.some((r) => r.s.id === s.id)),
+      (s) =>
+        [...board(p).main.strips, ...board(p).reserve.strips].some((st) => st.sheet === s.id) &&
+        relevant(s) &&
+        (!(from || to) || rows.some((r) => r.s.id === s.id)),
     )) {
       section(
         'Adegan ' + ref(s),
@@ -205,6 +293,8 @@ export function planReport(
           ['Lokasi', name(p, s.location)],
           ['Ruang dan waktu', [name(p, s.intExt), timeName(name(p, s.dayNight))].join(' · ')],
           ['Halaman', fraction(s.eigths)],
+          ['Halaman naskah', pr.sceneInfo?.[s.id]?.pages || '–'],
+          ['Durasi layar', pr.sceneInfo?.[s.id]?.screen || '–'],
           ['Durasi', minutes(s) + ' menit'],
           ['Sinopsis', s.synopsis],
           ['Kebutuhan', labels(s)],
@@ -255,7 +345,7 @@ export function planReport(
         section(
           cat + ' · ' + shortDate(chunk[0].date),
           ['Elemen', ...chunk.map((c) => shortDate(c.date))],
-          g.rows.map((r) => [r.name, ...chunk.map((c) => r.cells[c.i] || '–')]),
+          g.rows.map((r) => [r.name, ...chunk.map((c) => displayCode(p, r.cells[c.i]) || '–')]),
         );
       }
     else
@@ -309,7 +399,14 @@ export function planReport(
   if (which === 9)
     section(
       'Kebutuhan per hari',
-      ['Hari', 'Kategori', 'Elemen unik', 'Pemakaian', 'Jumlah puncak per elemen, dijumlahkan'],
+      [
+        'Hari',
+        'Kategori',
+        'Elemen unik',
+        'Pemakaian',
+        'Total harian',
+        'Jumlah puncak per elemen, dijumlahkan',
+      ],
       list.flatMap((d) =>
         categoryIds(p).flatMap((k) => {
           const uses = values(p, k)
@@ -326,6 +423,19 @@ export function planReport(
                   p.contents.category[k].name,
                   String(uses.length),
                   String(uses.flat().length),
+                  String(
+                    values(p, k).reduce(
+                      (sum, e) =>
+                        sum +
+                        rows
+                          .filter((r) => r.day === d.day && assigned(r.s, e.id))
+                          .reduce((n, r) => {
+                            const u = pr.details[r.s.id].uses[e.id];
+                            return n + (u?.daily === false ? 0 : (u?.quantity ?? 1));
+                          }, 0),
+                      0,
+                    ),
+                  ),
                   String(uses.reduce((sum, nums) => sum + Math.max(...nums), 0)),
                 ],
               ]
@@ -353,6 +463,16 @@ export function planReport(
       ['Elemen', 'Mulai', 'Selesai', 'Adegan terdampak'],
       Object.values(p.contents.redflag)
         .filter((f) => (!from || iso(f.endDate) >= from) && (!to || iso(f.startDate) <= to))
+        .filter(
+          (f) =>
+            !options.clashes ||
+            rows.some(
+              (r) =>
+                compact(r.date) >= f.startDate &&
+                compact(r.date) <= f.endDate &&
+                assigned(r.s, f.elementId),
+            ),
+        )
         .map((f) => [
           name(p, f.elementId),
           iso(f.startDate),

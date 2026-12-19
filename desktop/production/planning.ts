@@ -11,7 +11,8 @@ import {
   defaultUse,
   setUse,
 } from './model.ts';
-import { board, days, move } from './schedule.ts';
+import { activateLane } from './lanes.ts';
+import { board, days, move, laneKey } from './schedule.ts';
 import { checkDate, addScene, element, newProject, type SceneSpec } from './projects.ts';
 
 export const sortFields = {
@@ -28,11 +29,17 @@ export const sortFields = {
 export type SortRule = { key: keyof typeof sortFields; desc: boolean };
 export type PlanOp =
   | { kind: 'many'; ids: string[]; before: string; reserve: boolean }
-  | { kind: 'sort'; rules: SortRule[]; scope: 'day' | 'all' | 'free'; day: number }
+  | { kind: 'sort'; rules: SortRule[]; scope: 'day' | 'all' | 'free' | 'regroup'; day: number }
   | { kind: 'calendar'; date: string; value: string; week: number; start: string }
   | { kind: 'restore'; id: string }
   | { kind: 'join'; boundary: string }
-  | { kind: 'auto'; minutes: number; start: string };
+  | {
+      kind: 'auto';
+      minutes: number;
+      start: string;
+      by?: 'minutes' | 'pages' | 'screen';
+      reset?: boolean;
+    };
 export const iso = (d: string) => d.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
 export const compact = (d: string) => d.replaceAll('-', '');
 export const calendarTypes: Record<string, string> = {
@@ -66,31 +73,46 @@ export function saveBoard(p: Doc, title: string, empty = false) {
   const list = (prod(p).boards ??= []);
   if (!title.trim() || list.some((b) => b.title.toLowerCase() === title.trim().toLowerCase()))
     throw Error('Beri nama papan yang berbeda.');
-  const { main, reserve } = structuredClone(board(p));
-  if (empty) {
-    reserve.strips.push(...main.strips.filter((s) => s.sheet));
-    main.strips = [];
+  const { main, reserve, lanes } = structuredClone(board(p));
+  for (const g of lanes) {
+    delete g.crewState;
+    if (empty) {
+      reserve.strips.push(...g.strips.filter((s) => s.sheet));
+      g.strips = [];
+    }
   }
-  list.push({ id: crypto.randomUUID(), title: title.trim(), main, reserve });
+  list.push({
+    id: crypto.randomUUID(),
+    title: title.trim(),
+    main,
+    reserve,
+    lanes: lanes.filter((g) => g !== main),
+  });
 }
 export function restoreBoard(p: Doc, id: string) {
   const chosen = prod(p).boards?.find((b) => b.id === id);
   if (!chosen) throw Error('Papan tersimpan tidak ditemukan.');
+  const { main, reserve, lanes = [] } = structuredClone(chosen);
+  activateLane(p, laneKey(main));
   const active = board(p);
-  const { main, reserve } = structuredClone(chosen);
   const all = new Set(sheets(p).map((s) => s.id));
-  for (const st of [...main.strips, ...reserve.strips]) {
+  for (const st of [...main.strips, ...reserve.strips, ...lanes.flatMap((g) => g.strips)]) {
     if (st.sheet && !all.delete(st.sheet))
       throw Error('Papan memuat adegan yang hilang atau ganda.');
   }
   // Later additions remain available without altering an older saved arrangement.
   for (const sid of all)
     reserve.strips.push({ id: crypto.randomUUID(), type: 'breakdown', sheet: sid });
-  // Events are maintained project-wide, even when returning to an earlier arrangement.
-  main.calendar.events = active.main.calendar.events;
-  Object.assign(active.main, main);
-  Object.assign(active.reserve, reserve);
-  days(p);
+  // Restore arrangements without overwriting crew settings and archives.
+  for (const g of active.lanes) {
+    const saved = [main, ...lanes].find((l) => laneKey(l) === laneKey(g));
+    if (saved) {
+      g.strips = saved.strips;
+      g.calendar = saved.calendar;
+    } else g.strips = [];
+    days(p, g);
+  }
+  active.reserve.strips = reserve.strips;
 }
 export function applyPlan(q: Doc, op: PlanOp) {
   const { main } = board(q),
@@ -110,11 +132,13 @@ export function applyPlan(q: Doc, op: PlanOp) {
       if (!op.rules.length || op.rules.length > 3) throw Error('Pilih satu hingga tiga aturan.');
       const schedule = days(q);
       const selected =
-        op.scope === 'free'
-          ? schedule.unscheduled
-          : op.scope === 'day'
-            ? schedule.list.find((d) => d.day === op.day)?.ids
-            : schedule.list.flatMap((d) => d.ids);
+        op.scope === 'regroup'
+          ? main.strips.flatMap((st) => (st.sheet ? [st.sheet] : []))
+          : op.scope === 'free'
+            ? schedule.unscheduled
+            : op.scope === 'day'
+              ? schedule.list.find((d) => d.day === op.day)?.ids
+              : schedule.list.flatMap((d) => d.ids);
       const ids = new Set(selected);
       const rows = main.strips.filter((x) => x.sheet && ids.has(x.sheet));
       const value = (s: Strip, k: SortRule['key']) => {
@@ -133,6 +157,13 @@ export function applyPlan(q: Doc, op: PlanOp) {
         }
         return 0;
       });
+      if (op.scope === 'regroup') {
+        main.strips = [
+          ...main.strips.filter((st) => st.type === 'banner' && st.bannerKind !== 'unit'),
+          ...rows,
+        ];
+        break;
+      }
       let i = 0;
       main.strips = main.strips.map((s) => (s.sheet && ids.has(s.sheet) ? rows[i++] : s));
       break;
@@ -163,28 +194,69 @@ export function applyPlan(q: Doc, op: PlanOp) {
     case 'auto': {
       checkDate(op.start);
       if (!Number.isInteger(op.minutes) || op.minutes < 1) throw Error('Masukkan durasi target.');
+      if (op.reset) main.strips = main.strips.filter((s) => s.type !== 'day');
       const free = new Set(days(q).unscheduled);
       if (!free.size) throw Error('Tidak ada adegan yang belum dijadwalkan.');
       if (!days(q).list.length) cal.prodStart = compact(op.start);
       const boundary = (): Strip => ({ type: 'day', id: crypto.randomUUID() });
       let total = 0;
-      main.strips = main.strips.flatMap((s) => {
-        if (!s.sheet || !free.has(s.sheet)) return [s];
-        const length = minutes(sheet(q, s.sheet));
-        const split = total > 0 && total + length > op.minutes;
-        total = (split ? 0 : total) + length;
-        return split ? [boundary(), s] : [s];
-      });
-      main.strips.push(boundary());
+      const output: Strip[] = [],
+        pending: Strip[] = [];
+      for (const s of main.strips) {
+        if (s.type === 'banner') {
+          pending.push(s);
+          continue;
+        }
+        if (!s.sheet || !free.has(s.sheet)) {
+          output.push(...pending, s);
+          pending.length = 0;
+          continue;
+        }
+        const sh = sheet(q, s.sheet);
+        const screen = prod(q).sceneInfo?.[s.sheet]?.screen || '';
+        const [min, sec] = screen.split(':').map(Number);
+        const length =
+          op.by === 'pages'
+            ? sh.eigths
+            : op.by === 'screen'
+              ? min * 60 + sec
+              : minutes(sh) + pending.reduce((a, b) => a + (b.duration || 0), 0);
+        if (!Number.isFinite(length) || length <= 0)
+          throw Error(
+            'Periksa durasi atau halaman adegan ' + sh.scenes + ' di Informasi tambahan.',
+          );
+        if (total > 0 && total + length > op.minutes) {
+          output.push(boundary());
+          total = 0;
+        }
+        output.push(...pending, s);
+        pending.length = 0;
+        total += length;
+      }
+      main.strips = [...output, boundary(), ...pending];
       break;
     }
   }
 }
-export function addBanner(p: Doc, sid: string, text: string) {
+export function addBanner(
+  p: Doc,
+  sid: string,
+  text: string,
+  duration = 0,
+  bannerKind: 'unit' | 'schedule' = 'schedule',
+) {
+  if (!Number.isInteger(duration) || duration < 0 || duration > 1440)
+    throw Error('Durasi banner tidak valid.');
   const { main } = board(p);
   const at = main.strips.findIndex((s) => s.sheet === sid);
   if (at < 0 || !text.trim()) throw Error('Pilih strip di papan dan isi teks penanda.');
-  main.strips.splice(at, 0, { id: crypto.randomUUID(), type: 'banner', text: text.trim() });
+  main.strips.splice(at, 0, {
+    id: crypto.randomUUID(),
+    type: 'banner',
+    text: text.trim(),
+    duration: bannerKind === 'unit' ? 0 : duration,
+    bannerKind,
+  });
 }
 export function addEvent(
   p: Doc,
@@ -193,6 +265,7 @@ export function addEvent(
   end: string,
   ids: string[],
   note: string,
+  color?: string,
 ) {
   checkDate(start);
   checkDate(end);
@@ -217,6 +290,7 @@ export function addEvent(
       id: crypto.randomUUID(),
       ...range,
       type,
+      color,
       elements: ids,
       note,
     });

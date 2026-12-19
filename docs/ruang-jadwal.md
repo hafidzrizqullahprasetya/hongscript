@@ -1,6 +1,8 @@
 # Penjadwalan di HongScript
 
-**Untuk latihan**, pilih **Belajar dengan contoh** di halaman awal. Salinan baru terbuka di perangkat ini. Tombol Panduan di proyek aktif membuka pilihan bab. Mengetuk waktu pada petunjuk membuka bagian video yang sesuai. Sebelum mencoba di proyek tim, buat cadangan JSON dan gunakan salinan kerja.
+**Untuk mengikuti video HongScript**, gunakan [Latihan Kunci Terakhir dan daftar 14 bab](latihan-kunci-terakhir.md).
+
+**Untuk latihan proyek serial**, pilih **Belajar dengan contoh** di halaman awal. Salinan baru terbuka di perangkat ini. Tombol Panduan di proyek aktif membuka pilihan bab. Mengetuk waktu pada petunjuk membuka bagian video yang sesuai. Sebelum mencoba di proyek tim, buat cadangan JSON dan gunakan salinan kerja.
 
 **Untuk produksi**, pilih Buat proyek atau Buka proyek. Isi judul dan zona waktu. Tanggal boleh menyusul. Ketik satu adegan atau impor naskah. Tinjau hasil impor, susun strip, tutup hari dan periksa ketersediaan sebelum membuat laporan.
 
@@ -24,18 +26,18 @@ Urutan mengikuti [Movie Magic Scheduling 10 Overview dari Entertainment Partners
 | [08:30](https://www.youtube.com/watch?v=X0GX_EUNe88&t=510s) | Buka Tampilan strip. Atur kolom, warna, kepadatan, susunan panel dan lebar panel kanan. |
 | [09:27](https://www.youtube.com/watch?v=X0GX_EUNe88&t=567s) | Buka Breakdown. Periksa sinopsis, set, lokasi, estimasi, halaman dan kebutuhan. Tambahkan elemen atau pecah adegan. |
 | [11:39](https://www.youtube.com/watch?v=X0GX_EUNe88&t=699s) | Simpan alternatif lewat Papan utama. Urutkan berdasarkan lokasi, set lalu waktu cerita. Bandingkan hasil sebelum menerapkan. |
-| [12:05](https://www.youtube.com/watch?v=X0GX_EUNe88&t=725s) | Pilih DOOD → Pemain. Klik nama untuk mengatur hari tunggu. Pilih kode kerja untuk membuka strip terkait. |
+| [12:05](https://www.youtube.com/watch?v=X0GX_EUNe88&t=725s) | Pilih DOOD → Pemain. Klik nama untuk mengatur hari tunggu. Kode & urutan mengatur legenda proyek dan prioritas urutan. Pilih kode kerja untuk membuka strip terkait. |
 | [14:23](https://www.youtube.com/watch?v=X0GX_EUNe88&t=863s) | Tambahkan fitting di Kalender → Agenda. Periksa kode FT untuk pemain tersebut. |
 | [15:21](https://www.youtube.com/watch?v=X0GX_EUNe88&t=921s) | Di Elemen, cari pemain atau properti. Periksa adegan pemakai, tautkan kebutuhan, tambah acuan atau batasi ketersediaan. |
-| [17:48](https://www.youtube.com/watch?v=X0GX_EUNe88&t=1068s) | Buka Laporan. Atur jenis, tanggal dan cakupan yang tersedia. Cetak atau unduh CSV. Untuk kru, periksa revisi dan penerima lewat Lembar kru. |
+| [17:48](https://www.youtube.com/watch?v=X0GX_EUNe88&t=1068s) | Buka Laporan. Atur jenis, tanggal dan cakupan yang tersedia. Cetak atau unduh CSV dan Excel. Untuk kru, periksa revisi dan penerima lewat Lembar kru. |
 
 ## Memisahkan pekerjaan penjadwal dan kru
 
 <img width="245" alt="Rincian di ponsel" src="penjadwalan/breakdown.png"> <img width="245" alt="Kalender di ponsel" src="penjadwalan/kalender.png">
 
-Di ponsel tekan nomor strip untuk membuka rincian. Tombol tiga titik di dekat pencarian membuka Aksi strip. Di desktop, gunakan klik kanan atau Alt + panah pada nomor strip. Pilih beberapa kotak untuk memindahkan satu kelompok. Gunakan Cadangan untuk mengeluarkan adegan dari jadwal tanpa membuang breakdown. Pengurutan mempertahankan posisi banner dan batas hari. Tinjau kembali pengaturan berbasis nomor hari sesudahnya.
+Di ponsel tekan nomor strip untuk membuka rincian. Tombol tiga titik di dekat pencarian membuka Aksi strip. Di desktop, gunakan klik kanan atau Alt + panah pada nomor strip. Pilih beberapa kotak untuk memindahkan satu kelompok. Gunakan Cadangan untuk mengeluarkan adegan dari jadwal tanpa membuang breakdown. Pengurutan biasa mempertahankan posisi banner dan batas hari. Opsi Susun dari awal menghapus batas dan penanda unit. Tinjau kembali pengaturan berbasis nomor hari sesudahnya.
 
-Dua papan menampilkan urutan naskah atau alternatif tersimpan di samping papan aktif. Hanya papan utama yang dapat diubah. Alternatif merekam urutan dan kalender. Kegiatan serta rincian adegan dipakai bersama. Adegan yang muncul sesudah alternatif disimpan masuk cadangan saat dipulihkan. Filter unit memakai kalender produksi bersama. Gunakan Aksi strip → Atur unit untuk menugaskan satu atau beberapa adegan.
+Dua papan bisa menampilkan naskah atau alternatif untuk perbandingan, serta Cadangan dan subpapan lain sebagai tujuan perpindahan strip. Alternatif merekam urutan, subpapan, kalender dan agenda. Rincian adegan tetap dipakai bersama. Adegan baru masuk cadangan pada alternatif lama. Gunakan Subpapan untuk tim dengan kalender mandiri. Atur unit adalah label pada lembar adegan dan tidak memindahkan strip antarjadwal.
 
 Di set membuka Call sheet, Continuity, Departemen dan alat produksi yang sudah ada. Gunakan tombol Papan untuk kembali. Ikuti [alur kru](alur-kru.md) untuk menyelesaikan hambatan rias 29B, menetapkan revisi dan membuat keluaran berdasarkan penerima.
 
@@ -43,7 +45,7 @@ Di set membuka Call sheet, Continuity, Departemen dan alat produksi yang sudah a
 
 - **Jadwal ringkas, matriks adegan, urutan syuting, rincian adegan dan kalender** menampilkan susunan produksi dari sudut yang berbeda.
 - **Hari kerja dan ringkasan kerja** menggunakan aturan DOOD per elemen. Periksa perbedaan jam kerja dengan status ketersediaan. Hari tunggu mengikuti urutan hari produksi.
-- **Daftar elemen, pemakaian elemen dan total per kategori** membedakan jumlah elemen unik, jumlah pemakaian dan jumlah puncak per elemen. Jumlah puncak merupakan petunjuk perencanaan, bukan jaminan stok fisik.
+- **Daftar elemen, pemakaian elemen dan total per kategori** membedakan jumlah elemen unik, jumlah pemakaian dan jumlah puncak per elemen. Kolom Total harian mengikuti centang Jumlah harian di tiap adegan. Jumlah puncak merupakan petunjuk perencanaan, bukan jaminan stok fisik.
 - **Bentrok jadwal dan ketersediaan** menunjukkan kendala yang perlu diperiksa. Keterangan pribadi dari Red Flag tetap pada proyek. Konfirmasi reservasi dua unit di Lintas unit.
 
 ## Format dan batas

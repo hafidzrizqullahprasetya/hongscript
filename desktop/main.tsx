@@ -1,3 +1,6 @@
+import { practice } from './production/practice';
+import templateRaw from './production/zona.json';
+import type { Project } from './production/model';
 import { Field } from './production/Field.tsx';
 import {
   Directory,
@@ -254,6 +257,11 @@ function App() {
   async function library() {
     open('Proyek lokal');
     setCopies(await list());
+  }
+  async function shortPractice() {
+    const doc = practice(templateRaw as unknown as Project);
+    const key = await create(JSON.stringify(doc));
+    activate(await load(key));
   }
   async function example() {
     try {
@@ -1049,6 +1057,26 @@ function App() {
                   </span>
                   <CaretDown size={15} />
                 </button>
+                <button
+                  className="hp-learn hp-practice"
+                  disabled={busy}
+                  onClick={() => run(shortPractice)}
+                >
+                  <FilmSlate size={23} />
+                  <span>
+                    Latihan Kunci Terakhir<small>4 adegan · Atasi bentrok jadwal Bima</small>
+                  </span>
+                  <CaretDown size={15} />
+                </button>
+                <a
+                  className="hs-tutorial"
+                  href="./tutorial/index.html"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <PlayCircle size={20} weight="fill" />
+                  Tonton tutorial HongScript <ArrowUpRight />
+                </a>
                 <p className="desc">
                   Menerima jadwal kru? Buka PDF atau pesan WhatsApp dari produksi. Berkas JSON hanya
                   untuk pengelola proyek.
