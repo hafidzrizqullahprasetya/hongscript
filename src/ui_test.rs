@@ -118,7 +118,7 @@ fn stripboard_buttons() {
 
     // undo from the project menu brings it back
     click(&mut h, "Menu proyek");
-    click(&mut h, "Urungkan (Cmd+Z)");
+    click(&mut h, &format!("Urungkan ({}+Z)", workspace::MOD));
     assert_eq!(h.state().cur_seg().unwrap().strips.len(), n);
 }
 
@@ -281,3 +281,9 @@ fn breakdown_layout_dialog() {
     }
     assert!(!h.state().dirty);
 }
+
+#[path = "m0_test.rs"]
+mod m0;
+
+#[path = "m1_test.rs"]
+mod m1;
