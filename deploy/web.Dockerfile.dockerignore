@@ -1,0 +1,7 @@
+*
+!deploy/web.conf
+!desktop/dist/index.html
+!desktop/dist/assets
+!desktop/dist/icon.png
+!desktop/dist/app.webmanifest
+!desktop/dist/offline.js
