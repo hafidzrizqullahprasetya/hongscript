@@ -1,9 +1,34 @@
 import { Continuity, Department, CallSheet } from './production/Day';
 import { prod, sheet, checklist } from './production/model';
-import { type Scene, type View, type Call, clock, duration, label, title, date, dayKey } from './data';
-import { NotePencil, WarningCircle, ArrowUpRight } from '@phosphor-icons/react';
+import {
+  type Scene,
+  type View,
+  type Call,
+  clock,
+  duration,
+  label,
+  title,
+  date,
+  dayKey,
+} from './data';
+import {
+  UsersThree,
+  MusicNotes,
+  MagicWand,
+  PersonSimpleRun,
+  PaintBrush,
+  Cube,
+  CalendarBlank,
+  BookOpen,
+  Timer,
+  Clock,
+  NotePencil,
+  WarningCircle,
+  ArrowUpRight,
+} from '@phosphor-icons/react';
 
 type Props = {
+  modern?: boolean;
   v: View;
   s: Scene;
   tab: string;
@@ -109,20 +134,34 @@ function Times({
   );
 }
 
-function Needs({ groups }: { groups: Scene['groups'] }) {
+const needIcons: Record<string, typeof Cube> = {
+  Pemain: UsersThree,
+  Musik: MusicNotes,
+  VFX: MagicWand,
+  Stunt: PersonSimpleRun,
+  'Makeup FX': PaintBrush,
+};
+const factIcons = [CalendarBlank, BookOpen, Timer, Clock];
+function Needs({ groups, modern }: { groups: Scene['groups']; modern?: boolean }) {
   return (
     <>
-      {groups.map((g) => (
-        <div key={g.label} className="row">
-          <span>{g.label}</span>
-          <b>{g.items.join(', ')}</b>
-        </div>
-      ))}
+      {groups.map((g) => {
+        const Icon = needIcons[g.label] ?? Cube;
+        return (
+          <div key={g.label} className="row">
+            <span>
+              {modern && <Icon size={17} aria-hidden="true" />}
+              {g.label}
+            </span>
+            <b>{g.items.join(', ')}</b>
+          </div>
+        );
+      })}
       {!groups.length && <p>Belum ada kebutuhan.</p>}
     </>
   );
 }
-export function Scenes({ v, s, tab, go, edit, show, open }: Props) {
+export function Scenes({ v, s, tab, go, edit, show, open, modern }: Props) {
   const call = v.calls.find((c) => c.day === s.slot?.day);
   const day = v.scenes.filter((t) => dayKey(t) === dayKey(s));
   const language: Record<string, string> = {
@@ -141,13 +180,17 @@ export function Scenes({ v, s, tab, go, edit, show, open }: Props) {
         <div>
           <small>
             {scene
-              ? [s.ep, s.ie.toUpperCase(), language[s.time] || s.time].filter(Boolean).join('　 /　 ')
+              ? [s.ep, s.ie.toUpperCase(), language[s.time] || s.time]
+                  .filter(Boolean)
+                  .join('　 /　 ')
               : v.name}
           </small>
           <h1>{heading}</h1>
           <p>{scene ? s.place : date(s.slot?.date || null)}</p>
         </div>
-        <strong>{scene ? s.no : s.slot ? 'H' + s.slot.day : '—'}</strong>
+        <strong className={modern && scene && s.no.length > 4 ? 'long-id' : undefined}>
+          {scene ? s.no : s.slot ? 'H' + s.slot.day : '—'}
+        </strong>
       </div>
       {scene && (
         <div className="facts">
@@ -159,12 +202,18 @@ export function Scenes({ v, s, tab, go, edit, show, open }: Props) {
               'Waktu syuting',
               s.slot ? clock(s.slot.start) + ' – ' + clock(s.slot.end) : 'Belum dijadwalkan',
             ],
-          ].map(([k, val]) => (
-            <div key={k} className="fact">
-              <small>{k}</small>
-              <b>{val || '—'}</b>
-            </div>
-          ))}
+          ].map(([k, val], i) => {
+            const Icon = factIcons[i];
+            return (
+              <div key={k} className="fact">
+                <small>
+                  {modern && <Icon size={15} aria-hidden="true" />}
+                  {k}
+                </small>
+                <b>{val || '—'}</b>
+              </div>
+            );
+          })}
           <button className="outline" onClick={edit}>
             <NotePencil size={17} /> Edit scene
           </button>
@@ -183,7 +232,13 @@ export function Scenes({ v, s, tab, go, edit, show, open }: Props) {
             </div>
             {d.shared && <div className="summary">{d.shared}</div>}
             {d.parent && <p className="desc">Hasil pemecahan · Tinjau pemain dan acuan.</p>}
-            <Needs groups={s.groups} />
+            {modern ? (
+              <div className="needs-list">
+                <Needs groups={s.groups} modern />
+              </div>
+            ) : (
+              <Needs groups={s.groups} />
+            )}
             <button className="text" onClick={() => open('Lintas unit')}>
               Lintas unit dan log kamera
             </button>

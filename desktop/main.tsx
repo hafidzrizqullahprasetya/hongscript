@@ -16,7 +16,14 @@ import './workspace.css';
 import { Units } from './production/Units';
 import { Ask } from './production/Ask';
 import { AccountMenu, served, useAccount } from './production/Account';
-import { UserCircle } from '@phosphor-icons/react';
+import {
+  UserCircle,
+  FilmSlate,
+  ClipboardText,
+  ArrowsClockwise,
+  Stack,
+  ListBullets,
+} from '@phosphor-icons/react';
 import { Pilot } from './production/Pilot';
 import { Board } from './production/Board';
 import type { Proposal } from './production/revisions';
@@ -73,6 +80,7 @@ import { configureDesktop } from './src/desktop';
 import { configureWeb } from './src/web';
 import { configurePad } from './src/ipad';
 import './src/ipad/pad.css';
+import './modern.css';
 if (native) configureDesktop();
 else configureWeb();
 if (
@@ -160,6 +168,8 @@ function Modal({
     </Dialog.Root>
   );
 }
+const viewIcons = [FilmSlate, ClipboardText, ArrowsClockwise, Stack];
+
 function App() {
   const [v, setView] = useState<View>(),
     [id, select] = useState(''),
@@ -179,7 +189,20 @@ function App() {
     [busy, wait] = useState(false);
   const [error, warn] = useState('');
   const [proposal, proposeChange] = useState<Proposal>();
+  const [railOpen, setRailOpen] = useState(false);
+  const askTrigger = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
+  const modern = mode === 'Modern';
+  const drawer = modern && asking;
+  useEffect(() => {
+    if (!drawer) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+      askTrigger.current?.focus({ preventScroll: true });
+    };
+  }, [drawer]);
   function toggleAsk() {
     setAsking((x) => !x);
   }
@@ -205,6 +228,7 @@ function App() {
     highlight(0);
   }
   function go(sh: Scene) {
+    setRailOpen(false);
     if (group !== dayKey(sh)) groupBy(dayKey(sh));
     if (!matches(sh, filter)) filterBy('');
     select(sh.id);
@@ -328,6 +352,7 @@ function App() {
         setAsking(false);
         return;
       }
+      if (e.key === 'Escape' && !dialog && !asking) setRailOpen(false);
       if (!e.metaKey && !e.ctrlKey) return;
       const key = e.key.toLowerCase();
       if (dialog) return;
@@ -830,18 +855,28 @@ function App() {
   if (!v || !s) return <main>{popup || error || 'Membuka proyek…'}</main>;
   return (
     <div data-preset={mode}>
-      <Tabs.Root value={tab} onValueChange={(value) => show(String(value))}>
-        <header>
+      <Tabs.Root
+        value={tab}
+        onValueChange={(value) => {
+          setRailOpen(false);
+          show(String(value));
+        }}
+      >
+        <header inert={drawer}>
           <div className="brand">
             <img src={icon} alt="" width="35" height="35" />
             HongScript
           </div>
           <Tabs.List className="segments views" aria-label="Lembar produksi">
-            {tabs.map((t) => (
-              <Tabs.Tab key={t} value={t}>
-                {t}
-              </Tabs.Tab>
-            ))}
+            {tabs.map((t, i) => {
+              const Icon = viewIcons[i];
+              return (
+                <Tabs.Tab key={t} value={t}>
+                  {modern && Icon && <Icon size={17} aria-hidden="true" />}
+                  {t}
+                </Tabs.Tab>
+              );
+            })}
           </Tabs.List>
           <div className="tools">
             <ToggleGroup
@@ -862,6 +897,7 @@ function App() {
               ))}
             </ToggleGroup>
             <button
+              ref={askTrigger}
               className="ask"
               title={'Tanya HongScript · ' + mod + '+J'}
               aria-expanded={asking}
@@ -875,19 +911,48 @@ function App() {
             </button>
             {mode === 'Modern' && served && (
               <button
-                className="account-trigger"
-                title="Ruang kerja"
+                className={account?.account ? 'account-trigger signed' : 'account-trigger'}
+                title={account?.name || 'Ruang kerja'}
                 aria-label="Ruang kerja"
                 onClick={() => open('Ruang kerja')}
               >
-                <UserCircle size={21} />
-                <span>{account?.name || (offline ? 'Offline' : 'Masuk')}</span>
+                {account?.account ? (
+                  <span>
+                    {(account.name || account.email || 'H')
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((x) => x[0])
+                      .join('')
+                      .toUpperCase()}
+                  </span>
+                ) : (
+                  <>
+                    <UserCircle size={21} />
+                    <span>{offline ? 'Offline' : 'Masuk'}</span>
+                  </>
+                )}
               </button>
             )}
           </div>
         </header>
-        <div className={'workspace' + (asking ? ' with-assistant' : '')}>
-          <aside>
+        <div className={'workspace' + (asking && !modern ? ' with-assistant' : '')}>
+          {modern && (
+            <button
+              className="mobile-project"
+              aria-controls="project-rail"
+              aria-expanded={railOpen}
+              inert={drawer}
+              onClick={() => setRailOpen(!railOpen)}
+            >
+              <ListBullets size={18} />
+              <strong>{railOpen ? 'Daftar scene' : v.name.replace(' Season 2', '')}</strong>
+              <span>
+                {dirty ? 'Belum disimpan' : group} · Sc. {s.no}
+              </span>
+              <CaretDown size={14} />
+            </button>
+          )}
+          <aside id="project-rail" inert={drawer}>
             <div className="sideTitle">
               <div className="line">
                 <h2>{v.name.replace(' Season 2', '')}</h2>
@@ -1005,7 +1070,7 @@ function App() {
               </div>
             </footer>
           </aside>
-          <main>
+          <main inert={drawer}>
             {prod(v.source).markers?.length ? (
               <div className="changes">
                 <b>Diubah · Draf {prod(v.source).revision}</b>
@@ -1027,6 +1092,7 @@ function App() {
             ) : null}
             <Tabs.Panel value={tab} key={tab + '-' + v.key + '-' + s.slot?.day}>
               <Scenes
+                modern={modern}
                 open={open}
                 v={v}
                 s={s}
@@ -1037,6 +1103,9 @@ function App() {
               />
             </Tabs.Panel>
           </main>
+          {drawer && (
+            <div className="assistant-shade" aria-hidden="true" onClick={() => setAsking(false)} />
+          )}
           {asking && (
             <Ask
               key={v.key + '-' + prod(v.source).revision}
@@ -1049,7 +1118,7 @@ function App() {
               close={() => setAsking(false)}
               go={(sh) => {
                 go(sh);
-                if (matchMedia('(max-width:1100px)').matches) setAsking(false);
+                if (modern || matchMedia('(max-width:1100px)').matches) setAsking(false);
               }}
               review={(r) => {
                 proposeChange(r);
