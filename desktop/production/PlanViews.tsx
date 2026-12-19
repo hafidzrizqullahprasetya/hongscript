@@ -1,5 +1,17 @@
 import { useState } from 'react';
 import {
+  Check,
+  X,
+  Palette,
+  ArrowCounterClockwise,
+  CalendarBlank,
+  ArrowsCounterClockwise,
+  Hash,
+  Stack,
+  UsersThree,
+  FilmSlate,
+  FileText,
+  UploadSimple,
   CaretLeft,
   CheckCircle,
   ArrowsLeftRight,
@@ -122,7 +134,13 @@ export function CalendarPanel({
             <CaretRight />
           </button>
           <div className="hs-grow" />
-          <button onClick={() => select(s.slot?.date || list[0]?.date || now())}>Hari aktif</button>
+          <button
+            className="hs-today"
+            onClick={() => select(s.slot?.date || list[0]?.date || now())}
+          >
+            <CalendarBlank />
+            Hari aktif
+          </button>
           {!compactView && (
             <select
               aria-label="Filter elemen kalender"
@@ -408,6 +426,116 @@ export function CalendarPanel({
     </div>
   );
 }
+const colors = [
+  ['Merah', '#cc2334'],
+  ['Jingga', '#d7641d'],
+  ['Hijau', '#128064'],
+  ['Biru', '#2466cd'],
+  ['Ungu', '#7147c7'],
+  ['Abu gelap', '#424651'],
+];
+
+function AgendaColor() {
+  const [color, setColor] = useState(colors[0][1]);
+  return (
+    <fieldset className="hs-swatches">
+      <legend>Warna agenda</legend>
+      <div>
+        {colors.map(([title, value]) => (
+          <button
+            key={value}
+            type="button"
+            style={{ backgroundColor: value }}
+            aria-pressed={color === value}
+            aria-label={title}
+            title={title}
+            onClick={() => setColor(value)}
+          >
+            {color === value && <Check weight="bold" />}
+          </button>
+        ))}
+        <label title="Pilih warna lain" style={{ borderColor: color }}>
+          <Palette />
+          <input
+            type="color"
+            aria-label="Pilih warna lain"
+            name="color"
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+          />
+        </label>
+      </div>
+    </fieldset>
+  );
+}
+
+function EventElements({ p, id }: { p: Doc; id?: string }) {
+  const [choice, select] = useState<string[]>(id ? [id] : []);
+  const [term, query] = useState('');
+  const search = term.toLowerCase().trim();
+  const entries = categoryIds(p)
+    .flatMap((cid) =>
+      values(p, cid).map((x) => ({
+        id: x.id,
+        title: x.name,
+        category: p.contents.category[cid].name,
+        cast: p.contents.category[cid].code === 'castMember',
+      })),
+    )
+    .filter((x) => (x.title + ' ' + x.category).toLowerCase().includes(search))
+    .sort((a, b) => Number(b.cast) - Number(a.cast));
+  const remove = (key: string) => select((prev) => prev.filter((x) => x !== key));
+  return (
+    <fieldset className="hs-associated">
+      <legend>
+        Elemen terkait <span>{choice.length} dipilih</span>
+      </legend>
+      {choice.length > 0 && (
+        <div className="hs-picked">
+          {choice.map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => remove(key)}
+              aria-label={'Lepas ' + name(p, key)}
+            >
+              {name(p, key)}
+              <X />
+            </button>
+          ))}
+        </div>
+      )}
+      {choice.map((key) => (
+        <input key={key} type="hidden" name="element" value={key} />
+      ))}
+      <input
+        type="search"
+        autoComplete="off"
+        aria-label="Cari elemen terkait"
+        placeholder="Cari pemain, properti atau kategori"
+        value={term}
+        onChange={(e) => query(e.target.value)}
+      />
+      <div className="hs-associated-list" key={term}>
+        {entries.map((x) => (
+          <label key={x.id}>
+            <input
+              type="checkbox"
+              aria-label={x.title}
+              checked={choice.includes(x.id)}
+              onChange={(e) =>
+                e.target.checked ? select((prev) => [...prev, x.id]) : remove(x.id)
+              }
+            />
+            <span>{x.title}</span>
+            <small>{x.category}</small>
+          </label>
+        ))}
+        {!entries.length && <p>Tidak ada hasil. Coba nama atau kategori lain.</p>}
+      </div>
+    </fieldset>
+  );
+}
 function EventForm({
   p,
   date,
@@ -444,7 +572,7 @@ function EventForm({
     >
       <label>
         Jenis
-        <select value={kind} onChange={(e) => set(e.target.value)}>
+        <select data-initial="" value={kind} onChange={(e) => set(e.target.value)}>
           <option value="flag">Batas ketersediaan · Red Flag</option>
           {Object.entries(eventNames).map(([k, n]) => (
             <option value={k} key={k}>
@@ -453,12 +581,7 @@ function EventForm({
           ))}
         </select>
       </label>
-      {kind !== 'flag' && (
-        <label>
-          Warna agenda
-          <input type="color" name="color" defaultValue="#cc2334" />
-        </label>
-      )}
+      {kind !== 'flag' && <AgendaColor />}
       <div className="grid2">
         <label>
           Tanggal
@@ -469,26 +592,7 @@ function EventForm({
           <input name="end" type="date" />
         </label>
       </div>
-      <label>
-        Elemen terkait
-        <select
-          name="element"
-          multiple
-          size={7}
-          style={{ height: 170 }}
-          defaultValue={id ? [id] : []}
-        >
-          {categoryIds(p).map((k) => (
-            <optgroup key={k} label={p.contents.category[k].name}>
-              {values(p, k).map((e) => (
-                <option value={e.id} key={e.id}>
-                  {e.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+      <EventElements p={p} id={id} />
       <label>
         Catatan internal
         <input name="note" maxLength={300} />
@@ -561,22 +665,31 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
       >
         {sid ? (
           <button
+            title={
+              r.name +
+              ' · ' +
+              shortDate(g.columns[i].date) +
+              ' · Buka adegan ' +
+              sheet(p, sid).scenes
+            }
             onClick={() => {
               pick(sid);
               show('Papan');
             }}
           >
             {cross[i].has(r.id) && <Warning aria-label="Bentrok antarunit" />}
-            {displayCode(p, content)}
+            <span>{displayCode(p, content)}</span>
           </button>
+        ) : content ? (
+          <span>{displayCode(p, content)}</span>
         ) : (
-          displayCode(p, content) || '–'
+          '–'
         )}
       </td>
     );
   };
   const who = (r: (typeof rows)[number]) => (
-    <button onClick={() => edit(r.id)}>
+    <button title={'Atur hari kerja ' + r.name} onClick={() => edit(r.id)}>
       {r.name} <PencilSimple />
     </button>
   );
@@ -584,7 +697,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
     <div className="hs-page">
       <div className="hs-line wrap">
         <h2>
-          Hari kerja <small>DOOD</small>
+          <UsersThree /> Hari kerja <small>DOOD</small>
         </h2>
         {unitChoice}
         <Categories p={p} value={cid} set={set} />
@@ -663,7 +776,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           </Modal>
         )}
         <button className="lined" onClick={() => flip(!vertical)}>
-          {vertical ? 'Tanggal di atas' : 'Tanggal di kiri'}
+          <ArrowsCounterClockwise /> {vertical ? 'Tanggal di atas' : 'Tanggal di kiri'}
         </button>
       </div>
       <p className="hs-hint">
@@ -816,6 +929,9 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
   return (
     <div className="hs-elements">
       <div className="hs-panel">
+        <h2 className="hs-list-title">
+          <Stack /> Elemen <small>{list.length}</small>
+        </h2>
         <div className="hs-line">
           <Categories
             p={p}
@@ -833,6 +949,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
           <input
             type="search"
             placeholder="Cari elemen atau pemeran"
+            aria-label="Cari elemen atau pemeran"
             value={query}
             onChange={(e) => search(e.target.value)}
           />
@@ -869,7 +986,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 {k} · {v}
               </p>
             ))}
-          <div className="hs-line wrap">
+          <div className="hs-line wrap hs-item-tools">
             {canAttach && (
               <button
                 className="primary"
@@ -896,11 +1013,11 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <ImageSquare /> Acuan
             </button>
             <button className="lined" onClick={() => popup('Kelola ID')}>
-              {pr.lockedIds?.includes(id) ? 'ID terkunci' : 'Kelola ID'}
+              <Hash /> {pr.lockedIds?.includes(id) ? 'ID terkunci' : 'Kelola ID'}
             </button>
             {canAttach && values(p, cid).length > 1 && (
               <button className="lined" onClick={() => popup('Gabungkan elemen')}>
-                Gabungkan
+                <ArrowsLeftRight /> Gabungkan
               </button>
             )}
           </div>
@@ -940,7 +1057,13 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 </button>
               </div>
             ))}
-          <h3>Pemakaian di naskah</h3>
+          <h3 className="hs-subhead">
+            <FilmSlate />
+            Pemakaian di naskah
+          </h3>
+          {!v.scenes.some((x) => assigned(sheet(p, x.id), id)) && (
+            <p className="hs-hint">Belum dipakai di adegan mana pun.</p>
+          )}
           {v.scenes
             .filter((x) => assigned(sheet(p, x.id), id))
             .map((x) => (
@@ -967,7 +1090,18 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
         </div>
       ) : (
         <div className="hs-empty">
-          Tidak ada elemen yang cocok. Pilih kategori lain atau tambahkan elemen.
+          <Stack size={36} />
+          <h3>{query ? 'Tidak ada hasil' : 'Kategori masih kosong'}</h3>
+          {query ? (
+            <button className="lined" onClick={() => search('')}>
+              Hapus pencarian
+            </button>
+          ) : (
+            <button className="primary" onClick={() => popup('Elemen baru')}>
+              <Plus />
+              Tambah elemen
+            </button>
+          )}
         </div>
       )}
       {modal && (
@@ -1050,27 +1184,30 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             <EventForm p={p} date={s.slot?.date || now()} id={id} apply={apply} />
           ) : modal === 'Foto acuan' ? (
             <>
-              <p>Gambar ini hanya untuk proyek kerja. JPG, PNG atau WebP hingga 1 MB.</p>
-              <input
-                aria-label="Foto acuan"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 1000000) {
-                    say('Periksa format dan ukuran foto.');
-                    return;
-                  }
-                  const r = new FileReader();
-                  r.onload = () =>
-                    apply((q) => {
-                      (prod(q).references ??= {})[id] = String(r.result);
-                    });
-                  r.onerror = () => say('Foto gagal dibaca.');
-                  r.readAsDataURL(f);
-                }}
-              />
+              <label className="hs-reference-picker">
+                <UploadSimple /> Pilih foto acuan
+                <small>JPG, PNG atau WebP hingga 1 MB. Hanya untuk proyek ini.</small>
+                <input
+                  aria-label="Foto acuan"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 1000000) {
+                      say('Periksa format dan ukuran foto.');
+                      return;
+                    }
+                    const r = new FileReader();
+                    r.onload = () =>
+                      apply((q) => {
+                        (prod(q).references ??= {})[id] = String(r.result);
+                      });
+                    r.onerror = () => say('Foto gagal dibaca.');
+                    r.readAsDataURL(f);
+                  }}
+                />
+              </label>
               {pr.references?.[id] && (
                 <button
                   onClick={() =>
@@ -1242,7 +1379,9 @@ export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProp
   return (
     <div className="hs-reports">
       <div className="hs-panel">
-        <h2>Laporan produksi</h2>
+        <h2 className="hs-list-title">
+          <FileText /> Laporan produksi <small>{reportNames.length}</small>
+        </h2>
         <select
           data-learn="working"
           aria-label="Jenis laporan"
@@ -1339,6 +1478,18 @@ export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProp
             </label>
           )}
           {which >= 5 && which <= 8 && <Categories p={p} value={cid} set={group} />}
+          {(from || to) && (
+            <button
+              className="lined hs-date-reset"
+              onClick={() => {
+                start('');
+                end('');
+              }}
+            >
+              <ArrowCounterClockwise />
+              Reset tanggal
+            </button>
+          )}
           <div className="hs-exports">
             <button
               className="lined"
@@ -1387,6 +1538,7 @@ export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProp
       {preview && (
         <Modal name="Pratinjau laporan" close={() => view(false)}>
           <button className="solid" onClick={() => save('pdf')}>
+            <Printer />
             Cetak / simpan PDF
           </button>
           <Preview doc={doc} />

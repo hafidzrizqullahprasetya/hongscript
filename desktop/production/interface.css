@@ -5,6 +5,7 @@
     background: #12131c80;
   }
   .popup {
+    --form-pad: 24px;
     --field-border: #d8d9e1;
     --field-muted: #6a6c79;
     --ring: 0 0 0 3px #ce17301a;
@@ -20,17 +21,9 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
-  .popup > .line:first-child {
-    margin-bottom: 14px;
-  }
   .popup .hs-dialog-title {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-  .popup > .line:first-child .hs-dialog-title h2 {
-    font-size: 22px;
-    letter-spacing: -0.035em;
-    font-weight: 690;
   }
   .popup > .line:first-child button[aria-label='Tutup'] {
     width: 35px;
@@ -146,7 +139,7 @@
   .popup[data-compose]:has([name='title']) {
     width: min(536px, 94vw);
   }
-  .popup[data-compose] > .line:first-child {
+  .popup > .line:first-child {
     flex: none;
     width: 100%;
     padding: 20px var(--form-pad);
@@ -169,10 +162,10 @@
     border-radius: 14px;
     font-size: 26px;
   }
-  .popup[data-compose] .hs-dialog-title {
+  .popup .hs-dialog-title {
     flex: 1;
   }
-  .popup[data-compose] .hs-dialog-title small {
+  .popup .hs-dialog-title small {
     display: block;
     white-space: nowrap;
     overflow: hidden;
@@ -185,21 +178,21 @@
     color: #e3e3e9;
     margin-bottom: 4px;
   }
-  .popup[data-compose] > .line:first-child .hs-dialog-title h2 {
+  .popup > .line:first-child .hs-dialog-title h2 {
     color: white;
     font-size: 23px;
     letter-spacing: -0.028em;
   }
-  .popup[data-compose] > .line:first-child button[aria-label='Tutup'] {
+  .popup > .line:first-child button[aria-label='Tutup'] {
     color: white;
     background: #17171c47;
     border: 1px solid #ffffff52;
     backdrop-filter: blur(8px);
   }
-  .popup[data-compose] > .line:first-child button[aria-label='Tutup']:hover {
+  .popup > .line:first-child button[aria-label='Tutup']:hover {
     background: #ffffff32;
   }
-  .popup[data-compose] > .line:first-child button[aria-label='Tutup']:focus-visible {
+  .popup > .line:first-child button[aria-label='Tutup']:focus-visible {
     outline-color: white;
   }
   .popup .hs-compose {
@@ -477,11 +470,11 @@
     max-height: calc(100dvh - 24px);
     border-radius: 17px;
   }
-  .popup[data-compose] > .line:first-child {
+  .popup > .line:first-child {
     padding-block: 15px;
     gap: 10px;
   }
-  .popup[data-compose] > .line:first-child .hs-dialog-title h2 {
+  .popup > .line:first-child .hs-dialog-title h2 {
     font-size: 20px;
   }
   .popup .hs-form-icon {
@@ -552,15 +545,15 @@
   }
 }
 @media screen and (max-height: 520px) {
-  .popup[data-compose] > .line:first-child,
+  .popup > .line:first-child,
   .hs-form-actions {
     padding-block: 8px;
   }
-  .popup[data-compose] > .line:first-child .hs-dialog-title small,
+  .popup > .line:first-child .hs-dialog-title small,
   .popup .hs-form-icon {
     display: none;
   }
-  .popup[data-compose] > .line:first-child .hs-dialog-title h2 {
+  .popup > .line:first-child .hs-dialog-title h2 {
     font-size: 17px;
   }
   .popup[data-compose] {
@@ -1038,27 +1031,6 @@
   .hp-app .hs-matrix th {
     height: 52px;
   }
-  .popup .hs-command-list {
-    gap: 6px;
-  }
-  .popup .hs-command-list button {
-    background: #fff;
-    justify-content: flex-start;
-    gap: 13px;
-    padding: 10px 14px;
-    min-height: 48px;
-    font-size: 14px;
-    font-weight: 570;
-  }
-  .popup .hs-command-list button svg:first-child {
-    width: 21px;
-    height: 21px;
-    color: #b71932;
-  }
-  .popup .hs-command-list button svg:last-child {
-    margin-left: auto;
-    color: #787d89;
-  }
 }
 @media screen and (min-width: 1150px) {
   .hp-app {
@@ -1117,7 +1089,7 @@
     color: #c7c9d4;
   }
   .hp-app .hp-nav button[aria-current] {
-    background: linear-gradient(145deg, #e52442, #bd102a);
+    background: linear-gradient(145deg, #ffffff10, #00000006), #c7112e;
     font-weight: 650;
     box-shadow:
       0 4px 14px #7b001547,
@@ -1621,18 +1593,18 @@
   }
 }
 @media screen and (max-width: 640px) {
-  .hp-app .hs-preview .proof .scroll :is(table, tbody) {
+  :is(.hp-app .hs-preview, .popup[data-tool='Pratinjau laporan']) .proof .scroll :is(table, tbody) {
     width: 100%;
     display: block;
   }
-  .hp-app .hs-preview .proof thead {
+  :is(.hp-app .hs-preview, .popup[data-tool='Pratinjau laporan']) .proof thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(100%);
   }
-  .hp-app .hs-preview .proof tbody tr {
+  :is(.hp-app .hs-preview, .popup[data-tool='Pratinjau laporan']) .proof tbody tr {
     display: grid;
     gap: 8px 14px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1642,7 +1614,7 @@
     padding: 12px;
     background: #f9f9fb;
   }
-  .hp-app .hs-preview .proof tbody td {
+  :is(.hp-app .hs-preview, .popup[data-tool='Pratinjau laporan']) .proof tbody td {
     display: block;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1653,7 +1625,7 @@
     background: none;
     min-width: 0;
   }
-  .hp-app .hs-preview .proof tbody td:before {
+  :is(.hp-app .hs-preview, .popup[data-tool='Pratinjau laporan']) .proof tbody td:before {
     content: attr(data-column);
     display: block;
     font-weight: 450;
@@ -1661,7 +1633,7 @@
     font-size: 11px;
     margin-bottom: 2px;
   }
-  .hp-app .hs-preview .proof td:empty:after {
+  :is(.hp-app .hs-preview, .popup[data-tool='Pratinjau laporan']) .proof td:empty:after {
     content: '–';
     color: #72747d;
   }
@@ -1832,29 +1804,46 @@
   }
 }
 @media screen and (min-width: 850px) {
-  @container (width < 655px) {
-    .hp-app .hp-table .hp-strips[data-standard] {
-      min-width: 482px !important;
+  @container (675px <= width < 961px) {
+    .hp-app .hp-table .hp-strips[data-expanded] {
+      min-width: var(--hs-compact-min) !important;
     }
-    .hp-strips[data-standard] :is(.hp-strip, .hp-columns) {
-      grid-template-columns: 17px 19px 44px minmax(110px, 1fr) 43px 52px 57px 56px 57px;
+    .hp-strips[data-expanded] :is(.hp-strip, .hp-columns) {
+      grid-template-columns: var(--hs-compact-cols);
       padding-inline: 6px;
     }
-    .hp-app .hp-table .hp-strips[data-standard] .hp-columns > span {
+    .hp-app .hp-table .hp-strips[data-expanded] .hp-columns > span {
       padding-inline: 0;
       font-size: 10px;
     }
-    .hp-strips[data-standard] .hp-strip > span {
+    .hp-strips[data-expanded] .hp-strip > span {
+      padding-inline: 1px;
+      font-size: 12px;
+    }
+  }
+  @container (width < 675px) {
+    .hp-app .hp-table .hp-strips {
+      min-width: var(--hs-compact-min) !important;
+    }
+    .hp-strips :is(.hp-strip, .hp-columns) {
+      grid-template-columns: var(--hs-compact-cols);
+      padding-inline: 6px;
+    }
+    .hp-app .hp-table .hp-strips .hp-columns > span {
+      padding-inline: 0;
+      font-size: 10px;
+    }
+    .hp-strips .hp-strip > span {
       padding-inline: 1px;
       font-size: 11.5px;
     }
-    .hp-strips[data-standard] .hp-strip .hp-set {
+    .hp-strips .hp-strip .hp-set {
       padding-inline: 5px;
     }
-    .hp-strips[data-standard] .hp-strip .hp-set b {
+    .hp-strips .hp-strip .hp-set b {
       font-size: 13px;
     }
-    .hp-strips[data-standard] .hp-strip > button {
+    .hp-strips .hp-strip > button {
       font-size: 13px;
     }
   }

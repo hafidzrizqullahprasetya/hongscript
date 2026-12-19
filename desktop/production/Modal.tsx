@@ -1,6 +1,7 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { X, FilmSlate, FolderPlus, Plus, Check, WarningCircle } from '@phosphor-icons/react';
+import { toolInfo } from './Tools';
+import { X, Plus, Check, WarningCircle } from '@phosphor-icons/react';
 export function FormActions({
   label,
   busy = false,
@@ -37,7 +38,7 @@ export function Modal({
   const touched = useRef(false);
   const [leaving, confirmLeave] = useState(false);
   const guard = ['Proyek baru', 'Tambah adegan', 'Edit adegan'].includes(name);
-  const ProjectIcon = name === 'Proyek baru' ? FolderPlus : FilmSlate;
+  const [Icon, section] = toolInfo(name);
   return (
     <Dialog.Root
       open
@@ -57,6 +58,11 @@ export function Modal({
             touched.current = true;
           }}
           data-compose={guard || undefined}
+          data-tool={name}
+          data-library={
+            ['Menu proyek', 'Aksi strip', 'Tambah elemen', 'Tampilan strip'].includes(name) ||
+            undefined
+          }
           className={
             'popup' +
             ([
@@ -74,21 +80,19 @@ export function Modal({
           }
           initialFocus={() =>
             document.querySelector<HTMLElement>(
-              '.popup input[name=title],.popup input[name=no],.popup input[type=search],.popup textarea',
+              '.popup [data-initial],.popup input[name=title],.popup input[name=no],.popup input[type=search],.popup textarea',
             ) ?? true
           }
         >
           <div className="line">
-            {guard && (
-              <span className="hs-form-icon">
-                <ProjectIcon weight="duotone" />
-              </span>
-            )}
+            <span className="hs-form-icon" aria-hidden="true">
+              <Icon weight="duotone" />
+            </span>
             <div className="hs-dialog-title">
-              {guard && (
-                <small>{name === 'Proyek baru' ? 'HongScript' : project || 'HongScript'}</small>
-              )}
-              <Dialog.Title>{name}</Dialog.Title>
+              <small>{project && guard ? project : section}</small>
+              <Dialog.Title>
+                {name === 'Cari perintah atau scene' ? 'Cari perintah atau adegan' : name}
+              </Dialog.Title>
             </div>
             <Dialog.Close aria-label="Tutup">
               <X size={18} />

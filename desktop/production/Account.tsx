@@ -159,6 +159,24 @@ export function AccountMenu({
       remember(revisionKey(user!, row.key, localKey), String(reply.revision)),
     );
   }
+  if (!served)
+    return (
+      <div className="account-panel hs-local-mode">
+        <h3>Penyimpanan lokal</h3>
+        <p>
+          Versi lokal bekerja tanpa koneksi akun. Simpan salinan JSON untuk memindahkan proyek ke
+          perangkat lain.
+        </p>
+        <div className="actions">
+          <button className="solid" onClick={() => open('Cadangkan proyek')}>
+            Cadangkan proyek <ArrowRight />
+          </button>
+          <button className="outline" onClick={() => open('')}>
+            Kembali ke proyek
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div className="account-panel">
       {!user ? (

@@ -21,6 +21,8 @@ import { element, dimensions, newProject, type SceneSpec } from './projects';
 import template from './zona.json';
 import { date, label } from '../data';
 import {
+  MagnifyingGlass,
+  CheckCircle,
   ArrowUpRight,
   CalendarBlank,
   FilmSlate,
@@ -223,6 +225,8 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
   const p = v.source;
   const [q, find] = useState(''),
     [group, filter] = useState('');
+  const [newName, editName] = useState<string>();
+  const [newGroup, editGroup] = useState<string>();
   const cats = Object.entries(p.contents.category)
     .filter(([, c]) => !c.code || c.code === 'castMember')
     .sort((a, b) => a[1].sortOrder - b[1].sortOrder);
@@ -236,13 +240,17 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
     .sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
-      <div className="actions">
-        <input
-          type="search"
-          value={q}
-          placeholder="Cari elemen atau pemeran"
-          onChange={(e) => find(e.target.value)}
-        />
+      <div className="hs-bank-filter">
+        <label>
+          <MagnifyingGlass />
+          <input
+            type="search"
+            aria-label="Cari elemen atau pemeran"
+            value={q}
+            placeholder="Cari elemen atau pemeran"
+            onChange={(e) => find(e.target.value)}
+          />
+        </label>
         <select aria-label="Kategori" value={group} onChange={(e) => filter(e.target.value)}>
           <option value="">Semua kategori</option>
           {cats.map(([k, c]) => (
@@ -252,8 +260,11 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           ))}
         </select>
       </div>
-      <details open={!items.length}>
-        <summary>Tambah elemen ke adegan {s.no}</summary>
+      <details className="hs-bank-new" open={!items.length || undefined}>
+        <summary>
+          <Plus />
+          Tambah elemen ke adegan {s.no}
+        </summary>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -272,14 +283,27 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
         >
           <label>
             Nama elemen atau karakter
-            <input name="label" required defaultValue={q} />
+            <input
+              name="label"
+              required
+              value={newName ?? q}
+              onChange={(e) => editName(e.target.value)}
+              placeholder="Nama baru"
+            />
           </label>
           <label>
             Kategori
             <select
               name="group"
+              onChange={(e) => editGroup(e.target.value)}
               required
-              defaultValue={group || cats.find(([, c]) => c.code === 'castMember')?.[0]}
+              value={
+                newGroup ||
+                group ||
+                cats.find(([, c]) => c.code === 'castMember')?.[0] ||
+                cats[0]?.[0] ||
+                ''
+              }
             >
               {cats.map(([k, c]) => (
                 <option key={k} value={k}>
@@ -295,32 +319,53 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           <button className="solid">Tambah ke adegan</button>
         </form>
       </details>
-      <p className="desc">{items.length} elemen · Semua hari</p>
-      {items.map((x) => {
-        const rows = v.scenes.filter((y) => sheet(p, y.id).elements[x.id]);
-        return (
-          <details key={x.id}>
-            <summary>
-              {x.name} · {category(p, x.id).name} · {rows.length} scene
-            </summary>
-            {x.properties.actor && <p>{x.properties.actor}</p>}
-            {!rows.some((y) => y.id === s.id) && (
-              <button
-                className="text"
-                onClick={() => change((next) => setUse(next, s.id, x.id, defaultUse(next, x.id)))}
-              >
-                Tautkan ke {s.no}
-              </button>
-            )}
-            {rows.map((y) => (
-              <button className="linkrow" key={y.id} onClick={() => go(y)}>
-                {y.ep} / {y.no} · {label(y)}
-                <ArrowUpRight />
-              </button>
-            ))}
-          </details>
-        );
-      })}
+      <div className="hs-bank-info">
+        <b>{items.length} elemen</b>
+        <span>
+          Adegan {s.no} · {label(s)}
+        </span>
+      </div>
+      <div className="hs-bank">
+        {!items.length && (
+          <p className="desc">Belum ada yang cocok. Isi nama baru di atas atau ubah pencarian.</p>
+        )}
+        {items.map((x) => {
+          const rows = v.scenes.filter((y) => sheet(p, y.id).elements[x.id]);
+          return (
+            <details key={x.id}>
+              <summary>
+                <span>
+                  {x.name}
+                  <small>
+                    {category(p, x.id).name} · {rows.length} adegan
+                  </small>
+                </span>
+                {rows.some((y) => y.id === s.id) && (
+                  <CheckCircle weight="fill" aria-label="Sudah ditautkan" />
+                )}
+              </summary>
+              {x.properties.actor && <p>{x.properties.actor}</p>}
+              {!rows.some((y) => y.id === s.id) && (
+                <button
+                  className="text"
+                  onClick={() => change((next) => setUse(next, s.id, x.id, defaultUse(next, x.id)))}
+                >
+                  Tautkan ke {s.no}
+                </button>
+              )}
+              {rows.map((y) => (
+                <button className="linkrow" key={y.id} onClick={() => go(y)}>
+                  <span>
+                    {y.ep && y.ep + ' / '}
+                    {y.no} · {label(y)}
+                  </span>
+                  <ArrowUpRight />
+                </button>
+              ))}
+            </details>
+          );
+        })}
+      </div>
     </>
   );
 }

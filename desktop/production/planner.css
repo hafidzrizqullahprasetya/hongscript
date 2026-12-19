@@ -1583,7 +1583,7 @@
 .hp-app .hs-side .hs-line button.primary,
 .hp-app .hp-top .hp-save:enabled {
   color: white;
-  background: linear-gradient(#da293b, #be172a);
+  background: linear-gradient(#ffffff10, #00000006), #c7112e;
   border: 1px solid #b9182b;
   box-shadow:
     inset 0 1px #ffffff26,

@@ -1,4 +1,5 @@
 import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
+import { toolInfo } from './production/Tools';
 import { practice } from './production/practice';
 import templateRaw from './production/zona.json';
 import type { Project } from './production/model';
@@ -14,7 +15,6 @@ import { createRoot } from 'react-dom/client';
 import { Modal } from './production/Modal';
 import { invoke } from '@tauri-apps/api/core';
 import {
-  mod,
   native,
   load,
   create,
@@ -46,6 +46,7 @@ import { ScriptImport } from './production/ScriptImport';
 import { Home } from './production/Home';
 import './production/finish.css';
 import './production/interface.css';
+import './production/tools.css';
 
 if (native) configureDesktop();
 else configureWeb();
@@ -85,6 +86,7 @@ function App() {
   const [history, undoStack] = useState<View[]>([]),
     [redo, redoStack] = useState<View[]>([]);
   const [base, baseline] = useState<View>();
+  const [projectSearch, setProjectSearch] = useState('');
   const [copies, setCopies] = useState<Copy[]>([]),
     [incoming, review] = useState<Preview & { text: string }>();
   const [search, query] = useState(''),
@@ -106,6 +108,7 @@ function App() {
   const dirty = v !== base;
   function close() {
     open('');
+    setProjectSearch('');
     warn('');
     review(undefined);
     query('');
@@ -315,17 +318,16 @@ function App() {
   }
   const choices = [
     ...commands
-      .filter((row) => row.join(' ').toLowerCase().includes(search.toLowerCase()))
-      .map(([cmd, t]) => ({
-        name:
-          cmd
-            .replace('Tambah scene', 'Tambah adegan')
-            .replace('Edit scene', 'Edit adegan')
-            .replace('Element Manager', 'Elemen') +
-          '   ·   ' +
-          t,
-        action: () => choose(cmd),
-      })),
+      .map(([cmd, description]) => {
+        const name = cmd
+          .replace('Tambah scene', 'Tambah adegan')
+          .replace('Edit scene', 'Edit adegan')
+          .replace('Element Manager', 'Tambah elemen');
+        return { name, description, Icon: toolInfo(name)[0], action: () => choose(cmd), cmd };
+      })
+      .filter((row) =>
+        [row.name, row.description, row.cmd].join(' ').toLowerCase().includes(search.toLowerCase()),
+      ),
     ...(v?.scenes ?? [])
       .filter((sh) => matches(sh, search))
       .sort(
@@ -334,10 +336,15 @@ function App() {
           Number(a.no.toLowerCase() === search.toLowerCase()),
       )
       .map((sh) => ({
-        name: sh.ep + '   /   Scene ' + sh.no + '   ·   ' + label(sh),
+        name: 'Adegan ' + sh.no + ' · ' + label(sh),
+        description: [sh.ep, sh.place || sh.synopsis].filter(Boolean).join(' · '),
+        Icon: FilmSlate,
         action: () => go(sh),
       })),
   ];
+  const filteredCopies = copies.filter((c) =>
+    c.name.toLowerCase().includes(projectSearch.trim().toLowerCase()),
+  );
   const anyChanges = v && dirty && (
     <p className="alert">Simpan perubahan sebelum berganti proyek.</p>
   );
@@ -444,34 +451,58 @@ function App() {
                 </div>
               </>
             ) : (
-              copies.map((c) => (
-                <div className="line project" key={c.key}>
-                  <button
-                    className="hs-file"
-                    title={c.name}
-                    onClick={() => run(async () => activate(await load(c.key)))}
-                  >
-                    <span className="hs-file-icon">
-                      <FilmSlate weight="duotone" />
-                    </span>
-                    <span>
-                      <b>{c.name}</b>
-                      <small>Salinan lokal · {c.key.slice(0, 6)}</small>
-                    </span>
-                    <ArrowUpRight />
-                  </button>
-                  {c.draft && (
-                    <button onClick={() => run(async () => activate(await load(c.key, 'draft')))}>
-                      Pulihkan draf
+              <>
+                {copies.length > 0 && (
+                  <div className="hs-library-find">
+                    <label htmlFor="hs-find-file">
+                      Proyek di perangkat ini <small>{filteredCopies.length}</small>
+                    </label>
+                    <input
+                      type="search"
+                      id="hs-find-file"
+                      aria-label="Cari proyek lokal"
+                      placeholder="Cari judul proyek"
+                      value={projectSearch}
+                      onChange={(e) => setProjectSearch(e.target.value)}
+                    />
+                  </div>
+                )}
+                {!filteredCopies.length && (
+                  <p className="hs-zero-files">
+                    {copies.length
+                      ? 'Judul tidak ditemukan. Coba kata lain.'
+                      : 'Belum ada proyek. Pilih Proyek baru atau buka cadangan.'}
+                  </p>
+                )}
+                {filteredCopies.map((c) => (
+                  <div className="line project" key={c.key}>
+                    <button
+                      className="hs-file"
+                      title={c.name}
+                      onClick={() => run(async () => activate(await load(c.key)))}
+                    >
+                      <span className="hs-file-icon">
+                        <FilmSlate weight="duotone" />
+                      </span>
+                      <span>
+                        <b>{c.name}</b>
+                        <small>Salinan lokal · {c.key.slice(0, 6)}</small>
+                      </span>
+                      <ArrowUpRight />
                     </button>
-                  )}
-                  {c.backup && (
-                    <button onClick={() => run(async () => activate(await load(c.key, 'bak')))}>
-                      Buka cadangan
-                    </button>
-                  )}
-                </div>
-              ))
+                    {c.draft && (
+                      <button onClick={() => run(async () => activate(await load(c.key, 'draft')))}>
+                        Pulihkan draf
+                      </button>
+                    )}
+                    {c.backup && (
+                      <button onClick={() => run(async () => activate(await load(c.key, 'bak')))}>
+                        Buka cadangan
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </>
             )}
           </fieldset>
           {v?.report && (
@@ -535,15 +566,20 @@ function App() {
                     id={'opt' + i}
                     key={i}
                     onClick={row.action}
-                    className={i === index ? 'solid' : ''}
+                    data-highlighted={i === index || undefined}
                   >
-                    {row.name}
+                    <row.Icon weight="duotone" />
+                    <span>
+                      {row.name}
+                      {row.description && <small>{row.description}</small>}
+                    </span>
+                    <ArrowUpRight />
                   </button>
                 ))
               : 'Tidak ada hasil.'}
           </div>
           <small>
-            ↑ ↓ Pilih · Enter Buka · Esc Tutup · {mod}+S Simpan · {mod}+Z Urungkan
+            <kbd>↑</kbd> <kbd>↓</kbd> Pilih　<kbd>Enter</kbd> Buka　<kbd>Esc</kbd> Tutup
           </small>
         </>
       )}

@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   PencilLine,
 } from '@phosphor-icons/react';
+import { walk } from './Guide';
 import logo from '../../assets/app-icon.png';
 import { read, type Copy, type View } from '../data';
 
@@ -188,7 +189,7 @@ export function Home({ project, copies, busy, open, practice, library, start, le
         <div className="hs-home-floor">
           <section className="hs-library">
             <div className="hs-titlebar">
-              <h2>Proyek di perangkat ini</h2>
+              <h2>Proyek di perangkat ini{!!local.length && <small>{local.length}</small>}</h2>
               {!!local.length && (
                 <button onClick={library}>
                   Lihat semua
@@ -236,7 +237,7 @@ export function Home({ project, copies, busy, open, practice, library, start, le
           </section>
           <section className="hs-training">
             <div className="hs-kicker">
-              <CursorClick weight="fill" /> Panduan interaktif
+              <CursorClick weight="fill" /> Panduan interaktif · {walk.length} langkah
             </div>
             <h2>Latihan Kunci Terakhir</h2>
             <p>

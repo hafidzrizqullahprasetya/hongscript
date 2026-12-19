@@ -34,9 +34,25 @@ Satu strip mewakili satu adegan. Nomor di kolom pemain merujuk ke ID elemen di k
 
 <img width="245" alt="Rincian di ponsel" src="penjadwalan/breakdown.png"> <img width="245" alt="Kalender di ponsel" src="penjadwalan/kalender.png">
 
+Pilih **Lainnya** atau klik kanan sebuah strip untuk membuka **Aksi strip**. Periksa nama adegan atau jumlah strip terpilih di bagian atas. Kelompok **Jadwal** mengatur urutan dan batas hari. **Adegan** berisi pengaturan unit dan naskah. **Papan** memuat banner, tampilan dan alternatif.
+
+![Aksi strip dikelompokkan sesuai tugas](penjadwalan/aksi.png)
+
+Di ponsel, gunakan **Breakdown → Cari di naskah** dan pilih adegan dari hasil di bawah kolom pencarian. Hasil bisa mencakup kata yang ada di sinopsis. Di komputer, buka **Dua papan** dan klik baris pembanding untuk menandai adegan yang sama di kedua sisi.
+
 Di ponsel tekan nomor strip untuk membuka rincian. Tombol tiga titik di dekat pencarian membuka Aksi strip. Di desktop, gunakan klik kanan atau Alt + panah pada nomor strip. Pilih beberapa kotak untuk memindahkan satu kelompok. Gunakan Cadangan untuk mengeluarkan adegan dari jadwal tanpa membuang breakdown. Pengurutan biasa mempertahankan posisi banner dan batas hari. Opsi Susun dari awal menghapus batas dan penanda unit. Tinjau kembali pengaturan berbasis nomor hari sesudahnya.
 
 Dua papan bisa menampilkan naskah atau alternatif untuk perbandingan, serta Cadangan dan subpapan lain sebagai tujuan perpindahan strip. Alternatif merekam urutan, subpapan, kalender dan agenda. Rincian adegan tetap dipakai bersama. Adegan baru masuk cadangan pada alternatif lama. Gunakan Subpapan untuk tim dengan kalender mandiri. Atur unit adalah label pada lembar adegan dan tidak memindahkan strip antarjadwal.
+
+## Mencatat agenda dan batas ketersediaan
+
+Klik tanggal di **Kalender**, pilih **Agenda**, lalu pilih jenis, warna dan tanggal. Di **Elemen terkait**, cari nama pemain atau kategori dan centang hasilnya. Pilihan tetap terlihat di atas kolom pencarian saat mencari nama berikutnya. Tekan **×** di samping nama yang ingin dilepas. Klik **Simpan agenda**. Dari tab **Elemen**, tombol **Red Flag** membuka formulir yang sama dengan elemen aktif terpilih.
+
+![Pilihan pemain pada agenda](penjadwalan/agenda.png)
+
+## Menemukan dan menyimpan proyek
+
+Gunakan **Menu proyek → Cari perintah atau adegan** untuk mencari alat atau adegan. Tekan panah atas atau bawah untuk mengubah pilihan dan Enter untuk membuka hasil. Untuk mencari judul proyek di perangkat, pilih **Proyek lokal**. Dalam berkas HTML mandiri, **Ruang kerja** menampilkan penyimpanan lokal. Pilih **Cadangkan proyek → Unduh cadangan JSON** sebelum berpindah perangkat.
 
 ## Jenis laporan
 
@@ -59,3 +75,5 @@ Gunakan Node.js 24. Dari folder desktop jalankan `npm run dev` dan catat alamat 
 Uji melakukan 19 langkah lewat tombol yang disorot, menguji unduhan Excel di desktop dan pilihan Lewati di ponsel, lalu memeriksa kendala, jumlah hari kerja Bima dan navigasi tujuh petunjuk proyek. Ukuran uji 1280 × 720, 390 × 844 dan 320 × 640. Jalankan juga `node --test desktop/production/test.mjs` untuk memeriksa perhitungan jadwal dan perlindungan data lama.
 
 Jalankan `node scripts/check-frontend.cjs http://localhost:5188` untuk menguji formulir di tujuh ukuran layar, termasuk ponsel mendatar. Uji ini memeriksa jangkauan tombol, navigasi papan ketik, perubahan estimasi dan halaman, koreksi nomor ganda, serta konfirmasi saat membatalkan perubahan.
+
+Jalankan `node scripts/check-tools.cjs http://localhost:5188` untuk mengulang kasus di adegan 27 contoh serial. Uji mengambil sampel warna di setiap bingkai saat kursor melewati tombol tambah di Papan dan Breakdown, menguji dua papan dengan kolom lokasi, identitas adegan di Aksi strip, pencarian di ponsel, pemilihan beberapa pemain dan tata letak cetak. Gunakan `CHECK_WEBKIT=1` untuk menjalankan uji ini dengan WebKit. Alamat server dapat diganti dengan URL berkas HTML mandiri.

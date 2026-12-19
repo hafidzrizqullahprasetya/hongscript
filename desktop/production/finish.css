@@ -168,7 +168,7 @@ main.hs-home {
 }
 .hs-home-actions .hs-hot,
 .hs-home .hs-start:hover {
-  background: linear-gradient(#e62740, #c7112d);
+  background: linear-gradient(#ffffff10, #00000006), #ce1131;
   border-color: #ec3145;
   box-shadow:
     inset 0 1px #ffffff21,
@@ -922,7 +922,7 @@ main.hs-home {
   .hp-app .hp-top .hp-save:not(:disabled),
   .hp-app button.primary,
   .popup button.solid {
-    background: linear-gradient(#da203c, #c2112b);
+    background: linear-gradient(#ffffff10, #00000006), #c7112e;
     border-color: #bc1329;
     color: white;
     box-shadow:

@@ -51,6 +51,9 @@ export function Split({ p, id, change }: EditorProps) {
       </p>
       {rows.map((r, i) => (
         <section className="meta" key={i}>
+          <h3>
+            Bagian {i + 1} <small>dari {rows.length}</small>
+          </h3>
           <div className="grid3">
             <label>
               Nomor
@@ -130,7 +133,7 @@ export function Details({ p, id, change }: EditorProps) {
   return (
     <>
       <p className="desc">
-        Scene {sh.scenes} · {name(p, sh.set)}
+        Adegan {sh.scenes} · {name(p, sh.set)}
       </p>
       <form
         onSubmit={(e) => {
