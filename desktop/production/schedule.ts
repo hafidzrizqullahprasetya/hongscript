@@ -411,7 +411,7 @@ export function planningIssues(p: Doc, day: number) {
   for (const x of conflicts(p, day))
     add({
       key: 'conflict/' + x.element + '/' + x.note,
-      text: x.who + ' · ' + x.note,
+      text: x.note.startsWith(x.who + ' ') ? x.note : x.who + ' · ' + x.note,
       target: 'Bentrok',
     });
   return [...result.values()];

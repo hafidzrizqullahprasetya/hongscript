@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
   CaretLeft,
+  CheckCircle,
+  ArrowsLeftRight,
   CaretRight,
   Plus,
   Warning,
@@ -221,7 +223,17 @@ export function CalendarPanel({
                   </small>
                 )}
                 {(count > 0 || clashes > 0) && ['all', 'alert'].includes(filter) && (
-                  <i>{clashes ? clashes + ' kendala' : 'Batas'}</i>
+                  <i title={clashes ? clashes + ' kendala' : 'Batas ketersediaan'}>
+                    {clashes ? (
+                      <>
+                        <span className="hs-flag-short">!</span>
+                        {clashes}
+                        <span className="hs-flag-text"> kendala</span>
+                      </>
+                    ) : (
+                      'Batas'
+                    )}
+                  </i>
                 )}
               </button>
             );
@@ -268,7 +280,7 @@ export function CalendarPanel({
         {flagsAt(compact(date)).map(([key, f]) => (
           <div className="hs-row" key={key}>
             <span>
-              <b>{name(p, f.elementId)}</b> · Tidak tersedia
+              <b>{name(p, f.elementId)}</b> Tidak tersedia
               <br />
               {f.note}
             </span>
@@ -657,7 +669,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
       <p className="hs-hint">
         Pilih nama untuk mengatur hari tunggu. Klik kode kerja untuk membuka adegan terkait.
       </p>
-      <div className="hs-matrix">
+      <div className="hs-matrix" tabIndex={0} role="region" aria-label="Tabel hari kerja">
         <table>
           {!vertical ? (
             <>
@@ -708,6 +720,12 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           )}
         </table>
       </div>
+      {(vertical ? rows.length : g.columns.length) > 3 && (
+        <div className="hs-pan-hint">
+          <ArrowsLeftRight />
+          Geser tabel untuk melihat kolom berikutnya
+        </div>
+      )}
       {!rows.length && (
         <p>
           Belum ada elemen di kategori ini.{' '}
@@ -858,7 +876,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 disabled={!!sheet(p, s.id).elements[id]}
                 onClick={() => change((q) => attach(q, s.id, id))}
               >
-                <Plus />
+                {sheet(p, s.id).elements[id] ? <CheckCircle /> : <Plus />}
                 {sheet(p, s.id).elements[id] ? 'Ada di ' : 'Tambahkan ke '}
                 {s.no}
               </button>
@@ -1320,33 +1338,35 @@ export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProp
               Hanya yang bentrok
             </label>
           )}
-          <button
-            className="lined"
-            data-learn="excel"
-            disabled={invalid || !doc.sections.length}
-            onClick={() => {
-              downloadExcel(docs);
-              takeStep('excel');
-              say('Unduhan Excel disiapkan.');
-            }}
-          >
-            <DownloadSimple /> Excel
-          </button>
           {which >= 5 && which <= 8 && <Categories p={p} value={cid} set={group} />}
-          <button
-            className="lined"
-            disabled={invalid || !doc.sections.length}
-            onClick={() => save('csv')}
-          >
-            <DownloadSimple /> CSV
-          </button>
-          <button
-            className="primary"
-            disabled={invalid || !doc.sections.length}
-            onClick={() => view(true)}
-          >
-            <Printer /> Cetak / PDF
-          </button>
+          <div className="hs-exports">
+            <button
+              className="lined"
+              data-learn="excel"
+              disabled={invalid || !doc.sections.length}
+              onClick={() => {
+                downloadExcel(docs);
+                takeStep('excel');
+                say('Unduhan Excel disiapkan.');
+              }}
+            >
+              <DownloadSimple /> Excel
+            </button>
+            <button
+              className="lined"
+              disabled={invalid || !doc.sections.length}
+              onClick={() => save('csv')}
+            >
+              <DownloadSimple /> CSV
+            </button>
+            <button
+              className="primary"
+              disabled={invalid || !doc.sections.length}
+              onClick={() => view(true)}
+            >
+              <Printer /> Cetak / PDF
+            </button>
+          </div>
         </div>
         <p className="hs-hint">Periksa periode dan isi laporan sebelum membagikan draf ini.</p>
         {msg && <p role="status">{msg}</p>}

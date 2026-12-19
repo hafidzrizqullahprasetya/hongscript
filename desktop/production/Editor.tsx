@@ -1,5 +1,7 @@
 import { detach, element } from './projects';
 import { useState } from 'react';
+import { FormActions } from './Modal';
+import { SceneFields } from './SceneFields';
 import {
   type Doc,
   type Part,
@@ -249,6 +251,7 @@ export function SceneEdit({ p, id, change }: EditorProps) {
   const sh = sheet(p, id);
   return (
     <form
+      className="hs-compose"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
@@ -268,85 +271,15 @@ export function SceneEdit({ p, id, change }: EditorProps) {
           for (const k of ['set', 'location', 'scriptDay', 'intExt', 'dayNight', 'unit'] as const) {
             const group = Object.entries(q.contents.category).find(([, c]) => c.code === k)?.[0];
             const label = String(data.get(k) || '').trim();
-            if (group && label) row[k] = element(q, group, label);
+            if (group && label !== name(q, row[k])) row[k] = label ? element(q, group, label) : '';
           }
         }, 'Perubahan diterapkan pada draf.');
       }}
     >
-      <p className="desc">
-        {name(p, sh.sequence)} · {name(p, sh.set)}
-      </p>
-      <div className="grid3">
-        <label>
-          Nomor scene
-          <input required name="no" defaultValue={sh.scenes} />
-        </label>
-        <label>
-          Halaman utuh
-          <input
-            required
-            type="number"
-            name="pages"
-            min={0}
-            defaultValue={Math.floor(sh.eigths / 8)}
-          />
-        </label>
-        <label>
-          Pecahan halaman
-          <select name="part" defaultValue={sh.eigths % 8}>
-            {Array.from({ length: 8 }, (_, i) => (
-              <option key={i} value={i}>
-                {i}/8
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Estimasi (menit)
-          <input
-            type="number"
-            required
-            name="minutes"
-            min={1}
-            max={1440}
-            defaultValue={minutes(sh)}
-          />
-        </label>
+      <div className="hs-form-body">
+        <SceneFields p={p} current={sh} editing />
       </div>
-      <div className="grid2">
-        {(
-          [
-            ['set', 'Tempat dalam cerita'],
-            ['unit', 'Unit'],
-            ['location', 'Lokasi syuting'],
-            ['scriptDay', 'Hari cerita'],
-            ['intExt', 'INT / EXT'],
-            ['dayNight', 'Waktu cerita'],
-          ] as const
-        ).map(([k, label]) => (
-          <label key={k}>
-            {label}
-            <input name={k} list={'options-' + k} defaultValue={name(p, sh[k])} />
-            <datalist id={'options-' + k}>
-              {Object.values(p.contents.element)
-                .filter((x) => category(p, x.id).code === k)
-                .map((x) => (
-                  <option key={x.id} value={x.name} />
-                ))}
-            </datalist>
-          </label>
-        ))}
-      </div>
-
-      <label>
-        Sinopsis
-        <textarea name="synopsis" rows={3} defaultValue={sh.synopsis} />
-      </label>
-      <label>
-        Catatan continuity
-        <textarea name="comments" rows={3} defaultValue={sh.comments} />
-      </label>
-      <button className="solid">Terapkan</button>
+      <FormActions label="Terapkan" edit />
     </form>
   );
 }

@@ -1,19 +1,43 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { X } from '@phosphor-icons/react';
+import { X, FilmSlate, FolderPlus, Plus, Check, WarningCircle } from '@phosphor-icons/react';
+export function FormActions({
+  label,
+  busy = false,
+  edit = false,
+}: {
+  label: string;
+  busy?: boolean;
+  edit?: boolean;
+}) {
+  return (
+    <div className="hs-form-actions">
+      <Dialog.Close type="button" disabled={busy}>
+        Batal
+      </Dialog.Close>
+      <button type="submit" className="solid" disabled={busy}>
+        {edit ? <Check weight="bold" /> : <Plus weight="bold" />}
+        {label}
+      </button>
+    </div>
+  );
+}
 export function Modal({
   name,
+  project,
   children,
   close,
 }: {
   name: string;
+  project?: string;
   children: ReactNode;
   close: () => void;
 }) {
   const formRef = useRef<HTMLDivElement>(null);
   const touched = useRef(false);
   const [leaving, confirmLeave] = useState(false);
-  const guard = name === 'Proyek baru' || name === 'Tambah adegan';
+  const guard = ['Proyek baru', 'Tambah adegan', 'Edit adegan'].includes(name);
+  const ProjectIcon = name === 'Proyek baru' ? FolderPlus : FilmSlate;
   return (
     <Dialog.Root
       open
@@ -32,6 +56,7 @@ export function Modal({
           onInput={() => {
             touched.current = true;
           }}
+          data-compose={guard || undefined}
           className={
             'popup' +
             ([
@@ -54,14 +79,27 @@ export function Modal({
           }
         >
           <div className="line">
-            <Dialog.Title>{name}</Dialog.Title>
+            {guard && (
+              <span className="hs-form-icon">
+                <ProjectIcon weight="duotone" />
+              </span>
+            )}
+            <div className="hs-dialog-title">
+              {guard && (
+                <small>{name === 'Proyek baru' ? 'HongScript' : project || 'HongScript'}</small>
+              )}
+              <Dialog.Title>{name}</Dialog.Title>
+            </div>
             <Dialog.Close aria-label="Tutup">
               <X size={18} />
             </Dialog.Close>
           </div>
           {leaving && (
             <div className="summary" role="alert">
-              <p>Isian belum disimpan.</p>
+              <p>
+                <WarningCircle />
+                Perubahan belum disimpan.
+              </p>
               <div className="actions">
                 <button
                   className="solid"
@@ -70,9 +108,11 @@ export function Modal({
                     formRef.current?.querySelector('form')?.requestSubmit();
                   }}
                 >
-                  Simpan draf
+                  Simpan
                 </button>
-                <button onClick={() => confirmLeave(false)}>Lanjutkan mengedit</button>
+                <button autoFocus onClick={() => confirmLeave(false)}>
+                  Lanjutkan mengedit
+                </button>
                 <button onClick={close}>Buang perubahan</button>
               </div>
             </div>

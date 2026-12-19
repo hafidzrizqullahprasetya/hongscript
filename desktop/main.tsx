@@ -1,3 +1,4 @@
+import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
 import { practice } from './production/practice';
 import templateRaw from './production/zona.json';
 import type { Project } from './production/model';
@@ -44,6 +45,7 @@ import { Planner } from './production/Planner';
 import { ScriptImport } from './production/ScriptImport';
 import { Home } from './production/Home';
 import './production/finish.css';
+import './production/interface.css';
 
 if (native) configureDesktop();
 else configureWeb();
@@ -351,6 +353,7 @@ function App() {
   const popup = dialog && (
     <Modal
       key={dialog}
+      project={v?.name}
       name={
         (
           {
@@ -389,16 +392,17 @@ function App() {
             Proyek disimpan di perangkat ini. Cadangkan JSON sebelum berganti perangkat atau
             membersihkan data browser. Berkas kerja berisi data pribadi.
           </p>
-          <fieldset disabled={busy || (dirty && !!v)}>
+          <fieldset className="hs-open-project" disabled={busy || (dirty && !!v)}>
             <div className="actions">
               <button className="solid" onClick={() => open('Proyek baru')}>
+                <Plus />
                 Proyek baru
               </button>
               <button className="outline" onClick={() => run(example)}>
-                Contoh serial
+                <FilmSlate /> Contoh serial
               </button>
               <label className="file">
-                Buka cadangan (.json / .mmsj)
+                <FileArrowUp /> Buka cadangan (.json / .mmsj)
                 <input
                   type="file"
                   accept=".json,.mmsj"
@@ -442,8 +446,19 @@ function App() {
             ) : (
               copies.map((c) => (
                 <div className="line project" key={c.key}>
-                  <button onClick={() => run(async () => activate(await load(c.key)))}>
-                    {c.name} · {c.key.slice(0, 6)}
+                  <button
+                    className="hs-file"
+                    title={c.name}
+                    onClick={() => run(async () => activate(await load(c.key)))}
+                  >
+                    <span className="hs-file-icon">
+                      <FilmSlate weight="duotone" />
+                    </span>
+                    <span>
+                      <b>{c.name}</b>
+                      <small>Salinan lokal · {c.key.slice(0, 6)}</small>
+                    </span>
+                    <ArrowUpRight />
                   </button>
                   {c.draft && (
                     <button onClick={() => run(async () => activate(await load(c.key, 'draft')))}>
@@ -534,6 +549,7 @@ function App() {
       )}
       {v && dialog === 'Tambah scene' && (
         <NewScene
+          busy={busy}
           v={v}
           s={s}
           add={(spec, day, after) => {

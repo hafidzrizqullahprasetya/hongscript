@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import {
   Rows,
+  DownloadSimple,
+  SignOut,
+  Cloud,
+  Info,
+  CalendarCheck,
+  FilePlus,
   FilmSlate,
   CalendarBlank,
   UsersThree,
@@ -130,6 +136,27 @@ const tone = (s: Scene) =>
           ? 'yellow'
           : 'hp-day';
 const when = (s: Scene) => timeName(s.time);
+const actionIcons: Record<string, typeof Rows> = {
+  'Proyek lokal': FolderOpen,
+  'Impor naskah': FileArrowUp,
+  'Gunakan sebagai templat': FilePlus,
+  'Kelola papan': Rows,
+  'Ruang kerja': Cloud,
+  'Cadangkan proyek': DownloadSimple,
+  'Panduan penjadwalan': BookOpen,
+  'Simpan dan tutup': SignOut,
+  'Pindahkan strip': ArrowRight,
+  Subpapan: Columns,
+  'Atur unit': UsersThree,
+  'Tambah banner': Flag,
+  'Tutup hari': CalendarPlus,
+  'Bagi hari otomatis': CalendarCheck,
+  'Urutkan strip': ArrowsDownUp,
+  'Cari dan ganti': MagnifyingGlass,
+  'Duplikat adegan': Copy,
+  'Informasi tambahan': Info,
+  'Tampilan strip': SlidersHorizontal,
+};
 const fields = ['Ruang', 'Waktu', 'Pemain', 'Halaman', 'Durasi', 'Lokasi', 'Unit', 'Jam'];
 const widths = [
   '54px',
@@ -362,6 +389,7 @@ export function Planner(props: Props) {
     return (
       <div className="hp-detail" key={scene.id}>
         <div className="hp-detail-bar">
+          <FilmSlate weight="duotone" aria-hidden="true" />
           <b>Breakdown</b>
           <span className="hs-grow" />
           <button
@@ -690,6 +718,7 @@ export function Planner(props: Props) {
         className={
           'hp-strips' + (compactRows ? ' compact' : '') + (color === 'Kontras' ? ' contrast' : '')
         }
+        data-standard={allowed.join('|') === fields.slice(0, 5).join('|') || undefined}
         style={{ '--hp-cols': formGrid, minWidth: min } as CSSProperties}
       >
         <div className="hp-columns">
@@ -758,12 +787,17 @@ export function Planner(props: Props) {
   );
 
   const tools = (items: string[]) => (
-    <div className="hp-commands">
-      {items.map((k) => (
-        <button key={k} onClick={() => request(k)}>
-          {k} <CaretRight />
-        </button>
-      ))}
+    <div className="hp-commands hs-command-list">
+      {items.map((k) => {
+        const Icon = actionIcons[k] || Rows;
+        return (
+          <button key={k} onClick={() => request(k)}>
+            <Icon weight="duotone" />
+            <span>{k}</span>
+            <CaretRight />
+          </button>
+        );
+      })}
     </div>
   );
   const sibling = lanes.find((g) => 'lane-' + laneKey(g) === plan && g !== main);
@@ -1198,7 +1232,12 @@ export function Planner(props: Props) {
                   .map((x) => v.scenes.find((r) => r.id === x.id)!)
                   .filter((r) => matches(r, query))
                   .map((r) => (
-                    <button aria-pressed={r.id === s.id} key={r.id} onClick={() => choose(r.id)}>
+                    <button
+                      title={label(r)}
+                      aria-pressed={r.id === s.id}
+                      key={r.id}
+                      onClick={() => choose(r.id)}
+                    >
                       <b>{r.no}</b>
                       <span>
                         {label(r)}
@@ -1217,7 +1256,7 @@ export function Planner(props: Props) {
             </div>
             {side(s)}
             <div className="hs-side">
-              <div className="hs-pane-title">
+              <div className="hs-pane-title hs-needs-title">
                 <small>Adegan {s.no}</small>
                 <h2>Kebutuhan produksi</h2>
               </div>

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { FormActions } from './Modal';
+import { SceneFields } from './SceneFields';
 import { type PanelProps } from './Day';
 import { type Action, Preview, output } from './Documents';
 import {
@@ -80,6 +82,7 @@ export function NewProject({ create, busy }: { create: (p: Doc) => void; busy: b
   const [error, say] = useState('');
   return (
     <form
+      className="hs-compose"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
@@ -98,67 +101,67 @@ export function NewProject({ create, busy }: { create: (p: Doc) => void; busy: b
         }
       }}
     >
-      <label>
-        Judul proyek
-        <input name="title" required maxLength={120} autoFocus placeholder="Judul film" />
-      </label>
-      <div className="grid2">
+      <div className="hs-form-body">
         <label>
-          Zona waktu produksi
-          <select name="zone">
-            <option>WIB</option>
-            <option>WITA</option>
-            <option>WIT</option>
-          </select>
+          Judul proyek
+          <input
+            name="title"
+            required
+            maxLength={120}
+            autoFocus
+            placeholder="Masukkan judul film atau serial"
+            pattern=".*\S.*"
+          />
         </label>
-        <label>
-          Syuting pertama (opsional)
-          <input type="date" name="start" />
-        </label>
+        <div className="hs-field-grid">
+          <label>
+            Zona waktu produksi
+            <select name="zone">
+              <option value="WIB">WIB (UTC+7)</option>
+              <option value="WITA">WITA (UTC+8)</option>
+              <option value="WIT">WIT (UTC+9)</option>
+            </select>
+          </label>
+          <label>
+            <span>
+              Hari pertama <small>Opsional</small>
+            </span>
+            <input type="date" name="start" aria-label="Syuting pertama (opsional)" />
+          </label>
+        </div>
+        <p className="hs-form-note">
+          <CalendarBlank />
+          Tanggal syuting bisa diatur nanti di Kalender.
+        </p>
+        {error && <p role="alert">{error}</p>}
       </div>
-      <p className="desc">
-        Belum tahu tanggalnya? Kosongkan dulu. Kamu bisa menambah adegan tanpa jadwal.
-      </p>
-      {error && <p role="alert">{error}</p>}
-      <button className="solid next" disabled={busy}>
-        Buat proyek
-      </button>
+      <FormActions label="Buat proyek" busy={busy} />
     </form>
   );
 }
 
 export function NewScene({
+  busy,
   v,
   s,
   add,
 }: {
+  busy: boolean;
   v: PanelProps['v'];
   s?: PanelProps['s'];
   add: (spec: SceneSpec, day: number, after: string) => void;
 }) {
   const p = v.source;
   const active = s ? sheet(p, s.id) : undefined;
-  const titles = {
-    sequence: 'Episode',
-    set: 'Tempat dalam cerita',
-    location: 'Lokasi syuting',
-    scriptDay: 'Hari cerita',
-    unit: 'Unit',
-    intExt: 'INT / EXT',
-    dayNight: 'Waktu cerita',
-  };
   const [error, say] = useState('');
   const first = !sheets(p).length;
   return (
     <form
+      className="hs-compose"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget),
           get = (k: string) => String(data.get(k) ?? '').trim();
-        if (!get('minutes')) {
-          say('Isi estimasi dalam menit di Detail produksi.');
-          return;
-        }
         const props = Object.fromEntries(dimensions.map((k) => [k, get(k)])) as Pick<
           SceneSpec,
           (typeof dimensions)[number]
@@ -181,108 +184,38 @@ export function NewScene({
         }
       }}
     >
-      <div className="grid2">
-        <label>
-          Nomor adegan
-          <input name="no" required defaultValue={first ? '1' : ''} placeholder="3A" />
-        </label>
-        <label>
-          Tempat dalam cerita
-          <input name="set" required placeholder="Kedai Ratih" list="sets" />
-          <datalist id="sets">
-            {Object.values(p.contents.element)
-              .filter((x) => category(p, x.id)?.code === 'set')
-              .map((x) => (
-                <option key={x.id} value={x.name} />
-              ))}
-          </datalist>
-        </label>
+      <div className="hs-form-body">
+        <SceneFields p={p} current={active} first={first} />
+        {!first && (
+          <div className="hs-field-grid">
+            <label>
+              Urutan cerita
+              <select name="after" defaultValue={s?.id}>
+                <option value="">Akhir naskah</option>
+                {sheets(p).map((x) => (
+                  <option key={x.id} value={x.id}>
+                    Setelah {[name(p, x.sequence), x.scenes].filter(Boolean).join(' · ')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Jadwal syuting
+              <select name="day">
+                <option value="0">Belum terjadwal</option>
+                {days(p).list.map((d) => (
+                  <option key={d.day} value={d.day}>
+                    Hari {d.day} · {date(d.date)}
+                  </option>
+                ))}
+                {board(p).main.calendar.prodStart && <option value="-1">Hari baru</option>}
+              </select>
+            </label>
+          </div>
+        )}
+        {error && <p role="alert">{error}</p>}
       </div>
-      <label>
-        Ringkasan (opsional)
-        <textarea name="synopsis" rows={2} />
-      </label>
-      <details>
-        <summary>Detail produksi · estimasi awal 60 menit, dapat diubah</summary>
-        <div className="grid2">
-          {dimensions
-            .filter((k) => k !== 'set')
-            .map((k) => (
-              <label key={k}>
-                {titles[k]}
-                <input
-                  name={k}
-                  defaultValue={
-                    active && ['sequence', 'unit'].includes(k) ? name(p, active[k]) : ''
-                  }
-                  placeholder={
-                    k === 'location' ? 'Ruko Tebet' : k === 'dayNight' ? 'Siang / Malam' : ''
-                  }
-                  list={'new-' + k}
-                />
-                <datalist id={'new-' + k}>
-                  {Object.values(p.contents.element)
-                    .filter((x) => category(p, x.id)?.code === k)
-                    .map((x) => (
-                      <option key={x.id} value={x.name} />
-                    ))}
-                </datalist>
-              </label>
-            ))}
-          <label>
-            Karakter
-            <input name="players" placeholder="Pisahkan dengan koma" />
-          </label>
-          <label>
-            Estimasi (menit)
-            <input name="minutes" type="number" min={1} max={1440} defaultValue={60} />
-          </label>
-          <label>
-            Halaman utuh
-            <input name="pages" type="number" min={0} defaultValue={1} />
-          </label>
-          <label>
-            Pecahan halaman
-            <select name="part">
-              {Array.from({ length: 8 }, (_, i) => (
-                <option key={i} value={i}>
-                  {i}/8
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <small>Contoh 1 3/8 halaman berarti 1 halaman utuh dan 3/8.</small>
-      </details>
-      {!first && (
-        <div className="grid2">
-          <label>
-            Urutan cerita
-            <select name="after" defaultValue={s?.id}>
-              <option value="">Akhir naskah</option>
-              {sheets(p).map((x) => (
-                <option key={x.id} value={x.id}>
-                  Setelah {name(p, x.sequence)} {x.scenes}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Jadwal syuting
-            <select name="day">
-              <option value="0">Belum terjadwal</option>
-              {days(p).list.map((d) => (
-                <option key={d.day} value={d.day}>
-                  Hari {d.day} · {date(d.date)}
-                </option>
-              ))}
-              {board(p).main.calendar.prodStart && <option value="-1">Hari baru</option>}
-            </select>
-          </label>
-        </div>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <button className="solid next">Tambahkan adegan</button>
+      <FormActions label="Tambahkan adegan" busy={busy} />
     </form>
   );
 }

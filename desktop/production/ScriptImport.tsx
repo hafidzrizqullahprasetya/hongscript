@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FileArrowUp, ArrowRight } from '@phosphor-icons/react';
 import { type Doc, sheets, name } from './model';
 import { addScene } from './projects';
 import { move } from './schedule';
@@ -95,27 +96,34 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
   const count = rows.filter((r) => r.selected).length;
   return (
     <div className="hs-import">
+      <label className="hs-file-picker">
+        <FileArrowUp weight="duotone" />
+        <span>
+          <b>{rows.length ? 'Pilih berkas lain' : 'Pilih berkas naskah'}</b>
+          <small>Final Draft (.fdx), Fountain atau TXT · Maks. 8 MB</small>
+        </span>
+        <input
+          type="file"
+          aria-label="Berkas naskah"
+          accept=".fdx,.txt,.fountain"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (!f) return;
+            setRows([]);
+            try {
+              if (f.size > 8000000) throw Error('Gunakan naskah di bawah 8 MB.');
+              read(await f.text(), /\.fdx$/i.test(f.name));
+            } catch (err) {
+              say(String(err));
+            }
+          }}
+        />
+      </label>
       <p className="desc">
-        Pilih Final Draft (.fdx), teks atau Fountain. Hanya judul adegan dan nama tokoh dari FDX
-        yang dibaca. Tinjau pemain tanpa dialog dan kebutuhan setiap adegan secara manual.
+        Periksa kembali judul adegan dan pemain. Untuk berkas FDX, hanya tokoh yang berdialog yang
+        terdeteksi.
       </p>
-      <input
-        type="file"
-        aria-label="Berkas naskah"
-        accept=".fdx,.txt,.fountain"
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (!f) return;
-          setRows([]);
-          try {
-            if (f.size > 8000000) throw Error('Gunakan naskah di bawah 8 MB.');
-            read(await f.text(), /\.fdx$/i.test(f.name));
-          } catch (err) {
-            say(String(err));
-          }
-        }}
-      />
       {!rows.length ? (
         <>
           <label>
@@ -128,7 +136,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
             />
           </label>
           <button className="solid" disabled={!source.trim()} onClick={() => read(source)}>
-            Tinjau naskah
+            Tinjau naskah <ArrowRight />
           </button>
         </>
       ) : (
@@ -156,11 +164,14 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
               </select>
             </label>
           </div>
-          <p>
-            {count} dari {rows.length} adegan dipilih. Nomor dapat diubah sebelum menambahkan.
+          <p role="status" className={bad.size ? 'hs-import-issue' : undefined}>
+            {count} dari {rows.length} adegan dipilih.{' '}
+            {bad.size
+              ? 'Periksa ' + bad.size + ' baris bertanda merah.'
+              : 'Nomor dapat diubah sebelum menambahkan.'}
           </p>
           {rows.map((r, i) => (
-            <div className="hs-import-row" key={i}>
+            <div className="hs-import-row" data-invalid={bad.has(i) || undefined} key={i}>
               <input
                 aria-label={'Ambil baris ' + (i + 1)}
                 type="checkbox"
@@ -183,7 +194,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
               {bad.has(i) && <p role="alert">Nomor ganda atau isian belum lengkap.</p>}
             </div>
           ))}
-          <div className="actions">
+          <div className="actions hs-import-actions">
             <button onClick={() => setRows([])}>Kembali</button>
             <button
               className="solid"

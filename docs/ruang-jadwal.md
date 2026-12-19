@@ -4,7 +4,17 @@
 
 Pilih **Mulai panduan** untuk menyelesaikan [latihan Kunci Terakhir](latihan-kunci-terakhir.md) dalam 19 langkah. Untuk memakai naskah sendiri, pilih **Buat proyek**, isi judul dan zona waktu produksi. Tanggal mulai boleh menyusul. Gunakan **Buka proyek** untuk membuka salinan lokal, cadangan atau contoh serial.
 
+## Menambahkan adegan pertama
+
+Pilih **Ketik adegan**. Isi nomor dan **Tempat dalam cerita**. Estimasi syuting dimulai dari 60 menit. Ubah langsung di kolom menit dan atur panjang naskah dalam halaman utuh dan pecahan seperdelapan. Pisahkan nama karakter dengan koma.
+
+![Formulir tambah adegan](penjadwalan/adegan.png)
+
+Buka **Detail produksi** untuk mengisi lokasi syuting, unit dan waktu cerita. Menutup bagian itu tetap mempertahankan isian. Klik **Tambahkan adegan**. Untuk memperbaiki data, pilih adegannya di **Breakdown**, klik **Edit**, lalu **Terapkan**. Bila terlanjur menekan **Batal** setelah mengubah isian, pilih **Lanjutkan mengedit** untuk kembali ke formulir atau **Buang perubahan** untuk menutupnya.
+
 ## Dari naskah sampai laporan
+
+Pada layar selebar 1150 piksel atau lebih, enam tab ada di sisi kiri. Di layar yang lebih sempit, cari tab di bagian atas. Di ponsel, setiap baris laporan tampil sebagai kartu dengan label kolom. Hasil cetak tetap berupa tabel.
 
 Petunjuk proyek muncul saat adegan pertama masuk. Buka kembali lewat ikon buku **Panduan**. Pilih salah satu dari tujuh tugas di bawah. **Berikutnya** membuka tab untuk tugas selanjutnya. Panah kiri kembali satu langkah. Tombol **×** menutup petunjuk tanpa mengubah isi proyek.
 
@@ -47,3 +57,5 @@ Dua papan bisa menampilkan naskah atau alternatif untuk perbandingan, serta Cada
 Gunakan Node.js 24. Dari folder desktop jalankan `npm run dev` dan catat alamat lokalnya. Dengan Playwright dan Chromium tersedia di lingkungan uji, dari akar repo jalankan `node scripts/check-guide.cjs http://localhost:5188`. Sesuaikan port dengan server lokal. Skrip membuka profil sementara dan memakai salinan latihan.
 
 Uji melakukan 19 langkah lewat tombol yang disorot, menguji unduhan Excel di desktop dan pilihan Lewati di ponsel, lalu memeriksa kendala, jumlah hari kerja Bima dan navigasi tujuh petunjuk proyek. Ukuran uji 1280 × 720, 390 × 844 dan 320 × 640. Jalankan juga `node --test desktop/production/test.mjs` untuk memeriksa perhitungan jadwal dan perlindungan data lama.
+
+Jalankan `node scripts/check-frontend.cjs http://localhost:5188` untuk menguji formulir di tujuh ukuran layar, termasuk ponsel mendatar. Uji ini memeriksa jangkauan tombol, navigasi papan ketik, perubahan estimasi dan halaman, koreksi nomor ganda, serta konfirmasi saat membatalkan perubahan.

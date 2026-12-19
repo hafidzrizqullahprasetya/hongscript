@@ -40,7 +40,6 @@ main.hs-home {
 .hs-titlebar,
 .hs-lesson-goals,
 .hs-home-tip,
-.hs-next,
 .hs-kicker {
   display: flex;
   align-items: center;
@@ -154,8 +153,7 @@ main.hs-home {
   flex: none;
 }
 .hs-home-actions button,
-.hs-training .hs-start,
-.hs-next button {
+.hs-training .hs-start {
   font-size: 15px;
   padding: 13px 20px;
   min-height: 46px;
@@ -297,8 +295,7 @@ main.hs-home {
   margin-top: 28px;
 }
 .hs-library,
-.hs-training,
-.hs-next {
+.hs-training {
   border: 1px solid var(--hs-edge);
   border-radius: 18px;
   padding: 26px 29px;
@@ -400,8 +397,7 @@ main.hs-home {
   letter-spacing: -0.025em;
 }
 .hs-empty-files p,
-.hs-training p,
-.hs-next p {
+.hs-training p {
   font-size: 14px;
   color: #636570;
   line-height: 1.57;
@@ -447,8 +443,7 @@ main.hs-home {
   text-align: center;
   border-radius: 50%;
 }
-.hs-training .hs-start,
-.hs-next button {
+.hs-training .hs-start {
   background: #202127;
   justify-content: space-between;
   margin-top: auto;
@@ -463,20 +458,6 @@ main.hs-home {
 }
 .hs-home-tip svg {
   font-size: 16px;
-  flex: none;
-}
-.hs-next {
-  margin-top: 26px;
-  justify-content: space-between;
-  gap: 24px;
-}
-.hs-next p {
-  max-width: 630px;
-}
-.hs-next h2 {
-  margin: 8px 0;
-}
-.hs-next button {
   flex: none;
 }
 @media (max-width: 940px) {
@@ -561,20 +542,11 @@ main.hs-home {
     order: 1;
   }
   .hs-library,
-  .hs-training,
-  .hs-next {
+  .hs-training {
     padding: 20px;
   }
   .hs-training h2 {
     font-size: 22px;
-  }
-  .hs-next {
-    align-items: start;
-    flex-direction: column;
-  }
-  .hs-next button {
-    width: 100%;
-    justify-content: center;
   }
   .hs-home h2 {
     font-size: 20px;
