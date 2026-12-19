@@ -1,0 +1,407 @@
+//! HongScript desktop. Keep filesystem paths inside the app directory except explicit exports.
+#[allow(dead_code)]
+#[path = "../../../src/model.rs"]
+mod model;
+#[allow(dead_code, unused_imports)]
+#[path = "../../../src/pdf.rs"]
+mod pdf;
+#[allow(dead_code)]
+#[path = "../../../src/project.rs"]
+mod project;
+#[allow(dead_code)]
+#[path = "../../../src/reports.rs"]
+mod reports;
+#[allow(dead_code)]
+#[path = "../../../src/review.rs"]
+mod review;
+#[allow(dead_code)]
+#[path = "../../../src/sample.rs"]
+mod sample;
+use model::*;
+use review::Review;
+use serde_json::{Value, json};
+use std::{fs, path::PathBuf};
+use tauri::{AppHandle, Manager};
+type Result<T> = std::result::Result<T, String>;
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+fn root(app: &AppHandle) -> Result<PathBuf> {
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(err)?
+        .join("projects");
+    fs::create_dir_all(&dir).map_err(err)?;
+    Ok(dir)
+}
+fn path(app: &AppHandle, key: &str) -> Result<PathBuf> {
+    let id = uuid::Uuid::parse_str(key).map_err(err)?;
+    Ok(root(app)?.join(format!("{id}.json")))
+}
+fn board(s: &Schedule) -> Result<&Segment> {
+    s.contents
+        .stripboard
+        .values()
+        .flat_map(|b| &b.segments)
+        .filter(|g| !g.is_boneyard())
+        .max_by_key(|g| g.strips.iter().filter(|st| st.is_day()).count())
+        .ok_or("Papan kosong".into())
+}
+fn snapshot(s: &Schedule) -> Result<Value> {
+    let seg = board(s)?;
+    let days = pdf::plan_days(s, seg, s.contents.meta.crew_call_minutes());
+    let mut times = std::collections::HashMap::new();
+    let mut calls = vec![];
+    for day in &days {
+        for row in &day.rows {
+            if let pdf::CallRow::Scene {
+                sheet_id,
+                start,
+                end,
+                ..
+            } = row
+            {
+                times.insert(sheet_id.clone(),json!({"day":day.shoot_day,"date":day.date.map(|d|d.to_string()),"start":start,"end":end}));
+            }
+        }
+        calls.push(json!({"day":day.shoot_day,"note":s.contents.meta.day(day.shoot_day).note,"crew":day.crew_call,"wrap":day.wrap,
+            "cast":day.cast.iter().map(|c|json!({"name":c.character,"actor":c.actor,"call":c.call,"on":c.on_set})).collect::<Vec<_>>()}));
+    }
+    let mut rows = vec![];
+    let cats = s.sorted_categories();
+    let mut order = seg
+        .strips
+        .iter()
+        .filter(|st| st.is_breakdown())
+        .map(|st| &st.sheet)
+        .collect::<Vec<_>>();
+    let mut seen = std::collections::HashSet::new();
+    order.extend(
+        s.breakdown()
+            .into_iter()
+            .flat_map(|b| b.sheets.iter().map(|sh| &sh.id)),
+    );
+    for id in order {
+        if !seen.insert(id) {
+            continue;
+        }
+        let sh = s.sheet(id).ok_or("ID scene tidak ditemukan")?;
+        let groups: Vec<_> = cats
+            .iter()
+            .filter_map(|cat| {
+                let names = s
+                    .elements_of(&cat.id)
+                    .into_iter()
+                    .filter(|e| sh.elements.get(&e.id) == Some(&true))
+                    .map(|e| &e.name)
+                    .collect::<Vec<_>>();
+                (!names.is_empty()).then(|| json!({"label":cat.name,"items":names}))
+            })
+            .collect();
+        let (ink, bg) = s.strip_colors(sh);
+        let reserve = !seg.strips.iter().any(|st| st.sheet == *id);
+        rows.push(json!({"id":id,"no":sh.scenes,"ep":s.elem_name(&sh.sequence),"set":s.elem_name(&sh.set),"place":s.elem_name(&sh.location),
+            "ie":s.elem_name(&sh.int_ext),"time":s.elem_name(&sh.day_night),"story":s.elem_name(&sh.script_day),"pages":fmt_eighths(sh.eighths),
+            "minutes":sh.est_minutes_total(),"synopsis":sh.synopsis,"comments":sh.comments,"groups":groups,"slot":times.get(id),"reserve":reserve,"ink":ink,"bg":bg}));
+    }
+    let cast = s
+        .elements_of_code("castMember")
+        .iter()
+        .map(|e| e.id.clone())
+        .collect::<Vec<_>>();
+    let dood = compute_dood(s, seg, &cast);
+    let work=dood.rows.iter().map(|r|json!({"name":s.elem_name(&r.element_id),"work":r.work_days,"hold":r.held_days,"days":r.flags.iter().map(|f|dood_code(*f)).collect::<Vec<_>>()})).collect::<Vec<_>>();
+    Ok(
+        json!({"name":s.name,"scenes":rows,"calls":calls,"work":work,"labels":dood.day_labels,"report":s.import_report}),
+    )
+}
+
+#[tauri::command]
+fn list(app: AppHandle) -> Result<Vec<Value>> {
+    let mut files = vec![];
+    for e in fs::read_dir(root(&app)?).map_err(err)?.flatten() {
+        let p = e.path();
+        if p.extension().is_none_or(|x| x != "json") {
+            continue;
+        }
+        let key = p.file_stem().unwrap().to_string_lossy().to_string();
+        let name = project::load_project(&p)
+            .map(|s| s.name)
+            .unwrap_or_else(|_| "Berkas rusak".into());
+        files.push(json!({"key":key,"name":name,"backup":project::companion(&p,"bak").is_file(),"draft":project::companion(&p,"draft").is_file()}));
+    }
+    Ok(files)
+}
+fn review_source(text: Option<String>) -> Result<Review> {
+    match text {
+        Some(t) => Review::parse(t.into_bytes(), None),
+        None => Review::read(None),
+    }
+}
+#[tauri::command]
+fn preview(text: String) -> Result<Value> {
+    let r = review_source(Some(text))?;
+    Ok(json!({"name":r.project.name,"summary":r.summary,"issues":r.issues}))
+}
+fn create(app: &AppHandle, r: Review) -> Result<String> {
+    if r.project.breakdown().is_none_or(|b| b.sheets.is_empty()) {
+        return Err("Pilih proyek dengan breakdown.".into());
+    }
+    let key = new_id();
+    let p = path(app, &key)?;
+    r.write(&p)?;
+    Ok(key)
+}
+#[tauri::command]
+fn duplicate(app: AppHandle, text: Option<String>) -> Result<String> {
+    create(&app, review_source(text)?)
+}
+#[tauri::command]
+fn open(app: AppHandle, key: String, recovery: Option<String>) -> Result<Value> {
+    let p = path(&app, &key)?;
+    if let Some(kind) = recovery {
+        if !matches!(kind.as_str(), "draft" | "bak") {
+            return Err("Pilihan tidak sesuai".into());
+        }
+        let bytes = fs::read(project::companion(&p, &kind)).map_err(err)?;
+        let new_key = create(&app, Review::parse(bytes, None)?)?;
+        return open(app, new_key, None);
+    }
+    let s = project::load_project(&p)?;
+    let mut view = snapshot(&s)?;
+    view["source"] = serde_json::to_value(&s).map_err(err)?;
+    view["key"] = key.into();
+    view["draft"] = project::companion(&p, "draft").is_file().into();
+    view["backup"] = project::companion(&p, "bak").is_file().into();
+    Ok(view)
+}
+fn validated(app: &AppHandle, key: &str, source: Value) -> Result<Schedule> {
+    let current = project::load_project(&path(app, key)?)?;
+    let r = Review::parse(serde_json::to_vec(&source).map_err(err)?, None)?;
+    if current.id != r.project.id {
+        return Err("Proyek berbeda. Buka ulang salinan.".into());
+    }
+    if !r.issues.is_empty() {
+        return Err(r.issues.join(", "));
+    }
+    Ok(r.project)
+}
+#[tauri::command]
+fn work(source: Schedule) -> Result<Value> {
+    let seg = board(&source)?;
+    let ids = source
+        .elements_of_code("castMember")
+        .iter()
+        .map(|e| e.id.clone())
+        .collect::<Vec<_>>();
+    let dood = compute_dood(&source, seg, &ids);
+    let work=dood.rows.iter().map(|r|json!({"name":source.elem_name(&r.element_id),"work":r.work_days,"hold":r.held_days,"days":r.flags.iter().map(|f|dood_code(*f)).collect::<Vec<_>>()})).collect::<Vec<_>>();
+    Ok(json!({"work":work,"labels":dood.day_labels}))
+}
+#[tauri::command]
+fn store(app: AppHandle, key: String, source: Value, draft: bool) -> Result<()> {
+    let p = path(&app, &key)?;
+    let s = validated(&app, &key, source)?;
+    if draft {
+        let data = project::encode(&s).map_err(err)?;
+        if data == project::encode(&project::load_project(&p)?).map_err(err)? {
+            let draft = project::companion(&p, "draft");
+            if draft.is_file() {
+                fs::remove_file(draft).map_err(err)?;
+            }
+        } else {
+            project::sidecar(&p, "draft", &data, &s.id).map_err(err)?;
+        }
+    } else {
+        project::save(&p, &s, false).map_err(err)?;
+        let temp = project::companion(&p, "draft");
+        if temp.is_file() {
+            fs::remove_file(temp).map_err(err)?;
+        }
+    }
+    Ok(())
+}
+fn export_dir(app: &AppHandle) -> Result<PathBuf> {
+    #[cfg(target_os = "ios")]
+    let root = app.path().document_dir().map_err(err)?;
+    #[cfg(not(target_os = "ios"))]
+    let root = app.path().download_dir().map_err(err)?;
+    fs::create_dir_all(&root).map_err(err)?;
+    Ok(root)
+}
+#[tauri::command]
+fn export(
+    app: AppHandle,
+    key: String,
+    source: Value,
+    scene: String,
+    format: String,
+) -> Result<String> {
+    let s = validated(&app, &key, source)?;
+    let (bytes, ext) = match format.as_str() {
+        "pdf" => (
+            pdf::breakdown(
+                &s,
+                pdf::BreakdownOptions {
+                    selected: Some(&scene),
+                    ..Default::default()
+                },
+            )
+            .finish(),
+            "pdf",
+        ),
+
+        "csv" => (reports::breakdown_csv(&s).into_bytes(), "csv"),
+        "json" => (project::encode(&s).map_err(err)?, "json"),
+        _ => return Err("Format tidak tersedia".into()),
+    };
+    let dest = export_dir(&app)?.join(format!("HongScript-{format}-{}.{ext}", &new_id()[..8]));
+    project::publish(&dest, &bytes, true).map_err(err)?;
+    Ok(dest.display().to_string())
+}
+#[tauri::command]
+fn download(
+    app: AppHandle,
+    format: String,
+    report: pdf::daily::Document,
+    letter: bool,
+    content: String,
+) -> Result<String> {
+    let bytes = match format.as_str() {
+        "pdf" => pdf::daily::daily(&report, letter).finish(),
+        "csv" | "txt" => content.into_bytes(),
+        _ => return Err("Format belum didukung.".into()),
+    };
+    let dest = export_dir(&app)?.join(format!("HongScript-{}.{format}", &new_id()[..8]));
+    project::publish(&dest, &bytes, true).map_err(err)?;
+    Ok(dest.display().to_string())
+}
+#[cfg(target_os = "linux")]
+fn local_socket() -> Result<PathBuf> {
+    let home = std::env::var_os("HOME").ok_or("Folder pengguna tidak tersedia.")?;
+    Ok(PathBuf::from(home).join(".local/share/hongscript/runtime/ask.sock"))
+}
+#[tauri::command]
+fn local_assistant() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        local_socket().is_ok_and(|p| p.exists())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        false
+    }
+}
+#[tauri::command]
+async fn ask_local(payload: Value) -> Result<Value> {
+    #[cfg(target_os = "linux")]
+    {
+        tauri::async_runtime::spawn_blocking(move || {
+            use std::{
+                io::{Read, Write},
+                net::Shutdown,
+                os::unix::net::UnixStream,
+                time::Duration,
+            };
+            if payload.get("consent").and_then(Value::as_bool) != Some(true) {
+                return Err("Periksa izin sumber dahulu.".to_owned());
+            }
+            let mut stream = UnixStream::connect(local_socket()?).map_err(err)?;
+            stream
+                .set_read_timeout(Some(Duration::from_secs(70)))
+                .map_err(err)?;
+            stream
+                .write_all(&serde_json::to_vec(&payload).map_err(err)?)
+                .map_err(err)?;
+            stream.shutdown(Shutdown::Write).map_err(err)?;
+            let mut bytes = Vec::new();
+            stream.take(64000).read_to_end(&mut bytes).map_err(err)?;
+            serde_json::from_slice(&bytes).map_err(err)
+        })
+        .await
+        .map_err(err)?
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = payload;
+        Err("Layanan lokal tidak aktif.".into())
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    if std::env::args().nth(1).as_deref() == Some("--render-report") {
+        let d: pdf::daily::Document = serde_json::from_reader(std::io::stdin()).expect("Laporan");
+        let bytes =
+            pdf::daily::daily(&d, std::env::args().nth(2).as_deref() == Some("Letter")).finish();
+        std::io::Write::write_all(&mut std::io::stdout(), &bytes).unwrap();
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("--demo-json") {
+        println!("{}", snapshot(&sample::zona_merah()).unwrap());
+        return;
+    }
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            list,
+            preview,
+            duplicate,
+            open,
+            store,
+            export,
+            work,
+            download,
+            local_assistant,
+            ask_local
+        ])
+        .run(tauri::generate_context!())
+        .expect("Gagal menjalankan desktop HongScript");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn m1_renumber_and_read_workspace() {
+        let s = sample::zona_merah();
+        let row = s
+            .breakdown()
+            .unwrap()
+            .sheets
+            .iter()
+            .find(|sh| sh.scenes == "29B")
+            .unwrap()
+            .clone();
+        let mut s = s;
+        s.sheet_mut(&row.id).unwrap().scenes = "003".into();
+        for t in &mut s.contents.takes {
+            if t.scene == "29B" {
+                t.scene = "003".into();
+            }
+        }
+        let review = Review::parse(serde_json::to_vec(&s).unwrap(), None).unwrap();
+        assert!(review.issues.is_empty());
+        let revised = review.project;
+        assert_eq!(revised.sheet(&row.id).unwrap().elements, row.elements);
+        assert!(
+            revised
+                .contents
+                .takes
+                .iter()
+                .any(|t| t.episode == "4" && t.scene == "003")
+        );
+        let view = snapshot(&revised).unwrap();
+        let scene = view["scenes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == row.id)
+            .unwrap();
+        assert_eq!(scene["slot"]["start"], 1035);
+        assert_eq!(scene["no"], "003");
+        assert_eq!(view["calls"].as_array().unwrap().len(), 5);
+        assert_eq!(view["work"].as_array().unwrap().len(), 7);
+    }
+}

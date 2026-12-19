@@ -1,0 +1,321 @@
+.rail-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 15px;
+}
+.rail-bar button {
+  padding: 9px;
+  flex-shrink: 0;
+}
+.rail-bar .bottom {
+  margin: 0;
+  flex: 1;
+  white-space: nowrap;
+  padding: 9px 4px;
+  font-size: 13px;
+}
+.day .day-link {
+  padding: 2px;
+  font-weight: 400;
+}
+.popup.wide {
+  width: min(94vw, 830px);
+}
+.directory {
+  display: grid;
+  gap: 3px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+}
+.directory button {
+  display: flex;
+  justify-content: start;
+  text-align: left;
+  gap: 13px;
+  padding: 12px;
+}
+.directory small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.directory svg {
+  flex: none;
+  color: #b0202d;
+}
+.popup .linkrow {
+  overflow-wrap: anywhere;
+}
+.popup .picked {
+  border-color: #b5242c;
+}
+.tools .ask[aria-expanded='true'] {
+  border-color: #d4928e;
+  background: #fff8f7;
+}
+.workspace.with-assistant {
+  grid-template-columns: clamp(236px, 18vw, 280px) minmax(0, 1fr) clamp(344px, 26vw, 430px);
+}
+.assistant {
+  height: 100%;
+  min-height: 0;
+  background: white;
+  border-left: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+}
+.assistant-heading,
+.context-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 17px 16px 10px;
+}
+.assistant-heading h2 {
+  font-size: 17px;
+  margin: 0 auto 0 4px;
+}
+.assistant-heading button,
+.citation button {
+  padding: 8px;
+  font-size: 18px;
+}
+.context-line {
+  padding: 0 18px 13px;
+  border-bottom: 1px solid var(--rule);
+  justify-content: space-between;
+}
+.context-line select {
+  font-size: 13px;
+  width: min(51%, 170px);
+  background: #f7f7f9;
+  border-color: #e6e6ea;
+  padding: 7px 10px;
+}
+.context-line .source-link {
+  padding: 8px 4px;
+  font-size: 13px;
+  color: #5e5e68;
+}
+.context-line .source-link svg {
+  font-size: 17px;
+}
+.assistant .thread {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 21px 20px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.assistant .intro {
+  padding-bottom: 16px;
+}
+.assistant .intro h3 {
+  font-size: 22px;
+  margin: 8px 0;
+}
+.assistant .intro p,
+.model-examples p {
+  color: #5d5d67;
+}
+.assistant .prompt {
+  display: flex;
+  width: 100%;
+  padding: 13px 2px;
+  justify-content: space-between;
+  text-align: left;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  font-weight: 500;
+}
+.assistant .prompt:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.assistant .prompt svg {
+  flex: none;
+  color: var(--red);
+  font-size: 16px;
+}
+.assistant .prompt:hover {
+  color: var(--red);
+  background: #fff8f7;
+}
+.assistant .model-examples,
+.assistant .idea,
+.assistant .consent {
+  margin-top: 18px;
+  background: #f7f7f9;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.assistant .model-examples p,
+.assistant .consent p {
+  font-size: 13px;
+  margin: 6px 0 12px;
+}
+.assistant .idea p {
+  margin: 6px 0;
+}
+.assistant .idea .actions {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.assistant .idea button {
+  font-size: 13px;
+  padding: 6px 9px;
+}
+.assistant .question {
+  width: fit-content;
+  max-width: 94%;
+  margin: 0 0 18px auto;
+  padding: 12px 15px;
+  background: #f1f1f4;
+  border-radius: 16px 16px 3px 16px;
+  white-space: pre-wrap;
+}
+.assistant .turn {
+  margin: 0 0 12px;
+  padding-bottom: 14px;
+}
+.assistant .turn > p {
+  margin: 8px 0 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.assistant .citation {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-top: 1px solid var(--rule);
+}
+.assistant summary {
+  font-size: 13px;
+  padding: 8px 0;
+}
+.assistant .citation p {
+  font-size: 13px;
+  color: #4c4c55;
+  padding-bottom: 10px;
+}
+.assistant .prior {
+  color: var(--muted);
+  padding: 0 0 14px;
+  font-size: 12px;
+}
+.assistant .composer {
+  padding: 12px 14px 14px;
+  background: white;
+}
+.composer > div {
+  border: 1px solid #d2d3da;
+  border-radius: 15px;
+  padding: 10px 10px 10px 14px;
+  display: flex;
+  align-items: end;
+  gap: 6px;
+}
+.composer > div:focus-within {
+  border-color: #898a91;
+}
+.assistant .composer textarea {
+  border: none;
+  padding: 2px 0;
+  min-width: 0;
+  flex: 1;
+  resize: none;
+  outline: none;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.composer .solid {
+  padding: 10px;
+  font-size: 17px;
+  border-radius: 50%;
+}
+.composer small {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  margin-top: 9px;
+}
+@media (max-width: 1410px) {
+  .with-assistant main {
+    padding: 22px;
+  }
+  .with-assistant .columns {
+    grid-template-columns: 1fr;
+  }
+  .with-assistant .columns > section + section {
+    padding: 18px 0;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .with-assistant .hero strong {
+    font-size: 56px;
+  }
+  .with-assistant .hero h1 {
+    font-size: 25px;
+  }
+  .with-assistant .facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 1100px) {
+  .workspace.with-assistant {
+    grid-template-columns: inherit;
+  }
+  .assistant {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(430px, 100%);
+    z-index: 2;
+    box-shadow: -8px 0 32px #11131a18;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+}
+@media (min-width: 951px) and (max-width: 1100px) {
+  .workspace.with-assistant {
+    grid-template-columns: 244px minmax(0, 1fr);
+  }
+}
+@media (max-width: 950px) {
+  .workspace.with-assistant {
+    grid-template-columns: 212px minmax(0, 1fr);
+  }
+  .rail-bar {
+    gap: 2px;
+  }
+  .rail-bar button {
+    padding: 6px;
+  }
+  .rail-bar .bottom svg {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .rail-bar,
+  .shortcut {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .directory {
+    grid-template-columns: 1fr;
+  }
+  .directory button {
+    padding: 9px;
+  }
+  .assistant .thread {
+    padding: 16px;
+  }
+}
+.proof-list {
+  max-height: 155px;
+  overflow: auto;
+}

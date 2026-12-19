@@ -1,0 +1,244 @@
+import { useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+import { native } from '../data';
+import { fields, reports, message, csv, type Report } from './outputs';
+import { prod, name, sheet, type Doc, type Template } from './model';
+import { days } from './schedule';
+export type Action = (fn: (p: Doc) => void, note?: string) => void;
+export function Preview({ doc }: { doc: Report }) {
+  return (
+    <article className="proof">
+      <h2>{doc.title}</h2>
+      <p>{doc.subtitle}</p>
+      {doc.sections.map((sec) => (
+        <section key={sec.name}>
+          <h3>{sec.name}</h3>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  {sec.headers.map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sec.rows.map((row, i) => (
+                  <tr key={i}>
+                    {row.map((cell, j) => (
+                      <td key={j}>{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </article>
+  );
+}
+export async function output(doc: Report, paper: string, format: string) {
+  const content = format === 'txt' ? message(doc) : format === 'csv' ? csv(doc) : '';
+  if (format === 'copy') {
+    await navigator.clipboard.writeText(message(doc));
+    return 'Teks disalin ke papan klip. Belum dikirim.';
+  }
+  if (native)
+    return (
+      'Tersimpan di ' +
+      (await invoke('download', { format, report: doc, letter: paper === 'Letter', content }))
+    );
+  if (format === 'pdf') {
+    window.print();
+    return 'Pilih Simpan sebagai PDF di dialog cetak.';
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+  a.download = doc.title + '.' + format;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return 'Unduhan disiapkan.';
+}
+export function Documents({
+  p,
+  initial,
+  change,
+  extras,
+}: {
+  p: Doc;
+  initial: number;
+  change: Action;
+  extras: React.ReactNode;
+}) {
+  const [day, pick] = useState(initial || 1),
+    [unit, select] = useState(''),
+    [index, set] = useState(0),
+    [feedback, say] = useState('');
+  const [template, config] = useState<Template>(prod(p).template);
+  const options = days(p).list;
+  const units = [...new Set(options.find((d) => d.day === day)?.ids.map((id) => sheet(p, id).unit))];
+  const copy = { ...p, contents: { ...p.contents, production: { ...prod(p), template } } };
+  const doc = options.length ? reports(copy, day, unit)[index] : undefined;
+  if (!doc) return <p>Tutup satu hari pada papan sebelum mencetak.</p>;
+  return (
+    <>
+      <style>{'@page{size:' + template.paper + ';margin:14mm}'}</style>
+      <div className="actions">
+        <select
+          aria-label="Pilih hari laporan"
+          value={day}
+          onChange={(e) => {
+            pick(+e.target.value);
+            select('');
+          }}
+        >
+          {options.map((d) => (
+            <option key={d.day} value={d.day}>
+              Hari {d.day} · {d.date}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Unit laporan" value={unit} onChange={(e) => select(e.target.value)}>
+          <option value="">Semua unit</option>
+          {units.map((id) => (
+            <option value={id} key={id}>
+              {name(p, id)}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Ukuran kertas"
+          value={template.paper}
+          onChange={(e) => config({ ...template, paper: e.target.value as Template['paper'] })}
+        >
+          <option>A4</option>
+          <option>Letter</option>
+        </select>
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={template.compact}
+            onChange={(e) => config({ ...template, compact: e.target.checked })}
+          />
+          Ringkas
+        </label>
+      </div>
+      <details>
+        <summary>Kolom urutan syuting dan templat proyek</summary>
+        <p className="desc">Versi ringkas menyembunyikan sinopsis, lokasi dan rincian blok.</p>
+        <div className="actions">
+          {template.columns.map((col, i) => (
+            <span key={col}>
+              <button
+                disabled={!i}
+                onClick={() => {
+                  const next = [...template.columns];
+                  next.splice(i, 1);
+                  next.splice(i - 1, 0, col);
+                  config({ ...template, columns: next });
+                }}
+                aria-label={'Majukan ' + col}
+              >
+                ←
+              </button>
+              {col}
+              <button
+                disabled={col === 'Scene' || col === 'Jam'}
+                onClick={() =>
+                  config({ ...template, columns: template.columns.filter((c) => c !== col) })
+                }
+                aria-label={'Hapus ' + col}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="actions">
+          {fields
+            .filter((c) => !template.columns.includes(c))
+            .map((c) => (
+              <button
+                className="outline"
+                onClick={() => config({ ...template, columns: [...template.columns, c] })}
+                key={c}
+              >
+                + {c}
+              </button>
+            ))}
+          <button
+            className="solid"
+            onClick={() =>
+              change(
+                (q) => (prod(q).template = template),
+                'Templat diubah. Simpan proyek untuk mempertahankannya.',
+              )
+            }
+          >
+            Terapkan templat
+          </button>
+        </div>
+      </details>
+      <div className="actions">
+        {['Call sheet', 'Continuity', 'Departemen'].map((item, i) => (
+          <button
+            key={item}
+            className={i === index ? 'solid' : 'outline'}
+            onClick={() => {
+              set(i);
+              say('');
+            }}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      <Preview doc={doc} />
+      <div className="actions">
+        {Object.entries({
+          pdf: native ? 'Unduh PDF' : 'Cetak / PDF',
+          csv: 'CSV',
+          txt: 'Teks',
+          copy: 'Salin WhatsApp',
+        }).map(([k, label]) => (
+          <button
+            className={k === 'pdf' ? 'solid' : 'outline'}
+            key={k}
+            onClick={() =>
+              output(doc, template.paper, k)
+                .then(say)
+                .catch((e) => say(String(e)))
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p role="status">{feedback}</p>
+      <details>
+        <summary>Ekspor berkas kerja</summary>
+        <p>JSON proyek menyertakan catatan pribadi dan foto. Simpan sendiri.</p>
+        {native ? (
+          extras
+        ) : (
+          <button
+            className="linkrow"
+            onClick={() => {
+              const link = document.createElement('a');
+              link.download = 'HongScript-draf-' + prod(p).revision + '.json';
+              link.href = URL.createObjectURL(
+                new Blob([JSON.stringify(p)], { type: 'application/json' }),
+              );
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+              say('Salinan JSON disiapkan untuk dibuka di desktop.');
+            }}
+          >
+            Unduh salinan JSON
+          </button>
+        )}
+      </details>
+    </>
+  );
+}

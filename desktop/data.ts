@@ -1,0 +1,129 @@
+import { reviewImport } from './production/projects';
+import { getProject, projects, writeProject } from './src/web';
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import demo from './zona.json';
+import raw from './production/zona.json';
+import type { Doc, Project } from './production/model.ts';
+import { hydrate } from './production/view.ts';
+import { calls } from './production/schedule.ts';
+
+export type Scene = (typeof demo.scenes)[number] & { unit: string };
+export type Call = Omit<(typeof demo.calls)[number], 'cast'> & { cast: ReturnType<typeof calls> };
+export type View = Omit<typeof demo, 'report' | 'scenes' | 'calls'> & {
+  source: Doc;
+  scenes: Scene[];
+  calls: Call[];
+  key: string;
+  draft?: boolean;
+  backup?: boolean;
+  report?: { summary: string[] } | null;
+};
+export type Copy = { name: string; key: string; draft: boolean; backup: boolean };
+export type Preview = { name: string; summary: string[]; issues: string[] };
+export type Edit = Pick<Scene, 'id' | 'no' | 'synopsis' | 'comments'>;
+export const native = isTauri();
+export const mod = navigator.platform.includes('Mac') ? 'Cmd' : 'Ctrl';
+export const clock = (minutes: number) =>
+  [Math.floor(minutes / 60) % 24, minutes % 60].map((n) => String(n).padStart(2, '0')).join('.');
+export const duration = (min: number) =>
+  [min >= 60 ? Math.floor(min / 60) + ' jam' : '', min % 60 ? (min % 60) + ' mnt' : '']
+    .filter(Boolean)
+    .join(' ') || '0 mnt';
+export const date = (v: string | null) =>
+  v
+    ? new Date(v + 'T12:00:00').toLocaleDateString('id-ID', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : 'Belum bertanggal';
+export const title = (v: string) => v.toLowerCase().replace(/\b\w/g, (s) => s.toUpperCase());
+export const label = (s: Scene) =>
+  s.set === 'RUMAH NING NAROK - KAMAR' ? 'Kamar Ning Narok' : title(s.set) || 'Tanpa set';
+export function matches(s: Scene, q: string) {
+  const text = [
+    'scene',
+    s.no,
+    s.ep,
+    'ep ' + s.ep.replace(/^Episode /, ''),
+    s.set,
+    s.place,
+    s.synopsis,
+    ...s.groups.flatMap((g) => g.items),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return q
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .every((w) => text.includes(w));
+}
+export const dayKey = (s: Scene) =>
+  s.reserve ? 'Cadangan' : s.slot ? 'Hari ' + s.slot.day : 'Belum terjadwal';
+export const list = () => (native ? invoke<Copy[]>('list') : projects());
+export function inspectJSON(text: string) {
+  if (native) return invoke<Preview>('preview', { text });
+  return reviewImport(JSON.parse(text));
+}
+export async function create(text?: string) {
+  if (native) return invoke<string>('duplicate', { text: text ?? null });
+  const value = text ? JSON.parse(text) : structuredClone(raw);
+  const check = reviewImport(value);
+  if (check.issues.length) throw Error(check.issues[0]);
+  const key = crypto.randomUUID();
+  value.id = key;
+  const view = hydrate({ ...demo, name: value.name, key } as unknown as View, value);
+  await writeProject(key, view.source);
+  return key;
+}
+export function remember(key: string, value: string) {
+  try {
+    localStorage.setItem('hongscript.' + key, value);
+  } catch {
+    /* Session still works with storage disabled. */
+  }
+}
+export function read(key: string) {
+  try {
+    return localStorage.getItem('hongscript.' + key);
+  } catch {
+    return null;
+  }
+}
+export async function load(key?: string, recovery?: string): Promise<View> {
+  if (!native) {
+    key = key || read('last-web') || 'zona';
+    if (recovery) {
+      const restored = await getProject(recovery + ':' + key);
+      if (!restored) throw Error('Salinan pemulihan tidak ditemukan.');
+      return load(await create(JSON.stringify(restored)));
+    }
+    let saved;
+    try {
+      saved = await getProject(key);
+    } catch (e) {
+      if (key !== 'zona') throw e;
+      return hydrate({ ...demo, key: 'volatile' } as unknown as View, raw as unknown as Project);
+    }
+    if (!saved && key !== 'zona') return load('zona');
+    const doc = saved ?? (raw as unknown as Project);
+    const view = hydrate({ ...demo, name: doc.name, key } as unknown as View, doc);
+    if (!saved) await writeProject(key, view.source);
+    const copy = (await projects()).find((x) => x.key === key);
+    remember('last-web', key);
+    return { ...view, ...copy };
+  }
+  if (!key) {
+    const files = await list();
+    key = files.find((f) => f.key === read('last'))?.key ?? files[0]?.key ?? (await create());
+  }
+  const project = await invoke<View>('open', { key, recovery: recovery ?? null });
+  remember('last', project.key);
+  return hydrate(project, project.source);
+}
+export async function save(v: View, draft: boolean) {
+  if (native) await invoke('store', { key: v.key, source: v.source, draft });
+  else await writeProject(v.key, v.source, draft);
+}
