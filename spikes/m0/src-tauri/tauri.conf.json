@@ -1,0 +1,13 @@
+{
+  "productName": "HongScript M0",
+  "version": "0.1.0",
+  "identifier": "com.hongfilms.m0lab",
+  "build": {"frontendDist": "../dist"},
+  "app": {
+    "windows": [{"title":"HongScript M0", "width":1080,"height":720,"minWidth":840,"minHeight":600}],
+    "security": {
+      "csp":"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: data:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' ipc: http://ipc.localhost http://localhost:18580 http://localhost:18581; worker-src 'self' blob:"
+    }
+  },
+  "bundle": {"active":true,"targets":["deb"],"icon":["../../../assets/app-icon.png"],"shortDescription":"Percobaan alur 29B terisolasi"}
+}

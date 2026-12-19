@@ -1,0 +1,23 @@
+{
+  "name": "hongscript-m0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node assets.mjs && vite build",
+    "desktop": "tauri build --bundles deb"
+  },
+  "dependencies": {
+    "react": "19",
+    "react-dom": "19",
+    "@tauri-apps/api": "2",
+    "@powersync/web": "2.7.0",
+    "@powersync/common": "2.5.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "typescript": "6",
+    "vite": "7"
+  }
+}
