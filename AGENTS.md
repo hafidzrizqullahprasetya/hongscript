@@ -51,7 +51,5 @@ bash scripts/check-field.sh
 
 ## CI/CD & Auto-Deploy Dokploy
 
-- **`.github/workflows/ci.yml`**: berjalan pada setiap PR dan push ke `main` (Rust core, Desktop + RAG + typecheck + web build, Server PostgreSQL team test, Excel worksheet).
-- **`.github/workflows/deploy.yml`**: berjalan saat push ke `main` (atau `workflow_dispatch`):
-  1. Membangun dan mengirim image `ghcr.io/<owner>/hongscript-api:latest` dan `ghcr.io/<owner>/hongscript-web:latest`.
-  2. Memicu Dokploy lewat secret `DOKPLOY_WEBHOOK_URL` agar stack `HongScript` otomatis menarik image terbaru dan redeploy.
+- **Auto-Deploy Dokploy langsung dari `main`**: stack `HongScript` di Dokploy memakai sumber Git (`https://github.com/hafidzrizqullahprasetya/hongscript.git`, branch `main`, compose `./deploy/compose.yml`, `autoDeploy: true`) dengan multi-stage Dockerfile (`deploy/web.Dockerfile`, `deploy/api.Dockerfile`). Cukup pasang **Webhook URL** dari Dokploy di **GitHub Repo → Settings → Webhooks** (event `push`) agar setiap merge/push ke `main` langsung memicu build & deploy otomatis.
+- **GitHub Actions** (`.github/workflows/ci.yml` dan `.github/workflows/deploy.yml`): sudah siap jalan otomatis pada PR/push ke `main` begitu GitHub Actions aktif pada akun.

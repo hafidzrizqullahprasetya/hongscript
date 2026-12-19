@@ -1,7 +1,8 @@
 *
 !deploy/web.conf
-!desktop/dist/index.html
-!desktop/dist/assets
-!desktop/dist/icon.png
-!desktop/dist/app.webmanifest
-!desktop/dist/offline.js
+!assets/app-icon.png
+!desktop/
+desktop/node_modules
+desktop/dist
+desktop/public
+desktop/src-tauri

@@ -1,7 +1,6 @@
 services:
   db:
     image: postgres:17.10-bookworm
-    pull_policy: never
     restart: unless-stopped
     environment:
       POSTGRES_DB: hongscript
@@ -16,8 +15,9 @@ services:
       timeout: 4s
       retries: 10
   api:
-    image: ghcr.io/hafidzrizqullahprasetya/hongscript-api:latest
-    pull_policy: always
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
     restart: unless-stopped
     depends_on:
       db:
@@ -36,8 +36,9 @@ services:
       timeout: 5s
       retries: 8
   web:
-    image: ghcr.io/hafidzrizqullahprasetya/hongscript-web:latest
-    pull_policy: always
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
     depends_on:
       api:
         condition: service_healthy
