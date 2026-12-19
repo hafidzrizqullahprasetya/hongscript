@@ -16,6 +16,8 @@ Aplikasi breakdown naskah, penjadwalan produksi film, continuity, rekap departem
 
 ## Alur Branch & Commit
 
+Mulai dari `origin/dev`. PR fitur menuju `dev`, lalu PR rilis dari `dev` ke `main` (produksi). Lihat [alur branch](docs/branches.md).
+
 - Buat branch **per fitur**, bukan per nama anggota:
   - `feat/<fitur>` · `fix/<masalah>` · `docs/<topik>` · `chore/<tugas>`
 - Gunakan Conventional Commits bahasa Indonesia (`feat(scope): ...`, `fix(scope): ...`, `docs(scope): ...`, `test(scope): ...`) tanpa atribusi AI.
