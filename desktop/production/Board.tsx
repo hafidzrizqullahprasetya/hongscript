@@ -45,6 +45,12 @@ export function ReviewPanel({
         Draf {proposal.version} · Hari cerita dan urutan naskah tetap. Call sheet, continuity, rekap
         departemen dan jadwal esok ikut dihitung ulang.
       </p>
+      {['sort', 'restore', 'join', 'break', 'auto', 'calendar'].includes(proposal.op.kind) && (
+        <p className="summary">
+          Pengaturan jam, transportasi dan panggilan mengikuti nomor hari. Periksa kembali setelah
+          mengubah urutan atau batas hari.
+        </p>
+      )}
       {proposal.op.kind === 'move' && (
         <h2>
           {sheet(p, proposal.op.sid).scenes} · {destination(p, proposal.op.sid)} →{' '}

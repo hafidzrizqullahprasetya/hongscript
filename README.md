@@ -2,9 +2,13 @@
 
 HongScript membantu astrada membedah naskah, mengatur hari syuting dan meninjau dampak revisi pada call sheet, continuity serta kebutuhan departemen.
 
+## Mulai menyusun jadwal
+
+Pilih **Belajar dengan contoh** untuk latihan 14 bab atau buka **Papan** untuk menyusun jadwal. **Di set** membuka jadwal panggilan, continuity dan rekap divisi. Lihat [panduan penjadwalan](docs/ruang-jadwal.md) untuk impor, pilihan panel dan 12 laporan.
+
 ## Zona Merah · M2–M7
 
-Baca [hasil pengujian, batas pilot dan panduan rilis](docs/hasil-m2-m7.md). Pilih **Coba proyek contoh** untuk membuka salinan terpisah di adegan 29B. [Panduan alur kru](docs/alur-kru.md) membahas persiapan proyek, jadwal Hari 3, penetapan revisi dan keluaran per penerima. Garis merah di panel gelap menandai scene aktif. Untuk mencoba revisi tanpa mengubah jadwal, buka **Tanya** dan ketik “Pindahkan hari 3 ke 30 Oktober 2026”. Hari perjalanan akan ditolak.
+Baca [hasil pengujian, batas pilot dan panduan rilis](docs/hasil-m2-m7.md). Pilih **Coba proyek contoh** untuk membuka salinan terpisah di adegan 29B. [Panduan alur kru](docs/alur-kru.md) membahas persiapan proyek, jadwal Hari 3, penetapan revisi dan keluaran per penerima. Garis merah di panel gelap menandai scene aktif. Untuk mencoba revisi tanpa mengubah jadwal, buka **Di set → Tanya** dan ketik “Pindahkan hari 3 ke 30 Oktober 2026”. Hari perjalanan akan ditolak.
 
 Di `desktop/`, jalankan `npm ci`, lalu `npm run web` untuk web atau `npm run build` diikuti `npm run linux` untuk Linux. Pakai `~/.local/bin/npm-real` di mesin hub. Perintah `npm run preview:offline` sesudah `npm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.
 

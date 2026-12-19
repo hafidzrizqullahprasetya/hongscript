@@ -7,7 +7,7 @@ Di HongScript web dan antarmuka Tauri, pilih **Buat proyek**, **Buka proyek** at
 1. Isi judul dan periksa zona produksi. Tanggal syuting boleh menyusul. Jika belum ada adegan, pilih **Ketik adegan** atau **Nanti saja**.
 2. Isi nomor, misalnya 3A, dan tempat dalam cerita. Isi alamat syuting secara terpisah. Bagian halaman memakai kelipatan 1/8. Nomor yang sama boleh muncul pada episode yang berbeda.
 3. Pilih **Masukkan ke jadwal** pada adegan yang belum terjadwal. Periksa tanggal, tinjau Hari 1 lalu terapkan ke draf. **Papan jadwal** juga tersedia lewat pencarian Stripboard.
-4. Buka **Hari** di ponsel atau **Call sheet** di desktop. Periksa kendala dan data yang belum dikonfirmasi. Gunakan **Jam kerja & kontak** untuk mengatur titik kumpul dan jam divisi sesuai informasi dari produksi.
+4. Pilih **Di set**, kemudian buka **Hari** di ponsel atau **Call sheet** di desktop. Periksa kendala dan data yang belum dikonfirmasi. Gunakan **Jam kerja & kontak** untuk mengatur titik kumpul dan jam divisi sesuai informasi dari produksi.
 
 ## Latihan dengan data contoh
 

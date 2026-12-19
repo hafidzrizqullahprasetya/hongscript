@@ -56,7 +56,6 @@ function Times({
   show: Props['show'];
 }) {
   const risk = conflict(s, call);
-  const players = s.groups.find((g) => g.label === 'Pemain')?.items || [];
   const people = call?.cast.filter((p) => p.scenes.includes(s.id)) || [];
   const first = risk ? Math.floor(Math.min(risk.person.call, risk.block - 240) / 60) * 60 : 0;
   const span = risk ? Math.max(360, Math.ceil((risk.end - first) / 60) * 60) : 360;
@@ -164,7 +163,6 @@ function Needs({ groups, modern }: { groups: Scene['groups']; modern?: boolean }
 }
 export function Scenes({ v, s, tab, go, edit, show, open, modern, publishDay }: Props) {
   const call = v.calls.find((c) => c.day === s.slot?.day);
-  const day = v.scenes.filter((t) => dayKey(t) === dayKey(s));
   const language: Record<string, string> = {
     Night: 'Malam',
     Day: 'Siang',

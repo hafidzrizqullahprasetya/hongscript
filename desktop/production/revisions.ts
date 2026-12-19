@@ -1,3 +1,4 @@
+import { applyPlan, type PlanOp } from './planning.ts';
 import { checkDate } from './projects.ts';
 export { blockers } from './schedule.ts';
 import { prod, name, sheet, castIds, type Doc, update } from './model.ts';
@@ -17,6 +18,7 @@ import {
 import { reports } from './outputs.ts';
 import { evidence } from './continuity.ts';
 export type Operation =
+  | PlanOp
   | { kind: 'date'; day: number; date: string }
   | { kind: 'move'; sid: string; before: string; reserve: boolean }
   | { kind: 'break'; sid: string; start?: string };
@@ -56,6 +58,7 @@ export function preview(p: Doc, proposal: Proposal, permitted = true) {
   if (project !== p.id || version !== prod(p).revision)
     throw Error('Versi jadwal sudah berubah. Hitung ulang sebelum menerapkan.');
   const next = update(p, (q) => {
+    if (op.kind !== 'move' && op.kind !== 'date' && op.kind !== 'break') applyPlan(q, op);
     if (op.kind === 'date') shift(q, op.day, op.date);
     if (op.kind === 'move') move(q, op.sid, op.before, op.reserve);
     if (op.kind === 'break') {
@@ -206,19 +209,46 @@ export function preview(p: Doc, proposal: Proposal, permitted = true) {
       notes,
     });
   }
-  if (
-    !diffs.length &&
-    op.kind === 'move' &&
-    JSON.stringify(board(p)) !== JSON.stringify(board(next))
-  )
+  for (const old of left.slice(right.length))
     diffs.push({
       day: 0,
-      changes: [],
-      before: 'Sc. ' + sheet(p, op.sid).scenes,
-      after: op.reserve ? 'Cadangan' : 'Belum terjadwal',
+      changes: [
+        'Batas Hari ' + old.day + ' dihapus. Tinjau jam kerja, panggilan dan pemesanan per hari.',
+      ],
+      before: format(p, old.day),
+      after: 'Tanpa batas hari ini',
       players: '',
       notes: [],
     });
+  if (!diffs.length && JSON.stringify(board(p)) !== JSON.stringify(board(next))) {
+    const description = (doc: Doc) => {
+      const d = days(doc),
+        c = board(doc).main.calendar;
+      const numbers = (ids: string[]) => ids.map((sid) => sheet(doc, sid).scenes).join(', ') || '–';
+      if (op.kind === 'calendar')
+        return (
+          'Mulai ' +
+          (c.prodStart || 'belum diatur') +
+          ' · ' +
+          op.date +
+          ' · ' +
+          (c.specialDays[op.date.replaceAll('-', '')] || 'mengikuti pola mingguan') +
+          ' · Libur ' +
+          (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+            .filter((_, i) => c.daysOff & (1 << i))
+            .join(', ') || '–')
+        );
+      return 'Belum terjadwal · ' + numbers(d.unscheduled) + ' / Cadangan · ' + numbers(d.reserve);
+    };
+    diffs.push({
+      day: 0,
+      changes: [description(p) + ' → ' + description(next)],
+      before: description(p),
+      after: description(next),
+      players: '',
+      notes: [],
+    });
+  }
   if (!diffs.length) throw Error('Tidak ada perubahan pada jadwal.');
   const prev = diffs[0].day - 1;
   prod(next).applied = [...(prod(p).applied ?? []), id];

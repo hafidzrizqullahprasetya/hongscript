@@ -1,4 +1,4 @@
-import { type Doc, sheet, prod, episode, name, members } from './model.ts';
+import { type Doc, sheet, prod, episode } from './model.ts';
 export type Booking = {
   id: string;
   scene: string;

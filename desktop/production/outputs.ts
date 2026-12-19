@@ -1,5 +1,5 @@
 import { crewData, type CrewData } from './field.ts';
-import { type Doc, prod, name, sheet, minutes, fraction, members } from './model.ts';
+import { type Doc, prod, name, sheet, minutes, fraction } from './model.ts';
 import { slots, days, calls, dot, conflicts } from './schedule.ts';
 import { inventory, evidence } from './continuity.ts';
 export type Report = {

@@ -33,11 +33,11 @@ import { DayForm, CastForm, CueForm, ActualForm } from './production/Day';
 import { Documents, type Action } from './production/Documents';
 import { update, prod } from './production/model';
 import { reflect } from './production/view';
-import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { Toggle } from '@base-ui/react/toggle';
-import { Dialog } from '@base-ui/react/dialog';
+import { Modal } from './production/Modal';
 import { Tabs } from '@base-ui/react/tabs';
 import {
   FolderOpen,
@@ -48,7 +48,6 @@ import {
   Export,
   CalendarBlank,
   CaretDown,
-  X,
   ArrowUpRight,
 } from '@phosphor-icons/react';
 import { invoke } from '@tauri-apps/api/core';
@@ -84,6 +83,9 @@ import { configurePad } from './src/ipad';
 import './src/ipad/pad.css';
 import './modern.css';
 import './crew.css';
+import { Planner } from './production/Planner';
+import { ScriptImport } from './production/ScriptImport';
+import { Rows, PlayCircle } from '@phosphor-icons/react';
 if (native) configureDesktop();
 else configureWeb();
 if (
@@ -138,82 +140,11 @@ const fileTitles: Record<string, string> = {
   csv: 'Rekap breakdown CSV',
 };
 
-function Modal({
-  name,
-  children,
-  close,
-}: {
-  name: string;
-  children: ReactNode;
-  close: () => void;
-}) {
-  const formRef = useRef<HTMLDivElement>(null);
-  const touched = useRef(false);
-  const [leaving, confirmLeave] = useState(false);
-  const guard = name === 'Proyek baru' || name === 'Tambah adegan';
-  return (
-    <Dialog.Root
-      open
-      onOpenChange={(o) => {
-        if (o) return;
-        if (guard && touched.current) {
-          confirmLeave(true);
-          formRef.current?.scrollTo(0, 0);
-        } else close();
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Backdrop className="veil" />
-        <Dialog.Popup
-          ref={formRef}
-          onInput={() => {
-            touched.current = true;
-          }}
-          className={
-            'popup' +
-            (['Papan jadwal · Stripboard', 'Ekspor', 'Arsip revisi', 'Menu produksi'].includes(name)
-              ? ' wide'
-              : '')
-          }
-          initialFocus={() =>
-            document.querySelector<HTMLElement>(
-              '.popup input[name=title],.popup input[name=no],.popup input[type=search],.popup textarea',
-            ) ?? true
-          }
-        >
-          <div className="line">
-            <Dialog.Title>{name}</Dialog.Title>
-            <Dialog.Close aria-label="Tutup">
-              <X size={18} />
-            </Dialog.Close>
-          </div>
-          {leaving && (
-            <div className="summary" role="alert">
-              <p>Isian belum disimpan.</p>
-              <div className="actions">
-                <button
-                  className="solid"
-                  onClick={() => {
-                    confirmLeave(false);
-                    formRef.current?.querySelector('form')?.requestSubmit();
-                  }}
-                >
-                  Simpan draf
-                </button>
-                <button onClick={() => confirmLeave(false)}>Lanjutkan mengedit</button>
-                <button onClick={close}>Buang perubahan</button>
-              </div>
-            </div>
-          )}
-          {children}
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
 const viewIcons = [FilmSlate, ClipboardText, ArrowsClockwise, Stack];
 
 function App() {
+  const [planning, plan] = useState(true);
+  const [guide, teach] = useState(false);
   const [resuming, resume] = useState(false);
   const [ready, setReady] = useState(false);
   const [v, setView] = useState<View>(),
@@ -251,6 +182,7 @@ function App() {
     };
   }, [drawer]);
   function toggleAsk() {
+    plan(false);
     setAsking((x) => !x);
   }
   const { account, offline, refresh } = useAccount();
@@ -284,6 +216,8 @@ function App() {
     document.querySelector('main')?.scrollTo(0, 0);
   }
   function activate(view: View, returning = false) {
+    plan(read('surface-' + view.key) !== 'set');
+    teach(false);
     resume(returning && !!view.scenes.length && !view.draft && read('always') !== 'yes');
     setAsking(false);
     setView(view);
@@ -409,6 +343,24 @@ function App() {
     pendingDraft.current = dirty ? v.key : null;
     persist(v, true).catch((e) => warn('Draf gagal disimpan. ' + errors(e)));
   }, [v, dirty]);
+  function leave() {
+    if (!v || busy) return;
+    if (v.key === 'volatile' && dirty) {
+      open('Reports');
+      return;
+    }
+    void run(async () => {
+      if (dirty) await persist(v, false);
+      pendingDraft.current = null;
+      remember(native ? 'last' : 'last-web', '');
+      setView(undefined);
+      baseline(undefined);
+      resume(false);
+      teach(false);
+      close();
+      setCopies(await list());
+    });
+  }
   function store() {
     if (!v || !dirty) return;
     if (v.key === 'volatile') {
@@ -435,7 +387,7 @@ function App() {
       if (e.key === 'Escape' && !dialog && !asking) setRailOpen(false);
       if (!e.metaKey && !e.ctrlKey) return;
       const key = e.key.toLowerCase();
-      if (dialog || !v || !s || resuming) return;
+      if (dialog || !v || !s || resuming || document.querySelector('.popup')) return;
       if (key === 'k') {
         e.preventDefault();
         open('Cari perintah atau scene');
@@ -462,6 +414,7 @@ function App() {
   function choose(command: string) {
     close();
     if (command === 'Tanya HongScript') {
+      plan(false);
       setAsking(true);
       return;
     }
@@ -486,6 +439,7 @@ function App() {
       return;
     }
     if (tabs.includes(command)) {
+      plan(false);
       show(command);
       return;
     }
@@ -567,9 +521,34 @@ function App() {
       }
       close={close}
     >
+      {dialog === 'Impor naskah' && v && (
+        <ScriptImport
+          p={v.source}
+          apply={(fn) =>
+            run(async () => {
+              const next = reflect(v, update(v.source, fn));
+              await persist(next, false);
+              activate(next);
+              notify('Adegan hasil impor tersimpan.');
+            })
+          }
+        />
+      )}
       {dialog === 'Pilot' && <Pilot />}
       {dialog === 'Menu produksi' && (
         <>
+          {!planning && (
+            <button
+              className="solid"
+              onClick={() => {
+                close();
+                plan(true);
+                remember('surface-' + v!.key, 'planner');
+              }}
+            >
+              <Rows /> Kembali ke penjadwalan
+            </button>
+          )}
           <Directory open={open} library={() => run(library)} />
           <div className="actions">
             <button className="outline" onClick={() => open('Cari perintah atau scene')}>
@@ -626,10 +605,10 @@ function App() {
                 Coba proyek contoh
               </button>
               <label className="file">
-                Buka berkas cadangan (.json)
+                Buka cadangan (.json / .mmsj)
                 <input
                   type="file"
-                  accept=".json"
+                  accept=".json,.mmsj"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     e.target.value = '';
@@ -1001,89 +980,191 @@ function App() {
   );
   if (!v || !s || resuming)
     return (
-      <main className="start-screen">
-        <section>
-          <div className="line">
-            <div className="brand">
-              <img src={icon} width="35" alt="" />
+      <main className="start-screen hp-start">
+        <div className="hp-welcome">
+          <div className="hp-welcome-art" aria-hidden="true">
+            <div className="hp-wordmark">
+              <img src={icon} width="38" height="38" alt="" />
               HongScript
             </div>
-            {v && projectButton}
-          </div>
-          {!v ? (
-            <>
-              <h1>Mulai dari mana?</h1>
-              <p>Susun jadwal syuting atau buka lembar yang kamu terima.</p>
-              <div className="actions">
-                <button className="solid" onClick={() => open('Proyek baru')}>
-                  <Plus size={18} />
-                  Buat proyek
-                </button>
-                <button className="outline" onClick={() => run(library)}>
-                  <FolderOpen size={18} />
-                  Buka proyek
-                </button>
+            <div className="hp-slats">
+              <div>
+                <FilmSlate size={22} /> HARI 01 <small>3 ADEGAN</small>
               </div>
-              <button className="text" onClick={() => run(example)} disabled={busy}>
-                Coba proyek contoh <ArrowUpRight />
-              </button>
-              <p className="desc">
-                Menerima jadwal kru? Buka PDF atau pesan WhatsApp dari produksi. Berkas JSON hanya
-                untuk pengelola proyek.
-              </p>
-            </>
-          ) : (
-            <>
-              <h1>
-                {prod(v.source).example ? 'Contoh · ' : ''}
-                {v.name}
-              </h1>
-              {!s ? (
-                <>
-                  <h2>Isi adegan pertama</h2>
-                  <p>Proyek tersimpan di perangkat ini. Tentukan tanggal saat jadwal sudah siap.</p>
-                  <div className="actions">
-                    <button className="solid" onClick={() => open('Tambah scene')}>
-                      Ketik adegan
-                    </button>
-                    <button
-                      onClick={() => {
-                        remember(native ? 'last' : 'last-web', '');
-                        setView(undefined);
-                        baseline(undefined);
-                      }}
-                    >
-                      Nanti saja
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p>
-                    {dayKey(s)} · {date(s.slot?.date || null)} · Draf {prod(v.source).revision}
-                  </p>
-                  <button className="solid" onClick={() => resume(false)}>
-                    Lanjutkan{' '}
-                    {tab === 'Call sheet' && s.slot
-                      ? 'jadwal Hari ' + s.slot.day
-                      : 'adegan ' + s.no}
+              <div>
+                <b>03</b>
+                <span>Kedai Ratih</span> INT <span>SIANG</span>
+              </div>
+              <div>
+                <b>12</b>
+                <span>Kedai Ratih</span> INT <span>SIANG</span>
+              </div>
+              <div>
+                <b>14A</b>
+                <span>Halaman</span> EXT <span>MALAM</span>
+              </div>
+            </div>
+            <div className="hp-foot">
+              BREAKDOWN &nbsp; / &nbsp; PENJADWALAN &nbsp; / &nbsp; PRODUKSI
+            </div>
+          </div>
+          <section>
+            <div className="line hp-home-brand">
+              <div className="brand">
+                <img src={icon} width="35" alt="" />
+                HongScript
+              </div>
+              {v && projectButton}
+            </div>
+            {!v ? (
+              <>
+                <h1>Mulai dari mana?</h1>
+                <p>Bedah naskah, susun jadwal syuting, lalu siapkan lembar kru.</p>
+                <div className="actions">
+                  <button className="solid" onClick={() => open('Proyek baru')}>
+                    <Plus size={18} />
+                    Buat proyek
                   </button>
-                  <label className="inline">
-                    <input
-                      type="checkbox"
-                      defaultChecked={read('always') === 'yes'}
-                      onChange={(e) => remember('always', e.target.checked ? 'yes' : 'no')}
-                    />
-                    Selalu buka layar terakhir
-                  </label>
-                </>
-              )}
-            </>
-          )}
-          {popup}
-          {!dialog && error && <p role="alert">{error}</p>}
-        </section>
+                  <button className="outline" onClick={() => run(library)}>
+                    <FolderOpen size={18} />
+                    Buka proyek
+                  </button>
+                </div>
+                <button className="text" onClick={() => run(example)} disabled={busy}>
+                  Coba proyek contoh <ArrowUpRight />
+                </button>
+                <button
+                  className="hp-learn"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      await example();
+                      teach(true);
+                    })
+                  }
+                >
+                  <PlayCircle size={23} weight="fill" />{' '}
+                  <span>
+                    Belajar dengan contoh<small>14 bab mengikuti alur video MMS</small>
+                  </span>
+                  <CaretDown size={15} />
+                </button>
+                <p className="desc">
+                  Menerima jadwal kru? Buka PDF atau pesan WhatsApp dari produksi. Berkas JSON hanya
+                  untuk pengelola proyek.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1>
+                  {prod(v.source).example ? 'Contoh · ' : ''}
+                  {v.name}
+                </h1>
+                {!s ? (
+                  <>
+                    <h2>Isi adegan pertama</h2>
+                    <p>
+                      Proyek tersimpan di perangkat ini. Tentukan tanggal saat jadwal sudah siap.
+                    </p>
+                    <div className="actions">
+                      <button className="solid" onClick={() => open('Tambah scene')}>
+                        Ketik adegan
+                      </button>
+                      <button className="outline" onClick={() => open('Impor naskah')}>
+                        Impor naskah
+                      </button>
+                      <button
+                        onClick={() => {
+                          remember(native ? 'last' : 'last-web', '');
+                          setView(undefined);
+                          baseline(undefined);
+                        }}
+                      >
+                        Nanti saja
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      {dayKey(s)} · {date(s.slot?.date || null)} · Draf {prod(v.source).revision}
+                    </p>
+                    <button className="solid" onClick={() => resume(false)}>
+                      Lanjutkan{' '}
+                      {tab === 'Call sheet' && s.slot
+                        ? 'jadwal Hari ' + s.slot.day
+                        : 'adegan ' + s.no}
+                    </button>
+                    <label className="inline">
+                      <input
+                        type="checkbox"
+                        defaultChecked={read('always') === 'yes'}
+                        onChange={(e) => remember('always', e.target.checked ? 'yes' : 'no')}
+                      />
+                      Selalu buka layar terakhir
+                    </label>
+                  </>
+                )}
+              </>
+            )}
+            {popup}
+            {!dialog && error && <p role="alert">{error}</p>}
+          </section>
+        </div>
       </main>
+    );
+  if (planning)
+    return (
+      <>
+        <Planner
+          key={v.key}
+          v={v}
+          s={s}
+          dirty={dirty}
+          busy={busy}
+          store={store}
+          leave={leave}
+          canUndo={!!history.length}
+          canRedo={!!redo.length}
+          undo={() => revert(false)}
+          redo={() => revert(true)}
+          guide={guide}
+          setGuide={teach}
+          open={(key) => {
+            if (key === 'Proyek lokal') void run(library);
+            else open(key);
+          }}
+          copyProject={(doc) =>
+            void run(async () => activate(await load(await create(JSON.stringify(doc)))))
+          }
+          apply={(doc, note) => {
+            commit(reflect(v, doc));
+            notify(note || 'Perubahan diterapkan ke draf.');
+          }}
+          pick={(sid) => {
+            const scene = v.scenes.find((r) => r.id === sid);
+            if (scene) go(scene);
+          }}
+          work={(target) => {
+            remember('surface-' + v.key, 'set');
+            plan(false);
+            show(target);
+          }}
+        />
+        {popup}
+        {!dialog && (error || info) && (
+          <button
+            className="toast"
+            role="status"
+            onClick={() => {
+              notify('');
+              warn('');
+            }}
+          >
+            {error || info}
+          </button>
+        )}
+      </>
     );
   return (
     <div data-preset={mode}>
@@ -1100,6 +1181,15 @@ function App() {
             HongScript
           </div>
           <div className="mobile-workbar">
+            <button
+              aria-label="Kembali ke penjadwalan"
+              onClick={() => {
+                plan(true);
+                remember('surface-' + v.key, 'planner');
+              }}
+            >
+              <Rows size={20} />
+            </button>
             {projectButton}
             <button
               className="mobile-project"
@@ -1146,6 +1236,15 @@ function App() {
             })}
           </Tabs.List>
           <div className="tools">
+            <button
+              className="hp-back"
+              onClick={() => {
+                plan(true);
+                remember('surface-' + v.key, 'planner');
+              }}
+            >
+              <Rows /> Papan
+            </button>
             <ToggleGroup
               className="segments preset"
               aria-label="Tampilan"

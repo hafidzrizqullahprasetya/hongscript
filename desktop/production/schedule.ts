@@ -225,7 +225,18 @@ export function conflicts(p: Doc, day: number, unit = '') {
   const cast = calls(p, day, unit);
   for (const { s, start, end } of plan.timed) {
     if (unit && s.unit !== unit) continue;
-    for (const id of members(s)) {
+    for (const id of new Set(
+      [
+        ...members(s),
+        s.set,
+        s.location,
+        s.unit,
+        s.sequence,
+        s.dayNight,
+        s.intExt,
+        s.scriptDay,
+      ].filter(Boolean),
+    )) {
       const who = p.contents.element[id].name;
       for (const flag of Object.values(p.contents.redflag))
         if (
@@ -257,23 +268,41 @@ export function conflicts(p: Doc, day: number, unit = '') {
   return problems;
 }
 // Offline HTML uses shooting days only. The desktop also reads calendar events via Rust.
-export function dailyWork(p: Doc) {
+export function dailyWork(p: Doc, selected?: string[], unit = '') {
   const list = days(p).list;
-  const actors = [...new Set(sheets(p).flatMap((s) => castIds(p, s)))];
+  const actors = selected ?? [...new Set(sheets(p).flatMap((s) => castIds(p, s)))];
   const work = actors.map((id) => {
     const el = p.contents.element[id],
       cat = category(p, id);
-    const jobs = list.map((d) => d.ids.some((sid) => sheet(p, sid).elements[id]));
+    const rule = prod(p).dayRules?.[id];
+    const jobs = list.map((d) =>
+      d.ids.some((sid) => {
+        const sh = sheet(p, sid);
+        return (
+          (!unit || unit === sh.unit) &&
+          (!!sh.elements[id] ||
+            [
+              sh.set,
+              sh.location,
+              sh.unit,
+              sh.sequence,
+              sh.intExt,
+              sh.dayNight,
+              sh.scriptDay,
+            ].includes(id))
+        );
+      }),
+    );
     const first = jobs.indexOf(true),
       last = jobs.lastIndexOf(true);
     const codes = jobs.map((w, i) =>
       w
         ? (i === first ? 'S' : '') + 'W' + (i === last ? 'F' : '')
-        : i > first && i < last && (cat.allowHoldDays || el.allowHoldDays)
+        : i > first && i < last && (rule?.hold ?? (cat.allowHoldDays || el.allowHoldDays))
           ? 'H'
           : '',
     );
-    if (cat.allowDrop || el.allowDrop) {
+    if (rule?.drop ?? (cat.allowDrop || el.allowDrop)) {
       let prev = first,
         gap = 0,
         a = -1,
@@ -288,13 +317,18 @@ export function dailyWork(p: Doc) {
           prev = i;
         }
       });
-      if (a >= 0 && gap > (el.minDropDays || cat.minDropDays || 1) && codes[a + 1] === 'H') {
+      if (
+        a >= 0 &&
+        gap > (rule?.gap || el.minDropDays || cat.minDropDays || 1) &&
+        codes[a + 1] === 'H'
+      ) {
         codes[a] += 'D';
         codes[b] = 'P' + codes[b];
         codes.fill('', a + 1, b);
       }
     }
     return {
+      id,
       name: el.name,
       work: jobs.filter(Boolean).length,
       hold: codes.filter((x) => x === 'H').length,

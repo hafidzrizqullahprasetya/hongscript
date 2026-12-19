@@ -1,0 +1,226 @@
+import { useState } from 'react';
+import { type Doc, sheets, name } from './model';
+import { addScene } from './projects';
+import { move } from './schedule';
+
+type Draft = {
+  no: string;
+  ie: string;
+  set: string;
+  time: string;
+  players: string;
+  selected: boolean;
+  synopsis: string;
+};
+function parseScript(text: string, fdx: boolean) {
+  const rows: Draft[] = [];
+  const heading = (raw: string, no = '') => {
+    const line = raw.trim().replace(/\s+#([^#]+)#\s*$/, (_, id) => {
+      no ||= id;
+      return '';
+    });
+    const match = line.match(
+      /^(?:(\d+[A-Z0-9-]*)[. ]+\s*)?(INT\.?\/EXT|INT|EXT|I\/E|DALAM|LUAR)\.?\s+(.+?)(?:\s+[-–—]\s+(.+))?$/i,
+    );
+    if (!match && !fdx) return false;
+    const ie = match?.[2].toUpperCase() || '';
+    rows.push({
+      no: no || match?.[1] || String(rows.length + 1),
+      ie: ie === 'DALAM' ? 'INT' : ie === 'LUAR' ? 'EXT' : ie,
+      set: match?.[3] || line,
+      time: match?.[4] || '',
+      players: '',
+      selected: true,
+      synopsis: '',
+    });
+    return true;
+  };
+  if (fdx) {
+    if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw Error('Deklarasi eksternal tidak didukung.');
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.querySelector('parsererror') || doc.documentElement.localName !== 'FinalDraft')
+      throw Error('Berkas FDX tidak valid.');
+    for (const node of doc.querySelectorAll('FinalDraft > Content > Paragraph')) {
+      const line = Array.from(node.querySelectorAll('Text'))
+        .map((n) => n.textContent)
+        .join('')
+        .trim();
+      if (!line) continue;
+      const kind = node.getAttribute('Type');
+      if (kind === 'Scene Heading') heading(line, node.getAttribute('Number') || '');
+      else if (kind === 'Character' && rows.length) {
+        const row = rows.at(-1)!;
+        row.players = [
+          ...new Set(
+            [...row.players.split(', '), line.replace(/\s*\([^)]*\)$/, '').trim()].filter(Boolean),
+          ),
+        ].join(', ');
+      }
+    }
+  } else for (const line of text.split(/\r?\n/)) heading(line);
+  if (!rows.length)
+    throw Error(
+      'Tidak ada judul adegan yang dikenali. Gunakan baris seperti 12 INT. KEDAI RATIH - SIANG.',
+    );
+  return rows;
+}
+export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => void) => void }) {
+  const [source, setSource] = useState(''),
+    [rows, setRows] = useState<Draft[]>([]),
+    [error, say] = useState('');
+  const [episode, ep] = useState(''),
+    [mins, duration] = useState(60),
+    [parking, park] = useState(true);
+  function read(text: string, fdx = false) {
+    say('');
+    try {
+      setRows(parseScript(text, fdx));
+    } catch (err) {
+      say((err as Error).message);
+      setRows([]);
+    }
+  }
+  const keys = new Set(
+    sheets(p)
+      .filter((s) => name(p, s.sequence).trim().toLowerCase() === episode.trim().toLowerCase())
+      .map((s) => s.scenes.toLowerCase()),
+  );
+  const bad = new Set<number>();
+  rows.forEach((r, i) => {
+    if (!r.selected) return;
+    const key = r.no.trim().toLowerCase();
+    if (!key || !r.set.trim() || keys.has(key)) bad.add(i);
+    keys.add(key);
+  });
+  const count = rows.filter((r) => r.selected).length;
+  return (
+    <div className="hs-import">
+      <p className="desc">
+        Pilih Final Draft (.fdx), teks atau Fountain. Hanya judul adegan dan nama tokoh dari FDX
+        yang dibaca. Tinjau pemain tanpa dialog dan kebutuhan setiap adegan secara manual.
+      </p>
+      <input
+        type="file"
+        aria-label="Berkas naskah"
+        accept=".fdx,.txt,.fountain"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (!f) return;
+          setRows([]);
+          try {
+            if (f.size > 8000000) throw Error('Gunakan naskah di bawah 8 MB.');
+            read(await f.text(), /\.fdx$/i.test(f.name));
+          } catch (err) {
+            say(String(err));
+          }
+        }}
+      />
+      {!rows.length ? (
+        <>
+          <label>
+            Atau tempel judul adegan
+            <textarea
+              rows={5}
+              value={source}
+              placeholder={'12 INT. KEDAI RATIH - SIANG\n13 EXT. HALAMAN - MALAM'}
+              onChange={(e) => setSource(e.target.value)}
+            />
+          </label>
+          <button className="solid" disabled={!source.trim()} onClick={() => read(source)}>
+            Tinjau naskah
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="grid3">
+            <label>
+              Episode
+              <input placeholder="Opsional" value={episode} onChange={(e) => ep(e.target.value)} />
+            </label>
+            <label>
+              Estimasi awal (menit)
+              <input
+                type="number"
+                min={1}
+                max={1440}
+                value={mins}
+                onChange={(e) => duration(+e.target.value)}
+              />
+            </label>
+            <label>
+              Tujuan
+              <select value={Number(parking)} onChange={(e) => park(!!+e.target.value)}>
+                <option value={1}>Cadangan</option>
+                <option value={0}>Belum terjadwal</option>
+              </select>
+            </label>
+          </div>
+          <p>
+            {count} dari {rows.length} adegan dipilih. Nomor dapat diubah sebelum menambahkan.
+          </p>
+          {rows.map((r, i) => (
+            <div className="hs-import-row" key={i}>
+              <input
+                aria-label={'Ambil baris ' + (i + 1)}
+                type="checkbox"
+                checked={r.selected}
+                onChange={() =>
+                  setRows(rows.map((x, j) => (i === j ? { ...x, selected: !x.selected } : x)))
+                }
+              />
+              {(['no', 'ie', 'set', 'time', 'players'] as const).map((key, k) => (
+                <label key={key}>
+                  {['Nomor', 'Ruang', 'Set', 'Waktu', 'Pemain'][k]}
+                  <input
+                    value={r[key]}
+                    onChange={(e) =>
+                      setRows(rows.map((x, j) => (i === j ? { ...x, [key]: e.target.value } : x)))
+                    }
+                  />
+                </label>
+              ))}
+              {bad.has(i) && <p role="alert">Nomor ganda atau isian belum lengkap.</p>}
+            </div>
+          ))}
+          <div className="actions">
+            <button onClick={() => setRows([])}>Kembali</button>
+            <button
+              className="solid"
+              disabled={!!bad.size || !count || !Number.isInteger(mins) || mins < 1 || mins > 1440}
+              onClick={() =>
+                apply((doc) => {
+                  for (const r of rows)
+                    if (r.selected) {
+                      const id = addScene(
+                        doc,
+                        {
+                          no: r.no,
+                          sequence: episode,
+                          players: r.players,
+                          set: r.set,
+                          dayNight: r.time,
+                          intExt: r.ie,
+                          location: '',
+                          scriptDay: '',
+                          unit: '',
+                          synopsis: '',
+                          minutes: mins,
+                          pages: 0,
+                        },
+                        0,
+                      );
+                      if (parking) move(doc, id, '', true);
+                    }
+                })
+              }
+            >
+              Tambahkan {count} adegan
+            </button>
+          </div>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}

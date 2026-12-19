@@ -6,7 +6,6 @@ import {
   prod,
   initialize,
   sheets,
-  category,
   members,
   blank,
   defaultUse,
@@ -242,6 +241,33 @@ export function reviewImport(raw: unknown) {
       !Array.isArray(data.archives ?? [])
     )
       throw Error('Rincian produksi tidak lengkap.');
+    if (!Array.isArray(data.boards ?? [])) throw Error('Daftar papan tidak valid.');
+    for (const alt of data.boards ?? []) {
+      if (
+        !alt.id ||
+        !alt.title?.trim() ||
+        !Array.isArray(alt.main?.strips) ||
+        !Array.isArray(alt.reserve?.strips) ||
+        !alt.main.calendar?.specialDays
+      )
+        throw Error('Alternatif papan tidak lengkap.');
+      const used = new Set<string>();
+      for (const strip of [...alt.main.strips, ...alt.reserve.strips]) {
+        if (strip.sheet) {
+          if (!ids.has(strip.sheet) || used.has(strip.sheet))
+            throw Error('Ada strip hilang atau ganda di papan alternatif.');
+          used.add(strip.sheet);
+        }
+      }
+    }
+    for (const [id, related] of Object.entries(data.links ?? {})) {
+      if (
+        !Object.hasOwn(element, id) ||
+        !Array.isArray(related) ||
+        related.some((k) => !Object.hasOwn(element, k))
+      )
+        throw Error('Tautan elemen tidak valid.');
+    }
     for (const t of Object.values(data.transport)) {
       const valid = (v: unknown) => v === null || Number.isSafeInteger(v);
       if (

@@ -1,6 +1,11 @@
 export function configureWeb() {
   document.documentElement.dataset.surface = 'web';
-  if (!['http:', 'https:'].includes(location.protocol) || !('serviceWorker' in navigator)) return;
+  if (
+    import.meta.env.DEV ||
+    !['http:', 'https:'].includes(location.protocol) ||
+    !('serviceWorker' in navigator)
+  )
+    return;
   void navigator.serviceWorker.register('./offline.js').catch(() => {});
 }
 import type { Project } from '../../production/model';

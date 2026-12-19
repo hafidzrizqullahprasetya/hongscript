@@ -6,7 +6,7 @@
 
 ## Mulai dari kebiasaan kerja
 
-Di [desktop M1](m1/hasil.md), aplikasi pertama kali membuka salinan Zona Merah. Ikon folder menyediakan pilihan salin dan impor JSON. Toggle **Classic | Modern** tetap terlihat di kepala layar. Tabel ini merangkum arah pengembangan kedua preset.
+Pada versi sekarang, buka **Belajar dengan contoh** untuk membuat salinan Zona Merah dan mengikuti [panduan penjadwalan](ruang-jadwal.md). Di layar Di set, tersedia pilihan Classic dan Modern. Ikon folder menyediakan pilihan salin dan impor JSON. Tabel ini merangkum arah pengembangan kedua preset.
 
 | Pilihan | Classic | Modern |
 |---|---|---|
@@ -40,7 +40,7 @@ Pencarian perintah menerima istilah Inggris dan Indonesia. Sertakan legenda warn
 | CSV DaVinci Resolve | Jalur impor log take sudah ada | Pertahankan sebagai log kamera. Jangan menganggapnya jadwal atau rekap breakdown. |
 | CSV jadwal dan ekspor resmi Movie Magic yang diizinkan | Kandidat jalur masuk awal dari mitra | Dapatkan contoh anonim, petakan kolom, uji pemisah, angka ⅛, karakter non-ASCII dan nomor berawalan nol. |
 | Excel XLSX | Usulan lanjutan | Pilih sheet, petakan kolom, tampilkan nilai yang tak terbaca. Data formula tidak dieksekusi. |
-| Final Draft FDX dan PDF naskah | Usulan lanjutan | Tinjau hasil pemisahan scene, episode, heading dan revisi. Naskah tidak memuat semua keputusan penjadwalan. PDF pindai perlu evaluasi tersendiri. |
+| Final Draft FDX dan PDF naskah | FDX dasar dapat ditinjau. PDF belum tersedia | Tinjau hasil pemisahan scene, episode, heading dan revisi. Naskah tidak memuat semua keputusan penjadwalan. PDF pindai perlu evaluasi tersendiri. |
 | Proyek native `.mmsx` | Belum didukung langsung | Gunakan ekspor resmi yang dapat dibaca dan sudah diuji. Jika tidak tersedia, lanjutkan pada sumber lama. |
 
 Catat format, versi, asal contoh, cakupan bidang dan kegagalan tiap pengujian. Gunakan hanya contoh yang diizinkan. Data asli PH, catatan pribadi dan kredensial tidak masuk Git.

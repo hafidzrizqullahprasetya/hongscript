@@ -29,7 +29,14 @@ export type Calendar = {
   prodStart: string;
   daysOff: number;
   specialDays: Record<string, string>;
-  events: { type: string; startDate: string; endDate: string; elements: string[]; note: string }[];
+  events: {
+    id?: string;
+    type: string;
+    startDate: string;
+    endDate: string;
+    elements: string[];
+    note: string;
+  }[];
 };
 export type Segment = { type: string; calendar: Calendar; strips: Strip[] };
 export type Use = {
@@ -100,6 +107,11 @@ export type Details = {
 export type Template = { paper: 'A4' | 'Letter'; compact: boolean; columns: string[] };
 export type Production = {
   zone?: Zone;
+  boards?: { id: string; title: string; main: Segment; reserve: Segment }[];
+  references?: Record<string, string>;
+  links?: Record<string, string[]>;
+  dayRules?: Record<string, { hold: boolean; drop: boolean; gap: number }>;
+  sceneInfo?: Record<string, { screen: string; sunrise: string; sunset: string }>;
   example?: boolean;
   preparing?: boolean;
   meeting?: Record<string, string>;
@@ -144,6 +156,7 @@ export type Project = {
     category: Record<
       string,
       {
+        id?: string;
         name: string;
         code?: string;
         allowHoldDays?: boolean;
@@ -161,7 +174,15 @@ export type Project = {
     };
     redflag: Record<
       string,
-      { elementId: string; startDate: string; endDate: string; flagType: string; note: string }
+      {
+        id?: string;
+        color?: string;
+        elementId: string;
+        startDate: string;
+        endDate: string;
+        flagType: string;
+        note: string;
+      }
     >;
     production?: Production;
   };
@@ -300,6 +321,9 @@ export function setUse(p: Doc, sid: Id, id: Id, use: Use) {
     throw Error('Periksa elemen, pemakai, jumlah dan durasi.');
   sh.elements[id] = true;
   prod(p).details[sid].uses[id] = use;
+  for (const related of prod(p).links?.[id] ?? []) {
+    if (!sh.elements[related]) setUse(p, sid, related, defaultUse(p, related));
+  }
 }
 export function checklist(p: Doc, sh: Sheet) {
   const d = prod(p).details[sh.id];

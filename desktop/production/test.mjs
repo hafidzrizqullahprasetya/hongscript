@@ -701,3 +701,168 @@ test('Panggilan pribadi mengikuti pemain yang dipilih dan hanya adegannya', () =
   assert.deepEqual(fieldCopy(before, 'Makeup FX', undefined, undefined, c.id), []);
   assert.doesNotMatch(JSON.stringify(fieldCopy(before, 'Pembaca')), /Jemput|Nadia Kirana/);
 });
+
+import {
+  addBanner,
+  saveBoard,
+  addEvent,
+  assignUnit,
+  duplicateSheet,
+  fromTemplate,
+  attach,
+} from './planning.ts';
+import { castGroup, grid, reportNames, planReport } from './planReports.ts';
+test('Papan alternatif, banner dan pemindahan jamak tidak mengubah naskah', () => {
+  const q = initialize(raw),
+    initial = structuredClone(sheets(q));
+  addBanner(q, scene('29B').id, 'Pindah unit');
+  saveBoard(q, 'Sebelum hujan');
+  const snapshot = prod(q).boards[0];
+  const ids = ['29B', '29C'].map((no) => scene(no).id);
+  const proposal = propose(q, {
+    kind: 'many',
+    ids,
+    before: days(q).list[3].boundary,
+    reserve: false,
+  });
+  const result = preview(q, proposal).next;
+  assert.deepEqual(sheets(result), initial);
+  assert.deepEqual(days(result).list[3].ids.slice(-2), ids);
+  assert.deepEqual(days(q).list[2].ids.slice(1, 3), ids);
+  assert.throws(() => preview(result, proposal), /sudah/);
+  const restored = preview(result, propose(result, { kind: 'restore', id: snapshot.id })).next;
+  assert.deepEqual(days(restored), days(q));
+  assert.ok(board(restored).main.strips.some((s) => s.text === 'Pindah unit'));
+  assert.deepEqual(reviewImport(JSON.parse(JSON.stringify(restored))).issues, []);
+});
+test('Tiga aturan sortir menjaga banner, cadangan dan batas hari', () => {
+  const q = initialize(raw);
+  const rules = ['location', 'set', 'scenes'].map((key) => ({ key, desc: true }));
+  const next = preview(q, propose(q, { kind: 'sort', scope: 'all', day: 1, rules })).next;
+  const structure = (p) => board(p).main.strips.map((st) => (st.sheet ? 'A' : st.id));
+  assert.deepEqual(structure(next), structure(q));
+  assert.deepEqual(days(next).reserve, days(q).reserve);
+  assert.deepEqual(days(next).unscheduled, days(q).unscheduled);
+  assert.throws(
+    () =>
+      preview(q, propose(q, { kind: 'sort', scope: 'all', day: 1, rules: [...rules, ...rules] })),
+    /tiga/,
+  );
+});
+test('Batas otomatis menghitung durasi dari adegan yang belum terjadwal', () => {
+  const q = fromTemplate(p, 'Kedai', '');
+  assert.deepEqual(sheets(q), []);
+  assert.deepEqual(q.contents.meta.contacts, []);
+  assert.deepEqual(prod(q).observations, []);
+  assert.ok(!prod(q).boards && !prod(q).documents);
+  for (const no of ['03', '12', '14A'])
+    addScene(
+      q,
+      {
+        no,
+        set: 'Kedai Ratih',
+        scriptDay: '',
+        unit: '',
+        location: '',
+        dayNight: '',
+        intExt: '',
+        players: 'Nara',
+        sequence: '',
+        minutes: 80,
+        pages: 11,
+        synopsis: '',
+      },
+      0,
+    );
+  const auto = preview(q, propose(q, { kind: 'auto', minutes: 160, start: '2027-01-11' })).next;
+  assert.deepEqual(
+    days(auto).list.map((d) => d.ids.length),
+    [2, 1],
+  );
+  const joined = preview(
+    auto,
+    propose(auto, { kind: 'join', boundary: days(auto).list[0].boundary }),
+  ).next;
+  assert.deepEqual(
+    days(joined).list.map((d) => d.ids.length),
+    [3],
+  );
+  const revised = preview(
+    joined,
+    propose(joined, {
+      kind: 'calendar',
+      date: '2027-01-11',
+      value: 'travel',
+      week: 96,
+      start: '2027-01-11',
+    }),
+  ).next;
+  assert.equal(days(revised).list[0].date, '2027-01-12');
+  assert.throws(
+    () =>
+      preview(
+        q,
+        propose(q, { kind: 'calendar', date: '2027-01-11', value: '', week: 127, start: '' }),
+      ),
+    /hari kerja/,
+  );
+});
+test('Adegan baru setelah salinan papan masuk cadangan dan tautan tidak berulang', () => {
+  const q = initialize(raw),
+    sid = scene('29B').id;
+  saveBoard(q, 'Semua di cadangan', true);
+  const copy = duplicateSheet(q, sid, '29B-2');
+  assert.notEqual(copy, sid);
+  const ids = castIds(q, sheet(q, sid));
+  prod(q).links = { [ids[0]]: [ids[1]], [ids[1]]: [ids[0]] };
+  const dest = scene('8').id;
+  delete sheet(q, dest).elements[ids[0]];
+  attach(q, dest, ids[0]);
+  assert.ok(sheet(q, dest).elements[ids[1]]);
+  const unit = assignUnit(q, [copy, sid], 'Unit ekstra');
+  assert.equal(sheet(q, sid).unit, unit);
+  assert.equal(sheet(q, copy).unit, unit);
+  const restored = preview(q, propose(q, { kind: 'restore', id: prod(q).boards[0].id })).next;
+  assert.equal(days(restored).list.length, 0);
+  assert.equal(days(restored).reserve.length, sheets(restored).length);
+  assert.ok(days(restored).reserve.includes(copy));
+});
+test('DOOD menampilkan agenda, aturan per orang, batas lokasi serta pilihan kategori', () => {
+  const q = initialize(raw),
+    sid = scene('29B').id,
+    sh = sheet(q, sid),
+    actor = castIds(q, sh)[0];
+  addEvent(q, 'fitting', '2026-10-15', '2026-10-15', [actor], 'Kostum');
+  addEvent(q, 'flag', '2026-10-28', '2026-10-28', [sh.location], 'Catatan batas');
+  assert.ok(conflicts(q, 3).some((x) => x.element === sh.location));
+  prod(q).dayRules = { [actor]: { hold: false, drop: false, gap: 2 } };
+  const matrix = grid(q, castGroup(q));
+  const person = matrix.rows.find((e) => e.id === actor);
+  assert.equal(person.hold, 0);
+  assert.match(person.cells[matrix.columns.findIndex((c) => c.date === '2026-10-15')], /FT/);
+  const loc = grid(q, q.contents.element[sh.location].category_id);
+  assert.match(
+    loc.rows.find((e) => e.id === sh.location).cells[loc.columns.findIndex((c) => c.day === 3)],
+    /W/,
+  );
+});
+test('Dua belas laporan diturunkan dari draf dan mengecualikan data privat', () => {
+  const q = initialize(raw),
+    sid = scene('29B').id;
+  const marker = 'PRIVAT-PLANNER';
+  prod(q).details[sid].private = marker;
+  prod(q).references = { x: marker };
+  q.contents.meta.contacts[0].phone = marker;
+  addEvent(q, 'flag', '2026-10-28', '2026-10-28', [castIds(q, sheet(q, sid))[0]], marker);
+  assert.equal(reportNames.length, 12);
+  for (let i = 0; i < reportNames.length; i++) {
+    const rep = planReport(q, i, castGroup(q));
+    assert.ok(rep.sections.length, rep.title);
+    assert.match(rep.subtitle, /DRAF/);
+    assert.ok(![message(rep), csv(rep), JSON.stringify(rep)].some((s) => s.includes(marker)));
+    for (const sec of rep.sections)
+      for (const r of sec.rows) assert.equal(r.length, sec.headers.length);
+  }
+  const filtered = planReport(q, 0, castGroup(q), '', '2026-10-28', '2026-10-28');
+  assert.equal(filtered.sections[0].rows.length, 4);
+});
