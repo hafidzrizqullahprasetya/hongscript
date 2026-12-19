@@ -2,6 +2,7 @@ import {
   castIds,
   category,
   minutes,
+  name,
   members,
   parse,
   prod,
@@ -13,6 +14,24 @@ import {
   type Travel,
 } from './model.ts';
 
+import { collisions } from './units.ts';
+
+export function dayOffset(date: string, minutes: number) {
+  const base = new Date(date + 'T12:00:00Z');
+  base.setUTCDate(base.getUTCDate() + Math.floor(minutes / 1440));
+  return base.toISOString().slice(0, 10);
+}
+export const calendarDate = (iso: string) =>
+  new Date(iso + 'T12:00:00Z').toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+export const datedTime = (date: string, minutes: number) =>
+  (minutes < 0 || minutes >= 1440 ? calendarDate(dayOffset(date, minutes)) + ' · ' : '') +
+  dot(((minutes % 1440) + 1440) % 1440);
 export function board(p: Doc) {
   const boards = Object.values(p.contents.stripboard);
   const b =
@@ -44,13 +63,14 @@ export function days(p: Doc) {
   const iso = () => date.toISOString().slice(0, 10);
   function available() {
     const special = cal.specialDays[iso().replaceAll('-', '')];
-    return special ? special === 'workday' : !(cal.daysOff & (1 << (date.getUTCDay() + 6) % 7));
+    return special ? special === 'workday' : !(cal.daysOff & (1 << ((date.getUTCDay() + 6) % 7)));
   }
   const result: { day: number; date: string; ids: string[]; boundary: string }[] = [];
   let ids: string[] = [];
   for (const st of main.strips) {
     if (st.sheet) ids.push(st.sheet);
     if (st.type !== 'day') continue;
+    if (!Number.isFinite(+date)) throw Error('Isi tanggal syuting pertama di Papan jadwal.');
     let guard = 0;
     while (!available()) {
       if (++guard > 3660) throw Error('Tidak ada hari kerja di kalender.');
@@ -128,10 +148,46 @@ export function slots(p: Doc, day: number) {
 export function transport(p: Doc, day: number, id: string): Travel {
   return prod(p).transport[day + '/' + id] ?? { locked: null, pickup: null, travel: null };
 }
+// Times are minutes relative to midnight of the production date, including adjacent dates.
+export function makeupPlan(block: number, prep: number, t: Travel) {
+  const call = t.locked ?? block - 60,
+    end = call + prep;
+  const pickup = t.pickup ?? block - 90;
+  const independent = t.selfArrival != null;
+  const arrival = t.selfArrival ?? (t.travel == null ? null : pickup + t.travel);
+  const latestPickup =
+    independent || t.travel == null || t.buffer == null ? null : call - t.travel - t.buffer;
+  const invalid = (arrival ?? pickup) + (t.buffer ?? 0) > call;
+  return {
+    call,
+    end,
+    pickup,
+    independent,
+    arrival,
+    latestPickup,
+    invalid,
+    latestStart: block - prep,
+    margin: block - end,
+    late: Math.max(0, end - block),
+  };
+}
+export function makeupSuggestion(p: Doc, day: number, person: string) {
+  const note = p.contents.meta.days[day]?.note || '';
+  const candidate = note
+    .split(/\.\s+|\n/)
+    .find(
+      (line) =>
+        line.toLowerCase().includes(name(p, person).toLowerCase()) && /prostetik|rias/i.test(line),
+    );
+  const at = candidate?.match(/\bmulai\s+([01]?\d|2[0-3])[.:]([0-5]\d)\b/i);
+  return at ? { minutes: +at[1] * 60 + +at[2], basecamp: /\bbasecamp\b/i.test(candidate!) } : null;
+}
 export function calls(p: Doc, day: number, unit = '') {
   const plan = slots(p, day);
-  const rows = plan.timed.filter((x) => !unit || x.s.unit === unit);
-  const people = [...new Set(rows.flatMap((x) => castIds(p, x.s)))];
+  const rows = plan.timed;
+  const people = [
+    ...new Set(rows.filter((x) => !unit || x.s.unit === unit).flatMap((x) => castIds(p, x.s))),
+  ];
   return people.map((id) => {
     const appearances = rows.filter((x) => x.s.elements[id]);
     const on = appearances[0].start,
@@ -143,26 +199,20 @@ export function calls(p: Doc, day: number, unit = '') {
       .filter((x) => x.use.user === id);
     const source = uses.filter((x) => x.start === on);
     const prep = source.reduce((total, x) => total + x.use.minutes, 0) || 60;
-    const t = transport(p, day, id),
-      call = t.locked ?? block - 60,
-      end = call + prep;
-    const pickup = t.pickup ?? block - 90;
-    const arrival = t.travel === null ? null : pickup + t.travel;
-    const invalid = pickup > call || (arrival !== null && arrival > call);
+    const t = transport(p, day, id);
+    const timing = makeupPlan(block, prep, t);
+    const needsEarly =
+      timing.call < plan.cfg.crew && source.some((x) => x.use.department === 'Makeup FX');
     return {
       id,
       name: p.contents.element[id].name,
       actor: p.contents.element[id].properties.actor || '',
-      call,
-      end,
-      late: Math.max(0, end - block),
+      ...timing,
+      needsEarly,
       block,
       on,
       prep,
       transport: t,
-      pickup,
-      arrival,
-      invalid,
       uses,
       scenes: appearances.map((x) => x.s.id),
     };
@@ -171,7 +221,7 @@ export function calls(p: Doc, day: number, unit = '') {
 export function conflicts(p: Doc, day: number, unit = '') {
   const plan = slots(p, day),
     d = plan.date.replaceAll('-', '');
-  const problems: { scene: string; who: string; note: string }[] = [];
+  const problems: { scene: string; element: string; who: string; note: string }[] = [];
   const cast = calls(p, day, unit);
   for (const { s, start, end } of plan.timed) {
     if (unit && s.unit !== unit) continue;
@@ -184,7 +234,7 @@ export function conflicts(p: Doc, day: number, unit = '') {
           flag.startDate <= d &&
           flag.endDate >= d
         )
-          problems.push({ scene: s.id, who, note: flag.note || 'Tidak tersedia' });
+          problems.push({ scene: s.id, element: id, who, note: flag.note || 'Tidak tersedia' });
       for (const event of board(p).main.calendar.events)
         if (
           event.type === 'unavailable' &&
@@ -192,12 +242,13 @@ export function conflicts(p: Doc, day: number, unit = '') {
           event.startDate <= d &&
           event.endDate >= d
         )
-          problems.push({ scene: s.id, who, note: event.note || 'Tidak tersedia' });
+          problems.push({ scene: s.id, element: id, who, note: event.note || 'Tidak tersedia' });
       const range = prod(p).availability[day + '/' + id];
       const begin = cast.find((c) => c.id === id && c.scenes[0] === s.id)?.call ?? start;
       if (range && (range.start > begin || range.end < end))
         problems.push({
           scene: s.id,
+          element: id,
           who,
           note: 'Di luar jam tersedia ' + dot(range.start) + ' – ' + dot(range.end),
         });
@@ -252,3 +303,75 @@ export function dailyWork(p: Doc) {
   });
   return { work, labels: list.map((d) => String(d.day)) };
 }
+
+export type DayIssue = {
+  key: string;
+  text: string;
+  target: 'Jam kerja' | 'Bentrok' | 'Lintas unit' | 'Panggilan';
+  person?: string;
+  late?: number;
+};
+export function dayIssues(p: Doc, day: number) {
+  const plan = slots(p, day);
+  const result = new Map<string, DayIssue>();
+  const add = (issue: DayIssue) => result.set(issue.key, issue);
+  for (const x of conflicts(p, day))
+    add({
+      key: 'conflict/' + x.element + '/' + x.note,
+      text: x.who + ' · ' + x.note,
+      target: 'Bentrok',
+    });
+  if (!prod(p).zone)
+    add({ key: 'zone', text: 'Konfirmasi zona waktu produksi di Jam kerja.', target: 'Jam kerja' });
+  for (const { a, b } of collisions(prod(p).bookings ?? []))
+    if (a.date === plan.date || b.date === plan.date)
+      add({
+        key: 'units/' + a.id + '/' + b.id,
+        text:
+          name(p, a.element) +
+          ' · Bentrok ' +
+          a.unit +
+          ' (adegan ' +
+          sheet(p, a.scene).scenes +
+          ') / ' +
+          b.unit +
+          ' (adegan ' +
+          sheet(p, b.scene).scenes +
+          ')',
+        target: 'Lintas unit',
+      });
+  for (const c of calls(p, day)) {
+    const issue = (reason: string, description: string, late?: number) =>
+      add({
+        key: reason + '/' + c.id,
+        text: c.name + ' · ' + description,
+        target: 'Panggilan',
+        person: c.id,
+        late,
+      });
+    if (c.late) issue('makeup', 'Kurang ' + c.late + ' menit untuk blocking', c.late);
+    if (c.invalid) issue('pickup', c.independent ? 'Tiba terlalu lambat' : 'Jemput tidak valid');
+    if (c.needsEarly && !c.transport.earlyReady)
+      issue('early', 'Konfirmasi kesiapan sebelum jam kru');
+    const teamCall = prod(p).divisionCalls?.[day + '/Makeup FX'];
+    if (
+      teamCall != null &&
+      c.uses.some((u) => u.sid === c.scenes[0] && u.use.department === 'Makeup FX') &&
+      teamCall > c.call
+    )
+      add({
+        key: 'attendance/' + c.id,
+        text: 'Jam hadir Makeup FX melewati awal rias ' + c.name + '. Periksa Jam kerja.',
+        target: 'Jam kerja',
+      });
+    if (c.needsEarly && (c.independent ? c.transport.buffer == null : c.latestPickup === null))
+      issue(
+        'travel',
+        c.independent
+          ? 'Lengkapi persiapan sebelum rias'
+          : 'Lengkapi perjalanan dan persiapan sebelum rias',
+      );
+  }
+  return [...result.values()];
+}
+export const blockers = (p: Doc, day: number) => dayIssues(p, day).map((issue) => issue.text);

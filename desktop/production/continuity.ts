@@ -40,7 +40,8 @@ export function addCue(p: Doc, c: Cue) {
   approved.push(c);
 }
 export function seedCues(p: Doc) {
-  if (p.name !== 'Zona Merah Season 2' || prod(p).cues.length) return;
+  if ((!prod(p).example && p.id !== '1df7e103-7b7b-41a2-b1d5-f1d062fa9f0c') || prod(p).cues.length)
+    return;
   function link(
     no: string,
     subject: string,
@@ -143,7 +144,9 @@ export function inventory(p: Doc, day = 0, unit = '', department = '') {
       }[];
     }
   >();
-  const calendar = days(p).list.flatMap((d) => slots(p, d.day).timed.map((x) => ({ ...x, day: d.day })));
+  const calendar = days(p).list.flatMap((d) =>
+    slots(p, d.day).timed.map((x) => ({ ...x, day: d.day })),
+  );
   for (const s of sheets(p)) {
     const slot = calendar.find((x) => x.s.id === s.id);
     if ((day && slot?.day !== day) || (unit && s.unit !== unit)) continue;

@@ -81,7 +81,15 @@ export type DaySettings = {
   rest: number;
   change: number;
 };
-export type Travel = { locked: number | null; pickup: number | null; travel: number | null };
+export type Travel = {
+  locked: number | null;
+  pickup: number | null;
+  travel: number | null;
+  buffer?: number | null;
+  selfArrival?: number | null;
+  earlyReady?: boolean;
+};
+export type Zone = 'WIB' | 'WITA' | 'WIT';
 export type Details = {
   uses: Record<string, Use>;
   checks: Record<string, string>;
@@ -91,6 +99,11 @@ export type Details = {
 };
 export type Template = { paper: 'A4' | 'Letter'; compact: boolean; columns: string[] };
 export type Production = {
+  zone?: Zone;
+  example?: boolean;
+  preparing?: boolean;
+  meeting?: Record<string, string>;
+  divisionCalls?: Record<string, number>;
   documents?: import('./evidence').Attachment[];
   version: 1;
   revision: number;
@@ -170,7 +183,9 @@ export const minutes = (s: Sheet) => s.estHours * 60 + s.estMinutes;
 export const fraction = (n: number) =>
   [n >= 8 ? Math.floor(n / 8) : '', n % 8 ? (n % 8) + '/8' : ''].filter(Boolean).join(' ') || '0';
 export const time = (n: number) =>
-  [Math.floor(n / 60) % 24, n % 60].map((x) => String(x).padStart(2, '0')).join(':');
+  [((Math.floor(n / 60) % 24) + 24) % 24, ((n % 60) + 60) % 60]
+    .map((x) => String(x).padStart(2, '0'))
+    .join(':');
 export const parse = (s: string) => {
   const [h, m] = s.split(':').map(Number);
   return h * 60 + m;
@@ -186,7 +201,9 @@ export function update(p: Doc, mutate: (next: Doc) => void) {
   mutate(next);
   prod(next).revision++;
   const rows = sheets(next),
-    keys = rows.map((sh) => episode(next, sh).toLowerCase() + '\0' + sh.scenes.trim().toLowerCase());
+    keys = rows.map(
+      (sh) => episode(next, sh).toLowerCase() + '\0' + sh.scenes.trim().toLowerCase(),
+    );
   if (rows.some((sh) => !sh.scenes.trim()) || new Set(keys).size !== keys.length)
     throw Error('Nomor kosong atau ganda dalam episode.');
   return next;
@@ -318,7 +335,8 @@ export function initialize(raw: Project): Doc {
       },
     };
   }
-  const zona = p.name === 'Zona Merah Season 2';
+  const zona = p.id === '1df7e103-7b7b-41a2-b1d5-f1d062fa9f0c' || prod(p).example;
+  if (zona && !raw.contents.production) prod(p).zone = 'WIB';
   for (const sh of sheets(p)) {
     const existing = prod(p).details[sh.id];
     const d = existing ?? blank();
@@ -344,4 +362,5 @@ export type Archive = {
   day: number;
   revision: number;
   docs: import('./outputs').Report[];
+  units?: { id: string; name: string; docs: import('./outputs').Report[] }[];
 };

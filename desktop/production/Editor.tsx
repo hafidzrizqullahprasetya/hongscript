@@ -31,7 +31,8 @@ export function Split({ p, id, change }: EditorProps) {
       set: s.set,
     })),
   );
-  const patch = (i: number, x: Partial<Part>) => set(rows.map((r, j) => (i === j ? { ...r, ...x } : r)));
+  const patch = (i: number, x: Partial<Part>) =>
+    set(rows.map((r, j) => (i === j ? { ...r, ...x } : r)));
   return (
     <form
       onSubmit={(e) => {
@@ -94,7 +95,9 @@ export function Split({ p, id, change }: EditorProps) {
                   type="checkbox"
                   checked={r.cast.includes(k)}
                   onChange={(e) =>
-                    patch(i, { cast: e.target.checked ? [...r.cast, k] : r.cast.filter((x) => x !== k) })
+                    patch(i, {
+                      cast: e.target.checked ? [...r.cast, k] : r.cast.filter((x) => x !== k),
+                    })
                   }
                 />
                 {name(p, k)}
@@ -136,7 +139,8 @@ export function Details({ p, id, change }: EditorProps) {
             const detail = prod(q).details[id];
             detail.private = field('private');
             detail.shared = field('shared');
-            for (const [k, v] of data) if (k.startsWith('check.')) detail.checks[k.slice(6)] = String(v);
+            for (const [k, v] of data)
+              if (k.startsWith('check.')) detail.checks[k.slice(6)] = String(v);
             if (key && !field('include') && sh.elements[key]) detach(q, sheet(q, id), key);
             if (key && field('include')) {
               const people = field('people')
@@ -210,9 +214,14 @@ export function Details({ p, id, change }: EditorProps) {
                 <input name="department" required defaultValue={u.department} list="departments" />
               </label>
               <datalist id="departments">
-                {checklist(p, sh).map((c) => (
-                  <option key={c.label}>{c.label}</option>
-                ))}
+                {checklist(p, sh)
+                  .sort(
+                    (a, b) =>
+                      Number(b.status === 'Sudah diisi') - Number(a.status === 'Sudah diisi'),
+                  )
+                  .map((c) => (
+                    <option key={c.label}>{c.label}</option>
+                  ))}
               </datalist>
               <label>
                 Kondisi
@@ -241,19 +250,21 @@ export function Details({ p, id, change }: EditorProps) {
         </label>
         <details>
           <summary>Pemeriksaan per divisi</summary>
-          {checklist(p, sh).map((c) => (
-            <div key={c.label} className="line checkrow">
-              <span>{c.label}</span>
-              {c.status === 'Sudah diisi' ? (
-                <b>{c.status}</b>
-              ) : (
-                <select aria-label={c.label} name={'check.' + c.label} defaultValue={c.status}>
-                  <option>Belum diperiksa</option>
-                  <option>Tidak diperlukan</option>
-                </select>
-              )}
-            </div>
-          ))}
+          {checklist(p, sh)
+            .sort((a, b) => Number(b.status === 'Sudah diisi') - Number(a.status === 'Sudah diisi'))
+            .map((c) => (
+              <div key={c.label} className="line checkrow">
+                <span>{c.label}</span>
+                {c.status === 'Sudah diisi' ? (
+                  <b>Ada kebutuhan</b>
+                ) : (
+                  <select aria-label={c.label} name={'check.' + c.label} defaultValue={c.status}>
+                    <option>Belum diperiksa</option>
+                    <option>Tidak diperlukan</option>
+                  </select>
+                )}
+              </div>
+            ))}
         </details>
         <button className="solid next">Terapkan pada scene ini</button>
       </form>
@@ -277,11 +288,10 @@ export function SceneEdit({ p, id, change }: EditorProps) {
           );
           const row = sheet(q, id),
             min = Number(data.get('minutes'));
-          row.eigths = Number(data.get('eighths'));
+          row.eigths = Number(data.get('pages')) * 8 + Number(data.get('part'));
           row.estHours = Math.floor(min / 60);
           row.estMinutes = min % 60;
-          row.unit = String(data.get('unit'));
-          for (const k of ['set', 'location', 'scriptDay', 'intExt', 'dayNight'] as const) {
+          for (const k of ['set', 'location', 'scriptDay', 'intExt', 'dayNight', 'unit'] as const) {
             const group = Object.entries(q.contents.category).find(([, c]) => c.code === k)?.[0];
             const label = String(data.get(k) || '').trim();
             if (group && label) row[k] = element(q, group, label);
@@ -298,18 +308,42 @@ export function SceneEdit({ p, id, change }: EditorProps) {
           <input required name="no" defaultValue={sh.scenes} />
         </label>
         <label>
-          Halaman dalam 1/8
-          <input required type="number" name="eighths" min={0} defaultValue={sh.eigths} />
+          Halaman utuh
+          <input
+            required
+            type="number"
+            name="pages"
+            min={0}
+            defaultValue={Math.floor(sh.eigths / 8)}
+          />
+        </label>
+        <label>
+          Pecahan halaman
+          <select name="part" defaultValue={sh.eigths % 8}>
+            {Array.from({ length: 8 }, (_, i) => (
+              <option key={i} value={i}>
+                {i}/8
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           Estimasi (menit)
-          <input type="number" required name="minutes" min={1} max={1440} defaultValue={minutes(sh)} />
+          <input
+            type="number"
+            required
+            name="minutes"
+            min={1}
+            max={1440}
+            defaultValue={minutes(sh)}
+          />
         </label>
       </div>
       <div className="grid2">
         {(
           [
-            ['set', 'Set'],
+            ['set', 'Tempat dalam cerita'],
+            ['unit', 'Unit'],
             ['location', 'Lokasi syuting'],
             ['scriptDay', 'Hari cerita'],
             ['intExt', 'INT / EXT'],
@@ -329,18 +363,7 @@ export function SceneEdit({ p, id, change }: EditorProps) {
           </label>
         ))}
       </div>
-      <label>
-        Unit
-        <select name="unit" defaultValue={sh.unit}>
-          {Object.values(p.contents.element)
-            .filter((el) => category(p, el.id)?.code === 'unit')
-            .map((el) => (
-              <option key={el.id} value={el.id}>
-                {el.name}
-              </option>
-            ))}
-        </select>
-      </label>
+
       <label>
         Sinopsis
         <textarea name="synopsis" rows={3} defaultValue={sh.synopsis} />

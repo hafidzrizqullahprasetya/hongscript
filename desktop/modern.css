@@ -342,42 +342,16 @@
   [data-preset='Modern'] .tools .preset button {
     padding-inline: 8px;
   }
-  [data-preset='Modern'] .mobile-project {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    background: #191a1e;
-    color: white;
-    padding: 0 17px;
-    min-height: 49px;
-    border-radius: 0;
-    text-align: left;
-  }
-  [data-preset='Modern'] .mobile-project strong {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  [data-preset='Modern'] .mobile-project span {
-    font-size: 12px;
-    color: #dedfe6;
-  }
   [data-preset='Modern'] .mobile-project[aria-expanded='true'] svg:last-child {
     transform: rotate(180deg);
   }
-  [data-preset='Modern'] .mobile-project[aria-expanded='false'] + aside {
-    display: none;
-  }
-  [data-preset='Modern'] .mobile-project + aside {
+  [data-preset='Modern'] .workspace > aside {
     padding-top: 8px;
   }
-  [data-preset='Modern'] .mobile-project + aside .entry {
+  [data-preset='Modern'] .workspace > aside .entry {
     min-width: 145px;
   }
-  [data-preset='Modern'] .mobile-project + aside .filter input {
+  [data-preset='Modern'] .workspace > aside .filter input {
     font-size: 16px;
   }
   [data-preset='Modern'] .workspace main {

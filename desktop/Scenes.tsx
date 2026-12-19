@@ -32,6 +32,7 @@ type Props = {
   v: View;
   s: Scene;
   tab: string;
+  publishDay: (day: number) => void;
   go: (s: Scene) => void;
   edit: () => void;
   open: (key: string) => void;
@@ -108,7 +109,7 @@ function Times({
             </button>
             <p className="desc">
               Rias selesai pukul {clock(risk.end)}.{' '}
-              {call?.note.split('. ').find((x) => x.includes('basecamp'))}.
+              {call?.note.split('. ').find((x) => x.includes('basecamp'))}
             </p>
           </div>
         </>
@@ -161,7 +162,7 @@ function Needs({ groups, modern }: { groups: Scene['groups']; modern?: boolean }
     </>
   );
 }
-export function Scenes({ v, s, tab, go, edit, show, open, modern }: Props) {
+export function Scenes({ v, s, tab, go, edit, show, open, modern, publishDay }: Props) {
   const call = v.calls.find((c) => c.day === s.slot?.day);
   const day = v.scenes.filter((t) => dayKey(t) === dayKey(s));
   const language: Record<string, string> = {
@@ -176,22 +177,38 @@ export function Scenes({ v, s, tab, go, edit, show, open, modern }: Props) {
   const check = checklist(v.source, sheet(v.source, s.id));
   return (
     <>
-      <div className="hero" style={{ '--strip': s.bg, '--inkStrip': s.ink } as React.CSSProperties}>
-        <div>
-          <small>
-            {scene
-              ? [s.ep, s.ie.toUpperCase(), language[s.time] || s.time]
-                  .filter(Boolean)
-                  .join('　 /　 ')
-              : v.name}
-          </small>
-          <h1>{heading}</h1>
-          <p>{scene ? s.place : date(s.slot?.date || null)}</p>
+      {tab !== 'Call sheet' && (
+        <div
+          className="hero"
+          style={{ '--strip': s.bg, '--inkStrip': s.ink } as React.CSSProperties}
+        >
+          <div>
+            <small>
+              {scene
+                ? [s.ep, s.ie.toUpperCase(), language[s.time] || s.time]
+                    .filter(Boolean)
+                    .join('　 /　 ')
+                : v.name}
+            </small>
+            <h1>{heading}</h1>
+            <p>{scene ? s.place : date(s.slot?.date || null)}</p>
+          </div>
+          <strong className={modern && scene && s.no.length > 4 ? 'long-id' : undefined}>
+            {scene ? s.no : s.slot ? 'H' + s.slot.day : '—'}
+          </strong>
         </div>
-        <strong className={modern && scene && s.no.length > 4 ? 'long-id' : undefined}>
-          {scene ? s.no : s.slot ? 'H' + s.slot.day : '—'}
-        </strong>
-      </div>
+      )}
+      {tab === 'Breakdown' && !s.slot && (
+        <div className="actions">
+          <b>{dayKey(s)}</b>
+          <button className="outline" onClick={() => open('Tambah scene')}>
+            Tambah adegan lagi
+          </button>
+          <button className="solid" onClick={() => open('Stripboard')}>
+            Masukkan ke jadwal
+          </button>
+        </div>
+      )}
       {scene && (
         <div className="facts">
           {[
@@ -247,7 +264,10 @@ export function Scenes({ v, s, tab, go, edit, show, open, modern }: Props) {
                 Pecah scene
               </button>
               <small>
-                {check.filter((x) => x.status === 'Belum diperiksa').length} divisi belum diperiksa
+                <button className="text" onClick={() => open('Rincian divisi')}>
+                  Tinjau kebutuhan divisi (
+                  {check.filter((x) => x.status === 'Belum diperiksa').length})
+                </button>
               </small>
             </div>
             <button className="text next" onClick={() => show('Continuity')}>
@@ -257,7 +277,9 @@ export function Scenes({ v, s, tab, go, edit, show, open, modern }: Props) {
           <Times open={open} s={s} call={call} show={show} />
         </div>
       )}
-      {tab === 'Call sheet' && <CallSheet v={v} s={s} go={go} open={open} />}
+      {tab === 'Call sheet' && (
+        <CallSheet publishDay={publishDay} v={v} s={s} go={go} open={open} />
+      )}
       {tab === 'Continuity' && (
         <Continuity
           v={v}

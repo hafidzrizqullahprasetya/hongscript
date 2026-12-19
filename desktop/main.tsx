@@ -1,7 +1,8 @@
-import { Field } from './production/Field';
+import { Field } from './production/Field.tsx';
 import {
   Directory,
   NewScene,
+  NewProject,
   Bank,
   SchedulePage,
   Archives,
@@ -13,7 +14,7 @@ import { sheets, name, takeMatch } from './production/model';
 import { SourceManager } from './production/Sources';
 import { SquaresFour, Plus } from '@phosphor-icons/react';
 import './workspace.css';
-import { Units } from './production/Units';
+import { Units } from './production/Units.tsx';
 import { Ask } from './production/Ask';
 import { AccountMenu, served, useAccount } from './production/Account';
 import {
@@ -24,7 +25,7 @@ import {
   Stack,
   ListBullets,
 } from '@phosphor-icons/react';
-import { Pilot } from './production/Pilot';
+import { Pilot } from './production/Pilot.tsx';
 import { Board } from './production/Board';
 import type { Proposal } from './production/revisions';
 import { Split, Details, SceneEdit } from './production/Editor';
@@ -76,11 +77,13 @@ import {
 import './studio.css';
 import './app.css';
 import './production.css';
+import { publish } from './production/revisions';
 import { configureDesktop } from './src/desktop';
 import { configureWeb } from './src/web';
 import { configurePad } from './src/ipad';
 import './src/ipad/pad.css';
 import './modern.css';
+import './crew.css';
 if (native) configureDesktop();
 else configureWeb();
 if (
@@ -118,8 +121,16 @@ const commands = [
   ['Continuity', 'Catatan scene'],
   ['Departemen', 'Kebutuhan harian'],
 ];
-const preferred = (view: View) => view.scenes.find((s) => s.no === '29B') ?? view.scenes[0];
-const errors = (e: unknown) => String(e);
+const preferred = (view: View) =>
+  view.scenes.find((s) => s.id === read('scene-' + view.key)) ??
+  (prod(view.source).example ? view.scenes.find((s) => s.no === '29B') : undefined) ??
+  view.scenes[0];
+const errors = (e: unknown) =>
+  e instanceof DOMException && ['QuotaExceededError', 'SecurityError'].includes(e.name)
+    ? 'Penyimpanan tidak tersedia atau penuh. Cadangkan proyek sebagai JSON.'
+    : e instanceof Error
+      ? e.message
+      : String(e);
 const fileTitles: Record<string, string> = {
   pdf: 'PDF breakdown scene',
 
@@ -136,24 +147,38 @@ function Modal({
   children: ReactNode;
   close: () => void;
 }) {
+  const formRef = useRef<HTMLDivElement>(null);
+  const touched = useRef(false);
+  const [leaving, confirmLeave] = useState(false);
+  const guard = name === 'Proyek baru' || name === 'Tambah adegan';
   return (
     <Dialog.Root
       open
       onOpenChange={(o) => {
-        if (!o) close();
+        if (o) return;
+        if (guard && touched.current) {
+          confirmLeave(true);
+          formRef.current?.scrollTo(0, 0);
+        } else close();
       }}
     >
       <Dialog.Portal>
         <Dialog.Backdrop className="veil" />
         <Dialog.Popup
+          ref={formRef}
+          onInput={() => {
+            touched.current = true;
+          }}
           className={
             'popup' +
-            (['Stripboard', 'Ekspor', 'Arsip revisi', 'Menu produksi'].includes(name)
+            (['Papan jadwal · Stripboard', 'Ekspor', 'Arsip revisi', 'Menu produksi'].includes(name)
               ? ' wide'
               : '')
           }
           initialFocus={() =>
-            document.querySelector<HTMLElement>('.popup input[type=search],.popup textarea') ?? true
+            document.querySelector<HTMLElement>(
+              '.popup input[name=title],.popup input[name=no],.popup input[type=search],.popup textarea',
+            ) ?? true
           }
         >
           <div className="line">
@@ -162,6 +187,24 @@ function Modal({
               <X size={18} />
             </Dialog.Close>
           </div>
+          {leaving && (
+            <div className="summary" role="alert">
+              <p>Isian belum disimpan.</p>
+              <div className="actions">
+                <button
+                  className="solid"
+                  onClick={() => {
+                    confirmLeave(false);
+                    formRef.current?.querySelector('form')?.requestSubmit();
+                  }}
+                >
+                  Simpan draf
+                </button>
+                <button onClick={() => confirmLeave(false)}>Lanjutkan mengedit</button>
+                <button onClick={close}>Buang perubahan</button>
+              </div>
+            </div>
+          )}
           {children}
         </Dialog.Popup>
       </Dialog.Portal>
@@ -171,6 +214,8 @@ function Modal({
 const viewIcons = [FilmSlate, ClipboardText, ArrowsClockwise, Stack];
 
 function App() {
+  const [resuming, resume] = useState(false);
+  const [ready, setReady] = useState(false);
   const [v, setView] = useState<View>(),
     [id, select] = useState(''),
     [tab, show] = useState('Breakdown');
@@ -191,6 +236,7 @@ function App() {
   const [proposal, proposeChange] = useState<Proposal>();
   const [railOpen, setRailOpen] = useState(false);
   const askTrigger = useRef<HTMLButtonElement>(null);
+  const mobileMenu = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
   const modern = mode === 'Modern';
   const drawer = modern && asking;
@@ -200,7 +246,8 @@ function App() {
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previous;
-      askTrigger.current?.focus({ preventScroll: true });
+      const trigger = mobileMenu.current?.getClientRects().length ? mobileMenu : askTrigger;
+      trigger.current?.focus({ preventScroll: true });
     };
   }, [drawer]);
   function toggleAsk() {
@@ -236,15 +283,24 @@ function App() {
     show('Breakdown');
     document.querySelector('main')?.scrollTo(0, 0);
   }
-  function activate(view: View) {
-    if (!view.scenes.length) throw Error('Proyek kosong. Pilih proyek dengan breakdown.');
+  function activate(view: View, returning = false) {
+    resume(returning && !!view.scenes.length && !view.draft && read('always') !== 'yes');
     setAsking(false);
     setView(view);
     baseline(view);
     undoStack([]);
     redoStack([]);
     filterBy('');
-    go(preferred(view));
+    if (view.scenes.length) {
+      go(preferred(view));
+      const last = read('tab-' + view.key);
+      if (last && tabs.includes(last)) show(last);
+      filterBy(read('filter-' + view.key) || '');
+    } else {
+      select('');
+      groupBy('');
+      close();
+    }
     if (view.key === 'volatile')
       notify('Penyimpanan browser terkunci. Unduh salinan JSON untuk menyimpan perubahan.');
     if (view.draft) open('Pemulihan');
@@ -262,20 +318,40 @@ function App() {
     }
   }
   async function library() {
-    const available = await list();
-    setCopies(available);
     open('Proyek lokal');
+    setCopies(await list());
+  }
+  async function example() {
+    try {
+      const demo = await load(await create());
+      activate(demo);
+    } catch (err) {
+      if (native) throw err;
+      const view = await load('zona');
+      if (view.key !== 'volatile') throw err;
+      activate(view);
+    }
   }
   useEffect(() => {
     void run(async () => {
       try {
-        activate(await load());
-      } catch (e) {
-        await library().catch(() => open('Proyek lokal'));
-        throw e;
+        const available = await list();
+        setCopies(available);
+        const last = read(native ? 'last' : 'last-web');
+        if (last && available.some((x) => x.key === last)) activate(await load(last), true);
+      } catch (err) {
+        warn('Gagal membuka penyimpanan lokal. ' + errors(err));
+      } finally {
+        setReady(true);
       }
     });
   }, []);
+  useEffect(() => {
+    if (!v || !s) return;
+    remember('scene-' + v.key, s.id);
+    remember('tab-' + v.key, tab);
+    remember('filter-' + v.key, filter);
+  }, [v?.key, s?.id, tab, filter]);
   useEffect(() => {
     if (!info) return;
     const t = setTimeout(() => notify(''), 5500);
@@ -295,9 +371,9 @@ function App() {
     undoStack([...history.slice(-79), v]);
     redoStack([]);
     const target = next.scenes.find((r) => r.id === id) ?? next.scenes[0];
-    select(target.id);
-    groupBy(dayKey(target));
-    if (!matches(target, filter)) filterBy('');
+    select(target?.id || '');
+    groupBy(target ? dayKey(target) : '');
+    if (target && !matches(target, filter)) filterBy('');
     setView(next);
     close();
   }
@@ -318,8 +394,8 @@ function App() {
       undoStack(stack.slice(0, -1));
     }
     const target = next.scenes.find((r) => r.id === id) ?? next.scenes[0];
-    select(target.id);
-    groupBy(dayKey(target));
+    select(target?.id || '');
+    groupBy(target ? dayKey(target) : '');
     setView(next);
   }
   // Serialize draft and explicit writes. An older draft must never win over Save.
@@ -340,7 +416,11 @@ function App() {
       return;
     }
     void run(async () => {
-      await persist(v, false);
+      try {
+        await persist(v, false);
+      } catch (e) {
+        throw Error('Gagal menyimpan. Perubahan masih terbuka. ' + errors(e));
+      }
       pendingDraft.current = null;
       baseline(v);
       notify(native ? 'Salinan tersimpan di perangkat.' : 'Perubahan tersimpan di browser ini.');
@@ -355,7 +435,7 @@ function App() {
       if (e.key === 'Escape' && !dialog && !asking) setRailOpen(false);
       if (!e.metaKey && !e.ctrlKey) return;
       const key = e.key.toLowerCase();
-      if (dialog) return;
+      if (dialog || !v || !s || resuming) return;
       if (key === 'k') {
         e.preventDefault();
         open('Cari perintah atau scene');
@@ -436,8 +516,12 @@ function App() {
   );
   async function inspect(file: File) {
     const text = await file.text();
-    const r = await inspectJSON(text);
-    review({ ...r, text });
+    try {
+      const r = await inspectJSON(text);
+      review({ ...r, text });
+    } catch {
+      throw Error('Berkas JSON tidak valid. Proyek aktif tetap aman. Pilih cadangan lain.');
+    }
   }
   function sceneLink(sh: Scene) {
     return (
@@ -471,35 +555,78 @@ function App() {
       name={
         dialog === 'Reports'
           ? 'Ekspor'
-          : dialog === 'Day Break'
-            ? 'Tutup Hari · Day Break'
-            : dialog.split('|')[0]
+          : dialog === 'Stripboard'
+            ? 'Papan jadwal · Stripboard'
+            : dialog === 'Lembar set'
+              ? 'Lembar kru'
+              : dialog === 'Tambah scene'
+                ? 'Tambah adegan'
+                : dialog === 'Day Break'
+                  ? 'Tutup Hari · Day Break'
+                  : dialog.split('|')[0]
       }
       close={close}
     >
       {dialog === 'Pilot' && <Pilot />}
-      {dialog === 'Menu produksi' && <Directory open={open} library={() => run(library)} />}
+      {dialog === 'Menu produksi' && (
+        <>
+          <Directory open={open} library={() => run(library)} />
+          <div className="actions">
+            <button className="outline" onClick={() => open('Cari perintah atau scene')}>
+              Cari perintah atau adegan
+            </button>
+            <label className="inline">
+              <input
+                type="checkbox"
+                defaultChecked={read('always') === 'yes'}
+                onChange={(e) => remember('always', e.target.checked ? 'yes' : 'no')}
+              />
+              Selalu buka layar terakhir
+            </label>
+            <button
+              className="outline"
+              onClick={() => {
+                const next = mode === 'Modern' ? 'Classic' : 'Modern';
+                preset(next);
+                remember('appearance', next);
+              }}
+            >
+              Tampilan {mode === 'Modern' ? 'Classic' : 'Modern'}
+            </button>
+            <button className="outline" onClick={() => choose('Tanya HongScript')}>
+              Tanya
+            </button>
+            {served && (
+              <button className="outline" onClick={() => open('Ruang kerja')}>
+                Ruang kerja
+              </button>
+            )}
+          </div>
+        </>
+      )}
       {dialog === 'Proyek baru' && (
-        <NewScene
-          onCreate={(p) => run(async () => activate(await load(await create(JSON.stringify(p)))))}
+        <NewProject
+          busy={busy}
+          create={(p) => run(async () => activate(await load(await create(JSON.stringify(p)))))}
         />
       )}
       {dialog === 'Proyek lokal' && (
         <>
           {anyChanges}
+          <p className="desc">
+            Proyek disimpan di perangkat ini. Cadangkan JSON sebelum berganti perangkat atau
+            membersihkan data browser. Berkas kerja berisi data pribadi.
+          </p>
           <fieldset disabled={busy || (dirty && !!v)}>
             <div className="actions">
               <button className="solid" onClick={() => open('Proyek baru')}>
                 Proyek baru
               </button>
-              <button
-                className="outline"
-                onClick={() => run(async () => activate(await load(await create())))}
-              >
-                Salin Zona Merah
+              <button className="outline" onClick={() => run(example)}>
+                Coba proyek contoh
               </button>
               <label className="file">
-                Buka salinan JSON
+                Buka berkas cadangan (.json)
                 <input
                   type="file"
                   accept=".json"
@@ -633,6 +760,34 @@ function App() {
           </small>
         </>
       )}
+      {v && dialog === 'Tambah scene' && (
+        <NewScene
+          v={v}
+          s={s}
+          add={(spec, day, after) => {
+            try {
+              let sid = '';
+              const doc = update(v.source, (p) => {
+                sid = addScene(p, spec, day, after);
+              });
+              const next = reflect(v, doc);
+              if (!s) {
+                void run(async () => {
+                  await persist(next, false);
+                  activate(next);
+                  notify('Adegan tersimpan di Belum terjadwal.');
+                });
+                return;
+              }
+              commit(next);
+              go(next.scenes.find((sh) => sh.id === sid)!);
+              notify('Scene ditambahkan pada draf.');
+            } catch (e) {
+              warn(errors(e));
+            }
+          }}
+        />
+      )}
       {v && s && (
         <>
           {dialog === 'Lembar set' && (
@@ -655,7 +810,13 @@ function App() {
             <DayForm p={v.source} day={s.slot.day} change={change} />
           )}
           {dialog.startsWith('Panggilan|') && s.slot && (
-            <CastForm p={v.source} day={s.slot.day} person={dialog.slice(10)} change={change} />
+            <CastForm
+              cancel={close}
+              p={v.source}
+              day={s.slot.day}
+              person={dialog.slice(10)}
+              change={change}
+            />
           )}
           {dialog === 'Reports' && (
             <Documents
@@ -748,26 +909,6 @@ function App() {
             />
           )}
           {dialog === 'Element Manager' && <Bank v={v} s={s} change={change} open={open} go={go} />}
-          {dialog === 'Tambah scene' && (
-            <NewScene
-              v={v}
-              s={s}
-              add={(spec, day, after) => {
-                try {
-                  let sid = '';
-                  const doc = update(v.source, (p) => {
-                    sid = addScene(p, spec, day, after);
-                  });
-                  const next = reflect(v, doc);
-                  commit(next);
-                  go(next.scenes.find((sh) => sh.id === sid)!);
-                  notify('Scene ditambahkan pada draf.');
-                } catch (e) {
-                  warn(errors(e));
-                }
-              }}
-            />
-          )}
           {dialog === 'Urutan naskah' && (
             <>
               <button className="outline" onClick={() => open('Tambah scene')}>
@@ -852,7 +993,98 @@ function App() {
       {error && <p role="alert">{error}</p>}
     </Modal>
   );
-  if (!v || !s) return <main>{popup || error || 'Membuka proyek…'}</main>;
+  if (!ready) return <main>Membuka proyek…</main>;
+  const projectButton = (
+    <button className="project-access" onClick={() => run(library)}>
+      <FolderOpen size={18} /> Proyek
+    </button>
+  );
+  if (!v || !s || resuming)
+    return (
+      <main className="start-screen">
+        <section>
+          <div className="line">
+            <div className="brand">
+              <img src={icon} width="35" alt="" />
+              HongScript
+            </div>
+            {v && projectButton}
+          </div>
+          {!v ? (
+            <>
+              <h1>Mulai dari mana?</h1>
+              <p>Susun jadwal syuting atau buka lembar yang kamu terima.</p>
+              <div className="actions">
+                <button className="solid" onClick={() => open('Proyek baru')}>
+                  <Plus size={18} />
+                  Buat proyek
+                </button>
+                <button className="outline" onClick={() => run(library)}>
+                  <FolderOpen size={18} />
+                  Buka proyek
+                </button>
+              </div>
+              <button className="text" onClick={() => run(example)} disabled={busy}>
+                Coba proyek contoh <ArrowUpRight />
+              </button>
+              <p className="desc">
+                Menerima jadwal kru? Buka PDF atau pesan WhatsApp dari produksi. Berkas JSON hanya
+                untuk pengelola proyek.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1>
+                {prod(v.source).example ? 'Contoh · ' : ''}
+                {v.name}
+              </h1>
+              {!s ? (
+                <>
+                  <h2>Isi adegan pertama</h2>
+                  <p>Proyek tersimpan di perangkat ini. Tentukan tanggal saat jadwal sudah siap.</p>
+                  <div className="actions">
+                    <button className="solid" onClick={() => open('Tambah scene')}>
+                      Ketik adegan
+                    </button>
+                    <button
+                      onClick={() => {
+                        remember(native ? 'last' : 'last-web', '');
+                        setView(undefined);
+                        baseline(undefined);
+                      }}
+                    >
+                      Nanti saja
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>
+                    {dayKey(s)} · {date(s.slot?.date || null)} · Draf {prod(v.source).revision}
+                  </p>
+                  <button className="solid" onClick={() => resume(false)}>
+                    Lanjutkan{' '}
+                    {tab === 'Call sheet' && s.slot
+                      ? 'jadwal Hari ' + s.slot.day
+                      : 'adegan ' + s.no}
+                  </button>
+                  <label className="inline">
+                    <input
+                      type="checkbox"
+                      defaultChecked={read('always') === 'yes'}
+                      onChange={(e) => remember('always', e.target.checked ? 'yes' : 'no')}
+                    />
+                    Selalu buka layar terakhir
+                  </label>
+                </>
+              )}
+            </>
+          )}
+          {popup}
+          {!dialog && error && <p role="alert">{error}</p>}
+        </section>
+      </main>
+    );
   return (
     <div data-preset={mode}>
       <Tabs.Root
@@ -867,13 +1099,48 @@ function App() {
             <img src={icon} alt="" width="35" height="35" />
             HongScript
           </div>
+          <div className="mobile-workbar">
+            {projectButton}
+            <button
+              className="mobile-project"
+              aria-controls="project-rail"
+              aria-expanded={railOpen}
+              onClick={() => setRailOpen(!railOpen)}
+            >
+              <ListBullets size={16} />
+              <strong>
+                {railOpen ? 'Daftar adegan' : (prod(v.source).example ? 'Contoh · ' : '') + v.name}
+              </strong>
+              <CaretDown size={14} />
+            </button>
+            <button className="solid" disabled={!dirty || busy} onClick={store}>
+              Simpan
+            </button>
+            <button
+              ref={mobileMenu}
+              aria-label="Menu produksi"
+              onClick={() => open('Menu produksi')}
+            >
+              <SquaresFour size={20} />
+            </button>
+          </div>
           <Tabs.List className="segments views" aria-label="Lembar produksi">
             {tabs.map((t, i) => {
               const Icon = viewIcons[i];
               return (
                 <Tabs.Tab key={t} value={t}>
                   {modern && Icon && <Icon size={17} aria-hidden="true" />}
-                  {t}
+                  <span className="full-tab">{t}</span>
+                  <span className="short-tab">
+                    {
+                      {
+                        Breakdown: 'Adegan',
+                        'Call sheet': 'Hari',
+                        Continuity: 'Continuity',
+                        Departemen: 'Divisi',
+                      }[t]
+                    }
+                  </span>
                 </Tabs.Tab>
               );
             })}
@@ -936,34 +1203,22 @@ function App() {
           </div>
         </header>
         <div className={'workspace' + (asking && !modern ? ' with-assistant' : '')}>
-          {modern && (
-            <button
-              className="mobile-project"
-              aria-controls="project-rail"
-              aria-expanded={railOpen}
-              inert={drawer}
-              onClick={() => setRailOpen(!railOpen)}
-            >
-              <ListBullets size={18} />
-              <strong>{railOpen ? 'Daftar scene' : v.name.replace(' Season 2', '')}</strong>
-              <span>
-                {dirty ? 'Belum disimpan' : group} · Sc. {s.no}
-              </span>
-              <CaretDown size={14} />
-            </button>
-          )}
-          <aside id="project-rail" inert={drawer}>
+          <aside id="project-rail" data-rail-open={railOpen} inert={drawer}>
             <div className="sideTitle">
               <div className="line">
                 <h2>{v.name.replace(' Season 2', '')}</h2>
-                <button title="Proyek lokal" aria-label="Proyek lokal" onClick={() => run(library)}>
-                  <FolderOpen size={21} />
-                </button>
+                {projectButton}
               </div>
               <span>
                 {v.name.endsWith(' Season 2') ? 'Musim 2 · ' : ''}
                 {v.scenes.length} scene
               </span>
+              {prod(v.source).example && (
+                <div className="sample">
+                  Contoh ·{' '}
+                  <button onClick={() => choose('Proyek baru')}>Mulai proyek sendiri</button>
+                </div>
+              )}
             </div>
             <div className="filter">
               <MagnifyingGlass size={18} />
@@ -1053,6 +1308,9 @@ function App() {
                     ? 'Salinan lokal · ' + v.key.slice(0, 6)
                     : 'Salinan di browser'}
               </small>
+              <button className="backup-link" onClick={() => open('Reports')}>
+                Cadangkan proyek
+              </button>
               <div className="line">
                 <button
                   aria-label="Urungkan"
@@ -1071,6 +1329,32 @@ function App() {
             </footer>
           </aside>
           <main inert={drawer}>
+            <div className="mobile-picker">
+              <select
+                aria-label="Pilih adegan"
+                value={s.id}
+                onChange={(e) => go(v.scenes.find((x) => x.id === e.target.value)!)}
+              >
+                {v.scenes.map((sc) => (
+                  <option key={sc.id} value={sc.id}>
+                    {dayKey(sc)} · {sc.ep} {sc.no} · {label(sc)}
+                  </option>
+                ))}
+              </select>
+              <button aria-label="Papan jadwal" onClick={() => open('Stripboard')}>
+                <CalendarBlank size={19} />
+              </button>
+              <button
+                aria-label="Urungkan"
+                disabled={!history.length}
+                onClick={() => revert(false)}
+              >
+                <ArrowCounterClockwise />
+              </button>
+              <button aria-label="Ulangi" disabled={!redo.length} onClick={() => revert(true)}>
+                <ArrowClockwise />
+              </button>
+            </div>
             {prod(v.source).markers?.length ? (
               <div className="changes">
                 <b>Diubah · Draf {prod(v.source).revision}</b>
@@ -1094,6 +1378,15 @@ function App() {
               <Scenes
                 modern={modern}
                 open={open}
+                publishDay={(day) => {
+                  try {
+                    const next = reflect(v, publish(v.source, day));
+                    commit(next);
+                    open('Lembar set');
+                  } catch (e) {
+                    warn(errors(e));
+                  }
+                }}
                 v={v}
                 s={s}
                 tab={tab}

@@ -1,11 +1,40 @@
 import { useState } from 'react';
 import { type EditorProps } from './Editor';
-import { prod, parse, time, members, name, sheet, sheets, takeMatch, type Doc, type Cue } from './model';
-import { calls, settings, conflicts, dot, days, board, transport, slots } from './schedule';
+import {
+  prod,
+  parse,
+  time,
+  members,
+  name,
+  sheet,
+  sheets,
+  takeMatch,
+  type Doc,
+  type Cue,
+} from './model';
+import {
+  makeupPlan,
+  makeupSuggestion,
+  dayIssues,
+  calendarDate,
+  datedTime,
+  calls,
+  settings,
+  dot,
+  days,
+  slots,
+} from './schedule';
 import { inventory, evidence, observe, addCue } from './continuity';
-import { type View, type Scene } from '../data';
+import { duration, type View, type Scene } from '../data';
 export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: number }) {
   const cfg = settings(p, day);
+  const teams = [
+    ...new Set(
+      slots(p, day).timed.flatMap(({ s }) =>
+        members(s).map((id) => prod(p).details[s.id].uses[id].department),
+      ),
+    ),
+  ];
   const input = (label: string, k: 'prep' | 'rest' | 'move' | 'change') => (
     <label>
       {label}
@@ -23,6 +52,16 @@ export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: num
         const minutes = (k: string) => parse(String(data.get(k)));
         change((q) => {
           const crew = minutes('crew');
+          const pr = prod(q);
+          pr.zone = data.get('zone') as 'WIB' | 'WITA' | 'WIT';
+          (pr.meeting ??= {})[day] = String(data.get('meeting') || '').trim();
+          teams.forEach((team, i) => {
+            const key = day + '/' + team;
+            const map = (pr.divisionCalls ??= {});
+            if (data.get('team' + i))
+              map[key] = minutes('team' + i) + Number(data.get('offset' + i)) * 1440;
+            else delete map[key];
+          });
           let pause = data.get('pause') ? minutes('pause') : -1;
           if (pause >= 0 && pause < crew) pause += 1440;
           prod(q).settings[day] = {
@@ -38,7 +77,8 @@ export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: num
               const start = minutes('start'),
                 end = minutes('end');
               prod(q).availability[day + '/' + id] = { start, end: end < start ? end + 1440 : end };
-            } else if (data.get('start') || data.get('end')) throw Error('Lengkapi kedua batas jam.');
+            } else if (data.get('start') || data.get('end'))
+              throw Error('Lengkapi kedua batas jam.');
             else delete prod(q).availability[day + '/' + id];
           }
           const note = String(data.get('daynote') || '').trim();
@@ -48,13 +88,22 @@ export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: num
       }}
     >
       <p className="desc">
-        Hari {day} · Durasi dalam menit. Jam istirahat kosong memakai jeda otomatis sebelum batas enam
-        jam.
+        Hari {day} · Durasi dalam menit. Jam istirahat kosong memakai jeda otomatis sebelum batas
+        enam jam.
       </p>
       <div className="grid3">
         <label>
           Kru masuk
           <input type="time" name="crew" required defaultValue={time(cfg.crew)} />
+        </label>
+        <label>
+          Zona produksi
+          <select name="zone" required defaultValue={prod(p).zone || ''}>
+            <option value="">Konfirmasi zona</option>
+            <option>WIB</option>
+            <option>WITA</option>
+            <option>WIT</option>
+          </select>
         </label>
         {input('Persiapan', 'prep')}
         {input('Pindah set', 'move')}
@@ -65,6 +114,37 @@ export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: num
         </label>
         {input('Lama jeda', 'rest')}
       </div>
+      <label>
+        Titik kumpul kru dan akses masuk
+        <input
+          name="meeting"
+          defaultValue={prod(p).meeting?.[day] || ''}
+          placeholder="Belum dikonfirmasi"
+        />
+      </label>
+      <details>
+        <summary>Jam hadir tiap divisi</summary>
+        <p>Isi hanya jam yang disepakati produksi. Kosong berarti belum dikonfirmasi.</p>
+        {teams.map((team, i) => {
+          const at = prod(p).divisionCalls?.[day + '/' + team];
+          return (
+            <div key={team} className="grid2">
+              <label>
+                {team}
+                <input type="time" name={'team' + i} defaultValue={at == null ? '' : time(at)} />
+              </label>
+              <label>
+                Hari kalender
+                <select name={'offset' + i} defaultValue={Math.floor((at ?? 0) / 1440)}>
+                  <option value="-1">Sehari sebelumnya</option>
+                  <option value="0">Hari syuting</option>
+                  <option value="1">Besoknya</option>
+                </select>
+              </label>
+            </div>
+          );
+        })}
+      </details>
       <label>
         Instruksi hari syuting
         <textarea name="daynote" defaultValue={p.contents.meta.days[day]?.note || ''} />
@@ -111,84 +191,234 @@ export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: num
     </form>
   );
 }
+function TimeInput({
+  label,
+  value,
+  onChange,
+  required = false,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (n: number | null) => void;
+  required?: boolean;
+}) {
+  const offset = Math.floor((value ?? 0) / 1440);
+  return (
+    <div className="grid2">
+      <label>
+        {label}
+        <input
+          aria-label={label}
+          type="time"
+          required={required}
+          value={value === null ? '' : time(value)}
+          onChange={(e) => onChange(e.target.value ? parse(e.target.value) + offset * 1440 : null)}
+        />
+      </label>
+      <label>
+        Hari kalender
+        <select
+          aria-label={'Hari kalender · ' + label}
+          value={offset}
+          disabled={value == null}
+          onChange={(e) => onChange(value! + (+e.target.value - offset) * 1440)}
+        >
+          {[...new Set([-1, 0, 1, offset])].map((n) => (
+            <option key={n} value={n}>
+              {n === 0 ? 'Hari syuting' : n > 0 ? '+' + n + ' hari' : n + ' hari'}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
 export function CastForm({
   p,
   day,
   change,
   person,
-}: Omit<EditorProps, 'id'> & { day: number; person: string }) {
+  cancel,
+}: Omit<EditorProps, 'id'> & { day: number; person: string; cancel: () => void }) {
   const c = calls(p, day).find((x) => x.id === person)!;
-  const [lock, set] = useState(c.transport.locked === null ? '' : time(c.call));
-  const [pickup, setPickup] = useState(time(c.pickup)),
-    [journey, travel] = useState(c.transport.travel?.toString() ?? '');
-  const start = lock ? parse(lock) : c.block - 60;
-  const stale = pickup && parse(pickup) + Number(journey) > start;
+  const [draft, set] = useState(c.transport);
+  const [self, arrive] = useState(c.independent);
+  const { crew } = settings(p, day);
+  const plan = makeupPlan(c.block, c.prep, draft);
+  const suggestion = makeupSuggestion(p, day, person);
+  const early =
+    plan.call < crew &&
+    c.uses.some((x) => x.sid === c.scenes[0] && x.use.department === 'Makeup FX');
+  const date = days(p).list[day - 1].date;
+  const show = (n: number) => datedTime(date, n);
+  function patch(values: Partial<typeof draft>) {
+    set({ ...draft, ...values, earlyReady: false });
+  }
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         change((q) => {
           prod(q).transport[day + '/' + person] = {
-            locked: lock ? start : null,
-            pickup: parse(pickup),
-            travel: journey ? +journey : null,
+            ...draft,
+            earlyReady: early && !!draft.earlyReady,
           };
-        }, 'Panggilan diperbarui. Periksa status transport.');
+        }, 'Panggilan diperbarui di draf.');
       }}
     >
       <h3>
-        {c.name} · Hari {day}
+        {c.name} · Hari {day} · {prod(p).zone || 'Zona belum dikonfirmasi'}
       </h3>
-      <p className="desc">
-        Kebutuhan {c.prep} menit · Blocking {dot(c.block)} · Set {dot(c.on)}
+      <p>
+        Jadwal aktif · Rias {show(c.call)}–{show(c.end)} ({c.prep} menit). Blocking {show(c.block)}{' '}
+        · Set {show(c.on)}.
       </p>
-      <label>
-        Mulai rias terkunci · kosong untuk otomatis
-        <input
-          aria-label="Mulai rias terkunci"
-          type="time"
-          value={lock}
-          onChange={(e) => set(e.target.value)}
-        />
-      </label>
-      {p.contents.meta.days[day]?.note?.includes('13.00') &&
-        c.uses.some((x) => x.use.department === 'Makeup FX') && (
-          <button type="button" className="outline" onClick={() => set('13:00')}>
-            Gunakan 13.00 dari catatan hari
+      <p>Batas mulai rias {show(c.latestStart)} tanpa jeda tambahan.</p>
+      <TimeInput
+        label="Mulai rias terkunci"
+        value={draft.locked}
+        onChange={(locked) => patch({ locked })}
+      />
+      <small>Kosong untuk otomatis, 60 menit sebelum blocking.</small>
+      {suggestion && (
+        <div className="actions">
+          <button
+            type="button"
+            className="outline"
+            onClick={() => patch({ locked: suggestion.minutes })}
+          >
+            Coba mulai {dot(suggestion.minutes)}
           </button>
+          <small>Usulan dari catatan hari{suggestion.basecamp ? ' · basecamp' : ''}</small>
+        </div>
+      )}
+      <div className="summary" aria-live="polite">
+        <b>
+          Simulasi · Rias {show(plan.call)}–{show(plan.end)}
+        </b>
+        <p className={plan.late ? 'alert' : ''}>
+          {plan.late
+            ? 'Kurang ' + duration(plan.late)
+            : plan.margin
+              ? 'Tersedia ' + duration(plan.margin) + ' sebelum blocking'
+              : 'Pas tanpa jeda'}
+        </p>
+        {plan.invalid && !self && (
+          <p className="alert">
+            Jemput {show(plan.pickup)} terlalu lambat. Ubah jam jemput atau konfirmasi datang
+            sendiri.
+          </p>
         )}
+        {self && draft.selfArrival != null && plan.invalid && (
+          <p className="alert">Waktu tiba dan persiapan melewati jam mulai rias.</p>
+        )}
+      </div>
+      <label className="inline">
+        <input
+          type="checkbox"
+          checked={self}
+          onChange={(e) => {
+            arrive(e.target.checked);
+            patch({ selfArrival: null });
+          }}
+        />
+        Datang sendiri
+      </label>
+      {self ? (
+        <TimeInput
+          label="Jam tiba"
+          value={draft.selfArrival ?? null}
+          required
+          onChange={(selfArrival) => patch({ selfArrival })}
+        />
+      ) : (
+        <>
+          <TimeInput
+            label="Jemput"
+            value={draft.pickup ?? c.block - 90}
+            onChange={(pickup) => patch({ pickup })}
+          />
+          <small>
+            {draft.pickup == null ? 'Otomatis · 90 menit sebelum blocking' : 'Terkunci'} ·{' '}
+            <button type="button" onClick={() => patch({ pickup: null })}>
+              Gunakan otomatis
+            </button>
+          </small>
+        </>
+      )}
       <div className="grid2">
+        {!self && (
+          <label>
+            Perjalanan (menit)
+            <input
+              type="number"
+              min={0}
+              max={900}
+              placeholder="Belum diketahui"
+              value={draft.travel ?? ''}
+              onChange={(e) => patch({ travel: e.target.value ? +e.target.value : null })}
+            />
+          </label>
+        )}
         <label>
-          Jemput
-          <input required type="time" value={pickup} onChange={(e) => setPickup(e.target.value)} />
-        </label>
-        <label>
-          Perjalanan (menit)
+          Persiapan sebelum rias (menit)
           <input
             type="number"
             min={0}
-            max={900}
+            max={720}
             placeholder="Belum diketahui"
-            value={journey}
-            onChange={(e) => travel(e.target.value)}
+            value={draft.buffer ?? ''}
+            onChange={(e) => patch({ buffer: e.target.value ? +e.target.value : null })}
           />
         </label>
       </div>
-      <div className="summary">
-        <b>
-          Rias {dot(start)} – {dot(start + c.prep)}
-        </b>
-        <p>
-          {c.block >= start + c.prep
-            ? 'Sisa ' + (c.block - start - c.prep) + ' menit'
-            : 'Kurang ' + (start + c.prep - c.block) + ' menit'}
-        </p>
-        {stale && (
-          <p className="alert">Jemput {pickup.replace(':', '.')} tidak berlaku. Atur lebih awal.</p>
-        )}
-        {!journey && <p>Durasi perjalanan belum dikonfirmasi.</p>}
+      {!self &&
+        (plan.latestPickup === null ? (
+          <p>
+            Belum bisa menghitung jam jemput. Isi{' '}
+            {draft.travel == null ? 'lama perjalanan' : 'persiapan sebelum rias'}.
+          </p>
+        ) : (
+          <div className="actions">
+            <button
+              type="button"
+              className="outline"
+              onClick={() => patch({ pickup: plan.latestPickup })}
+            >
+              Gunakan batas jemput {show(plan.latestPickup)}
+            </button>
+            <b>Tiba {show(plan.latestPickup + draft.travel!)}</b>
+          </div>
+        ))}
+      {draft.selfArrival != null && draft.buffer == null && (
+        <p>Konfirmasi lama persiapan sebelum rias.</p>
+      )}
+      {early && (
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={!!draft.earlyReady}
+            onChange={(e) => set({ ...draft, earlyReady: e.target.checked })}
+          />
+          Pemain, Makeup FX dan akses basecamp sudah siap sebelum jam kru {dot(crew)}. Jam hadir
+          divisi diatur terpisah di Jam kerja.
+        </label>
+      )}
+      <div className="actions">
+        <button
+          type="button"
+          onClick={() => {
+            set(c.transport);
+            arrive(c.independent);
+          }}
+        >
+          Kembali ke jadwal awal
+        </button>
+        <button type="button" onClick={cancel}>
+          Batal
+        </button>
+        <button className="solid">Simpan ke draf</button>
       </div>
-      <button className="solid next">Terapkan panggilan</button>
     </form>
   );
 }
@@ -374,7 +604,12 @@ export function ActualForm({ p, id, change, cue }: EditorProps & { cue: Cue }) {
     </form>
   );
 }
-export type PanelProps = { v: View; s: Scene; go: (sh: Scene) => void; open: (key: string) => void };
+export type PanelProps = {
+  v: View;
+  s: Scene;
+  go: (sh: Scene) => void;
+  open: (key: string) => void;
+};
 export function Continuity({ v, s, go, open }: PanelProps) {
   const p = v.source,
     sh = sheet(p, s.id);
@@ -404,7 +639,10 @@ export function Continuity({ v, s, go, open }: PanelProps) {
                 <small>{c.department}</small>
               </div>
               {src && (
-                <button className="text" onClick={() => go(v.scenes.find((x) => x.id === src.scene)!)}>
+                <button
+                  className="text"
+                  onClick={() => go(v.scenes.find((x) => x.id === src.scene)!)}
+                >
                   Dari {name(p, sheet(p, src.scene).sequence)} / {sheet(p, src.scene).scenes}
                   {temporary ? ' · Acuan sementara' : ''}
                 </button>
@@ -434,7 +672,8 @@ export function Continuity({ v, s, go, open }: PanelProps) {
               {all.map((o) => (
                 <div className="note" key={o.id}>
                   <small>
-                    {o.author} · {new Date(o.at).toLocaleString('id-ID')} · Shot {o.shot} / Take {o.take}
+                    {o.author} · {new Date(o.at).toLocaleString('id-ID')} · Shot {o.shot} / Take{' '}
+                    {o.take}
                   </small>
                   <p>{o.note}</p>
                   {o.photo && <img src={o.photo} alt={o.attribute} width="180" />}
@@ -577,47 +816,124 @@ export function Department({ v, s, go }: PanelProps) {
     </section>
   );
 }
-export function CallSheet({ v, s, open, go }: PanelProps) {
+export function CallSheet({
+  v,
+  s,
+  open,
+  go,
+  publishDay,
+}: PanelProps & { publishDay: (day: number) => void }) {
   const p = v.source,
     day = s.slot?.day,
     [unit, pick] = useState('');
-  if (!day) return <p className="copy">Scene ini belum mendapat hari syuting.</p>;
+  if (!day)
+    return (
+      <div className="summary">
+        Adegan ini belum terjadwal.{' '}
+        <button className="outline" onClick={() => open('Stripboard')}>
+          Buka Papan jadwal
+        </button>
+      </div>
+    );
   const plan = slots(p, day),
-    people = calls(p, day, unit);
+    people = calls(p, day).filter(
+      (c) => !unit || c.scenes.some((id) => sheet(p, id).unit === unit),
+    );
+  const issues = dayIssues(p, day);
+  const rows = plan.timed.filter((x) => !unit || x.s.unit === unit);
+  const locations = new Set(rows.map((x) => x.s.location).filter(Boolean));
+  const unknown = people.filter(
+    (c) => !c.independent && (c.transport.travel == null || c.transport.buffer == null),
+  );
   return (
-    <section className="below">
+    <section className="day-review">
       <div className="line">
-        <h2>
-          Hari {day} · {plan.date}
-        </h2>
-        <button className="outline" onClick={() => open('Jam kerja')}>
+        <small>
+          Ringkasan hari · Draf {prod(p).revision} · {prod(p).zone || 'Zona belum dikonfirmasi'}
+        </small>
+        <button className="text" onClick={() => open('Jam kerja')}>
           Jam kerja & kontak
         </button>
       </div>
+      <h1>
+        Hari {day} · {calendarDate(plan.date)}
+      </h1>
       <div className="line">
-        <p className="desc">
-          Kru {dot(plan.cfg.crew)} · Wrap {dot(plan.wrap)} · Draf {prod(p).revision}
+        <p>
+          {rows.length} adegan ·{' '}
+          {locations.size ? locations.size + ' lokasi syuting' : 'Lokasi belum diisi'}
         </p>
         <select value={unit} aria-label="Pilih unit" onChange={(e) => pick(e.target.value)}>
           <option value="">Semua unit</option>
-          {[...new Set(plan.timed.map((x) => x.s.unit))].map((id) => (
+          {[...new Set(plan.timed.map((x) => x.s.unit))].filter(Boolean).map((id) => (
             <option key={id} value={id}>
               {name(p, id)}
             </option>
           ))}
         </select>
       </div>
-      {conflicts(p, day, unit).map((x, i) => (
-        <button className="text" key={i} onClick={() => go(v.scenes.find((sh) => sh.id === x.scene)!)}>
-          Sc. {sheet(p, x.scene).scenes} · {x.who} · {x.note}
+      <div className="shift-times">
+        <div>
+          <small>Kru umum</small>
+          <b>{dot(plan.cfg.crew)}</b>
+        </div>
+        <div>
+          <small>Perkiraan selesai hari produksi</small>
+          <b>{datedTime(plan.date, plan.wrap)}</b>
+        </div>
+      </div>
+      {issues.length > 0 && (
+        <div className="issues">
+          <h3>Perlu dibereskan sebelum menetapkan · Semua unit</h3>
+          {issues.map((issue) => {
+            const c = v.calls.find((x) => x.day === day)?.cast.find((x) => x.id === issue.person);
+            const target = c ? 'Panggilan|' + c.id : issue.target;
+            return (
+              <div key={issue.key}>
+                <p>
+                  {c && issue.late
+                    ? c.name +
+                      ' · Rias selesai ' +
+                      dot(c.end) +
+                      ', terlambat ' +
+                      duration(issue.late) +
+                      ' untuk blocking ' +
+                      dot(c.block) +
+                      '.'
+                    : issue.text}
+                </p>
+                <button className="text" onClick={() => open(target)}>
+                  {c ? 'Periksa jam rias dan jemput' : 'Periksa kendala'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {unknown.length > 0 && (
+        <details>
+          <summary>Perlu konfirmasi · perjalanan dan persiapan {unknown.length} pemain</summary>
+          {unknown.map((c) => (
+            <button key={c.id} className="text" onClick={() => open('Panggilan|' + c.id)}>
+              {c.name}
+            </button>
+          ))}
+        </details>
+      )}
+      <div className="actions">
+        <button className="outline" onClick={() => open('Stripboard')}>
+          Papan jadwal
         </button>
-      ))}
+        <button disabled={!!issues.length} className="outline" onClick={() => publishDay(day)}>
+          Tetapkan revisi {prod(p).revision} · Semua unit
+        </button>
+        <button className="solid" onClick={() => open('Lembar set')}>
+          Lihat lembar kru
+        </button>
+      </div>
       <p className="desc">{p.contents.meta.days[day]?.note}</p>
-      <button className="text" onClick={() => open('Lembar set')}>
-        Lihat lembar kru
-      </button>
       <h3 className="meta">Panggilan pemain</h3>
-      <div className="scroll">
+      <div className="scroll cast-table">
         <table>
           <thead>
             <tr>
@@ -635,7 +951,9 @@ export function CallSheet({ v, s, open, go }: PanelProps) {
                     <small>{c.actor}</small>
                   </p>
                 </td>
-                <td>{c.invalid ? 'Cek ulang' : dot(c.pickup)}</td>
+                <td>
+                  {c.independent ? 'Datang sendiri' : c.invalid ? 'Cek ulang' : dot(c.pickup)}
+                </td>
                 <td>{c.invalid ? 'Cek ulang' : dot(c.arrival)}</td>
                 <td>
                   {dot(c.call)}
@@ -650,7 +968,11 @@ export function CallSheet({ v, s, open, go }: PanelProps) {
                 <td>{dot(c.on)}</td>
                 <td>
                   <button className="text" onClick={() => open('Panggilan|' + c.id)}>
-                    {c.late ? 'Kurang ' + c.late + ' menit' : c.invalid ? 'Cek jemput' : 'Atur jam'}
+                    {c.late
+                      ? 'Atur rias · kurang ' + duration(c.late)
+                      : c.invalid
+                        ? 'Cek perjalanan'
+                        : 'Atur jam'}
                   </button>
                 </td>
               </tr>

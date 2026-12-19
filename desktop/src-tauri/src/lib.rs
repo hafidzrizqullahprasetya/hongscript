@@ -145,8 +145,21 @@ fn preview(text: String) -> Result<Value> {
     let r = review_source(Some(text))?;
     Ok(json!({"name":r.project.name,"summary":r.summary,"issues":r.issues}))
 }
+fn has_breakdown(project: &Schedule) -> bool {
+    let preparing = project
+        .contents
+        .production
+        .as_ref()
+        .and_then(|value| value.get("preparing"))
+        .and_then(Value::as_bool)
+        == Some(true);
+    project
+        .breakdown()
+        .is_some_and(|b| !b.sheets.is_empty() || preparing)
+}
+
 fn create(app: &AppHandle, r: Review) -> Result<String> {
-    if r.project.breakdown().is_none_or(|b| b.sheets.is_empty()) {
+    if !has_breakdown(&r.project) {
         return Err("Pilih proyek dengan breakdown.".into());
     }
     let key = new_id();
@@ -363,6 +376,18 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn project_in_preparation_requires_an_explicit_flag() {
+        let mut s = sample::zona_merah();
+        assert!(has_breakdown(&s));
+        s.breakdown_mut().sheets.clear();
+        assert!(!has_breakdown(&s));
+        s.contents.production = Some(json!({"version":1,"preparing":true}));
+        assert!(has_breakdown(&s));
+        s.contents.breakdown.clear();
+        assert!(!has_breakdown(&s));
+    }
+
     #[test]
     fn m1_renumber_and_read_workspace() {
         let s = sample::zona_merah();

@@ -43,16 +43,32 @@ export async function team(db, user, data) {
     ]);
     const doc = result.rows[0]?.payload;
     const archive = doc?.contents.production?.archives?.find((a) => a.id === data.archive);
-    if (!archive || !divisions(archive.docs).includes(data.division))
+    const docs = data.unit ? archive?.units?.find((u) => u.id === data.unit)?.docs : archive?.docs;
+    if (!docs || !divisions(docs).includes(data.division))
       return [409, { error: 'Cadangkan revisi yang ditetapkan dahulu.' }];
-    const snapshot = fieldCopy(archive.docs, data.division);
+    const previous = doc.contents.production.archives
+      .filter((a) => a.day === archive.day && a.revision < archive.revision)
+      .at(-1);
+    const prior = data.unit
+      ? previous?.units?.find((u) => u.id === data.unit)?.docs
+      : previous?.docs;
+    const snapshot = fieldCopy(docs, data.division, prior, previous?.revision);
     const label = doc.name + ' · Hari ' + archive.day + ' · Revisi ' + archive.revision;
     const r = await db.query(
       `INSERT INTO field_access(id,owner_id,project,archive,label,recipient,division,snapshot)
  VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(owner_id,project,archive,recipient) DO UPDATE SET
  id=EXCLUDED.id, division=EXCLUDED.division,snapshot=EXCLUDED.snapshot,member_id=NULL,feedback='',version=0,state='pending',created=now()
  WHERE field_access.state IN ('revoked','declined') RETURNING id`,
-      [randomUUID(), owner, key, archive.id, label, recipient, data.division, JSON.stringify(snapshot)],
+      [
+        randomUUID(),
+        owner,
+        key,
+        archive.id,
+        label,
+        recipient,
+        data.division,
+        JSON.stringify(snapshot),
+      ],
     );
     return r.rowCount ? [200, r.rows[0]] : [409, { error: 'Undangan sudah ada.' }];
   }
