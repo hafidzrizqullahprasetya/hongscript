@@ -2,6 +2,10 @@
 //! (breakdown, stripboard, calendar, DOOD, elements, red flags, reports).
 
 use crate::model::*;
+use crate::{project,review};
+mod recovery;
+mod preview;
+mod workspace;
 use crate::reports::{self, Report};
 use crate::sample;
 use chrono::{Datelike, Duration, NaiveDate};
@@ -95,11 +99,15 @@ struct AutoBreakDialog {
 mod export;
 #[derive(Clone, Copy)]
 enum ProjectAction {
-    New, Open, Demo(fn() -> Schedule), Quit,
+    New, Open, Import, ZonaCopy, Demo(fn() -> Schedule), Quit,
 }
 
 pub struct SchedulerApp {
     pending: Option<ProjectAction>,
+    review: Option<review::Review>,
+    review_error: Option<String>,
+    recovery: Option<PathBuf>,
+    draft_due: Option<std::time::Instant>,
     allow_close: bool,
     export: Option<export::Dialog>,
     s: Schedule,
@@ -116,6 +124,10 @@ pub struct SchedulerApp {
     banner_edit: Option<(String, String, String, String)>,
     confirm_delete: Option<Vec<String>>,
     sheet_filter: String,
+    modern: bool,
+    search: Option<workspace::Search>,
+    reveal_scene: bool,
+    reveal_break: Option<usize>,
     new_names: HashMap<String, String>,
     add_cat: String,
     add_name: String,
@@ -182,23 +194,15 @@ impl SchedulerApp {
             cc.egui_ctx.load_texture("logo", egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()), egui::TextureOptions::LINEAR)
         });
 
-        let mut s = sample::hongfilms_demo();
-        let mut path = None;
-        let mut status = "Proyek contoh dimuat. Menu proyek › Proyek baru untuk memulai proyek sendiri.".to_string();
-        if let Some(p) = open {
-            match load_file(&p) {
-                Ok(loaded) => {
-                    s = loaded;
-                    status = format!("Dibuka: {}", p.display());
-                    if !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("csv")) {
-                        path = Some(p);
-                    }
-                }
-                Err(e) => status = e,
-            }
-        }
+        let s = sample::hongfilms_demo();
+        let path = None;
+        let status = "Proyek contoh dimuat. Menu proyek › Proyek baru untuk memulai proyek sendiri.".to_string();
         let mut app = SchedulerApp {
             pending: None,
+            review: None,
+            review_error: None,
+            recovery: None,
+            draft_due: None,
             allow_close: false,
             export: None,
             snapshot: s.clone(),
@@ -216,6 +220,10 @@ impl SchedulerApp {
             banner_edit: None,
             confirm_delete: None,
             sheet_filter: String::new(),
+            modern: workspace::modern_default(),
+            search: None,
+            reveal_scene: false,
+            reveal_break: None,
             new_names: HashMap::new(),
             add_cat: String::new(),
             add_name: String::new(),
@@ -253,6 +261,7 @@ impl SchedulerApp {
             last_title: String::new(),
         };
         app.reset_view();
+        if let Some(p) = open { app.open_path(p); }
         // screenshot runs can open on a given tab
         app.tab = match std::env::var("HONGSCRIPT_TAB").as_deref() {
             Ok("callsheet") => Tab::CallSheet,
@@ -270,6 +279,11 @@ impl SchedulerApp {
     }
 
     fn reset_view(&mut self) {
+        self.draft_due = None;
+        self.recovery = None;
+        self.search = None;
+        self.reveal_scene = false;
+        self.reveal_break = None;
         self.s.normalize();
         self.changed = false;
         self.anchor = None;
@@ -345,6 +359,10 @@ impl SchedulerApp {
         };
     }
 
+    fn queue_draft(&mut self) {
+        self.draft_due = Some(std::time::Instant::now() + std::time::Duration::from_millis(750));
+    }
+
     fn mark(&mut self) {
         self.changed = true;
         self.dirty = true;
@@ -360,6 +378,12 @@ impl SchedulerApp {
         match action {
             ProjectAction::New => self.new_schedule(),
             ProjectAction::Open => self.open(),
+            ProjectAction::Import => {
+                if let Some(p) = rfd::FileDialog::new().add_filter("Ekspor JSON HongScript", &["json"]).pick_file() {
+                    self.start_review(Some(p));
+                }
+            }
+            ProjectAction::ZonaCopy => self.start_review(None),
             ProjectAction::Demo(make) => {
                 self.s = make();
                 self.path = None;
@@ -375,6 +399,9 @@ impl SchedulerApp {
         if ctx.input(|i| i.viewport().close_requested()) && self.dirty && !self.allow_close {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.export = None;
+            self.review = None;
+            self.search = None;
+            self.recovery = None;
             self.pending = Some(ProjectAction::Quit);
         }
         let Some(action) = self.pending else { return };
@@ -387,6 +414,7 @@ impl SchedulerApp {
                 let discard = ui.button("Buang perubahan").clicked();
                 let save = ui.button("Simpan perubahan").clicked();
                 if save { self.save(false); }
+                if discard && matches!(action, ProjectAction::Quit | ProjectAction::New | ProjectAction::Demo(_)) { self.clear_draft(); }
                 if discard || (save && !self.dirty) {
                     self.pending = None;
                     self.execute_project(action);
@@ -407,21 +435,25 @@ impl SchedulerApp {
     }
 
     fn open(&mut self) {
-        if let Some(p) = rfd::FileDialog::new().add_filter("Proyek HongScript atau CSV DaVinci", &["json", "mmsj", "csv"]).pick_file() {
-            match load_file(&p) {
-                Ok(s) => {
-                    self.s = s;
-                    self.path = Some(p.clone());
-                    self.dirty = false;
-                    self.reset_view();
-                    if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("csv")) {
-                        self.path = None;
-                        self.tab = Tab::Continuity;
-                    }
-                    self.status = format!("Dibuka: {}", p.display());
-                }
-                Err(e) => self.status = e,
+        if let Some(p) = rfd::FileDialog::new().add_filter("Proyek, cadangan atau CSV DaVinci", &["json", "mmsj", "csv", "bak", "draft"]).pick_file() {
+            self.open_path(p);
+        }
+    }
+
+    fn open_path(&mut self, p: PathBuf) {
+        match load_file(&p) {
+            Ok(s) => {
+                let csv = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("csv"));
+                self.s = s;
+                self.dirty = project::recovery_file(&p);
+                self.path = (!csv && !self.dirty).then(|| p.clone());
+                self.reset_view();
+                if csv { self.tab = Tab::Continuity; }
+                self.status = if self.dirty { "Pemulihan dibuka. Simpan dengan nama baru.".into() }
+                    else { format!("Dibuka: {}", p.display()) };
+                self.check_recovery(&p, false);
             }
+            Err(e) => { self.status = e; self.check_recovery(&p, true); }
         }
     }
 
@@ -432,28 +464,14 @@ impl SchedulerApp {
             self.path.clone()
         };
         if let Some(p) = path {
-            let mut out = self.s.clone();
-            // store computed dates like the original files do
-            let sheets_owned: Vec<Sheet> = out.breakdown().map(|b| b.sheets.clone()).unwrap_or_default();
-            let sheets: HashMap<&str, &Sheet> = sheets_owned.iter().map(|s| (s.id.as_str(), s)).collect();
-            for b in out.contents.stripboard.values_mut() {
-                for seg in &mut b.segments {
-                    let info = compute_segment(seg, &sheets);
-                    for (st, inf) in seg.strips.iter_mut().zip(info) {
-                        st.date = inf.date.map(fmt_ymd);
-                        st.shoot_day = inf.shoot_day;
-                    }
+            let fresh = save_as || self.path.is_none();
+            match project::save(&p, &self.s, fresh) {
+                Ok(()) => {
+                    self.clear_draft();
+                    self.path = Some(p.clone());
+                    self.dirty = false;
+                    self.status = format!("Tersimpan: {}", p.display());
                 }
-            }
-            match serde_json::to_string_pretty(&out) {
-                Ok(text) => match std::fs::write(&p, text) {
-                    Ok(_) => {
-                        self.path = Some(p.clone());
-                        self.dirty = false;
-                        self.status = format!("Tersimpan: {}", p.display());
-                    }
-                    Err(e) => self.status = format!("Gagal menyimpan: {e}"),
-                },
                 Err(e) => self.status = format!("Gagal menyimpan: {e}"),
             }
         }
@@ -464,6 +482,7 @@ impl SchedulerApp {
             self.redo.push(std::mem::replace(&mut self.s, prev));
             self.snapshot = self.s.clone();
             self.selected.clear();
+            self.queue_draft();
             self.dirty = true;
         }
     }
@@ -472,6 +491,7 @@ impl SchedulerApp {
             self.undo.push(std::mem::replace(&mut self.s, next));
             self.snapshot = self.s.clone();
             self.selected.clear();
+            self.queue_draft();
             self.dirty = true;
         }
     }
@@ -519,7 +539,7 @@ impl SchedulerApp {
                     ui.label(RichText::new(sub).size(11.0).color(if self.dirty { Color32::from_rgb(0xF2, 0xB8, 0x6B) } else { Color32::from_gray(150) }));
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        if ui.add(egui::Button::new(RichText::new("Simpan").color(Color32::WHITE)).fill(ACCENT)).on_hover_text("Cmd+S").clicked() {
+                        if ui.add(egui::Button::new(RichText::new("Simpan").color(Color32::WHITE)).fill(ACCENT)).on_hover_text(format!("{}+S", workspace::MOD)).clicked() {
                             self.save(false);
                         }
                         ui.menu_button(RichText::new("Menu proyek").color(Color32::from_gray(230)), |ui| {
@@ -527,6 +547,14 @@ impl SchedulerApp {
                             ui.visuals_mut().widgets = egui::Visuals::light().widgets;
                             if ui.button("Proyek baru").clicked() {
                                 self.request_project(ProjectAction::New);
+                                ui.close();
+                            }
+                            if ui.button("Buka salinan proyek…").clicked() {
+                                self.request_project(ProjectAction::Import);
+                                ui.close();
+                            }
+                            if ui.button("Salin Zona Merah…").clicked() {
+                                self.request_project(ProjectAction::ZonaCopy);
                                 ui.close();
                             }
                             if ui.button("Buka proyek atau CSV DaVinci…").clicked() {
@@ -549,11 +577,11 @@ impl SchedulerApp {
                                 ui.close();
                             }
                             ui.separator();
-                            if ui.add_enabled(!self.undo.is_empty(), egui::Button::new("Urungkan (Cmd+Z)")).clicked() {
+                            if ui.add_enabled(!self.undo.is_empty(), egui::Button::new(format!("Urungkan ({}+Z)", workspace::MOD))).clicked() {
                                 self.undo();
                                 ui.close();
                             }
-                            if ui.add_enabled(!self.redo.is_empty(), egui::Button::new("Ulangi (Cmd+Shift+Z)")).clicked() {
+                            if ui.add_enabled(!self.redo.is_empty(), egui::Button::new(format!("Ulangi ({}+Shift+Z)", workspace::MOD))).clicked() {
                                 self.redo();
                                 ui.close();
                             }
@@ -571,13 +599,15 @@ impl SchedulerApp {
                         _ => None,
                     }
                 };
+                let compact = ui.available_height() < 470.;
+                if compact { ui.spacing_mut().item_spacing.y = 2.; }
                 for (group, tabs) in Tab::GROUPS {
-                    ui.add_space(8.0);
+                    ui.add_space(if compact { 3. } else { 8. });
                     ui.label(RichText::new(group).size(10.5).color(Color32::from_gray(140)));
                     ui.add_space(2.0);
                     for t in tabs.iter().copied() {
                         let active = self.tab == t;
-                        let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 32.0), Sense::click());
+                        let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), if compact { 26. } else { 32. }), Sense::click());
                         // custom-painted, so name it for screen readers and keyboard users
                         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, t.label()));
                         let p = ui.painter();
@@ -614,12 +644,19 @@ impl SchedulerApp {
             .frame(egui::Frame::new().fill(Color32::WHITE).inner_margin(egui::Margin { left: 20, right: 16, top: 12, bottom: 12 }).stroke(Stroke::new(1.0, Color32::from_rgb(0xE6, 0xE8, 0xEE))))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
+                    let title_width = (ui.available_width() - 295.).max(120.);
                     ui.vertical(|ui| {
+                        ui.set_max_width(title_width);
                         ui.spacing_mut().item_spacing.y = 2.0;
                         ui.label(RichText::new(self.tab.label()).size(19.0).strong().color(INK));
-                        ui.label(RichText::new(self.tab.about()).size(12.5).color(MUTED));
+                        ui.add(egui::Label::new(RichText::new(self.tab.about()).size(12.5).color(MUTED)).truncate()).on_hover_text(self.tab.about());
                     });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        self.preset(ui);
+                        if ui.button(format!("Cari   {}+K", workspace::MOD)).clicked() {
+                            self.search = Some(workspace::Search::default());
+                        }
+                        if ui.available_width() < 390. { return; }
                         let chips: Vec<std::sync::Arc<egui::Galley>> = [("SCENE", sheets.to_string()), ("HALAMAN", fmt_eighths(pages)), ("CAST", cast.to_string()), ("HARI", days.to_string())]
                             .into_iter()
                             .map(|(k, v)| {
@@ -1246,6 +1283,10 @@ impl SchedulerApp {
             }
             for (i, strip) in seg.strips.iter().enumerate() {
                 let r = Rect::from_min_size(Pos2::new(rect.left(), rect.top() + i as f32 * ROW_H), Vec2::new(width, ROW_H));
+                if self.reveal_break == Some(i) {
+                    ui.scroll_to_rect(r, Some(egui::Align::Center));
+                    self.reveal_break = None;
+                }
                 if !r.intersects(clip) {
                     continue;
                 }
@@ -1506,7 +1547,8 @@ impl SchedulerApp {
     // ---------------- breakdown ----------------
 
     fn breakdown(&mut self, ui: &mut egui::Ui) {
-        egui::Panel::left("sheets").resizable(true).default_size(330.0).show(ui, |ui| {
+        let max_panel = (ui.available_width() - 410.).max(225.);
+        egui::Panel::left("sheets").resizable(true).min_size(225.).max_size(max_panel).default_size(330.0_f32.min(max_panel)).show(ui, |ui| {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 if ui.button("+ Scene Baru").clicked() {
@@ -1548,7 +1590,19 @@ impl SchedulerApp {
                     }
                 });
             });
-            ui.add(egui::TextEdit::singleline(&mut self.sheet_filter).hint_text("Cari scene, set, atau sinopsis…").desired_width(f32::INFINITY));
+            ui.menu_button("Legenda strip", |ui| {
+                let mut seen = BTreeSet::new();
+                for sh in self.s.breakdown().into_iter().flat_map(|b| &b.sheets) {
+                    let text = format!("{} · {}", self.s.elem_name(&sh.int_ext), self.s.elem_name(&sh.day_night));
+                    if seen.insert(text.clone()) {
+                        let (fg, bg) = self.s.strip_colors(sh);
+                        ui.label(RichText::new(text).color(hex(&fg)).background_color(hex(&bg)));
+                    }
+                }
+                ui.label("1/8 = seperdelapan halaman naskah");
+                ui.label("Estimasi = waktu syuting, jam dan menit");
+            });
+            ui.add(egui::TextEdit::singleline(&mut self.sheet_filter).hint_text("Cari scene, episode, set, pemain…").desired_width(f32::INFINITY));
             ui.add_space(2.0);
             // board order first, then any left over
             let mut order: Vec<String> = vec![];
@@ -1573,28 +1627,44 @@ impl SchedulerApp {
                 for id in order {
                     let Some(&sh) = sheets.get(id.as_str()) else { continue };
                     let set = self.s.elem_name(&sh.set);
-                    if !filter.is_empty() && !format!("{} {} {}", sh.scenes, set, sh.synopsis).to_lowercase().contains(&filter) {
+                    if !workspace::scene_match(&self.s, sh, &filter) {
                         continue;
                     }
                     let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 38.0), Sense::click());
+                    if self.reveal_scene && self.sheet.as_ref() == Some(&id) {
+                        resp.scroll_to_me(Some(egui::Align::Center));
+                        self.reveal_scene = false;
+                    }
                     if !ui.is_rect_visible(rect) { continue; }
                     let (fg, bg) = self.s.strip_colors(sh);
                     let p = ui.painter();
-                    p.rect_filled(rect.shrink2(Vec2::new(0.0, 1.0)), 2.0, hex(&bg));
-                    p.rect_stroke(rect.shrink2(Vec2::new(0.0, 1.0)), 2.0, Stroke::new(1.0, Color32::from_gray(190)), StrokeKind::Inside);
-                    if self.sheet.as_deref() == Some(&id) {
-                        p.rect_stroke(rect.shrink(1.0), 2.0, Stroke::new(2.5, ACCENT), StrokeKind::Inside);
+                    let active = self.sheet.as_deref() == Some(&id);
+                    let episode = self.s.elem_name(&sh.sequence);
+                    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, format!("{episode} / {} · {set}", sh.scenes)));
+                    let fgc = if self.modern {
+                        let fill = if active { hex("#FCE8E8") } else if resp.hovered() { hex("#ECEEF3") } else { Color32::WHITE };
+                        p.rect_filled(rect, 5., fill);
+                        p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(4., rect.height())), 2., hex(&bg));
+                        if active { TEXT_RED } else { INK }
+                    } else {
+                        p.rect_filled(rect, 2., hex(&bg));
+                        p.rect_stroke(rect, 2., Stroke::new(1., Color32::from_gray(190)), StrokeKind::Inside);
+                        hex(&fg)
+                    };
+                    if active || resp.has_focus() {
+                        p.rect_stroke(rect, 4., Stroke::new(if self.modern { 1.3 } else { 2.5 }, ACCENT), StrokeKind::Inside);
                     }
-                    let fgc = hex(&fg);
-                    p.text(Pos2::new(rect.left() + 8.0, rect.top() + 11.0), Align2::LEFT_CENTER, format!("Sc. {}", sh.scenes), FontId::proportional(13.0), fgc);
+                    p.text(Pos2::new(rect.left() + 10.0, rect.top() + 11.0), Align2::LEFT_CENTER, format!("Sc. {}", sh.scenes), FontId::proportional(13.0), fgc);
+                    paint_line(p, Pos2::new(rect.left()+10.,rect.top()+27.), &episode, 10.5, fgc, 51.);
                     let pages = p.layout_no_wrap(fmt_eighths(sh.eighths), FontId::proportional(12.0), fgc);
                     let head_w = rect.width() - 64.0 - pages.size().x - 16.0;
                     let ie = self.s.elem_name(&sh.int_ext).to_uppercase();
                     let dn = self.s.elem_name(&sh.day_night).to_uppercase();
-                    let head = [ie, set.clone(), dn].into_iter().filter(|x| !x.is_empty() && x != "-").collect::<Vec<_>>().join(" · ");
+                    let head = if self.modern { set.clone() } else { [ie.clone(), set.clone(), dn.clone()].into_iter().filter(|x| !x.is_empty() && x != "-").collect::<Vec<_>>().join(" · ") };
                     paint_line(p, Pos2::new(rect.left() + 64.0, rect.top() + 11.0), &head, 12.5, fgc, head_w);
                     p.galley(Pos2::new(rect.right() - 8.0 - pages.size().x, rect.top() + 11.0 - pages.size().y / 2.0), pages, fgc);
-                    paint_line(p, Pos2::new(rect.left() + 64.0, rect.top() + 27.0), &sh.synopsis, 11.0, fgc.gamma_multiply(0.8), rect.width() - 72.0);
+                    let detail = if self.modern { format!("{ie} · {dn}    {}", sh.synopsis) } else { sh.synopsis.clone() };
+                    paint_line(p, Pos2::new(rect.left() + 64.0, rect.top() + 27.0), &detail, 11.0, if self.modern { hex("#555966") } else { fgc }, rect.width() - 72.0);
                     if resp.clicked() {
                         self.sheet = Some(id.clone());
                     }
@@ -1616,37 +1686,21 @@ impl SchedulerApp {
 
     fn sheet_editor(&mut self, ui: &mut egui::Ui, id: &str) {
         let sh = self.s.sheet(id).cloned().unwrap();
-        let (fg, bg) = self.s.strip_colors(&sh);
-        // header band like the strip
-        let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 44.0), Sense::hover());
-        ui.painter().rect_filled(rect, 4.0, hex(&bg));
-        ui.painter().rect_stroke(rect, 4.0, Stroke::new(1.0, Color32::from_gray(170)), StrokeKind::Inside);
-        let title = format!(
-            "SCENE {}   {} {} - {}",
-            sh.scenes,
-            self.s.elem_name(&sh.int_ext).to_uppercase(),
-            self.s.elem_name(&sh.set),
-            self.s.elem_name(&sh.day_night).to_uppercase()
-        );
-        ui.painter().text(Pos2::new(rect.left() + 12.0, rect.center().y), Align2::LEFT_CENTER, title, FontId::proportional(18.0), hex(&fg));
-        ui.painter().text(
-            Pos2::new(rect.right() - 12.0, rect.center().y),
-            Align2::RIGHT_CENTER,
-            format!("{} hal   Est {}", fmt_eighths(sh.eighths), fmt_hm(sh.est_minutes_total())),
-            FontId::proportional(14.0),
-            hex(&fg),
-        );
+        self.scene_banner(ui, &sh);
         ui.add_space(8.0);
 
         let mut edited = sh.clone();
-        egui::Grid::new("sheet_fields").num_columns(4).spacing([14.0, 8.0]).min_col_width(90.0).show(ui, |ui| {
+        let narrow = ui.available_width() < 700.;
+        egui::Grid::new(("sheet_fields", narrow)).num_columns(if narrow { 2 } else { 4 }).spacing([14.0, if self.modern { 9.0 } else { 4.0 }]).min_col_width(90.0).show(ui, |ui| {
             let l = ui.label("Scene(s)");
             ui.add(egui::TextEdit::singleline(&mut edited.scenes).desired_width(160.0)).labelled_by(l.id);
+            if narrow { ui.end_row(); }
             ui.label("Int/Ext");
             self.element_picker(ui, "intExt", &mut edited.int_ext);
             ui.end_row();
             ui.label("Set");
             self.element_picker(ui, "set", &mut edited.set);
+            if narrow { ui.end_row(); }
             ui.label("Day/Night");
             self.element_picker(ui, "dayNight", &mut edited.day_night);
             ui.end_row();
@@ -1662,11 +1716,13 @@ impl SchedulerApp {
                 }).response.on_hover_text("Panjang halaman (per 1/8)");
                 edited.eighths = whole * 8 + part;
             });
+            if narrow { ui.end_row(); }
             ui.label("Script Day");
             self.element_picker(ui, "scriptDay", &mut edited.script_day);
             ui.end_row();
             let l = ui.label("Halaman naskah");
             ui.add(egui::TextEdit::singleline(&mut edited.script_pages).desired_width(160.0)).labelled_by(l.id);
+            if narrow { ui.end_row(); }
             ui.label("Unit");
             self.element_picker(ui, "unit", &mut edited.unit);
             ui.end_row();
@@ -1675,6 +1731,7 @@ impl SchedulerApp {
                 ui.add(egui::DragValue::new(&mut edited.est_hours).range(0..=48).suffix(" h")).on_hover_text("Estimasi jam");
                 ui.add(egui::DragValue::new(&mut edited.est_minutes).range(0..=59).suffix(" m")).on_hover_text("Estimasi menit");
             });
+            if narrow { ui.end_row(); }
             ui.label("Lokasi");
             self.element_picker(ui, "location", &mut edited.location);
             ui.end_row();
@@ -1683,6 +1740,7 @@ impl SchedulerApp {
                 ui.add(egui::DragValue::new(&mut edited.screen_mins).range(0..=600).suffix(" m")).on_hover_text("Durasi layar menit");
                 ui.add(egui::DragValue::new(&mut edited.screen_secs).range(0..=59).suffix(" s")).on_hover_text("Durasi layar detik");
             });
+            if narrow { ui.end_row(); }
             ui.label("Sequence");
             self.element_picker(ui, "sequence", &mut edited.sequence);
             ui.end_row();
@@ -1695,7 +1753,7 @@ impl SchedulerApp {
         ui.add_space(8.0);
 
         // add element bar
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Tambah elemen").strong());
             let cats: Vec<(String, String)> = self.s.sorted_categories().into_iter().filter(|c| c.code.is_none() || c.code.as_deref() == Some("castMember")).map(|c| (c.id.clone(), c.name.clone())).collect();
             if self.add_cat.is_empty() || !cats.iter().any(|c| c.0 == self.add_cat) {
@@ -1751,12 +1809,16 @@ impl SchedulerApp {
                 for cat in chunk {
                     ui.allocate_ui_with_layout(Vec2::new(box_w, 10.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                         ui.set_width(box_w);
-                        egui::Frame::new().stroke(Stroke::new(1.0, hex(&cat.color))).corner_radius(3).show(ui, |ui| {
+                        egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0, if self.modern { hex("#DFE1E7") } else { hex(&cat.color) })).corner_radius(5).show(ui, |ui| {
                             ui.set_width(box_w - 2.0);
                             let (r, _) = ui.allocate_exact_size(Vec2::new(box_w - 2.0, 20.0), Sense::hover());
-                            ui.painter().rect_filled(r, CornerRadius { nw: 3, ne: 3, sw: 0, se: 0 }, hex(&cat.color));
+                            if self.modern {
+                                ui.painter().rect_filled(Rect::from_min_size(r.min, Vec2::new(3.,r.height())), 1., hex(&cat.color));
+                            } else {
+                                ui.painter().rect_filled(r, CornerRadius { nw: 3, ne: 3, sw: 0, se: 0 }, hex(&cat.color));
+                            }
                             let c = hex(&cat.color);
-                            let txt = if (c.r() as u32 + c.g() as u32 + c.b() as u32) > 420 { Color32::BLACK } else { Color32::WHITE };
+                            let txt = if self.modern { INK } else if (c.r() as u32 + c.g() as u32 + c.b() as u32) > 420 { Color32::BLACK } else { Color32::WHITE };
                             ui.painter().text(Pos2::new(r.left() + 6.0, r.center().y), Align2::LEFT_CENTER, cat.name.to_uppercase(), FontId::proportional(11.5), txt);
                             let mut els: Vec<Element> = edited.elements.keys().filter_map(|e| self.s.contents.element.get(e)).filter(|e| e.category_id == cat.id).cloned().collect();
                             els.sort_by_key(|e| natural_key(&e.board_id));
@@ -1789,15 +1851,17 @@ impl SchedulerApp {
 
         // navigation
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let order: Vec<String> = self.s.breakdown().map(|b| b.sheets.iter().map(|s| s.id.clone()).collect()).unwrap_or_default();
             let pos = order.iter().position(|x| x == id).unwrap_or(0);
             if ui.add_enabled(pos > 0, egui::Button::new("‹ Scene sebelumnya")).clicked() {
                 self.sheet = order.get(pos - 1).cloned();
+                self.reveal_scene = true;
             }
             ui.label(format!("Scene {} dari {}", pos + 1, order.len()));
             if ui.add_enabled(pos + 1 < order.len(), egui::Button::new("Scene berikutnya ›")).clicked() {
                 self.sheet = order.get(pos + 1).cloned();
+                self.reveal_scene = true;
             }
         });
 
@@ -2716,6 +2780,11 @@ impl SchedulerApp {
                 }
                 let sheets = self.s.breakdown().map(|b| b.sheets.len()).unwrap_or(0);
                 ui.label(RichText::new(format!("{} breakdown sheets, {} elements, {} boards, {} takes", sheets, self.s.contents.element.len(), self.s.contents.stripboard.len(), self.s.contents.takes.len())).color(MUTED));
+                if let Some(r) = &self.s.import_report {
+                    ui.strong(format!("Saat diimpor · {}", r.source_name));
+                    for line in &r.summary { ui.label(line); }
+                    ui.small(format!("ID sumber · {}", r.source_id));
+                }
                 if let Some(p) = &self.path {
                     ui.label(format!("File: {}", p.display()));
                 }
@@ -2725,6 +2794,11 @@ impl SchedulerApp {
     }
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
+        if self.search.is_some() { return; }
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::K)) {
+            self.search = Some(workspace::Search::default());
+            return;
+        }
         let (save, open, new, undo, redo, del) = ctx.input(|i| {
             let c = i.modifiers.command;
             (
@@ -2794,7 +2868,7 @@ impl SchedulerApp {
 impl eframe::App for SchedulerApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        if self.pending.is_none() && self.export.is_none() { self.shortcuts(&ctx); }
+        if self.review.is_none() && self.recovery.is_none() && self.pending.is_none() && self.export.is_none() { self.shortcuts(&ctx); }
         self.top_bar(ui);
         self.status_bar(ui);
         egui::CentralPanel::default().frame(egui::Frame::central_panel(ui.style()).fill(PANEL_BG)).show(ui, |ui| match self.tab {
@@ -2813,9 +2887,13 @@ impl eframe::App for SchedulerApp {
         self.dialogs(&ctx);
         self.project_dialog(&ctx);
         self.export_dialog(&ctx);
+        self.recovery_dialog(&ctx);
+        self.review_dialog(&ctx);
+        self.search_dialog(&ctx);
 
         // undo bookkeeping: keep one snapshot per change
         if self.changed {
+            self.queue_draft();
             self.changed = false;
             let prev = std::mem::replace(&mut self.snapshot, self.s.clone());
             self.undo.push(prev);
@@ -2824,6 +2902,7 @@ impl eframe::App for SchedulerApp {
             }
             self.redo.clear();
         }
+        self.tick_draft(&ctx);
         let title = format!("{}{} · HongScript", self.s.name, if self.dirty { " (belum disimpan)" } else { "" });
         // sending a viewport command requests a repaint, so only send when the title changes
         if title != self.last_title {
@@ -2846,9 +2925,9 @@ fn event_label(kind: &str) -> &'static str {
     }
 }
 
-fn load_file(p: &std::path::Path) -> Result<Schedule, String> {
-    let text = std::fs::read_to_string(p).map_err(|e| format!("Gagal membuka {}: {e}", p.display()))?;
+pub(crate) fn load_file(p: &std::path::Path) -> Result<Schedule, String> {
     if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("csv")) {
+        let text = std::fs::read_to_string(p).map_err(|e| format!("Gagal membuka {}: {e}", p.display()))?;
         let takes = crate::davinci::parse(&text);
         if takes.is_empty() {
             return Err("CSV ini tidak berisi take DaVinci Resolve.".into());
@@ -2857,15 +2936,7 @@ fn load_file(p: &std::path::Path) -> Result<Schedule, String> {
         let name = stem.trim_start_matches("DaVinci_Resolve_").trim_end_matches("_Takes").replace('_', " ");
         return Ok(sample::from_davinci(name.trim(), takes));
     }
-    let mut s: Schedule = serde_json::from_str(&text).map_err(|e| format!("Bukan file proyek HongScript ({e})"))?;
-    if s.contents.category.is_empty() && s.contents.breakdown.is_empty() {
-        return Err("File ini tidak berisi jadwal.".into());
-    }
-    if s.name.is_empty() {
-        s.name = p.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    }
-    s.normalize();
-    Ok(s)
+    project::load_project(p)
 }
 
 /// Column layout: (title, x offset, width).
