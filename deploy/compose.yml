@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:17.10-bookworm
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hongscript
+      POSTGRES_USER: hongscript
+      POSTGRES_PASSWORD_FILE: /run/secrets/db
+    volumes:
+      - data:/var/lib/postgresql/data
+      - /home/hafidzprasetya/.local/share/hongscript/secrets/db:/run/secrets/db:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U hongscript -d hongscript"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+  api:
+    image: hongscript-api:local
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PUBLIC_ORIGIN: https://script.hongfilms.com
+    env_file:
+      - path: /home/hafidzprasetya/.local/share/hongscript/oauth.env
+        required: false
+    volumes:
+      - /home/hafidzprasetya/.local/share/hongscript/secrets:/run/hongscript/secrets:ro
+      - /home/hafidzprasetya/.local/share/hongscript/runtime:/run/hongscript/runtime:ro
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://localhost:8888/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  web:
+    image: hongscript-web:local
+    pull_policy: never
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8587:80"
+volumes:
+  data:

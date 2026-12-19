@@ -1,0 +1,16 @@
+*
+!server
+server/*
+!server/app.mjs
+!server/package*.json
+!server/qwen.mjs
+!desktop
+desktop/*
+!desktop/production
+desktop/production/*
+!desktop/production/*.ts
+!desktop/production/zona.json
+
+!desktop/production/questions.json
+!server/rag.mjs
+!server/team.mjs
