@@ -6,6 +6,7 @@ import { getMigrations } from 'better-auth/db/migration';
 import { Pool } from 'pg';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { model } from './qwen.mjs';
 import { initialize, sheets } from '../desktop/production/model.ts';
 import zona from '../desktop/production/zona.json' with { type: 'json' };
@@ -22,14 +23,21 @@ const pool = new Pool({
   password: secret('db'),
   max: 8,
 });
+// Compose runs inside Dokploy. Only the API sees the host's read-only secrets mount.
+let oauth = {};
+try {
+  oauth = parseEnv(readFileSync(secrets + 'oauth.env', 'utf8'));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
 const providers = {};
 for (const provider of ['google', 'apple']) {
   const key = provider.toUpperCase();
-  if (process.env[key + '_CLIENT_ID'] && process.env[key + '_CLIENT_SECRET'])
-    providers[provider] = {
-      clientId: process.env[key + '_CLIENT_ID'],
-      clientSecret: process.env[key + '_CLIENT_SECRET'],
-    };
+  const fromEnv = process.env[key + '_CLIENT_ID'] || process.env[key + '_CLIENT_SECRET'];
+  const source = fromEnv ? process.env : oauth;
+  const clientId = source[key + '_CLIENT_ID'];
+  const clientSecret = source[key + '_CLIENT_SECRET'];
+  if (clientId && clientSecret) providers[provider] = { clientId, clientSecret };
 }
 const opts = {
   database: pool,

@@ -12,6 +12,6 @@ Di web Modern, pilih **Masuk** lalu **Masuk dengan Google**. Jika ada perubahan,
 
 ## Operasi
 
-Google OAuth memakai client Web khusus HongScript dengan redirect URI `https://script.hongfilms.com/api/auth/callback/google`. Pasang GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di berkas privat oauth.env pada host sesuai deploy/compose.yml. Batasi akses ke pemilik, lalu buat ulang layanan API melalui Dokploy. Jangan masukkan nilai ke log, repo atau bundle. Apple belum diaktifkan.
+Google OAuth memakai client Web khusus HongScript dengan redirect URI `https://script.hongfilms.com/api/auth/callback/google`. Pasang GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di berkas privat `~/.local/share/hongscript/secrets/oauth.env` pada host. Folder secrets di-mount hanya baca ke API. Pasangan variabel lingkungan tetap diprioritaskan untuk instalasi lama. Jangan mencampur dua sumber konfigurasi. Batasi akses ke pemilik, lalu buat ulang layanan API melalui Dokploy. Jangan masukkan nilai ke log, repo atau bundle. Apple belum diaktifkan.
 
 Periksa /api/health serta /api/account tanpa sesi, lalu jalankan `bash scripts/check-field.sh` dengan database uji sementara. Uji pengguna kedua tanpa akses, penolakan revisi lama dan salinan tanpa persetujuan. Setelah deploy, periksa redirect Google dan login interaktif dengan akun yang diizinkan. Untuk rollback, rilis revert melalui dev dan pertahankan volume PostgreSQL.
