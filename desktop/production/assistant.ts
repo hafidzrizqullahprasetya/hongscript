@@ -1,5 +1,5 @@
 import { type Doc, prod, sheet, sheets, name, members } from './model.ts';
-import { calls, days, dot, slots } from './schedule.ts';
+import { blockers, calls, days, dot, slots } from './schedule.ts';
 import { propose } from './revisions.ts';
 import { records, lexical } from './evidence.ts';
 export const sources = records;
@@ -7,7 +7,9 @@ export function retrieve(p: Doc, ids: string[], q: string) {
   return lexical(records(p, ids), q);
 }
 const months =
-  'januari februari maret april mei juni juli agustus september oktober november desember'.split(' ');
+  'januari februari maret april mei juni juli agustus september oktober november desember'.split(
+    ' ',
+  );
 export function answer(p: Doc, sid: string, scope: string, q: string, allow = true) {
   const s = sheet(p, sid),
     day = days(p).list.find((d) => d.ids.includes(sid));
@@ -26,6 +28,39 @@ export function answer(p: Doc, sid: string, scope: string, q: string, allow = tr
 
   if (!allow) return { text: 'Akses dicabut.', refs: [] };
   const ref = sources(p, [sid]).slice(0, 1);
+  if (day && /menetapkan|tetapkan revisi|revisi.*terhalang/.test(text)) {
+    const checks = blockers(p, day.day);
+    return {
+      text:
+        'Hari ' +
+        day.day +
+        ' · Draf ' +
+        prod(p).revision +
+        ' · ' +
+        (checks.join('. ') || 'Tidak ada penghalang yang terdeteksi. Tinjau Call sheet.'),
+      refs: ref,
+    };
+  }
+  if (day && /sebelum (panggilan|jam) kru/.test(text)) {
+    const crew = slots(p, day.day).cfg.crew;
+    const early = calls(p, day.day).filter((c) => c.call < crew);
+    return {
+      text:
+        'Kru umum ' +
+        dot(crew) +
+        '. ' +
+        (early
+          .map(
+            (c) =>
+              c.name +
+              ' · mulai rias ' +
+              dot(c.call) +
+              (c.needsEarly && !c.transport.earlyReady ? ' · konfirmasi tim dan akses' : ''),
+          )
+          .join('. ') || 'Tidak ada rias lebih awal.'),
+      refs: ref,
+    };
+  }
   const movement = text.match(
     /^(?:pindah(?:kan|no)?|geser) (?:scene |sc\. ?)?([a-z0-9]+) (?:ke|dadi) hari (\d+)$/,
   );
@@ -51,7 +86,11 @@ export function answer(p: Doc, sid: string, scope: string, q: string, allow = tr
       proposal: propose(p, { kind: 'move', sid: row.id, before: target.boundary, reserve: false }),
     };
   }
-  if (day && /masih|tetap|isih/.test(text) && /datang|hadir|panggil|dipindah|pindah|teka/.test(text)) {
+  if (
+    day &&
+    /masih|tetap|isih/.test(text) &&
+    /datang|hadir|panggil|dipindah|pindah|teka/.test(text)
+  ) {
     if (scope === 'scene')
       return { text: 'Pilih Hari aktif untuk memeriksa scene lain pada hari yang sama.', refs: [] };
     const remain = calls(p, day.day).filter(
@@ -96,7 +135,13 @@ export function answer(p: Doc, sid: string, scope: string, q: string, allow = tr
       return { text: 'Tanggal tidak valid.', refs: [] };
     return {
       text:
-        'Usulan hari ' + d.day + ' · ' + d.date + ' → ' + date + '. Tinjau kalender sebelum menerapkan.',
+        'Usulan hari ' +
+        d.day +
+        ' · ' +
+        d.date +
+        ' → ' +
+        date +
+        '. Tinjau kalender sebelum menerapkan.',
       refs: sources(p, d.ids),
       proposal: propose(p, { kind: 'date', day: d.day, date }),
     };
@@ -142,7 +187,8 @@ export function answer(p: Doc, sid: string, scope: string, q: string, allow = tr
   if (day && /jemput|dijemput|panggilan|blocking|dipanggil/.test(text) && !/rias/.test(text)) {
     const crew = calls(p, day.day).filter((c) => c.scenes.includes(sid));
     const who = crew.filter(
-      (c) => text.includes(c.name.toLowerCase()) || (c.actor && text.includes(c.actor.toLowerCase())),
+      (c) =>
+        text.includes(c.name.toLowerCase()) || (c.actor && text.includes(c.actor.toLowerCase())),
     );
     return {
       text:
@@ -151,7 +197,11 @@ export function answer(p: Doc, sid: string, scope: string, q: string, allow = tr
             (c) =>
               c.name +
               ' · Jemput ' +
-              (c.invalid ? 'perlu dikonfirmasi' : dot(c.pickup)) +
+              (c.independent
+                ? 'datang sendiri'
+                : c.invalid
+                  ? 'perlu dikonfirmasi'
+                  : dot(c.pickup)) +
               ' · Panggilan ' +
               dot(c.call) +
               ' · Blocking ' +
@@ -177,9 +227,13 @@ export function answer(p: Doc, sid: string, scope: string, q: string, allow = tr
     return {
       text:
         people
-          .map((k) => [name(p, k), p.contents.element[k].properties.actor].filter(Boolean).join(' · '))
+          .map((k) =>
+            [name(p, k), p.contents.element[k].properties.actor].filter(Boolean).join(' · '),
+          )
           .join('\n') || 'Pemain belum ditentukan.',
-      refs: rows.filter((r) => people.some((k) => r.elements[k])).map((sh) => records(p, [sh.id])[0]),
+      refs: rows
+        .filter((r) => people.some((k) => r.elements[k]))
+        .map((sh) => records(p, [sh.id])[0]),
     };
   }
   if (day && /rias|prostetik|bentrok/.test(text)) {
@@ -199,14 +253,19 @@ export function answer(p: Doc, sid: string, scope: string, q: string, allow = tr
           '. ' +
           (c.late ? 'Kurang ' + c.late + ' menit. ' : 'Sisa ' + (c.block - c.end) + ' menit. ') +
           'Paling lambat mulai ' +
-          dot(c.block - (c.end - c.call)) +
+          dot(c.latestStart) +
           ' sebelum memperhitungkan perjalanan. ' +
-          (c.invalid ? 'Jemput lama tidak berlaku. ' : '') +
+          (c.invalid
+            ? c.independent
+              ? 'Periksa jam tiba. '
+              : 'Jemput lama tidak berlaku. '
+            : '') +
           (p.contents.meta.days[day.day]?.note || ''),
         refs: ref,
       };
   }
-  if (/catatan continuity/.test(text)) return { text: s.comments || 'Belum ada catatan.', refs: ref };
+  if (/catatan continuity/.test(text))
+    return { text: s.comments || 'Belum ada catatan.', refs: ref };
   const hits = retrieve(p, ids, text).slice(0, 3);
   return {
     retrieval: true as const,
@@ -220,7 +279,10 @@ export function suggestions(p: Doc, id: string) {
     out: { key: string; reason: string; a: string; b: string }[] = [];
   if (prev && prev.set === s.set && prev.scriptDay === s.scriptDay) {
     for (const k of members(prev))
-      if (!s.elements[k] && p.contents.category[p.contents.element[k].category_id].code === 'castMember')
+      if (
+        !s.elements[k] &&
+        p.contents.category[p.contents.element[k].category_id].code === 'castMember'
+      )
         out.push({
           key: k,
           reason: name(p, k) + ' mungkin masih di set',
@@ -235,7 +297,12 @@ export function suggestions(p: Doc, id: string) {
         /hijau/i.test(name(p, k)) &&
         p.contents.category[p.contents.element[k].category_id].name === 'Kostum'
       )
-        out.push({ key: k, reason: 'Periksa kostum terhadap aturan warna', a: rule, b: name(p, k) });
+        out.push({
+          key: k,
+          reason: 'Periksa kostum terhadap aturan warna',
+          a: rule,
+          b: name(p, k),
+        });
   }
   return out;
 }

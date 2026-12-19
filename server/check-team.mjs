@@ -6,7 +6,8 @@ import { initializeTeam, team } from './team.mjs';
 import { reports } from '../desktop/production/outputs.ts';
 import zona from '../desktop/production/zona.json' with { type: 'json' };
 import { initialize } from '../desktop/production/model.ts';
-import { divisions } from '../desktop/production/field.ts';
+import { publish } from '../desktop/production/revisions.ts';
+import { divisions, fieldCopy } from '../desktop/production/field.ts';
 if (process.env.PGDATABASE !== 'hongscript_test') throw Error('Use hongscript_test');
 const db = new Client();
 await db.connect();
@@ -25,7 +26,8 @@ try {
     wrong = user('wrong');
   const doc = initialize(zona),
     docs = reports(doc, 3);
-  doc.contents.production.archives = [{ id: 'arch', day: 3, revision: 2, docs }];
+  const first = publish(doc, 1).contents.production.archives[0];
+  doc.contents.production.archives = [first, { id: 'arch', day: 3, revision: 2, docs }];
   await db.query("INSERT INTO workspace(owner_id,key,payload) VALUES ('owner','one',$1)", [doc]);
   const backup = {
     action: 'save',
@@ -74,7 +76,8 @@ try {
     await run(owner, 'approve', 200);
     await run(wrong, 'read', 403);
     const { snapshot } = await run(reader, 'read', 200);
-    assert.ok(snapshot.length > 0);
+    assert.deepEqual(snapshot, fieldCopy(docs, division));
+    assert.ok(!Object.hasOwn(snapshot[0], 'crew'));
     for (const sec of snapshot.flatMap((d) => d.sections)) {
       assert.notEqual(sec.name, 'Kontak diizinkan');
       assert.ok(!sec.headers.includes('Sinopsis'));
@@ -88,6 +91,26 @@ try {
     await run(reader, 'feedback', 403, { version: 1, note: 'ditolak' });
     console.log(division, 'ok');
   }
+  const unit = first.units[0];
+  const invite = {
+    action: 'invite',
+    key: 'one',
+    recipient: reader.email,
+    archive: first.id,
+    division: 'Pembaca',
+    confirm: true,
+    unit: unit.id,
+  };
+  assert.equal((await team(db, owner, { ...invite, unit: 'missing' }))[0], 409);
+  const [statusCode, invitation] = await team(db, owner, invite);
+  assert.equal(statusCode, 200);
+  const id = invitation.id;
+  await team(db, reader, { action: 'accept', id });
+  await team(db, owner, { action: 'approve', id });
+  const [, result] = await team(db, reader, { action: 'read', id });
+  assert.deepEqual(result.snapshot, fieldCopy(unit.docs, 'Pembaca'));
+  assert.notDeepEqual(result.snapshot, fieldCopy(first.docs, 'Pembaca'));
+  console.log('Snapshot per unit sesuai pratinjau lokal');
 } finally {
   await db.query('ROLLBACK');
   await db.end();

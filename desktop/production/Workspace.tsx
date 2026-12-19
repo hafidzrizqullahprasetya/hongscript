@@ -11,6 +11,7 @@ import {
   setUse,
   type Doc,
   type Project,
+  type Zone,
 } from './model';
 import { board, days, slots, dot } from './schedule';
 import { blockers, propose, type Proposal } from './revisions';
@@ -61,7 +62,13 @@ export function Directory({ open, library }: { open: (x: string) => void; librar
         <button key={name} onClick={() => (name === 'Proyek lokal' ? library() : open(name))}>
           <Icon size={21} />
           <span>
-            {name === 'Reports' ? 'Ekspor' : name === 'Element Manager' ? 'Bank elemen' : name}
+            {name === 'Stripboard'
+              ? 'Papan jadwal'
+              : name === 'Reports'
+                ? 'Ekspor'
+                : name === 'Element Manager'
+                  ? 'Bank elemen'
+                  : name}
             <small>{copy}</small>
           </span>
         </button>
@@ -69,31 +76,71 @@ export function Directory({ open, library }: { open: (x: string) => void; librar
     </div>
   );
 }
+export function NewProject({ create, busy }: { create: (p: Doc) => void; busy: boolean }) {
+  const [error, say] = useState('');
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        try {
+          create(
+            newProject(
+              template as unknown as Project,
+              String(data.get('title')),
+              String(data.get('start')),
+              undefined,
+              data.get('zone') as Zone,
+            ),
+          );
+        } catch (err) {
+          say(String(err));
+        }
+      }}
+    >
+      <label>
+        Judul proyek
+        <input name="title" required maxLength={120} autoFocus placeholder="Judul film" />
+      </label>
+      <div className="grid2">
+        <label>
+          Zona waktu produksi
+          <select name="zone">
+            <option>WIB</option>
+            <option>WITA</option>
+            <option>WIT</option>
+          </select>
+        </label>
+        <label>
+          Syuting pertama (opsional)
+          <input type="date" name="start" />
+        </label>
+      </div>
+      <p className="desc">
+        Belum tahu tanggalnya? Kosongkan dulu. Kamu bisa menambah adegan tanpa jadwal.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <button className="solid next" disabled={busy}>
+        Buat proyek
+      </button>
+    </form>
+  );
+}
+
 export function NewScene({
   v,
   s,
-  onCreate,
   add,
 }: {
-  v?: PanelProps['v'];
+  v: PanelProps['v'];
   s?: PanelProps['s'];
-  onCreate?: (p: Doc) => void;
-  add?: (spec: SceneSpec, day: number, after: string) => void;
+  add: (spec: SceneSpec, day: number, after: string) => void;
 }) {
-  const p = v?.source,
-    active = p && s ? sheet(p, s.id) : undefined;
-  const defaults = {
-    sequence: 'Episode 1',
-    set: '',
-    location: '',
-    scriptDay: 'Hari Cerita 1',
-    unit: 'Unit Utama',
-    intExt: 'INT',
-    dayNight: 'Day',
-  };
+  const p = v.source;
+  const active = s ? sheet(p, s.id) : undefined;
   const titles = {
     sequence: 'Episode',
-    set: 'Set',
+    set: 'Tempat dalam cerita',
     location: 'Lokasi syuting',
     scriptDay: 'Hari cerita',
     unit: 'Unit',
@@ -101,92 +148,113 @@ export function NewScene({
     dayNight: 'Waktu cerita',
   };
   const [error, say] = useState('');
+  const first = !sheets(p).length;
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        const fields = new FormData(e.currentTarget),
-          get = (k: string) => String(fields.get(k) ?? '').trim();
-        const row = {
-          ...defaults,
-          no: get('no'),
-          minutes: +get('minutes'),
-          pages: +get('pages'),
-          players: get('players'),
-          synopsis: get('synopsis'),
-        };
-        for (const k of dimensions) row[k] = get(k);
+        const data = new FormData(e.currentTarget),
+          get = (k: string) => String(data.get(k) ?? '').trim();
+        if (!get('minutes')) {
+          say('Isi estimasi dalam menit di Detail produksi.');
+          return;
+        }
+        const props = Object.fromEntries(dimensions.map((k) => [k, get(k)])) as Pick<
+          SceneSpec,
+          (typeof dimensions)[number]
+        >;
         try {
-          if (onCreate)
-            onCreate(newProject(template as unknown as Project, get('name'), get('start'), row));
-          else add?.(row, +get('day'), get('after'));
-        } catch (e) {
-          say(e instanceof Error ? e.message : String(e));
+          add(
+            {
+              ...props,
+              no: get('no'),
+              minutes: +get('minutes'),
+              pages: +get('pages') * 8 + +get('part'),
+              players: get('players'),
+              synopsis: get('synopsis'),
+            },
+            +get('day'),
+            get('after'),
+          );
+        } catch (err) {
+          say(String(err));
         }
       }}
     >
-      {onCreate && (
-        <>
-          <div className="grid2">
-            <label>
-              Judul proyek
-              <input name="name" required maxLength={120} />
-            </label>
-            <label>
-              Hari syuting pertama
-              <input
-                type="date"
-                name="start"
-                required
-                defaultValue={new Date().toLocaleDateString('sv-SE')}
-              />
-            </label>
-          </div>
-          <h3>Scene pertama</h3>
-        </>
-      )}
-      <div className="grid3">
-        <label>
-          Nomor scene
-          <input name="no" required defaultValue={onCreate ? '1' : ''} placeholder="3A" />
-        </label>
-        <label>
-          Menit
-          <input name="minutes" type="number" min={1} max={1440} required defaultValue={60} />
-        </label>
-        <label>
-          Halaman (⅛)
-          <input name="pages" type="number" min={0} required defaultValue={8} />
-        </label>
-      </div>
       <div className="grid2">
-        {dimensions.map((k) => (
-          <label key={k}>
-            {titles[k]}
-            <input
-              name={k}
-              required
-              defaultValue={p && active ? name(p, active[k]) : defaults[k]}
-              list={'new-' + k}
-            />
-            <datalist id={'new-' + k}>
-              {p &&
-                Object.values(p.contents.element)
-                  .filter((x) => category(p, x.id)?.code === k)
-                  .map((x) => <option key={x.id} value={x.name} />)}
-            </datalist>
-          </label>
-        ))}
         <label>
-          Karakter
-          <input name="players" placeholder="Pisahkan dengan koma" />
+          Nomor adegan
+          <input name="no" required defaultValue={first ? '1' : ''} placeholder="3A" />
+        </label>
+        <label>
+          Tempat dalam cerita
+          <input name="set" required placeholder="Kedai Ratih" list="sets" />
+          <datalist id="sets">
+            {Object.values(p.contents.element)
+              .filter((x) => category(p, x.id)?.code === 'set')
+              .map((x) => (
+                <option key={x.id} value={x.name} />
+              ))}
+          </datalist>
         </label>
       </div>
       <label>
-        Sinopsis
+        Ringkasan (opsional)
         <textarea name="synopsis" rows={2} />
       </label>
-      {p && (
+      <details>
+        <summary>Detail produksi · estimasi awal 60 menit, dapat diubah</summary>
+        <div className="grid2">
+          {dimensions
+            .filter((k) => k !== 'set')
+            .map((k) => (
+              <label key={k}>
+                {titles[k]}
+                <input
+                  name={k}
+                  defaultValue={
+                    active && ['sequence', 'unit'].includes(k) ? name(p, active[k]) : ''
+                  }
+                  placeholder={
+                    k === 'location' ? 'Ruko Tebet' : k === 'dayNight' ? 'Siang / Malam' : ''
+                  }
+                  list={'new-' + k}
+                />
+                <datalist id={'new-' + k}>
+                  {Object.values(p.contents.element)
+                    .filter((x) => category(p, x.id)?.code === k)
+                    .map((x) => (
+                      <option key={x.id} value={x.name} />
+                    ))}
+                </datalist>
+              </label>
+            ))}
+          <label>
+            Karakter
+            <input name="players" placeholder="Pisahkan dengan koma" />
+          </label>
+          <label>
+            Estimasi (menit)
+            <input name="minutes" type="number" min={1} max={1440} defaultValue={60} />
+          </label>
+          <label>
+            Halaman utuh
+            <input name="pages" type="number" min={0} defaultValue={1} />
+          </label>
+          <label>
+            Pecahan halaman
+            <select name="part">
+              {Array.from({ length: 8 }, (_, i) => (
+                <option key={i} value={i}>
+                  {i}/8
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <small>Contoh 1 3/8 halaman berarti 1 halaman utuh dan 3/8.</small>
+      </details>
+      {!first && (
         <div className="grid2">
           <label>
             Urutan cerita
@@ -194,7 +262,7 @@ export function NewScene({
               <option value="">Akhir naskah</option>
               {sheets(p).map((x) => (
                 <option key={x.id} value={x.id}>
-                  Setelah {name(p, x.sequence)} / {x.scenes}
+                  Setelah {name(p, x.sequence)} {x.scenes}
                 </option>
               ))}
             </select>
@@ -204,17 +272,17 @@ export function NewScene({
             <select name="day">
               <option value="0">Belum terjadwal</option>
               {days(p).list.map((d) => (
-                <option value={d.day} key={d.day}>
-                  Hari {d.day} · {d.date}
+                <option key={d.day} value={d.day}>
+                  Hari {d.day} · {date(d.date)}
                 </option>
               ))}
-              <option value="-1">Hari baru</option>
+              {board(p).main.calendar.prodStart && <option value="-1">Hari baru</option>}
             </select>
           </label>
         </div>
       )}
       {error && <p role="alert">{error}</p>}
-      <button className="solid">{onCreate ? 'Buat proyek' : 'Tambahkan scene'}</button>
+      <button className="solid next">Tambahkan adegan</button>
     </form>
   );
 }
@@ -242,8 +310,8 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           placeholder="Cari elemen atau pemeran"
           onChange={(e) => find(e.target.value)}
         />
-        <select aria-label="Divisi" value={group} onChange={(e) => filter(e.target.value)}>
-          <option value="">Semua divisi</option>
+        <select aria-label="Kategori" value={group} onChange={(e) => filter(e.target.value)}>
+          <option value="">Semua kategori</option>
           {cats.map(([k, c]) => (
             <option key={k} value={k}>
               {c.name}
@@ -251,8 +319,8 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           ))}
         </select>
       </div>
-      <details>
-        <summary>Tambah elemen ke scene {s.no}</summary>
+      <details open={!items.length}>
+        <summary>Tambah elemen ke adegan {s.no}</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -264,9 +332,9 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
                 String(data.get('label')),
                 String(data.get('actor') || '').trim(),
               );
-              if (sheet(next, s.id).elements[id]) throw Error('Elemen sudah ada di scene ini.');
+              if (sheet(next, s.id).elements[id]) throw Error('Elemen sudah ada di adegan ini.');
               setUse(next, s.id, id, defaultUse(next, id));
-            }, 'Elemen ditautkan ke scene ' + s.no);
+            }, 'Elemen ditautkan ke adegan ' + s.no);
           }}
         >
           <label>
@@ -274,7 +342,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
             <input name="label" required defaultValue={q} />
           </label>
           <label>
-            Divisi
+            Kategori
             <select
               name="group"
               required
@@ -291,7 +359,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
             Nama pemeran bila ada
             <input name="actor" />
           </label>
-          <button className="solid">Tambah ke scene</button>
+          <button className="solid">Tambah ke adegan</button>
         </form>
       </details>
       <p className="desc">{items.length} elemen · Semua hari</p>
@@ -332,7 +400,11 @@ export function SchedulePage({
   conflict,
 }: { review: (proposal: Proposal) => void; conflict: boolean } & PanelProps) {
   const p = v.source;
-  const list = days(p).list.map((d) => ({ ...d, issues: blockers(p, d.day), plan: slots(p, d.day) }));
+  const list = days(p).list.map((d) => ({
+    ...d,
+    issues: blockers(p, d.day),
+    plan: slots(p, d.day),
+  }));
   const filtered = list.filter((d) => !conflict || d.issues.length);
   return (
     <>
@@ -349,7 +421,9 @@ export function SchedulePage({
             {x === 'travel' ? 'Perjalanan' : x === 'workday' ? 'Hari kerja' : 'Libur'}
           </p>
         ))}
-      {!filtered.length && <p className="desc">Tidak ada bentrok yang terdeteksi pada jadwal ini.</p>}
+      {!filtered.length && (
+        <p className="desc">Tidak ada bentrok yang terdeteksi pada jadwal ini.</p>
+      )}
       {filtered.map((d) => (
         <section className="meta" key={d.day}>
           <div className="line">

@@ -1,0 +1,49 @@
+# Menyusun jadwal HongScript
+
+![Halaman awal HongScript](penjadwalan/awal.png)
+
+Pilih **Mulai panduan** untuk menyelesaikan [latihan Kunci Terakhir](latihan-kunci-terakhir.md) dalam 19 langkah. Untuk memakai naskah sendiri, pilih **Buat proyek**, isi judul dan zona waktu produksi. Tanggal mulai boleh menyusul. Gunakan **Buka proyek** untuk membuka salinan lokal, cadangan atau contoh serial.
+
+## Dari naskah sampai laporan
+
+Petunjuk proyek muncul saat adegan pertama masuk. Buka kembali lewat ikon buku **Panduan**. Pilih salah satu dari tujuh tugas di bawah. **Berikutnya** membuka tab untuk tugas selanjutnya. Panah kiri kembali satu langkah. Tombol **×** menutup petunjuk tanpa mengubah isi proyek.
+
+1. **Papan** — Pilih **Ketik adegan** atau **Impor naskah** saat proyek kosong. Periksa nomor ganda sebelum menyelesaikan impor. Untuk menambah adegan, klik **+ Adegan**.
+2. **Breakdown** — Pilih nomor adegan dan klik **Edit**. Lengkapi set, waktu, halaman dan durasi. Pilih **Tambah elemen** untuk pemain dan properti. Pakai nama yang sama untuk setiap kemunculan.
+3. **Elemen** — Pilih kategori dan nama. Catat ketidaktersediaan lewat **Red Flag**.
+4. **Kalender** — Pilih tanggal, lalu **Hari kerja** untuk meninjau tanggal mulai dan hari libur. Gunakan **Agenda** untuk kegiatan seperti fitting.
+5. **Papan** — Pilih strip, lalu **Pindah**. Pilih strip terakhir untuk setiap hari dan klik **Tutup hari**. Tinjau sebelum menerapkan. Pilih **Lainnya → Bagi hari otomatis** bila diperlukan.
+6. **DOOD** — Periksa hari kerja pemain. Klik kode kerja untuk melihat adegan terkait. X menunjukkan ketidaktersediaan. Periksa kendala di Papan.
+7. **Laporan** — Pilih jenis, tanggal dan unit. Periksa pratinjau, lalu pilih **Excel**, **CSV** atau **Cetak / PDF**. Pilih **Simpan**. Buka menu proyek untuk menyimpan cadangan JSON.
+
+![Papan jadwal dan breakdown yang terhubung](penjadwalan/papan.png)
+
+Satu strip mewakili satu adegan. Nomor di kolom pemain merujuk ke ID elemen di kategori Pemain. Warna membedakan interior, eksterior dan waktu cerita. Baris gelap menutup hari di atasnya. Total durasi adegan tidak termasuk waktu persiapan, jeda dan pindah set.
+
+## Mengatur papan
+
+<img width="245" alt="Rincian di ponsel" src="penjadwalan/breakdown.png"> <img width="245" alt="Kalender di ponsel" src="penjadwalan/kalender.png">
+
+Di ponsel tekan nomor strip untuk membuka rincian. Tombol tiga titik di dekat pencarian membuka Aksi strip. Di desktop, gunakan klik kanan atau Alt + panah pada nomor strip. Pilih beberapa kotak untuk memindahkan satu kelompok. Gunakan Cadangan untuk mengeluarkan adegan dari jadwal tanpa membuang breakdown. Pengurutan biasa mempertahankan posisi banner dan batas hari. Opsi Susun dari awal menghapus batas dan penanda unit. Tinjau kembali pengaturan berbasis nomor hari sesudahnya.
+
+Dua papan bisa menampilkan naskah atau alternatif untuk perbandingan, serta Cadangan dan subpapan lain sebagai tujuan perpindahan strip. Alternatif merekam urutan, subpapan, kalender dan agenda. Rincian adegan tetap dipakai bersama. Adegan baru masuk cadangan pada alternatif lama. Gunakan Subpapan untuk tim dengan kalender mandiri. Atur unit adalah label pada lembar adegan dan tidak memindahkan strip antarjadwal.
+
+## Jenis laporan
+
+- **Jadwal ringkas, matriks adegan, urutan syuting, rincian adegan dan kalender** menampilkan susunan produksi dari sudut yang berbeda.
+- **Hari kerja dan ringkasan kerja** menggunakan aturan DOOD per elemen. Periksa perbedaan jam kerja dengan status ketersediaan. Hari tunggu mengikuti urutan hari produksi.
+- **Daftar elemen, pemakaian elemen dan total per kategori** membedakan jumlah elemen unik, jumlah pemakaian dan jumlah puncak per elemen. Kolom Total harian mengikuti centang Jumlah harian di tiap adegan. Jumlah puncak merupakan petunjuk perencanaan, bukan jaminan stok fisik.
+- **Bentrok jadwal dan ketersediaan** menunjukkan kendala yang perlu diperiksa. Keterangan pribadi dari Red Flag tetap pada proyek. Periksa juga jadwal subpapan bila pemain digunakan dua unit pada tanggal yang sama.
+
+## Format dan batas
+
+- Cadangan memakai JSON HongScript versi 1. Pemuat dapat meninjau .mmsj dengan struktur yang sesuai. Uji dahulu dengan salinan. Impor FDX membaca judul adegan dan tokoh yang berdialog. Teks dan Fountain membaca judul dengan awalan seperti INT, EXT, DALAM dan LUAR. Periksa kembali nama, halaman, pemain tanpa dialog dan estimasi. Berkas .mmsx, .mmst, .sex serta PDF pindai belum didukung.
+- Gunakan sebagai templat membuat proyek baru dengan kategori, unit, zona, pola hari libur dan tata letak laporan. Foto elemen, relasi elemen, aturan hari kerja, papan alternatif dan rincian matahari bersifat opsional di dalam data produksi. Cadangan JSON tetap privat. Periksa juga sinopsis dan instruksi bebas pada laporan pengelola sebelum distribusi.
+- Laporan baru memakai draf aktif. Pastikan versi dan cakupan benar sebelum distribusi. Cadangan akun dan akses tim menggunakan layanan HongScript. Tidak ada integrasi EP Cloud, penyuntingan bersama langsung atau penghitungan biaya.
+- Acuan fungsi tambahan tersedia di [manual MMS](https://mms-docs.ep.com/), [papan](https://mms-docs.ep.com/Board/Board.html) dan [tampilan dua panel](https://mms-docs.ep.com/SplitScreen/SplitScreen.html).
+
+## Pengujian panduan
+
+Gunakan Node.js 24. Dari folder desktop jalankan `npm run dev` dan catat alamat lokalnya. Dengan Playwright dan Chromium tersedia di lingkungan uji, dari akar repo jalankan `node scripts/check-guide.cjs http://localhost:5188`. Sesuaikan port dengan server lokal. Skrip membuka profil sementara dan memakai salinan latihan.
+
+Uji melakukan 19 langkah lewat tombol yang disorot, menguji unduhan Excel di desktop dan pilihan Lewati di ponsel, lalu memeriksa kendala, jumlah hari kerja Bima dan navigasi tujuh petunjuk proyek. Ukuran uji 1280 × 720, 390 × 844 dan 320 × 640. Jalankan juga `node --test desktop/production/test.mjs` untuk memeriksa perhitungan jadwal dan perlindungan data lama.

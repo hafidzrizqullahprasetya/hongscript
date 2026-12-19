@@ -1,11 +1,11 @@
 import {
   type Doc,
+  type Zone,
   type Project,
   type Sheet,
   prod,
   initialize,
   sheets,
-  category,
   members,
   blank,
   defaultUse,
@@ -46,11 +46,13 @@ export function element(p: Doc, group: string, label: string, actor = '') {
   if (old) return old.id;
   const id = crypto.randomUUID(),
     order = Math.max(0, ...items.map((x) => x.sortOrder)) + 1;
+  let nextId = order;
+  while (items.some((e) => e.boardId === String(nextId))) nextId++;
   p.contents.element[id] = {
     id,
     name: text,
     category_id: group,
-    boardId: String(order),
+    boardId: String(nextId),
     sortOrder: order,
     allowHoldDays: !!c.allowHoldDays,
     allowDrop: !!c.allowDrop,
@@ -86,10 +88,14 @@ export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
     eigths: r.pages,
     elements: {},
   };
-  for (const k of dimensions) row[k] = resolve(p, k, r[k]);
+  for (const k of dimensions) if (r[k].trim()) row[k] = resolve(p, k, r[k]);
+  if (!row.set) throw Error('Isi tempat dalam cerita.');
+  delete prod(p).preparing;
   const list = sheets(p);
   if (
-    list.some((x) => x.sequence === row.sequence && x.scenes.toLowerCase() === row.scenes.toLowerCase())
+    list.some(
+      (x) => x.sequence === row.sequence && x.scenes.toLowerCase() === row.scenes.toLowerCase(),
+    )
   )
     throw Error('Nomor sudah digunakan di episode ini.');
   list.splice(after ? list.findIndex((x) => x.id === after) + 1 : list.length, 0, row);
@@ -102,6 +108,14 @@ export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
     setUse(p, id, key, defaultUse(p, key));
   }
   const main = board(p).main;
+  for (const alt of prod(p).boards ?? [])
+    alt.reserve.strips.push({ id: crypto.randomUUID(), type: 'breakdown', sheet: id });
+  for (const b of Object.values(p.contents.stripboard)) {
+    if (!b.segments.includes(main))
+      b.segments
+        .find((g) => g.type === 'boneyard')
+        ?.strips.push({ id: crypto.randomUUID(), type: 'breakdown', sheet: id });
+  }
   const boundary = days(p).list.find((d) => d.day === day)?.boundary;
   if (day > 0 && !boundary) throw Error('Hari tidak ditemukan.');
   const strip = { id: crypto.randomUUID(), type: 'breakdown', sheet: id };
@@ -112,14 +126,21 @@ export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
       strip,
     );
   else if (day === -1) {
+    if (!main.calendar.prodStart) throw Error('Tentukan tanggal pertama di Papan jadwal.');
     const tail = main.strips.map((st) => st.type).lastIndexOf('day');
     main.strips.splice(tail + 1, 0, strip, { id: crypto.randomUUID(), type: 'day' });
   } else main.strips.push(strip);
   return id;
 }
-export function newProject(template: Project, projectName: string, start: string, r: SceneSpec) {
-  if (!projectName.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !Number.isFinite(Date.parse(start)))
-    throw Error('Isi judul dan tanggal proyek.');
+export function newProject(
+  template: Project,
+  projectName: string,
+  start: string,
+  r?: SceneSpec,
+  zone: Zone = 'WIB',
+) {
+  if (!projectName.trim()) throw Error('Isi judul proyek.');
+  if (start) checkDate(start);
   const group = crypto.randomUUID(),
     bid = crypto.randomUUID();
   const segment = (type: string) => ({
@@ -148,10 +169,20 @@ export function newProject(template: Project, projectName: string, start: string
     },
   };
   const p = initialize(raw);
-  addScene(p, r, -1);
+  prod(p).zone = zone;
+  prod(p).preparing = true;
+  if (r) addScene(p, r, start ? -1 : 0);
   return p;
 }
 
+export function checkDate(date: string) {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(Date.parse(date)) ||
+    new Date(date).toISOString().slice(0, 10) !== date
+  )
+    throw Error('Periksa tanggal syuting.');
+}
 export function reviewImport(raw: unknown) {
   const p = raw as Project & { schemaVersion?: number; type: string };
   if (
@@ -161,15 +192,24 @@ export function reviewImport(raw: unknown) {
     !p.id ||
     !p.name?.trim() ||
     Object.keys(p.contents?.breakdown ?? {}).length !== 1 ||
-    !sheets(p).length
+    (!sheets(p).length && !p.contents.production?.preparing)
   )
-    throw Error('Pilih JSON proyek HongScript dengan satu breakdown berisi scene.');
+    throw Error('Pilih JSON proyek HongScript dengan satu breakdown.');
+  if (
+    !p.contents.meta?.days ||
+    !p.contents.redflag ||
+    !Array.isArray(p.contents.takes) ||
+    !Object.keys(p.contents.stripboard ?? {}).length ||
+    !Object.keys(p.contents.category ?? {}).length
+  )
+    throw Error('Data produksi tidak lengkap.');
   const issues: string[] = [],
     ids = new Set<string>(),
     numbers = new Set<string>();
   const { element, category: groups, takes } = p.contents;
   for (const [k, e] of Object.entries(element))
-    if (e.id !== k || !Object.hasOwn(groups, e.category_id)) issues.push('Elemen tanpa kategori · ' + k);
+    if (e.id !== k || !Object.hasOwn(groups, e.category_id))
+      issues.push('Elemen tanpa kategori · ' + k);
   for (const sh of sheets(p)) {
     const num = episode(p, sh).toLowerCase() + '|' + sh.scenes.toLowerCase().trim();
     if (!sh.id || !sh.scenes.trim() || numbers.has(num) || ids.has(sh.id))
@@ -193,14 +233,96 @@ export function reviewImport(raw: unknown) {
       issues.push('Take tanpa scene · ' + t.file_name);
   if (!issues.length) {
     const doc = initialize(p);
-    days(doc);
+    const { main, reserve } = board(doc);
+    if (!main || !reserve || typeof main.calendar?.prodStart !== 'string')
+      throw Error('Papan tidak lengkap.');
+    const calendar = days(doc);
+    const seenScenes = new Set<string>(),
+      laneIds = new Set<string>();
+    for (const g of [...board(doc).lanes, reserve]) {
+      if (g !== reserve) {
+        const key = g.laneId || 'main';
+        if (laneIds.has(key)) throw Error('ID subpapan ganda.');
+        laneIds.add(key);
+        days(doc, g);
+      }
+      for (const st of g.strips) {
+        if (st.sheet && seenScenes.has(st.sheet)) throw Error('Adegan ganda lintas subpapan.');
+        if (st.sheet) seenScenes.add(st.sheet);
+        if (
+          st.duration != null &&
+          (!Number.isInteger(st.duration) || st.duration < 0 || st.duration > 1440)
+        )
+          throw Error('Durasi banner tidak valid.');
+      }
+    }
+    const data = prod(doc);
+    if (data.zone && !['WIB', 'WITA', 'WIT'].includes(data.zone))
+      issues.push('Zona waktu tidak dikenal.');
+    if (
+      !Array.isArray(data.cues) ||
+      !Array.isArray(data.observations) ||
+      !data.template?.columns?.length ||
+      !data.transport ||
+      !data.settings ||
+      !data.availability ||
+      !Array.isArray(p.contents.meta.contacts) ||
+      !Array.isArray(data.archives ?? [])
+    )
+      throw Error('Rincian produksi tidak lengkap.');
+    if (!Array.isArray(data.boards ?? [])) throw Error('Daftar papan tidak valid.');
+    for (const alt of data.boards ?? []) {
+      if (
+        !alt.id ||
+        !alt.title?.trim() ||
+        !Array.isArray(alt.main?.strips) ||
+        !Array.isArray(alt.reserve?.strips) ||
+        !alt.main.calendar?.specialDays
+      )
+        throw Error('Alternatif papan tidak lengkap.');
+      const used = new Set<string>();
+      for (const strip of [
+        ...alt.main.strips,
+        ...alt.reserve.strips,
+        ...(alt.lanes ?? []).flatMap((l) => l.strips),
+      ]) {
+        if (strip.sheet) {
+          if (!ids.has(strip.sheet) || used.has(strip.sheet))
+            throw Error('Ada strip hilang atau ganda di papan alternatif.');
+          used.add(strip.sheet);
+        }
+      }
+    }
+    for (const [id, related] of Object.entries(data.links ?? {})) {
+      if (
+        !Object.hasOwn(element, id) ||
+        !Array.isArray(related) ||
+        related.some((k) => !Object.hasOwn(element, k))
+      )
+        throw Error('Tautan elemen tidak valid.');
+    }
+    for (const t of Object.values(data.transport)) {
+      const valid = (v: unknown) => v === null || Number.isSafeInteger(v);
+      if (
+        ![t.locked, t.pickup, t.travel, t.buffer ?? null, t.selfArrival ?? null].every(valid) ||
+        (t.buffer ?? 0) < 0 ||
+        (t.travel ?? 0) < 0
+      )
+        issues.push('Waktu perjalanan tidak valid.');
+    }
+    if (calendar.list.length && !sheets(p).length) issues.push('Jadwal tanpa adegan.');
     for (const c of prod(doc).cues)
       if (!ids.has(c.scene) || !element[c.subject]) issues.push('Acuan putus · ' + c.attribute);
   }
   return {
     name: p.name,
     issues,
-    summary: [ids.size + ' scene', Object.keys(element).length + ' elemen', takes.length + ' take'],
+    summary: [
+      'Format HongScript ' + (p.schemaVersion ?? 1),
+      ids.size + ' scene',
+      Object.keys(element).length + ' elemen',
+      takes.length + ' take',
+    ],
   };
 }
 export function detach(p: Doc, s: Sheet, key: string) {
