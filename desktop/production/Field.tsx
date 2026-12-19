@@ -3,7 +3,7 @@ import { prod, type Doc } from './model';
 import { type Report, reports } from './outputs';
 import { Preview } from './Documents';
 import { fieldCopy, divisions } from './field';
-import { post } from './Ask';
+import { post } from './Account';
 import { days } from './schedule';
 type Share = {
   id: string;
@@ -159,7 +159,7 @@ export function Field({ p, day, signed }: { p: Doc; day: number; signed: boolean
                   </button>
                 </form>
               ) : (
-                <p>Tetapkan revisi di Stripboard, lalu cadangkan di Akun sebelum mengundang kru.</p>
+                <p>Tetapkan revisi di Stripboard, lalu cadangkan di Ruang kerja sebelum mengundang kru.</p>
               )}
               <button className="outline next" disabled={loading} onClick={() => run('list')}>
                 Muat ulang

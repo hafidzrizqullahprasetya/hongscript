@@ -1,5 +1,12 @@
 import { Field } from './production/Field';
-import { Directory, NewScene, Bank, SchedulePage, Archives, Contacts } from './production/Workspace';
+import {
+  Directory,
+  NewScene,
+  Bank,
+  SchedulePage,
+  Archives,
+  Contacts,
+} from './production/Workspace';
 import { addScene } from './production/projects';
 import { inspectJSON } from './data';
 import { sheets, name, takeMatch } from './production/model';
@@ -7,7 +14,9 @@ import { SourceManager } from './production/Sources';
 import { SquaresFour, Plus } from '@phosphor-icons/react';
 import './workspace.css';
 import { Units } from './production/Units';
-import { AccountMenu, Ask, type Account, served } from './production/Ask';
+import { Ask } from './production/Ask';
+import { AccountMenu, served, useAccount } from './production/Account';
+import { UserCircle } from '@phosphor-icons/react';
 import { Pilot } from './production/Pilot';
 import { Board } from './production/Board';
 import type { Proposal } from './production/revisions';
@@ -110,7 +119,15 @@ const fileTitles: Record<string, string> = {
   csv: 'Rekap breakdown CSV',
 };
 
-function Modal({ name, children, close }: { name: string; children: ReactNode; close: () => void }) {
+function Modal({
+  name,
+  children,
+  close,
+}: {
+  name: string;
+  children: ReactNode;
+  close: () => void;
+}) {
   return (
     <Dialog.Root
       open
@@ -123,7 +140,9 @@ function Modal({ name, children, close }: { name: string; children: ReactNode; c
         <Dialog.Popup
           className={
             'popup' +
-            (['Stripboard', 'Ekspor', 'Arsip revisi', 'Menu produksi'].includes(name) ? ' wide' : '')
+            (['Stripboard', 'Ekspor', 'Arsip revisi', 'Menu produksi'].includes(name)
+              ? ' wide'
+              : '')
           }
           initialFocus={() =>
             document.querySelector<HTMLElement>('.popup input[type=search],.popup textarea') ?? true
@@ -164,15 +183,14 @@ function App() {
   function toggleAsk() {
     setAsking((x) => !x);
   }
-  const [account, session] = useState<Account>();
+  const { account, offline, refresh } = useAccount();
   useEffect(() => {
-    if (served)
-      fetch('/api/account')
-        .then((r) => r.json())
-        .then((a) => {
-          if (a.model) session(a);
-        })
-        .catch(() => {});
+    if (!served) return;
+    const url = new URL(location.href);
+    if (url.searchParams.get('login') === 'failed') {
+      notify('Login dibatalkan atau gagal. Proyek lokal tetap tersedia.');
+      window.history.replaceState(null, '', url.pathname);
+    }
   }, []);
   const saved = useRef(Promise.resolve());
   const pendingDraft = useRef<string | null>(null);
@@ -385,9 +403,12 @@ function App() {
       })),
   ];
   const groupNames = [...new Set(v?.scenes.map(dayKey))];
-  const rows = v?.scenes.filter((sh) => (filter ? matches(sh, filter) : dayKey(sh) === group)) ?? [];
+  const rows =
+    v?.scenes.filter((sh) => (filter ? matches(sh, filter) : dayKey(sh) === group)) ?? [];
 
-  const anyChanges = v && dirty && <p className="alert">Simpan perubahan sebelum berganti proyek.</p>;
+  const anyChanges = v && dirty && (
+    <p className="alert">Simpan perubahan sebelum berganti proyek.</p>
+  );
   async function inspect(file: File) {
     const text = await file.text();
     const r = await inspectJSON(text);
@@ -473,8 +494,8 @@ function App() {
                   <p key={t}>{t}</p>
                 ))}
                 <p className="desc">
-                  Nomor memakai teks. Episode mengikuti sequence. Strip dan elemen tetap tertaut lewat
-                  ID.
+                  Nomor memakai teks. Episode mengikuti sequence. Strip dan elemen tetap tertaut
+                  lewat ID.
                 </p>
                 {incoming.issues.map((t, i) => (
                   <p className="alert" key={i}>
@@ -486,7 +507,9 @@ function App() {
                   <button
                     disabled={!!incoming.issues.length}
                     className="solid"
-                    onClick={() => run(async () => activate(await load(await create(incoming.text))))}
+                    onClick={() =>
+                      run(async () => activate(await load(await create(incoming.text))))
+                    }
                   >
                     Buat salinan baru
                   </button>
@@ -524,7 +547,9 @@ function App() {
       )}
       {dialog === 'Pemulihan' && v && (
         <>
-          <p className="desc">Ada draf lokal yang belum disimpan. Pemulihan membuat salinan terpisah.</p>
+          <p className="desc">
+            Ada draf lokal yang belum disimpan. Pemulihan membuat salinan terpisah.
+          </p>
           <div className="actions">
             <button onClick={close}>Nanti</button>
             <button
@@ -601,7 +626,9 @@ function App() {
               cue={prod(v.source).cues.find((c) => c.id === dialog.slice(7))!}
             />
           )}
-          {dialog === 'Jam kerja' && s.slot && <DayForm p={v.source} day={s.slot.day} change={change} />}
+          {dialog === 'Jam kerja' && s.slot && (
+            <DayForm p={v.source} day={s.slot.day} change={change} />
+          )}
           {dialog.startsWith('Panggilan|') && s.slot && (
             <CastForm p={v.source} day={s.slot.day} person={dialog.slice(10)} change={change} />
           )}
@@ -640,14 +667,16 @@ function App() {
                 Warna pada Classic mengikuti aturan papan. Panjang halaman memakai kelipatan 1/8.
                 Estimasi menunjukkan waktu syuting.
               </p>
-              {Array.from(new Map(v.scenes.map((sh) => [sh.ie + sh.time, sh])).values()).map((sh) => (
-                <div key={sh.id} className="row">
-                  <span style={{ background: sh.bg, color: sh.ink, padding: 8 }}>
-                    {sh.ie.toUpperCase()} · {sh.time}
-                  </span>
-                  <b>{label(sh)}</b>
-                </div>
-              ))}
+              {Array.from(new Map(v.scenes.map((sh) => [sh.ie + sh.time, sh])).values()).map(
+                (sh) => (
+                  <div key={sh.id} className="row">
+                    <span style={{ background: sh.bg, color: sh.ink, padding: 8 }}>
+                      {sh.ie.toUpperCase()} · {sh.time}
+                    </span>
+                    <b>{label(sh)}</b>
+                  </div>
+                ),
+              )}
             </>
           )}
           {dialog === 'DOOD' && (
@@ -772,8 +801,26 @@ function App() {
               }}
             />
           )}
-          {dialog === 'Akun' && account && (
-            <AccountMenu p={v.source} account={account} restore={(doc) => commit(reflect(v, doc))} />
+          {dialog === 'Ruang kerja' && (
+            <AccountMenu
+              key={account?.account || 'guest'}
+              view={v}
+              account={account}
+              dirty={dirty}
+              offline={offline}
+              refresh={refresh}
+              open={open}
+              restore={async (doc, rememberRevision) => {
+                const check = await inspectJSON(JSON.stringify(doc));
+                if (check.issues.length) throw Error(check.issues[0]);
+                const key = crypto.randomUUID();
+                const copy = reflect({ ...v, key, name: doc.name }, doc);
+                await persist(copy, false);
+                rememberRevision(key);
+                activate(await load(key));
+                notify('Salinan akun dibuka di perangkat ini.');
+              }}
+            />
           )}
         </>
       )}
@@ -826,6 +873,17 @@ function App() {
             <button aria-label="Ekspor" className="solid" onClick={() => open('Reports')}>
               <Export size={17} /> <span>Ekspor</span>
             </button>
+            {mode === 'Modern' && served && (
+              <button
+                className="account-trigger"
+                title="Ruang kerja"
+                aria-label="Ruang kerja"
+                onClick={() => open('Ruang kerja')}
+              >
+                <UserCircle size={21} />
+                <span>{account?.name || (offline ? 'Offline' : 'Masuk')}</span>
+              </button>
+            )}
           </div>
         </header>
         <div className={'workspace' + (asking ? ' with-assistant' : '')}>
@@ -837,9 +895,6 @@ function App() {
                   <FolderOpen size={21} />
                 </button>
               </div>
-              {account && (account.account || account.providers.length > 0) && (
-                <button onClick={() => open('Akun')}>{account.name || 'Masuk'}</button>
-              )}
               <span>
                 {v.name.endsWith(' Season 2') ? 'Musim 2 · ' : ''}
                 {v.scenes.length} scene
@@ -934,7 +989,11 @@ function App() {
                     : 'Salinan di browser'}
               </small>
               <div className="line">
-                <button aria-label="Urungkan" disabled={!history.length} onClick={() => revert(false)}>
+                <button
+                  aria-label="Urungkan"
+                  disabled={!history.length}
+                  onClick={() => revert(false)}
+                >
                   <ArrowCounterClockwise />
                 </button>
                 <button aria-label="Ulangi" disabled={!redo.length} onClick={() => revert(true)}>
@@ -960,7 +1019,9 @@ function App() {
                   <button disabled={!history.length} onClick={() => revert(false)}>
                     Urungkan
                   </button>
-                  <button onClick={() => change((q) => (prod(q).markers = []))}>Selesai ditinjau</button>
+                  <button onClick={() => change((q) => (prod(q).markers = []))}>
+                    Selesai ditinjau
+                  </button>
                 </div>
               </div>
             ) : null}
