@@ -56,9 +56,22 @@ fn de_u32<'de, D: Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
 
 // ---------- model ----------
 
+pub fn schema_version() -> u32 { 1 }
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct ImportReport {
+    pub source_id: String,
+    pub source_name: String,
+    pub summary: Vec<String>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
 pub struct Schedule {
+    #[serde(rename = "schemaVersion", default = "schema_version")]
+    pub schema_version: u32,
+    #[serde(rename = "importReport", skip_serializing_if = "Option::is_none")]
+    pub import_report: Option<ImportReport>,
     #[serde(deserialize_with = "de_string")]
     pub id: String,
     #[serde(rename = "type", deserialize_with = "de_string")]
@@ -71,6 +84,9 @@ pub struct Schedule {
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]
 #[serde(default)]
 pub struct Contents {
+    /// Per-use breakdown, continuity evidence and desktop revision history.
+    #[serde(default,skip_serializing_if = "Option::is_none")]
+    pub production: Option<serde_json::Value>,
     pub breakdown: BTreeMap<String, Breakdown>,
     pub category: BTreeMap<String, Category>,
     pub element: BTreeMap<String, Element>,

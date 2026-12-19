@@ -59,7 +59,7 @@ fn rule_for(ie: &str, dn: &str) -> Option<(&'static str, &'static str)> {
 }
 
 pub fn empty_schedule(name: &str) -> Schedule {
-    let mut s = Schedule { id: new_id(), kind: "schedule".into(), name: name.into(), contents: Contents::default() };
+    let mut s = Schedule { schema_version: schema_version(), import_report: None, id: new_id(), kind: "schedule".into(), name: name.into(), contents: Contents::default() };
     for (i, (n, code, color)) in CATEGORIES.iter().enumerate() {
         let id = new_id();
         let is_cast = *code == Some("castMember");

@@ -1,6 +1,35 @@
 # HongScript
 
-HongScript adalah aplikasi desktop untuk penjadwalan produksi film. Buka **Menu proyek** untuk membuat proyek, membuka jadwal JSON atau MMSJ, atau mengimpor CSV DaVinci Resolve. Aplikasi menampilkan proyek contoh saat pertama dibuka. Simpan proyek dengan Cmd+S.
+HongScript membantu astrada membedah naskah, mengatur hari syuting dan meninjau dampak revisi pada call sheet, continuity serta kebutuhan departemen.
+
+## Zona Merah · M2–M7
+
+Baca [hasil pengujian, batas pilot dan panduan rilis](docs/hasil-m2-m7.md). Mulai dari 29B di **Modern**. Garis merah di panel gelap menandai scene aktif. Untuk mencoba revisi tanpa mengubah jadwal, buka **Tanya** dan ketik “Pindahkan hari 3 ke 30 Oktober 2026”. Hari perjalanan akan ditolak.
+
+Di `desktop/`, jalankan `npm ci`, lalu `npm run web` untuk web atau `npm run build` diikuti `npm run linux` untuk Linux. Pakai `~/.local/bin/npm-real` di mesin hub. Perintah `npm run preview:offline` sesudah `npm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.
+
+## Desktop M1 untuk astrada
+
+Buka [panduan dan hasil M1](docs/m1/hasil.md) untuk menjalankan **Tauri + React** dari folder [desktop](desktop/package.json). Pilih **Classic | Modern** di atas layar. Coba **Ctrl+K** atau **Cmd+K** lalu ketik 29B, DOOD, Boneyard atau Day Break. Ikon folder membuka salinan JSON HongScript, draf dan cadangan.
+
+## Editor Rust egui
+
+Buka **Menu proyek** untuk membuat proyek, membuka jadwal JSON atau MMSJ, atau mengimpor CSV DaVinci Resolve. Aplikasi menampilkan proyek contoh saat pertama dibuka. Simpan proyek dengan Cmd+S.
+
+## Dokumen produk
+
+Mulai dari [PRD HongScript](docs/prd.md) dan [roadmap M0–M7](docs/roadmap.md). Rencana pilot menguji salinan proyek lama sebelum mengalihkan jadwal resmi.
+
+- [Hasil M0](docs/m0/hasil.md) mencakup uji 29B di Linux, sinkronisasi terisolasi, [referensi Pinterest](docs/m0/referensi-ui.md) dan [lembar observasi mitra](docs/m0/observasi.md).
+- [Panduan migrasi dari Movie Magic](docs/migrasi-movie-magic.md) memuat preset Classic dan Modern, format impor serta tolok ukur adaptasi.
+- [Pilihan teknologi](docs/techstack.md) membedakan stack saat ini dari usulan desktop, layanan HongFilms dan AI.
+- [Rencana teknis](tasks/plan.md) dan [checklist pengerjaan](tasks/todo.md) menghubungkan kebutuhan produk ke tugas dan cara verifikasi.
+
+## Prototipe untuk astrada
+
+Buka [prototipe Zona Merah](docs/prototipe/index.html) di browser dari salinan lokal. Coba **Tanya HongScript** dan ketik “Pindahkan hari 3 ke 30 Oktober”. Prototipe menggunakan data contoh selama tab terbuka. Di kalender lengkap Zona Merah, 30 Oktober adalah hari perjalanan. Simulasi satu hari ini belum memeriksa benturan tersebut. Aplikasi Rust dan proyek tersimpan tetap terpisah.
+
+[Diskusi PH](docs/diskusi-ph.md) · [Breakdown dan referensi UI](docs/breakdown-astrada.md) · [Asisten dan evaluasi](docs/tanya-hongscript.md)
 
 ## Breakdown dan ekspor
 
