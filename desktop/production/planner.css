@@ -1,7 +1,6 @@
 /* Planner and shared controls */
 .hp-app,
-.hp-app *,
-.hp-welcome * {
+.hp-app * {
   box-sizing: border-box;
 }
 .hp-app {
@@ -107,12 +106,9 @@
 .hp-detail-bar,
 .hp-layout,
 .hp-brand,
-.hp-coach,
 .hp-search,
 .hs-row,
-.hp-metrics,
-.hp-slats > div,
-.hp-wordmark {
+.hp-metrics {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -120,7 +116,6 @@
 .hp-top,
 .hp-nav,
 .hp-status,
-.hp-coach,
 .hp-board-head,
 .hp-toolbar,
 .hp-detail-bar,
@@ -386,19 +381,16 @@
   border-bottom: 1px solid #14182318;
   color: #262935;
 }
-.hp-strip.blue,
-.hp-slats > div:nth-child(3) {
+.hp-strip.blue {
   --paint: #e2ebfe;
 }
-.hp-strip.green,
-.hp-slats > div:nth-child(4) {
+.hp-strip.green {
   --paint: #dff1e3;
 }
 .hp-strip.rose {
   --paint: #ffe2e7;
 }
-.hp-strip.yellow,
-.hp-slats > div:nth-child(2) {
+.hp-strip.yellow {
   --paint: #fff4c5;
 }
 .hp-strip.peach {
@@ -696,32 +688,6 @@
 }
 .hp-breakdown .hs-side > button {
   margin: 12px 0 0;
-}
-.hp-coach {
-  background: #fff5f3;
-  border-bottom: 1px solid #f7d2ce;
-  padding: 12px 18px;
-  gap: 18px;
-}
-.hp-coach > div:nth-child(2) {
-  flex: 1;
-}
-.hp-coach b {
-  letter-spacing: -0.015em;
-}
-.hp-coach p {
-  font-size: 13px;
-  color: #5c5050;
-  margin-top: 2px;
-}
-.hp-coach a,
-.hp-coach > button {
-  color: #b71a28;
-  font-size: 12px;
-  font-weight: 670;
-}
-.hp-coach a {
-  margin-left: 7px;
 }
 .hp-commands,
 .hp-lessons {
@@ -1107,127 +1073,6 @@
   color: #6a6c77;
   font-size: 14px;
 }
-.hp-welcome {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: min(100%, 1000px);
-  background: white;
-  border-radius: 22px;
-  box-shadow: 0 22px 70px #0003;
-  overflow: hidden;
-}
-.hp-welcome > section {
-  box-shadow: none;
-  border-radius: 0;
-  width: 100%;
-  align-self: center;
-  padding: 48px;
-}
-.hp-start {
-  background: #f0f1f4;
-  padding: clamp(15px, 4vw, 75px);
-}
-.hp-welcome-art {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 56px;
-  color: white;
-  overflow: hidden;
-  padding: 36px 38px;
-  background: #15161b url(../ribbon.svg) center/cover;
-}
-.hp-wordmark {
-  letter-spacing: -0.05em;
-  font-weight: 700;
-  font-size: 24px;
-}
-.hp-wordmark img {
-  border-radius: 9px;
-}
-.hp-foot {
-  color: white;
-  opacity: 0.84;
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.16em;
-}
-.hp-slats {
-  transform: rotate(-8deg) translateX(5%);
-  width: 108%;
-  box-shadow: 0 20px 30px #0004;
-}
-.hp-slats > div {
-  background: var(--paint, #252630);
-  color: #191b24;
-  padding: 12px 16px;
-  border-bottom: 1px solid #0002;
-  gap: 19px;
-  font-size: 12px;
-  font-weight: 650;
-}
-.hp-slats > div:first-child {
-  border-radius: 9px 9px 0 0;
-  background: #292b34;
-  color: white;
-}
-.hp-slats > div:last-child {
-  border-radius: 0 0 9px 9px;
-}
-.hp-slats > div b {
-  font-size: 18px;
-  width: 44px;
-}
-.hp-slats > div > span:first-of-type,
-.hp-slats > div > small {
-  flex: 1;
-  letter-spacing: -0.02em;
-  font-size: 14px;
-}
-.hp-slats > div > small {
-  font-size: 10px;
-  text-align: right;
-  color: #fffc;
-}
-.hp-home-brand .brand {
-  display: none;
-}
-.hp-welcome h1 {
-  margin-top: 10px;
-  font-size: clamp(28px, 3.2vw, 38px);
-}
-.hp-welcome .actions button {
-  flex: 1;
-}
-.hp-welcome .actions .solid {
-  background: #c72331;
-  color: white;
-}
-.hp-learn {
-  display: flex;
-  width: 100%;
-  text-align: left;
-  color: #ac1927;
-  background: #fff0ef;
-  border-radius: 11px;
-  padding: 14px 16px;
-  gap: 12px;
-  margin-top: 20px;
-  justify-content: start;
-}
-.hp-learn span {
-  display: grid;
-  gap: 3px;
-  flex: 1;
-}
-.hp-learn small {
-  font-size: 12px;
-  font-weight: 450;
-  color: #655458;
-}
-.hp-learn svg:last-child {
-  transform: rotate(-90deg);
-}
 @media screen and (max-width: 1100px) {
   .hp-nav {
     gap: 1px;
@@ -1269,18 +1114,6 @@
   }
   .hp-breakdown .hp-copy:nth-of-type(4) {
     display: block;
-  }
-  .hp-hero {
-    padding: 12px;
-  }
-  .hp-welcome > section {
-    padding: 30px;
-  }
-  .hp-welcome-art {
-    padding: 28px;
-  }
-  .hp-slats > div {
-    gap: 10px;
   }
 }
 @media screen and (max-width: 849px) {
@@ -1527,45 +1360,8 @@
   .hs-preview {
     padding: 12px;
   }
-  .hp-coach {
-    flex-wrap: wrap;
-    gap: 5px;
-    padding: 7px 12px;
-    max-height: 31dvh;
-    overflow: auto;
-  }
-  .hp-coach > button {
-    padding: 3px 0;
-  }
-  .hp-coach > div:nth-child(2) {
-    flex-basis: 70%;
-  }
-  .hp-coach p {
-    font-size: 12px;
-  }
-  .hp-coach .hs-line {
-    justify-content: end;
-    width: 100%;
-    flex-wrap: wrap;
-  }
   .hs-import-row {
     grid-template-columns: 22px 1fr 1fr;
-  }
-  .hp-welcome {
-    display: block;
-    max-width: 500px;
-  }
-  .hp-welcome-art {
-    display: none;
-  }
-  .hp-home-brand .brand {
-    display: flex;
-  }
-  .hp-welcome h1 {
-    margin-top: 24px;
-  }
-  .hp-welcome > section {
-    padding: 24px;
   }
 }
 @media screen and (max-width: 470px) {
@@ -1613,19 +1409,11 @@
   .hp-status .hp-mobile {
     font-size: 12px;
   }
-  .hp-coach .hs-line button {
-    padding-inline: 6px;
-  }
 }
 @media print {
   .hp-app {
     display: none !important;
   }
-}
-
-.hp-slats {
-  width: 96%;
-  transform: rotate(-7deg) translateX(2%);
 }
 .hp-app .hs-report-picker {
   display: none;
@@ -1749,7 +1537,6 @@
 
 /* Kontrol penjadwalan */
 .hp-app button,
-.hp-welcome button,
 .hp-commands button,
 .hs-lanes button {
   transition:
@@ -1759,7 +1546,6 @@
     border-color 0.14s;
 }
 .hp-app :is(button, select, input):focus-visible,
-.hp-welcome button:focus-visible,
 .hs-lanes button:focus-visible {
   outline: 3px solid #d9223c;
   outline-offset: 2px;
@@ -1767,7 +1553,6 @@
 }
 .hp-app .hp-toolbar button,
 .hp-app .lined,
-.hp-welcome .actions button,
 .hp-app .hs-side .hs-line button,
 .hp-app .hs-page .hs-line button,
 .hp-commands button,
@@ -1787,7 +1572,6 @@
 .hp-app .lined:hover,
 .hp-app .hp-toolbar button:hover,
 .hp-app .hs-side .hs-line button:hover,
-.hp-welcome .actions button:hover,
 .hs-lanes button:hover,
 .hp-commands button:hover {
   background: #fff7f7;
@@ -1797,9 +1581,7 @@
 .hp-app button.primary,
 .hp-app .hp-toolbar .primary,
 .hp-app .hs-side .hs-line button.primary,
-.hp-app .hp-top .hp-save:enabled,
-.hp-welcome .actions .solid,
-.hp-welcome .actions .solid:hover {
+.hp-app .hp-top .hp-save:enabled {
   color: white;
   background: linear-gradient(#da293b, #be172a);
   border: 1px solid #b9182b;
@@ -1810,21 +1592,10 @@
   font-weight: 650;
 }
 .hp-app button.primary:hover,
-.hp-app .hp-top .hp-save:enabled:hover,
-.hp-welcome .actions .solid:hover {
+.hp-app .hp-top .hp-save:enabled:hover {
   color: white;
   background: #af1525;
   border-color: #94101e;
-}
-.hp-welcome .actions button {
-  min-height: 44px;
-}
-.hp-welcome .hp-learn {
-  border: 1px solid #ffd5d9;
-}
-.hp-welcome .hp-learn:hover {
-  background: #ffe6e8;
-  border-color: #efb0b7;
 }
 .hp-app .hp-top .hp-save:disabled {
   background: #ffffff16;
@@ -1879,8 +1650,7 @@
   font-size: 12px;
 }
 .hp-app .hp-toolbar button:active,
-.hp-app .lined:active,
-.hp-welcome button:active {
+.hp-app .lined:active {
   box-shadow: inset 0 2px 4px #14161d24;
 }
 .hp-app .hp-toolbar button:disabled,
@@ -2011,49 +1781,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hp-app button,
-  .hp-welcome button,
   .hp-commands button {
     transition: none;
   }
-}
-.hp-start .hp-welcome > section {
-  padding-block: 28px;
-}
-.hp-welcome .hp-practice {
-  margin-top: 9px;
-  border-color: #dddfe6;
-  background: #fafafc;
-  color: #21222b;
-}
-.hp-practice small {
-  color: #606470;
-}
-.hp-welcome .hs-tutorial,
-.hp-lessons .hs-tutorial {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  color: #fff;
-  background: #212228;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 10px;
-  margin-top: 10px;
-  text-decoration: none;
-  padding: 11px;
-}
-.hp-welcome .hs-tutorial:hover,
-.hp-lessons .hs-tutorial:hover {
-  background: #b7192b;
-}
-.hp-start:has(.hp-welcome) {
-  overflow-y: auto;
-  align-items: safe center;
-}
-.hp-welcome {
-  flex-shrink: 0;
 }
 .hs-quantity {
   margin: 16px 0;

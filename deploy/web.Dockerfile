@@ -10,4 +10,3 @@ FROM nginx:1.27-alpine
 COPY deploy/web.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/desktop/dist/index.html /app/desktop/dist/icon.png /app/desktop/dist/app.webmanifest /app/desktop/dist/offline.js /usr/share/nginx/html/
 COPY --from=builder /app/desktop/dist/assets/ /usr/share/nginx/html/assets/
-COPY --from=builder /app/desktop/dist/tutorial/ /usr/share/nginx/html/tutorial/

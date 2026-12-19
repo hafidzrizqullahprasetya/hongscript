@@ -22,7 +22,7 @@ import {
   dayOffset,
   slots,
   dot,
-  dayIssues,
+  planningIssues,
 } from './schedule';
 import {
   iso,
@@ -73,7 +73,6 @@ export function CalendarPanel({
   change,
   review,
   pick,
-  open,
   show,
   compactView = false,
 }: PlannerProps & { compactView?: boolean }) {
@@ -102,7 +101,7 @@ export function CalendarPanel({
     x.setUTCMonth(x.getUTCMonth() + n);
     select(x.toISOString().slice(0, 10));
   };
-  const issues = d ? dayIssues(p, d.day) : [];
+  const issues = d ? planningIssues(p, d.day) : [];
   return (
     <div className={'hs-calendar' + (compactView ? ' small' : '')}>
       <div className="hs-month">
@@ -169,10 +168,11 @@ export function CalendarPanel({
                 calendarTypes[special] || (!special && cal.daysOff & (1 << (i % 7)) ? 'Libur' : '');
             const events = eventsAt(k),
               count = flagsAt(k).length;
-            const clashes = day ? dayIssues(p, day.day).length : 0;
+            const clashes = day ? planningIssues(p, day.day).length : 0;
             return (
               <button
                 key={key}
+                data-learn={'date-' + key}
                 aria-label={calendarDate(key)}
                 onContextMenu={(e) => {
                   e.preventDefault();
@@ -229,17 +229,19 @@ export function CalendarPanel({
         </div>
       </div>
       <div className="hs-side">
-        <h2>{calendarDate(date)}</h2>
-        <p>
-          {d
-            ? 'Hari ' + d.day + ' · ' + d.ids.filter(hit).length + ' adegan'
-            : calendarTypes[cal.specialDays[compact(date)]] || 'Tidak ada adegan terjadwal'}
-        </p>
+        <div className="hs-pane-title">
+          <h2>{calendarDate(date)}</h2>
+          <small>
+            {d
+              ? 'Hari ' + d.day + ' · ' + d.ids.filter(hit).length + ' adegan'
+              : calendarTypes[cal.specialDays[compact(date)]] || 'Tidak ada adegan terjadwal'}
+          </small>
+        </div>
         <div className="hs-line wrap">
           <button className="primary" onClick={() => setModal('Tambah agenda')}>
             <Plus /> Agenda
           </button>
-          <button className="lined" onClick={() => setModal('Atur kalender')}>
+          <button data-hint="calendar" className="lined" onClick={() => setModal('Atur kalender')}>
             <SlidersHorizontal /> Hari kerja
           </button>
         </div>
@@ -253,8 +255,10 @@ export function CalendarPanel({
                 show('Breakdown');
                 return;
               }
-              if (d?.ids[0]) pick(d.ids[0]);
-              open(x.person ? 'Panggilan|' + x.person : x.target);
+              const sid =
+                d?.ids.find((id) => assigned(sheet(p, id), x.key.split('/')[1])) ?? d?.ids[0];
+              if (sid) pick(sid);
+              show('Breakdown');
             }}
           >
             <Warning />
@@ -710,11 +714,14 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           <button onClick={() => show('Elemen')}>Buka Elemen</button>
         </p>
       )}
-      <p className="hs-legend">
-        {Object.entries(symbols)
-          .map(([k, v]) => (prod(p).codes?.[k] || k) + ' ' + v.toLowerCase())
-          .join(' · ')}
-      </p>
+      <div className="hs-legend" aria-label="Arti kode hari kerja">
+        {Object.entries(symbols).map(([k, v]) => (
+          <span key={k}>
+            <b>{prod(p).codes?.[k] || k}</b>
+            {v}
+          </span>
+        ))}
+      </div>
       {id && (
         <Modal name={'Aturan kerja · ' + el.name} close={() => edit('')}>
           <form
@@ -830,11 +837,13 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
       </div>
       {item ? (
         <div className="hs-side" key={id}>
-          <small>
-            {group.name} · ID {item.boardId}
-          </small>
-          <h2>{item.name}</h2>
-          <p>{item.properties.actor}</p>
+          <div className="hs-pane-title">
+            <small>
+              {group.name} · ID {item.boardId}
+            </small>
+            <h2>{item.name}</h2>
+            {item.properties.actor && <small>{item.properties.actor}</small>}
+          </div>
           {Object.entries(item.properties)
             .filter(([k]) => k !== 'actor')
             .map(([k, v]) => (
@@ -857,7 +866,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             <button className="lined" onClick={() => popup('Edit elemen')}>
               <PencilSimple /> Edit
             </button>
-            <button className="lined" onClick={() => popup('Batas ketersediaan')}>
+            <button data-hint="flag" className="lined" onClick={() => popup('Batas ketersediaan')}>
               <Warning /> Red Flag
             </button>
             {canAttach && (
@@ -1186,7 +1195,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
     </div>
   );
 }
-export function ReportView({ v, open, unit, unitChoice }: PlannerProps) {
+export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProps) {
   const p = v.source;
   const [which, set] = useState(0),
     [cid, group] = useState(castGroup(p)),
@@ -1217,16 +1226,18 @@ export function ReportView({ v, open, unit, unitChoice }: PlannerProps) {
       <div className="hs-panel">
         <h2>Laporan produksi</h2>
         <select
+          data-learn="working"
           aria-label="Jenis laporan"
           className="hs-report-picker"
           value={which}
           onChange={(e) => {
             set(+e.target.value);
+            if (+e.target.value === 5) takeStep('working');
             say('');
           }}
         >
           {reportNames.map(([title, en], i) => (
-            <option key={title} value={i}>
+            <option key={title} value={i} disabled={guide && i !== 5}>
               {i + 1}. {title} · {en}
             </option>
           ))}
@@ -1235,8 +1246,10 @@ export function ReportView({ v, open, unit, unitChoice }: PlannerProps) {
           {reportNames.map(([label, en], i) => (
             <button
               key={label}
+              data-learn={i === 5 ? 'working' : undefined}
               onClick={() => {
                 set(i);
+                if (i === 5) takeStep('working');
                 say('');
               }}
               aria-pressed={which === i}
@@ -1309,9 +1322,11 @@ export function ReportView({ v, open, unit, unitChoice }: PlannerProps) {
           )}
           <button
             className="lined"
+            data-learn="excel"
             disabled={invalid || !doc.sections.length}
             onClick={() => {
               downloadExcel(docs);
+              takeStep('excel');
               say('Unduhan Excel disiapkan.');
             }}
           >
@@ -1333,12 +1348,7 @@ export function ReportView({ v, open, unit, unitChoice }: PlannerProps) {
             <Printer /> Cetak / PDF
           </button>
         </div>
-        <p className="hs-hint">
-          Untuk pengelola produksi. Untuk dibagikan, buka{' '}
-          <button onClick={() => open('Lembar set')}>
-            Lembar kru <ArrowRight />
-          </button>
-        </p>
+        <p className="hs-hint">Periksa periode dan isi laporan sebelum membagikan draf ini.</p>
         {msg && <p role="status">{msg}</p>}
         {invalid ? (
           <p role="alert">Periksa rentang tanggal.</p>

@@ -3,7 +3,6 @@ import {
   CloudArrowDown,
   CloudArrowUp,
   GoogleLogo,
-  UsersThree,
   SignOut,
   FolderOpen,
   ArrowRight,
@@ -165,8 +164,7 @@ export function AccountMenu({
       {!user ? (
         <>
           <p className="account-lead">
-            Buka proyek di perangkat lain, bagikan lembar set ke kru, dan gunakan Tanya untuk
-            memeriksa sumber proyek.
+            Cadangkan jadwal di akun HongScript untuk membukanya di perangkat lain.
           </p>
           {dirty && <p role="alert">Simpan perubahan di perangkat sebelum masuk.</p>}
           {account?.providers.length ? (
@@ -289,9 +287,6 @@ export function AccountMenu({
             Salinan dibuka sebagai proyek lokal terpisah. Proyek di perangkat ini tetap ada setelah
             keluar.
           </p>
-          <button className="outline" disabled={!!pending} onClick={() => open('Lembar set')}>
-            <UsersThree size={18} /> Lembar set dan akses tim
-          </button>
         </>
       )}
       {notice && <p role="status">{notice}</p>}

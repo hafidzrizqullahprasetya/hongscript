@@ -136,11 +136,6 @@ export function Details({ p, id, change }: EditorProps) {
           const data = new FormData(e.currentTarget);
           const field = (k: string) => String(data.get(k) || '').trim();
           change((q) => {
-            const detail = prod(q).details[id];
-            detail.private = field('private');
-            detail.shared = field('shared');
-            for (const [k, v] of data)
-              if (k.startsWith('check.')) detail.checks[k.slice(6)] = String(v);
             if (key && !field('include') && sh.elements[key]) detach(q, sheet(q, id), key);
             if (key && field('include')) {
               const people = field('people')
@@ -159,7 +154,7 @@ export function Details({ p, id, change }: EditorProps) {
                 people,
               });
             }
-          }, 'Rincian scene diperbarui.');
+          }, 'Pemakaian elemen diperbarui.');
         }}
       >
         <label>
@@ -245,37 +240,7 @@ export function Details({ p, id, change }: EditorProps) {
             )}
           </section>
         )}
-        <label>
-          Instruksi lintas divisi
-          <textarea
-            defaultValue={d.shared}
-            name="shared"
-            placeholder="Misalnya, hindari warna hijau saat memakai green screen."
-          />
-        </label>
-        <label>
-          Pribadi · hanya di berkas kerja
-          <textarea name="private" defaultValue={d.private} />
-        </label>
-        <details>
-          <summary>Pemeriksaan per divisi</summary>
-          {checklist(p, sh)
-            .sort((a, b) => Number(b.status === 'Sudah diisi') - Number(a.status === 'Sudah diisi'))
-            .map((c) => (
-              <div key={c.label} className="line checkrow">
-                <span>{c.label}</span>
-                {c.status === 'Sudah diisi' ? (
-                  <b>Ada kebutuhan</b>
-                ) : (
-                  <select aria-label={c.label} name={'check.' + c.label} defaultValue={c.status}>
-                    <option>Belum diperiksa</option>
-                    <option>Tidak diperlukan</option>
-                  </select>
-                )}
-              </div>
-            ))}
-        </details>
-        <button className="solid next">Terapkan pada scene ini</button>
+        <button className="solid next">Simpan pemakaian</button>
       </form>
     </>
   );

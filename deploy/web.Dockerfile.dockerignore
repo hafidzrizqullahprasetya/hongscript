@@ -4,6 +4,5 @@
 !desktop/
 desktop/node_modules
 desktop/dist
-desktop/public/*
-!desktop/public/tutorial/
+desktop/public
 desktop/src-tauri

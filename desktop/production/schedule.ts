@@ -388,7 +388,7 @@ export type DayIssue = {
   person?: string;
   late?: number;
 };
-export function dayIssues(p: Doc, day: number) {
+export function planningIssues(p: Doc, day: number) {
   const plan = slots(p, day);
   const result = new Map<string, DayIssue>();
   const add = (issue: DayIssue) => result.set(issue.key, issue);
@@ -414,6 +414,12 @@ export function dayIssues(p: Doc, day: number) {
       text: x.who + ' · ' + x.note,
       target: 'Bentrok',
     });
+  return [...result.values()];
+}
+export function dayIssues(p: Doc, day: number) {
+  const plan = slots(p, day);
+  const result = new Map(planningIssues(p, day).map((row) => [row.key, row]));
+  const add = (issue: DayIssue) => result.set(issue.key, issue);
   if (!prod(p).zone)
     add({ key: 'zone', text: 'Konfirmasi zona waktu produksi di Jam kerja.', target: 'Jam kerja' });
   for (const { a, b } of collisions(prod(p).bookings ?? []))

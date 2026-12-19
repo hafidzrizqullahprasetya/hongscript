@@ -310,8 +310,8 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           placeholder="Cari elemen atau pemeran"
           onChange={(e) => find(e.target.value)}
         />
-        <select aria-label="Divisi" value={group} onChange={(e) => filter(e.target.value)}>
-          <option value="">Semua divisi</option>
+        <select aria-label="Kategori" value={group} onChange={(e) => filter(e.target.value)}>
+          <option value="">Semua kategori</option>
           {cats.map(([k, c]) => (
             <option key={k} value={k}>
               {c.name}
@@ -319,8 +319,8 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           ))}
         </select>
       </div>
-      <details>
-        <summary>Tambah elemen ke scene {s.no}</summary>
+      <details open={!items.length}>
+        <summary>Tambah elemen ke adegan {s.no}</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -332,9 +332,9 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
                 String(data.get('label')),
                 String(data.get('actor') || '').trim(),
               );
-              if (sheet(next, s.id).elements[id]) throw Error('Elemen sudah ada di scene ini.');
+              if (sheet(next, s.id).elements[id]) throw Error('Elemen sudah ada di adegan ini.');
               setUse(next, s.id, id, defaultUse(next, id));
-            }, 'Elemen ditautkan ke scene ' + s.no);
+            }, 'Elemen ditautkan ke adegan ' + s.no);
           }}
         >
           <label>
@@ -342,7 +342,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
             <input name="label" required defaultValue={q} />
           </label>
           <label>
-            Divisi
+            Kategori
             <select
               name="group"
               required
@@ -359,7 +359,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
             Nama pemeran bila ada
             <input name="actor" />
           </label>
-          <button className="solid">Tambah ke scene</button>
+          <button className="solid">Tambah ke adegan</button>
         </form>
       </details>
       <p className="desc">{items.length} elemen · Semua hari</p>

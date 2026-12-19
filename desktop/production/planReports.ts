@@ -7,7 +7,7 @@ import {
   datedTime,
   calendarDate,
   dayOffset,
-  dayIssues,
+  planningIssues,
   laneTitle,
 } from './schedule.ts';
 import {
@@ -305,7 +305,7 @@ export function planReport(
   if (which === 4) {
     section(
       'Jadwal',
-      ['Tanggal', 'Hari', 'Adegan', 'Jam kru', 'Selesai'],
+      ['Tanggal', 'Hari', 'Adegan', 'Mulai', 'Selesai'],
       list.map((d) => {
         const t = slots(p, d.day);
         return [
@@ -445,10 +445,10 @@ export function planReport(
     );
   if (which === 10)
     section(
-      'Kendala seluruh unit',
+      'Kendala jadwal',
       ['Hari', 'Pemeriksaan', 'Tindakan'],
       list.flatMap((d) =>
-        dayIssues(p, d.day).map((x) => [
+        planningIssues(p, d.day).map((x) => [
           label(d),
           x.target,
           x.target === 'Bentrok'

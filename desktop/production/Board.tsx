@@ -27,7 +27,7 @@ export function ReviewPanel({
   }, [proposal.id]);
   let result;
   try {
-    result = preview(p, proposal);
+    result = preview(p, proposal, true, 'schedule');
   } catch (err) {
     return (
       <div className="summary">
@@ -42,14 +42,11 @@ export function ReviewPanel({
         Periksa sebelum menerapkan
       </h3>
       <p className="desc">
-        Draf {proposal.version} · Hari cerita dan urutan naskah tetap. Call sheet, continuity, rekap
-        departemen dan jadwal esok ikut dihitung ulang.
+        Draf {proposal.version} · Periksa tanggal, urutan syuting, dan pemain yang terdampak. Urutan
+        di naskah tetap sama.
       </p>
       {['sort', 'restore', 'join', 'break', 'auto', 'calendar'].includes(proposal.op.kind) && (
-        <p className="summary">
-          Pengaturan jam, transportasi dan panggilan mengikuti nomor hari. Periksa kembali setelah
-          mengubah urutan atau batas hari.
-        </p>
+        <p className="summary">Periksa kembali jam mulai dan akhir setelah menerapkan perubahan.</p>
       )}
       {proposal.op.kind === 'move' && (
         <h2>
@@ -81,7 +78,6 @@ export function ReviewPanel({
                 <p>{d.after}</p>
               </div>
             </div>
-            <p>Mulai rias dan adegan · {d.players}</p>
           </details>
           {d.notes.map((n, i) => (
             <p
@@ -98,7 +94,11 @@ export function ReviewPanel({
       ))}
       <div className="actions end">
         <button onClick={cancel}>Batal</button>
-        <button className="solid" onClick={() => apply(preview(p, proposal).next)}>
+        <button
+          className="solid"
+          data-learn="apply"
+          onClick={() => apply(preview(p, proposal, true, 'schedule').next)}
+        >
           Terapkan ke draf
         </button>
       </div>

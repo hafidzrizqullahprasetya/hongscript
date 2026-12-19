@@ -598,6 +598,27 @@ test('Pindah 29B menjaga relasi dan membedakan kendala lama dari hari perjalanan
   assert.deepEqual(prod(result.next).details, prod(doc).details);
   assert.equal(JSON.stringify(doc), before);
 });
+test('Tinjauan penjadwalan menjaga data lama tanpa peringatan continuity', () => {
+  const doc = initialize(raw);
+  seedCues(doc);
+  const sid = scene('29B', doc).id;
+  const op = propose(doc, {
+    kind: 'move',
+    sid,
+    before: days(doc).list[3].boundary,
+    reserve: false,
+  });
+  const all = preview(doc, op);
+  assert.match(all.diffs.flatMap((d) => d.notes).join(' '), /Acuan sementara/);
+  const schedule = preview(doc, op, true, 'schedule');
+  const notes = schedule.diffs.flatMap((d) => d.notes).join(' ');
+  assert.match(notes, /ADI/);
+  assert.doesNotMatch(notes, /Acuan sementara/);
+  assert.deepEqual(prod(schedule.next).cues, prod(all.next).cues);
+  assert.deepEqual(prod(schedule.next).details, prod(doc).details);
+  assert.deepEqual(days(schedule.next), days(all.next));
+});
+
 test('Keluaran divisi menolak data pribadi dan menandai draf dalam setiap format', () => {
   const doc = initialize(raw),
     id = scene('29B').id;
@@ -869,7 +890,7 @@ test('Dua belas laporan diturunkan dari draf dan mengecualikan data privat', () 
 
 import { practice } from './practice.ts';
 import { activateLane, addLane, transfer } from './lanes.ts';
-import { laneClashes, dayIssues as planIssues } from './schedule.ts';
+import { laneClashes, planningIssues as planIssues } from './schedule.ts';
 import { mergeElements, renumber } from './catalog.ts';
 import { element as addElement } from './projects.ts';
 import { applyPlan, restoreBoard } from './planning.ts';

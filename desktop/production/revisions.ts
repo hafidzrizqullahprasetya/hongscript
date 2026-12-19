@@ -9,6 +9,7 @@ import {
   slots,
   blockers,
   dayIssues,
+  planningIssues,
   calls,
   dot,
   calendarDate,
@@ -51,7 +52,13 @@ function shift(p: Doc, day: number, target: string) {
   if (days(p).list[day - 1].date !== target)
     throw Error('Tanggal tujuan bertentangan dengan kalender.');
 }
-export function preview(p: Doc, proposal: Proposal, permitted = true) {
+export function preview(
+  p: Doc,
+  proposal: Proposal,
+  permitted = true,
+  scope: 'full' | 'schedule' = 'full',
+) {
+  const issues = scope === 'schedule' ? planningIssues : dayIssues;
   const { op, id, project, version } = proposal;
   if (!permitted) throw Error('Izin ubah jadwal diperlukan.');
   if (prod(p).applied?.includes(id)) throw Error('Operasi sudah diterapkan.');
@@ -106,8 +113,8 @@ export function preview(p: Doc, proposal: Proposal, permitted = true) {
     if (old && JSON.stringify(old) === JSON.stringify(d)) continue;
     const before = old ? slots(p, d.day) : null;
     const after = slots(next, d.day);
-    const existing = old ? dayIssues(p, d.day) : [];
-    const current = dayIssues(next, d.day);
+    const existing = old ? issues(p, d.day) : [];
+    const current = issues(next, d.day);
     const notes = [
       ...current.map(
         (n) => (existing.some((item) => item.key === n.key) ? 'Sudah ada · ' : 'Baru · ') + n.text,
@@ -189,8 +196,9 @@ export function preview(p: Doc, proposal: Proposal, permitted = true) {
       if (sum(before) !== sum(after))
         changes.push(label + ' · ' + sum(before) + ' → ' + sum(after) + ' menit');
     }
-    for (const c of prod(next).cues.filter((x) => d.ids.includes(x.scene)))
-      if (evidence(next, c).temporary) notes.push('Acuan sementara · ' + c.attribute);
+    if (scope === 'full')
+      for (const c of prod(next).cues.filter((x) => d.ids.includes(x.scene)))
+        if (evidence(next, c).temporary) notes.push('Acuan sementara · ' + c.attribute);
     diffs.push({
       day: d.day,
       changes,
@@ -212,9 +220,7 @@ export function preview(p: Doc, proposal: Proposal, permitted = true) {
   for (const old of left.slice(right.length))
     diffs.push({
       day: 0,
-      changes: [
-        'Batas Hari ' + old.day + ' dihapus. Tinjau jam kerja, panggilan dan pemesanan per hari.',
-      ],
+      changes: ['Batas Hari ' + old.day + ' dihapus. Tinjau jam kerja dan kebutuhan per hari.'],
       before: format(p, old.day),
       after: 'Tanpa batas hari ini',
       players: '',

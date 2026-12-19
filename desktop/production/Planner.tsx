@@ -28,7 +28,6 @@ import {
   X,
   CheckCircle,
   ArrowRight,
-  ArrowSquareOut,
   DotsSixVertical,
   Copy,
   Minus,
@@ -64,7 +63,7 @@ import {
 import { LanePanel } from './LanePanel';
 import { laneOf, transfer } from './lanes';
 import { element } from './projects';
-import { days, board, calendarDate, dot, dayIssues, laneTitle, laneKey } from './schedule';
+import { days, board, calendarDate, dot, planningIssues, laneTitle, laneKey } from './schedule';
 import { type Operation, type Proposal, propose } from './revisions';
 import {
   sortFields,
@@ -74,6 +73,7 @@ import {
   fromTemplate,
   assignUnit,
   addBanner,
+  assigned,
   duplicateSheet,
 } from './planning';
 import { shortDate, timeName } from './planReports';
@@ -87,104 +87,13 @@ import './planner.css';
 const pages = ['Papan', 'Breakdown', 'Kalender', 'DOOD', 'Elemen', 'Laporan'] as const;
 type Page = (typeof pages)[number];
 const icons = [Rows, FilmSlate, CalendarBlank, UsersThree, Stack, Files];
-const guideSteps: [string, string, string, Page, string?][] = [
-  [
-    '00:00',
-    'Kenali proyek',
-    'Periksa nama dan draf. Buka Proyek untuk membuat jadwal atau mencoba salinan contoh.',
-    'Papan',
-  ],
-  [
-    '01:34',
-    'Baca papan jadwal',
-    'Satu strip mewakili satu adegan. Pilih strip untuk membaca rinciannya. Seret untuk meninjau perubahan urutan.',
-    'Papan',
-  ],
-  [
-    '03:38',
-    'Pilih hari kerja',
-    'Pilih tanggal, lalu Hari kerja untuk mengatur hari pertama, libur mingguan dan perjalanan.',
-    'Kalender',
-  ],
-  [
-    '04:58',
-    'Tutup hari',
-    'Pilih strip terakhir suatu hari. Tinjau hasil dan tanggal berikutnya sebelum menerapkan.',
-    'Papan',
-    'Tutup hari',
-  ],
-  [
-    '05:36',
-    'Simpan dan tutup',
-    'Simpan perubahan lalu kembali ke daftar proyek. Cadangkan JSON sebelum berpindah perangkat.',
-    'Papan',
-    'Simpan dan tutup',
-  ],
-  [
-    '06:02',
-    'Impor jadwal',
-    'Buka salinan JSON HongScript dari Proyek. Untuk naskah, pilih Impor naskah lalu periksa nomor, set dan pemain.',
-    'Papan',
-    'Proyek lokal',
-  ],
-  [
-    '07:00',
-    'Sisipkan banner',
-    'Pilih strip di papan. Beri penanda untuk pergantian lokasi, unit atau tahap produksi.',
-    'Papan',
-    'Tambah banner',
-  ],
-  [
-    '08:30',
-    'Atur tampilan strip',
-    'Pilih kolom, warna dan kepadatan strip. Pengaturan ini hanya berlaku di perangkat ini.',
-    'Papan',
-    'Tampilan strip',
-  ],
-  [
-    '09:27',
-    'Bedah adegan',
-    'Periksa set, lokasi syuting, halaman, pemain dan kebutuhan. Gunakan Edit untuk memperbaiki rincian.',
-    'Breakdown',
-  ],
-  [
-    '11:39',
-    'Urutkan strip',
-    'Buat alternatif terlebih dahulu. Urutkan menurut lokasi, set dan waktu cerita. Periksa susunan yang diusulkan.',
-    'Papan',
-    'Urutkan strip',
-  ],
-  [
-    '12:05',
-    'Periksa hari kerja',
-    'Pilih kategori. Klik nama elemen untuk mengatur hari tunggu serta jadwal lepas dan panggil kembali.',
-    'DOOD',
-  ],
-  [
-    '14:23',
-    'Masukkan agenda',
-    'Klik tanggal dan tambah agenda fitting, latihan atau perjalanan. Tandai elemen yang tidak tersedia.',
-    'Kalender',
-  ],
-  [
-    '15:21',
-    'Kelola elemen',
-    'Buat kategori, tambahkan pemain atau benda ke adegan, periksa semua pemakaian dan tautkan kebutuhan.',
-    'Elemen',
-  ],
-  [
-    '17:48',
-    'Siapkan laporan',
-    'Pilih laporan, rentang tanggal dan pratinjau. Gunakan Lembar kru untuk memilih penerima dan versi.',
-    'Laporan',
-  ],
-];
+import { WalkBar, walk, help } from './Guide';
 type Props = {
   v: View;
   s: Scene;
   pick: (id: string) => void;
   open: (key: string) => void;
-  work: (tab: string) => void;
+  practice: () => void;
   copyProject: (doc: Doc) => void;
   apply: (doc: Doc, note?: string) => void;
   dirty: boolean;
@@ -196,6 +105,8 @@ type Props = {
   canUndo: boolean;
   canRedo: boolean;
   guide: boolean;
+  firstScenes: boolean;
+  notice: string;
   setGuide: (x: boolean) => void;
 };
 export type PlannerProps = Props & {
@@ -204,6 +115,7 @@ export type PlannerProps = Props & {
   review: (op: Operation) => void;
   unit: string;
   unitChoice: React.ReactNode;
+  takeStep: (id: string) => void;
 };
 const tone = (s: Scene) =>
   /dawn|sunrise|pagi|subuh/i.test(s.time)
@@ -235,7 +147,6 @@ export function Planner(props: Props) {
     s,
     pick,
     open,
-    work,
     store,
     leave,
     dirty,
@@ -260,16 +171,19 @@ export function Planner(props: Props) {
     field === 'synopsis' ? sheet(p, id).synopsis : name(p, sheet(p, id)[field]);
   const [bannerType, setBannerType] = useState<'unit' | 'schedule'>('schedule');
   const [page, setPage] = useState<Page>(() =>
-    guide ? 'Papan' : pages.find((x) => x === read('page-' + v.key)) || 'Papan',
+    guide || props.firstScenes
+      ? 'Papan'
+      : pages.find((x) => x === read('page-' + v.key)) || 'Papan',
   );
   const [modal, setModal] = useState(''),
     [error, say] = useState(''),
     [query, search] = useState(''),
     [unit, filter] = useState(''),
-    [layout, layoutSet] = useState(read('planLayout') || 'Rincian'),
+    [layout, layoutSet] = useState(guide ? 'Rincian' : read('planLayout') || 'Rincian'),
     [selected, select] = useState<string[]>([]),
     [op, preview] = useState<Proposal>(),
     [step, jump] = useState(0),
+    [tip, setTip] = useState(props.firstScenes ? 0 : -1),
     [plan, compare] = useState(''),
     [compactRows, density] = useState(read('planCompact') === 'yes'),
     [color, palette] = useState(read('planColor') || 'Warna lembut'),
@@ -310,6 +224,7 @@ export function Planner(props: Props) {
       const next = update(p, fn);
       days(next);
       props.apply(next, note);
+      takeStep('save-qty');
       close();
       select([]);
     } catch (err) {
@@ -342,7 +257,7 @@ export function Planner(props: Props) {
   const min =
     272 + allowed.reduce((a, x) => a + Number(widths[fields.indexOf(x)].match(/\d+/)?.[0] || 0), 0);
   const issueList = calendar.list.flatMap((d) =>
-    dayIssues(p, d.day).map((issue) => ({ d, issue })),
+    planningIssues(p, d.day).map((issue) => ({ d, issue })),
   );
   const move = (before: string, parking = false, ids = group) => {
     if (ids.length === 1) review({ kind: 'move', sid: ids[0], before, reserve: parking });
@@ -352,10 +267,8 @@ export function Planner(props: Props) {
     if (
       key === 'Proyek lokal' ||
       key === 'Tambah scene' ||
-      key === 'Arsip revisi' ||
-      key === 'Reports' ||
+      key === 'Cadangkan proyek' ||
       key === 'Ruang kerja' ||
-      key === 'Menu produksi' ||
       key === 'Cari perintah atau scene'
     ) {
       close();
@@ -372,13 +285,42 @@ export function Planner(props: Props) {
     }
     dialog(key);
   };
-  const current = guideSteps[step];
-  const jumpTo = (i: number) => {
-    jump(i);
-    show(guideSteps[i][3]);
-    setGuide(true);
+  const target = guide ? walk[step]?.[0] : undefined;
+  const quit = () => {
+    setGuide(false);
+    close();
   };
-
+  const coach = guide && <WalkBar step={step} quit={quit} skip={() => jump(step + 1)} />;
+  const takeStep = (key: string) => {
+    if (target === key) jump(step + 1);
+  };
+  const nextTip = (n: number) => {
+    close();
+    setTip(n);
+    if (help[n]) show(help[n][0]);
+  };
+  // Constrain only the disposable, guided practice copy. The project remains freely editable on exit.
+  const practiceClick = (event: React.MouseEvent) => {
+    if (!guide) return;
+    const node = event.target as HTMLElement;
+    if (node.closest('[data-walk],.board .actions button:not(.solid),button[aria-label="Tutup"]'))
+      return;
+    const el = node.closest<HTMLElement>('[data-learn]');
+    if (el?.dataset.learn === target && target) {
+      if (!['before', 'working', 'daily', 'save', 'save-qty', 'apply', 'excel'].includes(target))
+        takeStep(target);
+      return;
+    }
+    if (node.closest('label')?.querySelector('[data-lit]')) return;
+    if (node.closest('button,input,select,textarea,.hp-strip,.veil')) {
+      event.stopPropagation();
+      event.preventDefault();
+      document.querySelector<HTMLElement>('[data-lit]')?.focus({ preventScroll: false });
+    }
+  };
+  useEffect(() => {
+    if (target === 'save' && !dirty && !busy) jump(walk.length);
+  }, [target, dirty, busy]);
   useEffect(() => {
     if (page !== 'Papan') return;
     const wrap = listRef.current,
@@ -467,7 +409,7 @@ export function Planner(props: Props) {
             <div className="hs-line">
               <h3>Rincian adegan</h3>
               <div className="hs-grow" />
-              <button onClick={() => open('Edit scene')}>
+              <button data-hint="edit" onClick={() => open('Edit scene')}>
                 <PencilSimple /> Edit
               </button>
             </div>
@@ -524,7 +466,7 @@ export function Planner(props: Props) {
               </h3>
               <div className="hs-grow" />
               <button onClick={() => open('Element Manager')}>
-                <Plus /> Elemen
+                <Plus /> Tambah elemen
               </button>
             </div>
             {scene.groups.map((g) => (
@@ -533,11 +475,15 @@ export function Planner(props: Props) {
                 <b>{g.items.join(', ')}</b>
               </div>
             ))}
-            <button className="hp-link" onClick={() => dialog('Jumlah harian')}>
+            <button
+              className="hp-link"
+              data-learn="quantity"
+              onClick={() => dialog('Jumlah harian')}
+            >
               Jumlah harian & tambah cepat <ArrowRight />
             </button>
-            <button className="hp-link" onClick={() => open('Rincian divisi')}>
-              Atur pemakaian per divisi <ArrowRight />
+            <button className="hp-link" onClick={() => open('Pemakaian elemen')}>
+              Rincian pemakaian elemen <ArrowRight />
             </button>
           </div>
           <div className="hs-line wrap">
@@ -547,16 +493,13 @@ export function Planner(props: Props) {
             <button className="lined" onClick={() => open('Pecah scene')}>
               <Scissors /> Pecah
             </button>
-            <button className="lined" onClick={() => work('Continuity')}>
-              Continuity
-            </button>
           </div>
         </div>
         <button
           className="hp-call"
-          onClick={() => (scene.slot ? work('Call sheet') : dialog('Pindahkan strip'))}
+          onClick={() => (scene.slot ? show('Kalender') : dialog('Pindahkan strip'))}
         >
-          {scene.slot ? 'Jadwal panggilan · Hari ' + scene.slot.day : 'Masukkan ke jadwal'}
+          {scene.slot ? 'Lihat kalender · Hari ' + scene.slot.day : 'Masukkan ke jadwal'}
           <ArrowRight />
         </button>
       </div>
@@ -671,7 +614,7 @@ export function Planner(props: Props) {
       <div
         className={'hp-strip ' + (color === 'Monokrom' ? 'hp-day' : tone(scene))}
         key={st.id}
-        draggable
+        draggable={!guide}
         data-active={scene.id === s.id}
         data-checked={multi.includes(scene.id)}
         onDragStart={(e) => {
@@ -682,10 +625,12 @@ export function Planner(props: Props) {
         onDrop={(e) => onDrop(e, st.id, parking)}
         onContextMenu={(e) => {
           e.preventDefault();
+          if (guide) return;
           if (!multi.includes(scene.id)) choose(scene.id);
           dialog('Aksi strip');
         }}
         onDoubleClick={() => {
+          if (guide) return;
           choose(scene.id);
           show('Breakdown');
         }}
@@ -702,18 +647,19 @@ export function Planner(props: Props) {
           onChange={toggle}
         />
         <button
+          data-learn={'scene-' + scene.no}
           title={'Buka adegan ' + scene.no}
           aria-pressed={scene.id === s.id}
           onClick={(e) => {
-            if (e.metaKey || e.ctrlKey) {
+            if (!guide && (e.metaKey || e.ctrlKey)) {
               toggle();
               return;
             }
             choose(scene.id);
-            if (window.innerWidth < 850) show('Breakdown');
+            if (!guide && window.innerWidth < 850) show('Breakdown');
           }}
           onKeyDown={(e) => {
-            if (!e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+            if (guide || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
             e.preventDefault();
             const seq = parking ? reserve.strips : main.strips;
             const up = e.key === 'ArrowUp';
@@ -878,9 +824,39 @@ export function Planner(props: Props) {
       <ArrowRight />
     </button>
   );
-  const viewProps = { ...props, show, review, unit, unitChoice, change: saveChange };
+  const viewProps = { ...props, takeStep, show, review, unit, unitChoice, change: saveChange };
   return (
-    <div className="hp-app">
+    <div
+      className="hp-app"
+      data-screen={page}
+      data-guide={guide || undefined}
+      onClickCapture={practiceClick}
+      onContextMenuCapture={(e) => {
+        if (guide) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+      onKeyDownCapture={(e) => {
+        if (!guide) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          quit();
+          return;
+        }
+        if (
+          e.key !== 'Tab' &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          (e.target as HTMLElement).matches('input:not([data-lit]),select:not([data-lit]),textarea')
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          document.querySelector<HTMLElement>('[data-lit]')?.focus();
+        }
+      }}
+    >
       <div className="hp-top">
         <div className="hp-brand">
           <img src={logo} alt="" />
@@ -904,7 +880,7 @@ export function Planner(props: Props) {
         )}
         {pr.example && <small className="hp-sample">Contoh</small>}
         <span className="hs-grow" />
-        <small className="hp-state">
+        <small className="hp-state" data-unsaved={dirty}>
           Draf {pr.revision} ·{' '}
           {v.key === 'volatile' ? 'Sementara' : dirty ? 'Belum disimpan' : 'Tersimpan lokal'}
         </small>
@@ -919,7 +895,13 @@ export function Planner(props: Props) {
         <button title="Ulangi" aria-label="Ulangi" disabled={!canRedo} onClick={redo}>
           <ArrowClockwise />
         </button>
-        <button className="hp-save" onClick={store} disabled={!dirty || busy} aria-label="Simpan">
+        <button
+          data-learn="save"
+          className="hp-save"
+          onClick={store}
+          disabled={!dirty || busy}
+          aria-label="Simpan"
+        >
           <FloppyDisk weight="bold" />
           <span>Simpan</span>
         </button>
@@ -940,6 +922,8 @@ export function Planner(props: Props) {
           const Icon = icons[i];
           return (
             <button
+              data-learn={tab}
+              data-next={(!guide && help[tip]?.[0] === tab && page !== tab) || undefined}
               key={tab}
               aria-current={tab === page ? 'page' : undefined}
               onClick={() => show(tab)}
@@ -950,57 +934,44 @@ export function Planner(props: Props) {
           );
         })}
         <span className="hs-grow" />
-        <button onClick={() => work('Call sheet')}>
-          <FilmSlate />
-          Di set
+        <button className="hp-quick" onClick={() => open('Cari perintah atau scene')}>
+          <MagnifyingGlass />
+          Cari<kbd>{mod}+K</kbd>
         </button>
-        <button className="hp-share" onClick={() => open('Lembar set')}>
-          Lembar kru <ArrowSquareOut />
+        <button className="hp-share" onClick={() => dialog('Impor naskah')}>
+          <FileArrowUp />
+          Impor naskah
         </button>
       </div>
-      {guide && (
-        <div className="hp-coach">
-          <button title="Daftar bab" onClick={() => dialog('Panduan penjadwalan')}>
-            <BookOpen /> {step + 1} / {guideSteps.length}
-          </button>
+      {!modal && coach}
+      {!guide && !modal && help[tip] && (
+        <div className="hs-task">
+          <span>
+            {tip + 1} / {help.length}
+          </span>
           <div>
-            <b>{current[1]}</b>{' '}
-            <a
-              href={
-                'https://www.youtube.com/watch?v=X0GX_EUNe88&t=' +
-                current[0].split(':').reduce((a, b) => a * 60 + Number(b), 0) +
-                's'
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              {current[0]} ↗
-            </a>
-            <p>{current[2]}</p>
+            <strong>{page !== help[tip][0] ? 'Buka ' + help[tip][0] : help[tip][1]}</strong>
+            <p>{help[tip][2]}</p>
           </div>
-          <div className="hs-line">
-            {current[4] && (
-              <button className="lined" onClick={() => request(current[4]!)}>
-                {current[4]}
-              </button>
-            )}
-            <button disabled={!step} onClick={() => jumpTo(step - 1)} aria-label="Bab sebelumnya">
+          {tip > 0 && (
+            <button onClick={() => nextTip(tip - 1)} aria-label="Sebelumnya">
               <CaretLeft />
             </button>
-            <button
-              className="primary"
-              onClick={() => (step < guideSteps.length - 1 ? jumpTo(step + 1) : setGuide(false))}
-            >
-              {step === guideSteps.length - 1 ? 'Selesai' : 'Lanjut'}
-              <CaretRight />
-            </button>
-            <button aria-label="Tutup panduan" onClick={() => setGuide(false)}>
-              <X />
-            </button>
-          </div>
+          )}
+          <button onClick={() => nextTip(tip + 1)}>
+            {tip === help.length - 1 ? 'Selesai' : 'Berikutnya'}
+            <ArrowRight />
+          </button>
+          <button onClick={() => setTip(-1)} aria-label="Tutup petunjuk">
+            <X />
+          </button>
         </div>
       )}
-      <div className="hp-space" key={laneKey(main)}>
+      <div
+        className="hp-space"
+        data-task={!guide && page === help[tip]?.[0] ? tip : undefined}
+        key={laneKey(main)}
+      >
         {page === 'Papan' && (
           <div className="hp-board-head">
             <div className="hs-line">
@@ -1031,7 +1002,12 @@ export function Planner(props: Props) {
                 <Columns /> Subpapan
               </button>
               <div className="hs-grow" />
-              <button className="hp-count" onClick={() => dialog('Kendala jadwal')}>
+              <button
+                data-learn="warnings"
+                data-ok={!issueList.length}
+                className="hp-count"
+                onClick={() => dialog('Kendala jadwal')}
+              >
                 {issueList.length ? <Warning weight="fill" /> : <CheckCircle />}
                 {issueList.length} kendala
               </button>
@@ -1050,14 +1026,18 @@ export function Planner(props: Props) {
                   onChange={(e) => search(e.target.value)}
                 />
               </div>
-              <button className="primary" onClick={() => open('Tambah scene')}>
+              <button data-hint="add" className="primary" onClick={() => open('Tambah scene')}>
                 <Plus weight="bold" /> Adegan
               </button>
               <button className="hp-more-tools" onClick={() => request('Tambah banner')}>
                 <Flag />
                 Banner
               </button>
-              <button className="hp-more-tools" onClick={() => request('Tutup hari')}>
+              <button
+                data-hint="end"
+                className="hp-more-tools"
+                onClick={() => request('Tutup hari')}
+              >
                 <CalendarPlus />
                 Tutup hari
               </button>
@@ -1065,7 +1045,11 @@ export function Planner(props: Props) {
                 <ArrowsDownUp />
                 Urutkan
               </button>
-              <button className="hp-more-tools" onClick={() => dialog('Pindahkan strip')}>
+              <button
+                className="hp-more-tools"
+                data-learn="move"
+                onClick={() => dialog('Pindahkan strip')}
+              >
                 <ArrowRight />
                 Pindah{marked ? ' (' + group.length + ')' : ''}
               </button>
@@ -1079,6 +1063,7 @@ export function Planner(props: Props) {
                 <span className="hp-label">Tampilan</span>
               </button>
               <button
+                data-hint="tools"
                 onClick={() => dialog('Aksi strip')}
                 aria-label="Aksi strip"
                 title="Aksi strip"
@@ -1189,6 +1174,9 @@ export function Planner(props: Props) {
         {page === 'Breakdown' && (
           <div className="hp-breakdown">
             <div className="hs-panel">
+              <h2 className="hs-list-title">
+                Daftar adegan <small>{sheets(p).length}</small>
+              </h2>
               <div className="hs-line">
                 <input
                   type="search"
@@ -1215,7 +1203,8 @@ export function Planner(props: Props) {
                       <span>
                         {label(r)}
                         <small>
-                          {r.ep} · {dayKey(r)}
+                          {r.ep && r.ep + ' · '}
+                          {dayKey(r)}
                         </small>
                       </span>
                     </button>
@@ -1228,32 +1217,36 @@ export function Planner(props: Props) {
             </div>
             {side(s)}
             <div className="hs-side">
-              <h2>Kebutuhan produksi</h2>
-              <p>
-                Tambahkan elemen ke adegan {s.no}. Pakai nama yang sudah ada untuk menjaga rekap.
-              </p>
-              <button className="primary" onClick={() => open('Element Manager')}>
-                <Plus />
-                Tambah elemen
-              </button>
-              <button
-                className="lined"
-                style={{ marginLeft: 5, marginTop: 6 }}
-                onClick={() => dialog('Jumlah harian')}
-              >
-                Jumlah harian & tambah cepat
-              </button>
+              <div className="hs-pane-title">
+                <small>Adegan {s.no}</small>
+                <h2>Kebutuhan produksi</h2>
+              </div>
+              <p>Gunakan nama elemen yang sama agar jumlahnya akurat.</p>
+              <div className="hs-line wrap">
+                <button className="primary" onClick={() => open('Element Manager')}>
+                  <Plus />
+                  Tambah elemen
+                </button>
+                <button
+                  className="lined"
+
+                  data-learn="quantity"
+                  onClick={() => dialog('Jumlah harian')}
+                >
+                  Jumlah harian & tambah cepat
+                </button>
+              </div>
               {s.groups.map((g) => (
                 <div className="hp-copy" key={g.label}>
                   <h3>{g.label}</h3>
                   <p>{g.items.join(', ')}</p>
                 </div>
               ))}
+              <button className="lined" onClick={() => open('Pemakaian elemen')}>
+                Pemakaian elemen
+              </button>{' '}
               <button className="lined" onClick={() => dialog('Informasi tambahan')}>
                 Durasi layar & matahari
-              </button>
-              <button className="lined" onClick={() => work('Departemen')}>
-                Rekap departemen
               </button>
             </div>
           </div>
@@ -1264,7 +1257,9 @@ export function Planner(props: Props) {
         {page === 'Laporan' && <ReportView {...viewProps} />}
       </div>
       <div className="hp-status">
-        <span>{marked ? group.length + ' strip dipilih' : activeIds.size + ' adegan'}</span>
+        <span className={props.notice ? 'hs-feedback' : undefined} role="status">
+          {props.notice || (marked ? group.length + ' strip dipilih' : activeIds.size + ' adegan')}
+        </span>
         <span>{calendar.list.length} hari</span>
         <span>{calendar.unscheduled.length} belum terjadwal</span>
         <span>{calendar.reserve.length} cadangan</span>
@@ -1273,21 +1268,17 @@ export function Planner(props: Props) {
           <button onClick={clear}>Reset pilihan & filter</button>
         )}
         <span className="hs-grow" />
-        <button onClick={() => dialog('Impor naskah')}>
-          <FileArrowUp />
-          Impor naskah
-        </button>
-        <button onClick={() => open('Cari perintah atau scene')}>Cari perintah · {mod}+K</button>
-        {marked && (
-          <button className="hp-mobile" onClick={() => dialog('Pindahkan strip')}>
+        {page === 'Papan' && (
+          <button className="hp-mobile" data-learn="move" onClick={() => dialog('Pindahkan strip')}>
+            <ArrowRight />
             Pindah
           </button>
         )}
-        <button className="hp-mobile" onClick={() => work('Call sheet')}>
-          Di set
+        <button className="hp-mobile" onClick={() => dialog('Impor naskah')}>
+          <FileArrowUp /> Impor
         </button>
-        <button className="hp-mobile" onClick={() => open('Lembar set')} aria-label="Lembar kru">
-          Lembar kru <ArrowSquareOut />
+        <button className="hs-exit" onClick={() => dialog('Simpan dan tutup')}>
+          Simpan dan tutup
         </button>
       </div>
       {error && !modal && (
@@ -1296,7 +1287,8 @@ export function Planner(props: Props) {
         </button>
       )}
       {modal && (
-        <Modal name={modal} close={close}>
+        <Modal name={modal} close={guide ? quit : close}>
+          {coach}
           {modal === 'Pindah antarbagian' && incoming && (
             <>
               <p>
@@ -1304,7 +1296,7 @@ export function Planner(props: Props) {
                 {incoming.target === 'reserve'
                   ? 'Cadangan'
                   : laneTitle(lanes.find((g) => laneKey(g) === incoming.target)!)}
-                . Periksa kembali batas hari dan jam panggilan di kedua unit.
+                . Periksa kembali batas hari dan jam mulai di kedua unit.
               </p>
               <button
                 className="solid"
@@ -1329,7 +1321,7 @@ export function Planner(props: Props) {
                     const u = prod(q).details[s.id].uses[id];
                     const quantity = Number(f.get('count-' + id));
                     if (u.people?.length && quantity !== u.quantity)
-                      throw Error('Perbarui ID figuran melalui Rincian divisi terlebih dahulu.');
+                      throw Error('Perbarui ID figuran melalui Pemakaian elemen terlebih dahulu.');
                     setUse(q, s.id, id, { ...u, quantity, daily: f.has('daily-' + id) });
                   }
                   const title = String(f.get('name') || '').trim();
@@ -1351,6 +1343,11 @@ export function Planner(props: Props) {
                   <label key={id}>
                     <input
                       type="checkbox"
+                      data-learn={name(p, id) === 'Pengunjung kedai' ? 'daily' : undefined}
+                      onChange={(e) => {
+                        if (e.target.checked && name(p, id) === 'Pengunjung kedai')
+                          takeStep('daily');
+                      }}
                       name={'daily-' + id}
                       aria-label={'Hitung ' + name(p, id)}
                       defaultChecked={pr.details[s.id].uses[id].daily !== false}
@@ -1402,7 +1399,9 @@ export function Planner(props: Props) {
                   <input type="number" min={1} required defaultValue={1} name="qty" />
                 </label>
               </div>
-              <button className="solid">Simpan kebutuhan</button>
+              <button data-learn="save-qty" className="solid">
+                Simpan kebutuhan
+              </button>
             </form>
           )}
           {modal === 'Subpapan' && (
@@ -1422,10 +1421,11 @@ export function Planner(props: Props) {
               proposal={op}
               apply={(doc) => {
                 props.apply(doc);
+                takeStep('apply');
                 close();
                 clear();
               }}
-              cancel={close}
+              cancel={guide ? quit : close}
             />
           )}
           {modal === 'Impor naskah' && (
@@ -1442,42 +1442,16 @@ export function Planner(props: Props) {
               <p className="desc">
                 {v.name} · Draf {pr.revision} · {dirty ? 'Belum disimpan' : 'Salinan lokal'}
               </p>
-              <div className="hp-commands">
-                <button
-                  onClick={() => {
-                    close();
-                    work('Call sheet');
-                  }}
-                >
-                  Kerja di set · Call sheet, continuity dan divisi <CaretRight />
-                </button>
-                <button
-                  onClick={() => {
-                    close();
-                    open('Lembar set');
-                  }}
-                >
-                  Lembar kru <CaretRight />
-                </button>
-              </div>
               {tools([
                 'Proyek lokal',
                 'Impor naskah',
                 'Gunakan sebagai templat',
                 'Kelola papan',
-                'Arsip revisi',
                 'Ruang kerja',
-                'Simpan dan tutup',
+                'Cadangkan proyek',
                 'Panduan penjadwalan',
+                'Simpan dan tutup',
               ])}
-              <div className="hp-commands">
-                <button onClick={() => request('Reports')}>
-                  Ekspor & cadangkan JSON <CaretRight />
-                </button>
-                <button onClick={() => request('Menu produksi')}>
-                  Alat lanjutan <CaretRight />
-                </button>
-              </div>
             </>
           )}
           {modal === 'Simpan dan tutup' && (
@@ -1499,32 +1473,36 @@ export function Planner(props: Props) {
           )}
           {modal === 'Panduan penjadwalan' && (
             <>
-              <p className="desc">
-                Latihan mengikuti urutan video Movie Magic Scheduling 10 dari Entertainment
-                Partners. Perubahan berlaku di proyek aktif. Gunakan proyek contoh untuk berlatih.
-              </p>
-              <div className="hp-lessons">
-                <a
-                  className="hs-tutorial"
-                  href="./tutorial/index.html"
-                  target="_blank"
-                  rel="noreferrer"
+              <div className="hs-launch">
+                <div>
+                  <strong>Latihan Kunci Terakhir</strong>
+                  <p>
+                    {dirty
+                      ? 'Simpan draf ini sebelum membuka salinan latihan.'
+                      : 'Ikuti sorotan tombol untuk menyelesaikan satu bentrok dan membuat laporan pemain.'}
+                  </p>
+                </div>
+                <button
+                  className="solid"
+                  disabled={busy || dirty}
+                  onClick={() => {
+                    close();
+                    props.practice();
+                  }}
                 >
-                  Tonton tutorial HongScript <ArrowSquareOut />
-                </a>
-                {guideSteps.map(([stamp, title, help], i) => (
-                  <button
-                    key={stamp}
-                    onClick={() => {
-                      close();
-                      jumpTo(i);
-                    }}
-                  >
-                    <small>{stamp}</small>
+                  Mulai panduan <ArrowRight />
+                </button>
+              </div>
+              <h3>Petunjuk untuk proyek ini</h3>
+              <div className="hp-lessons">
+                {help.map(([tab, title, text], i) => (
+                  <button key={title} onClick={() => nextTip(i)}>
+                    <small>0{i + 1}</small>
                     <span>
                       <b>{title}</b>
-                      <small>{help}</small>
+                      <small>{text}</small>
                     </span>
+                    <em>{tab}</em>
                     <CaretRight />
                   </button>
                 ))}
@@ -1550,14 +1528,6 @@ export function Planner(props: Props) {
                 'Impor naskah',
                 'Kelola papan',
               ])}
-              <button
-                onClick={() => {
-                  close();
-                  open('Stripboard');
-                }}
-              >
-                Buka papan versi ringkas
-              </button>
             </>
           )}
           {modal === 'Gunakan sebagai templat' && (
@@ -1604,7 +1574,7 @@ export function Planner(props: Props) {
             >
               <p>
                 Atur unit untuk {group.map((id) => sheet(p, id).scenes).join(', ')}. Kalender dan
-                batas hari tetap dipakai bersama. Periksa ulang pemesanan lintas unit sesudahnya.
+                batas hari tetap dipakai bersama. Periksa kembali tanggal dan kebutuhan setiap unit.
               </p>
               <label>
                 Unit produksi
@@ -1628,21 +1598,36 @@ export function Planner(props: Props) {
           {modal === 'Pindahkan strip' && (
             <>
               <p className="desc">
-                Pindahkan {group.map((id) => sheet(p, id).scenes).join(', ')} ke akhir bagian yang
-                dipilih.
+                {guide ? (
+                  'Adegan 12 akan masuk ke Hari 3.'
+                ) : (
+                  <>
+                    Pilih adegan tujuan atau pindahkan{' '}
+                    {group.map((id) => sheet(p, id).scenes).join(', ')} ke akhir hari.
+                  </>
+                )}
               </p>
               <div className="hp-commands">
                 <label>
                   Sebelum adegan
                   <select
+                    data-learn="before"
                     defaultValue=""
                     onChange={(e) => {
-                      if (e.target.value) move(e.target.value);
+                      if (e.target.value) {
+                        move(e.target.value);
+                        takeStep('before');
+                      }
                     }}
                   >
                     <option value="">Pilih strip tujuan</option>
                     {main.strips
-                      .filter((st) => st.sheet && !group.includes(st.sheet))
+                      .filter(
+                        (st) =>
+                          st.sheet &&
+                          !group.includes(st.sheet) &&
+                          (!guide || sheet(p, st.sheet).scenes === '19'),
+                      )
                       .map((st) => (
                         <option key={st.id} value={st.id}>
                           {sheet(p, st.sheet!).scenes} · {name(p, sheet(p, st.sheet!).set)}
@@ -1650,14 +1635,18 @@ export function Planner(props: Props) {
                       ))}
                   </select>
                 </label>
-                {calendar.list.map((d) =>
-                  destination('Hari ' + d.day + ' · ' + calendarDate(d.date), d.boundary),
+                {!guide && (
+                  <>
+                    {calendar.list.map((d) =>
+                      destination('Hari ' + d.day + ' · ' + calendarDate(d.date), d.boundary),
+                    )}
+                    {destination('Belum terjadwal', '')}
+                    {destination('Cadangan · Boneyard', '', true)}
+                    <button onClick={() => dialog('Subpapan')}>
+                      Ke subpapan lain <ArrowRight />
+                    </button>
+                  </>
                 )}
-                {destination('Belum terjadwal', '')}
-                {destination('Cadangan · Boneyard', '', true)}
-                <button onClick={() => dialog('Subpapan')}>
-                  Ke subpapan lain <ArrowRight />
-                </button>
               </div>
               {!calendar.list.length && (
                 <button className="solid" onClick={() => request('Bagi hari otomatis')}>
@@ -1671,6 +1660,7 @@ export function Planner(props: Props) {
               {!issueList.length && <p>Tidak ada kendala pemblokir saat ini.</p>}
               {issueList.map(({ d, issue: x }) => (
                 <button
+                  data-learn="conflict"
                   key={d.day + x.key}
                   onClick={() => {
                     if (x.key.startsWith('sub/')) {
@@ -1679,23 +1669,17 @@ export function Planner(props: Props) {
                       show('Breakdown');
                       return;
                     }
-                    if (d.ids.length) pick(d.ids[0]);
+                    const sid =
+                      d.ids.find((id) => assigned(sheet(p, id), x.key.split('/')[1])) ?? d.ids[0];
+                    if (sid) pick(sid);
                     close();
-                    open(x.person ? 'Panggilan|' + x.person : x.target);
+                    show('Kalender');
                   }}
                 >
                   H{d.day} · {x.text}
                   <ArrowRight />
                 </button>
               ))}
-              <button
-                onClick={() => {
-                  close();
-                  open('Lintas unit');
-                }}
-              >
-                Periksa pemesanan lintas unit <CaretRight />
-              </button>
             </div>
           )}
 
@@ -1931,7 +1915,7 @@ export function Planner(props: Props) {
                         />
                       </label>
                       <p className="desc">
-                        Masuk ke jam kru. Jangan hitung ulang jeda yang sudah ada di Jam kerja.
+                        Durasi menambah waktu pada hari syuting yang bersangkutan.
                       </p>
                     </>
                   ) : (
@@ -2059,7 +2043,7 @@ export function Planner(props: Props) {
                       </label>
                       <p className="desc">
                         Tanpa centang, hanya {calendar.unscheduled.length} strip belum terjadwal
-                        yang dibagi. Periksa jam kru di pratinjau.
+                        yang dibagi. Periksa kembali waktu selesai di pratinjau.
                       </p>
                     </>
                   ) : (
