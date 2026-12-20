@@ -96,7 +96,6 @@ export function ReviewPanel({
         <button onClick={cancel}>Batal</button>
         <button
           className="solid"
-          data-learn="apply"
           onClick={() => apply(preview(p, proposal, true, 'schedule').next)}
         >
           Terapkan ke draf

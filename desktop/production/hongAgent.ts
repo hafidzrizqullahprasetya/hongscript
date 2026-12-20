@@ -411,7 +411,7 @@ export function assist(input: string, p?: Doc, sid?: string, screen?: Screen): R
     case 'guide':
       return {
         text: 'Di panduan, baca tujuan setiap bab dan pilih langkah yang ingin dicoba di proyek. Mulai dengan rincian Breakdown, lalu periksa kebutuhan dan susun jadwal.',
-        label: 'Mulai panduan proyek',
+        label: 'Baca alur kerja',
         action: { kind: 'guide' },
       };
     case 'duration': {

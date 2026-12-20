@@ -1,16 +1,16 @@
-import { useEffect, useState, useRef, type ReactNode } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { ArrowRight, CaretLeft, CaretRight, CheckCircle, BookOpen } from '@phosphor-icons/react';
 import { workflow, featureCount } from './workflow';
 
 export function WorkflowReader({
   start = 0,
   step = 0,
-  practice,
+  inProject = false,
   action,
 }: {
   start?: number;
   step?: number;
-  practice?: ReactNode;
+  inProject?: boolean;
   action?: { label: string; open: (chapter: number, index: number) => void };
 }) {
   const [chapter, pick] = useState(start),
@@ -88,7 +88,6 @@ export function WorkflowReader({
             ))
           )}
         </div>
-        {practice}
       </aside>
       <section>
         <div ref={pane} className="hf-reader-body" tabIndex={0} data-initial>
@@ -108,7 +107,7 @@ export function WorkflowReader({
               <div>
                 <h4>{path}</h4>
                 <p>{body}</p>
-                {practice && action && chapter >= 2 && (
+                {inProject && action && chapter >= 2 && (
                   <button onClick={() => action.open(chapter, j)}>
                     Ikuti di {here.screen}
                     <CaretRight />
@@ -132,7 +131,7 @@ export function WorkflowReader({
           <span>
             {chapter + 1} / {workflow.length}
           </span>
-          {action && (!practice || chapter >= 2) && (
+          {action && (!inProject || chapter >= 2) && (
             <button className="hf-apply" onClick={() => action.open(chapter, focus)}>
               {action.label}
             </button>

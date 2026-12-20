@@ -1,8 +1,5 @@
 import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
 import { toolInfo } from './production/Tools';
-import { practice } from './production/practice';
-import templateRaw from './production/zona.json' with { type: 'json' };
-import type { Project } from './production/model';
 import { NewScene, NewProject, Bank } from './production/Workspace';
 import { addScene } from './production/projects';
 import { AccountMenu, served, useAccount } from './production/Account';
@@ -80,7 +77,6 @@ const errors = (e: unknown) =>
       ? e.message
       : String(e);
 function App() {
-  const [guide, teach] = useState(false);
   const [firstScenes, introduce] = useState(false);
   const [ready, setReady] = useState(false);
   const [v, setView] = useState<View>(),
@@ -131,7 +127,6 @@ function App() {
   function activate(view: View, first = false) {
     introduce(first);
     remember('recent-project', view.key);
-    teach(false);
     notify('');
     setView(view);
     baseline(view);
@@ -161,12 +156,6 @@ function App() {
   async function library() {
     open('Proyek lokal');
     setCopies(await list());
-  }
-  async function shortPractice() {
-    const doc = practice(templateRaw as unknown as Project);
-    const key = await create(JSON.stringify(doc));
-    activate(await load(key));
-    teach(true);
   }
   async function example() {
     try {
@@ -268,7 +257,6 @@ function App() {
       setView(undefined);
       baseline(undefined);
 
-      teach(false);
       close();
       setCopies(await list());
     });
@@ -287,15 +275,14 @@ function App() {
       }
       pendingDraft.current = null;
       baseline(v);
-      if (!guide)
-        notify(native ? 'Salinan tersimpan di perangkat.' : 'Perubahan tersimpan di browser ini.');
+      notify(native ? 'Salinan tersimpan di perangkat.' : 'Perubahan tersimpan di browser ini.');
     });
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if (!e.metaKey && !e.ctrlKey) return;
       const key = e.key.toLowerCase();
-      if (guide || dialog || !v || !s || document.querySelector('.popup')) return;
+      if (dialog || !v || !s || document.querySelector('.popup')) return;
       if (key === 'k') {
         e.preventDefault();
         open('Cari perintah atau scene');
@@ -731,7 +718,6 @@ function App() {
           project={v}
           open={open}
           library={() => void run(library)}
-          practice={() => void run(shortPractice)}
           start={(key) => void run(async () => activate(await load(key)))}
           leave={leave}
         />
@@ -759,9 +745,7 @@ function App() {
         undo={() => revert(false)}
         redo={() => revert(true)}
         firstScenes={firstScenes}
-        notice={guide ? '' : info}
-        guide={guide}
-        setGuide={teach}
+        notice={info}
         open={(key) => {
           if (key === 'Proyek lokal') void run(library);
           else open(key);
@@ -771,13 +755,12 @@ function App() {
         }
         apply={(doc, note) => {
           commit(reflect(v, doc));
-          if (!guide) notify(note || 'Perubahan diterapkan ke draf.');
+          notify(note || 'Perubahan diterapkan ke draf.');
         }}
         pick={(sid) => {
           const scene = v.scenes.find((r) => r.id === sid);
           if (scene) go(scene);
         }}
-        practice={() => void run(shortPractice)}
       />
       {popup}
       {!dialog && error && (

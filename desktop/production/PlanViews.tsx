@@ -194,7 +194,6 @@ export function CalendarPanel({
             return (
               <button
                 key={key}
-                data-learn={'date-' + key}
                 aria-label={calendarDate(key)}
                 onContextMenu={(e) => {
                   e.preventDefault();
@@ -1369,8 +1368,6 @@ const reportHints = [
 ];
 export function ReportView({
   v,
-  guide,
-  takeStep,
   unit,
   unitChoice,
   schedule,
@@ -1450,18 +1447,16 @@ export function ReportView({
           <FileText /> Laporan produksi <small>{reportNames.length}</small>
         </h2>
         <select
-          data-learn="working"
           aria-label="Jenis laporan"
           className="hs-report-picker"
           value={which}
           onChange={(e) => {
             selectReport(+e.target.value);
-            if (+e.target.value === 5) takeStep('working');
             say('');
           }}
         >
           {reportNames.map(([title, en], i) => (
-            <option key={title} value={i} disabled={guide && i !== 5}>
+            <option key={title} value={i}>
               {i + 1}. {title} · {en}
             </option>
           ))}
@@ -1470,10 +1465,8 @@ export function ReportView({
           {reportNames.map(([label, en], i) => (
             <button
               key={label}
-              data-learn={i === 5 ? 'working' : undefined}
               onClick={() => {
                 selectReport(i);
-                if (i === 5) takeStep('working');
                 say('');
               }}
               aria-pressed={which === i}
@@ -1560,11 +1553,9 @@ export function ReportView({
           <div className="hs-exports">
             <button
               className="lined"
-              data-learn="excel"
               disabled={invalid || !hasData}
               onClick={() => {
                 downloadExcel(docs);
-                takeStep('excel');
                 say('Unduhan Excel disiapkan.');
               }}
             >
@@ -1594,7 +1585,7 @@ export function ReportView({
               </>
             )}
           </p>
-          {pending > 0 && !guide && (
+          {pending > 0 && (
             <div>
               <span>
                 {pending} adegan belum terjadwal di papan aktif. Jadwal per hari hanya memuat adegan

@@ -93,7 +93,6 @@ import type { Fill, Intent } from './hongAgent';
 const pages = ['Papan', 'Breakdown', 'Kalender', 'DOOD', 'Elemen', 'Laporan'] as const;
 type Page = (typeof pages)[number];
 const icons = [Rows, FilmSlate, CalendarBlank, UsersThree, Stack, Files];
-import { WalkBar, walk } from './Guide';
 import { workflow } from './workflow';
 import { WorkflowReader } from './WorkflowReader';
 type Props = {
@@ -102,7 +101,6 @@ type Props = {
   s: Scene;
   pick: (id: string) => void;
   open: (key: string) => void;
-  practice: () => void;
   copyProject: (doc: Doc) => void;
   apply: (doc: Doc, note?: string) => void;
   dirty: boolean;
@@ -113,10 +111,8 @@ type Props = {
   redo: () => void;
   canUndo: boolean;
   canRedo: boolean;
-  guide: boolean;
   firstScenes: boolean;
   notice: string;
-  setGuide: (x: boolean) => void;
 };
 export type PlannerProps = Props & {
   change: Action;
@@ -124,7 +120,6 @@ export type PlannerProps = Props & {
   review: (op: Operation) => void;
   unit: string;
   unitChoice: React.ReactNode;
-  takeStep: (id: string) => void;
 };
 const tone = (s: Scene) =>
   /dawn|sunrise|pagi|subuh/i.test(s.time)
@@ -151,22 +146,7 @@ const widths = [
   '68px',
 ];
 export function Planner(props: Props) {
-  const {
-    v,
-    s,
-    pick,
-    open,
-    store,
-    leave,
-    dirty,
-    canUndo,
-    canRedo,
-    undo,
-    redo,
-    busy,
-    guide,
-    setGuide,
-  } = props;
+  const { v, s, pick, open, store, leave, dirty, canUndo, canRedo, undo, redo, busy } = props;
   const p = v.source,
     pr = prod(p),
     calendar = days(p),
@@ -180,18 +160,15 @@ export function Planner(props: Props) {
     field === 'synopsis' ? sheet(p, id).synopsis : name(p, sheet(p, id)[field]);
   const [bannerType, setBannerType] = useState<'unit' | 'schedule'>('schedule');
   const [page, setPage] = useState<Page>(() =>
-    guide || props.firstScenes
-      ? 'Papan'
-      : pages.find((x) => x === read('page-' + v.key)) || 'Papan',
+    props.firstScenes ? 'Papan' : pages.find((x) => x === read('page-' + v.key)) || 'Papan',
   );
   const [modal, setModal] = useState(''),
     [error, say] = useState(''),
     [query, search] = useState(''),
     [unit, filter] = useState(''),
-    [layout, layoutSet] = useState(guide ? 'Rincian' : read('planLayout') || 'Rincian'),
+    [layout, layoutSet] = useState(read('planLayout') || 'Rincian'),
     [selected, select] = useState<string[]>([]),
     [op, preview] = useState<Proposal>(),
-    [step, jump] = useState(0),
     [tip, setTip] = useState(props.firstScenes ? 3 : -1),
     [lesson, part] = useState(0),
     [plan, compare] = useState(''),
@@ -236,7 +213,6 @@ export function Planner(props: Props) {
       const next = update(p, fn);
       days(next);
       props.apply(next, note);
-      takeStep('save-qty');
       close();
       select([]);
     } catch (err) {
@@ -320,15 +296,6 @@ export function Planner(props: Props) {
     }
     dialog(key);
   };
-  const target = guide ? walk[step]?.[0] : undefined;
-  const quit = () => {
-    setGuide(false);
-    close();
-  };
-  const coach = guide && <WalkBar step={step} quit={quit} skip={() => jump(step + 1)} />;
-  const takeStep = (key: string) => {
-    if (target === key) jump(step + 1);
-  };
   const chapter = workflow[tip];
   const currentStep = chapter?.steps[lesson];
   const nextTip = (n: number, index = 0) => {
@@ -365,28 +332,6 @@ export function Planner(props: Props) {
     else if (i >= chapter.steps.length) nextTip(tip + 1);
     else nextTip(tip, i);
   };
-  // Constrain only the disposable, guided practice copy. The project remains freely editable on exit.
-  const practiceClick = (event: React.MouseEvent) => {
-    if (!guide) return;
-    const node = event.target as HTMLElement;
-    if (node.closest('[data-walk],.board .actions button:not(.solid),button[aria-label="Tutup"]'))
-      return;
-    const el = node.closest<HTMLElement>('[data-learn]');
-    if (el?.dataset.learn === target && target) {
-      if (!['before', 'working', 'daily', 'save', 'save-qty', 'apply', 'excel'].includes(target))
-        takeStep(target);
-      return;
-    }
-    if (node.closest('label')?.querySelector('[data-lit]')) return;
-    if (node.closest('button,input,select,textarea,.hp-strip,.veil')) {
-      event.stopPropagation();
-      event.preventDefault();
-      document.querySelector<HTMLElement>('[data-lit]')?.focus({ preventScroll: false });
-    }
-  };
-  useEffect(() => {
-    if (target === 'save' && !dirty && !busy) jump(walk.length);
-  }, [target, dirty, busy]);
   useEffect(() => {
     if (page === 'Breakdown' || (page === 'Papan' && layout === 'Dua papan')) {
       const list = selectionRef.current;
@@ -419,7 +364,7 @@ export function Planner(props: Props) {
         ];
       if (anchor) wrap.scrollTop += anchor.getBoundingClientRect().top - w.top - 34;
     }
-  }, [s.id, page, layout, guide, scope]);
+  }, [s.id, page, layout, scope]);
   useEffect(() => {
     select([]);
   }, [v.source]);
@@ -554,11 +499,7 @@ export function Planner(props: Props) {
                 <b>{g.items.join(', ')}</b>
               </div>
             ))}
-            <button
-              className="hp-link"
-              data-learn="quantity"
-              onClick={() => dialog('Jumlah harian')}
-            >
+            <button className="hp-link" onClick={() => dialog('Jumlah harian')}>
               Jumlah harian & tambah cepat <ArrowRight />
             </button>
             <button className="hp-link" onClick={() => dialog('Informasi tambahan')}>
@@ -696,7 +637,7 @@ export function Planner(props: Props) {
       <div
         className={'hp-strip ' + (color === 'Monokrom' ? 'hp-day' : tone(scene))}
         key={st.id}
-        draggable={!guide}
+        draggable
         data-active={scene.id === s.id}
         data-checked={multi.includes(scene.id)}
         onDragStart={(e) => {
@@ -707,12 +648,10 @@ export function Planner(props: Props) {
         onDrop={(e) => onDrop(e, st.id, parking)}
         onContextMenu={(e) => {
           e.preventDefault();
-          if (guide) return;
           if (!multi.includes(scene.id)) choose(scene.id);
           dialog('Aksi strip');
         }}
         onDoubleClick={() => {
-          if (guide) return;
           choose(scene.id);
           show('Breakdown');
         }}
@@ -729,19 +668,18 @@ export function Planner(props: Props) {
           onChange={toggle}
         />
         <button
-          data-learn={'scene-' + scene.no}
           title={'Buka adegan ' + scene.no}
           aria-pressed={scene.id === s.id}
           onClick={(e) => {
-            if (!guide && (e.metaKey || e.ctrlKey)) {
+            if (e.metaKey || e.ctrlKey) {
               toggle();
               return;
             }
             choose(scene.id);
-            if (!guide && window.innerWidth < 850) show('Breakdown');
+            if (window.innerWidth < 850) show('Breakdown');
           }}
           onKeyDown={(e) => {
-            if (guide || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+            if (!e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
             e.preventDefault();
             const seq = parking ? reserve.strips : main.strips;
             const up = e.key === 'ArrowUp';
@@ -977,39 +915,9 @@ export function Planner(props: Props) {
     '16.3': 6,
   };
   const suggestedReport = tip === 14 ? lesson : tip === 15 ? lesson + 5 : undefined;
-  const viewProps = { ...props, takeStep, show, review, unit, unitChoice, change: saveChange };
+  const viewProps = { ...props, show, review, unit, unitChoice, change: saveChange };
   return (
-    <div
-      className="hp-app"
-      data-screen={page}
-      data-guide={guide || undefined}
-      onClickCapture={practiceClick}
-      onContextMenuCapture={(e) => {
-        if (guide) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }}
-      onKeyDownCapture={(e) => {
-        if (!guide) return;
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          quit();
-          return;
-        }
-        if (
-          e.key !== 'Tab' &&
-          !e.metaKey &&
-          !e.ctrlKey &&
-          (e.target as HTMLElement).matches('input:not([data-lit]),select:not([data-lit]),textarea')
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-          document.querySelector<HTMLElement>('[data-lit]')?.focus();
-        }
-      }}
-    >
+    <div className="hp-app" data-screen={page}>
       <div className="hp-top">
         <div className="hp-brand">
           <img src={logo} alt="" />
@@ -1033,7 +941,7 @@ export function Planner(props: Props) {
         )}
         {pr.example && <small className="hp-sample">Contoh</small>}
         <span className="hs-grow" />
-        {!guide && <HongAgent screen={page} p={p} sid={s.id} run={runAgent} busy={busy} />}
+        <HongAgent screen={page} p={p} sid={s.id} run={runAgent} busy={busy} />
         <small className="hp-state" data-unsaved={dirty}>
           Draf {pr.revision} ·{' '}
           {v.key === 'volatile' ? 'Sementara' : dirty ? 'Belum disimpan' : 'Tersimpan lokal'}
@@ -1050,7 +958,6 @@ export function Planner(props: Props) {
           <ArrowClockwise />
         </button>
         <button
-          data-learn="save"
           className="hp-save"
           onClick={store}
           disabled={!dirty || busy}
@@ -1077,8 +984,8 @@ export function Planner(props: Props) {
           const Icon = icons[i];
           return (
             <button
-              data-learn={tab}
-              data-next={(!guide && chapter?.screen === tab && page !== tab) || undefined}
+              data-tab={tab}
+              data-next={(chapter?.screen === tab && page !== tab) || undefined}
               key={tab}
               aria-current={tab === page ? 'page' : undefined}
               onClick={() => {
@@ -1105,8 +1012,7 @@ export function Planner(props: Props) {
           Impor naskah
         </button>
       </div>
-      {!modal && coach}
-      {!guide && !modal && currentStep && (
+      {!modal && currentStep && (
         <div className="hs-task hf-task">
           <button
             className="hf-chapter"
@@ -1143,7 +1049,7 @@ export function Planner(props: Props) {
       )}
       <div
         className="hp-space"
-        data-task={!guide && page === chapter?.screen ? hint[tip + '.' + lesson] : undefined}
+        data-task={page === chapter?.screen ? hint[tip + '.' + lesson] : undefined}
         key={laneKey(main)}
       >
         {page === 'Papan' && (
@@ -1177,7 +1083,6 @@ export function Planner(props: Props) {
               </button>
               <div className="hs-grow" />
               <button
-                data-learn="warnings"
                 data-ok={!issueList.length}
                 className="hp-count"
                 onClick={() => dialog('Kendala jadwal')}
@@ -1220,11 +1125,7 @@ export function Planner(props: Props) {
                 <ArrowsDownUp />
                 Urutkan
               </button>
-              <button
-                className="hp-more-tools"
-                data-learn="move"
-                onClick={() => dialog('Pindahkan strip')}
-              >
+              <button className="hp-more-tools" onClick={() => dialog('Pindahkan strip')}>
                 <ArrowRight />
                 Pindah{marked ? ' (' + group.length + ')' : ''}
               </button>
@@ -1435,11 +1336,7 @@ export function Planner(props: Props) {
                   <Plus />
                   Tambah elemen
                 </button>
-                <button
-                  className="lined"
-                  data-learn="quantity"
-                  onClick={() => dialog('Jumlah harian')}
-                >
+                <button className="lined" onClick={() => dialog('Jumlah harian')}>
                   <Hash /> Jumlah harian & tambah cepat
                 </button>
               </div>
@@ -1485,7 +1382,7 @@ export function Planner(props: Props) {
             key={reportRequest.request}
             initial={suggestedReport ?? reportRequest.number}
             selectReport={(n) => {
-              if (!guide && tip >= 0 && tip !== 16) {
+              if (tip >= 0 && tip !== 16) {
                 setTip(n < 5 ? 14 : 15);
                 part(n < 5 ? n : n - 5);
               }
@@ -1512,7 +1409,7 @@ export function Planner(props: Props) {
         )}
         <span className="hs-grow" />
         {page === 'Papan' && (
-          <button className="hp-mobile" data-learn="move" onClick={() => dialog('Pindahkan strip')}>
+          <button className="hp-mobile" onClick={() => dialog('Pindahkan strip')}>
             <ArrowRight />
             Pindah
           </button>
@@ -1530,8 +1427,7 @@ export function Planner(props: Props) {
         </button>
       )}
       {modal && (
-        <Modal key={modal} name={modal} close={guide ? quit : close}>
-          {coach}
+        <Modal key={modal} name={modal} close={close}>
           {modal === 'Pindah antarbagian' && incoming && (
             <>
               <p>
@@ -1586,11 +1482,6 @@ export function Planner(props: Props) {
                   <label key={id}>
                     <input
                       type="checkbox"
-                      data-learn={name(p, id) === 'Pengunjung kedai' ? 'daily' : undefined}
-                      onChange={(e) => {
-                        if (e.target.checked && name(p, id) === 'Pengunjung kedai')
-                          takeStep('daily');
-                      }}
                       name={'daily-' + id}
                       aria-label={'Hitung ' + name(p, id)}
                       defaultChecked={pr.details[s.id].uses[id].daily !== false}
@@ -1644,9 +1535,7 @@ export function Planner(props: Props) {
                   <input type="number" min={1} required defaultValue={1} name="qty" />
                 </label>
               </div>
-              <button data-learn="save-qty" className="solid">
-                Simpan kebutuhan
-              </button>
+              <button className="solid">Simpan kebutuhan</button>
             </form>
           )}
           {modal === 'Subpapan' && (
@@ -1666,15 +1555,14 @@ export function Planner(props: Props) {
               proposal={op}
               apply={(doc) => {
                 props.apply(doc);
-                if (!guide && tip >= 0 && ['auto', 'break'].includes(op.op.kind)) {
+                if (tip >= 0 && ['auto', 'break'].includes(op.op.kind)) {
                   setTip(10);
                   part(7);
                 }
-                takeStep('apply');
                 close();
                 clear();
               }}
-              cancel={guide ? quit : close}
+              cancel={close}
             />
           )}
           {modal === 'Impor naskah' && (
@@ -1722,19 +1610,7 @@ export function Planner(props: Props) {
             <WorkflowReader
               start={topic?.chapter ?? Math.max(0, tip)}
               step={topic?.step ?? (tip >= 0 ? lesson : 0)}
-              practice={
-                <button
-                  className="hf-practice"
-                  disabled={busy || dirty}
-                  title={dirty ? 'Simpan draf dahulu' : 'Latihan Kunci Terakhir'}
-                  onClick={() => {
-                    close();
-                    props.practice();
-                  }}
-                >
-                  Mulai panduan
-                </button>
-              }
+              inProject
               action={{ label: 'Ikuti di proyek', open: nextTip }}
             />
           )}
@@ -1817,36 +1693,21 @@ export function Planner(props: Props) {
           {modal === 'Pindahkan strip' && (
             <>
               <p className="desc">
-                {guide ? (
-                  'Adegan 12 akan masuk ke Hari 3.'
-                ) : (
-                  <>
-                    Pilih adegan tujuan atau pindahkan{' '}
-                    {group.map((id) => sheet(p, id).scenes).join(', ')} ke akhir hari.
-                  </>
-                )}
+                Pilih adegan tujuan atau pindahkan{' '}
+                {group.map((id) => sheet(p, id).scenes).join(', ')} ke akhir hari.
               </p>
               <div className="hp-commands">
                 <label>
                   Sebelum adegan
                   <select
-                    data-learn="before"
                     defaultValue=""
                     onChange={(e) => {
-                      if (e.target.value) {
-                        move(e.target.value);
-                        takeStep('before');
-                      }
+                      if (e.target.value) move(e.target.value);
                     }}
                   >
                     <option value="">Pilih strip tujuan</option>
                     {main.strips
-                      .filter(
-                        (st) =>
-                          st.sheet &&
-                          !group.includes(st.sheet) &&
-                          (!guide || sheet(p, st.sheet).scenes === '19'),
-                      )
+                      .filter((st) => st.sheet && !group.includes(st.sheet))
                       .map((st) => (
                         <option key={st.id} value={st.id}>
                           {sheet(p, st.sheet!).scenes} · {name(p, sheet(p, st.sheet!).set)}
@@ -1854,18 +1715,14 @@ export function Planner(props: Props) {
                       ))}
                   </select>
                 </label>
-                {!guide && (
-                  <>
-                    {calendar.list.map((d) =>
-                      destination('Hari ' + d.day + ' · ' + calendarDate(d.date), d.boundary),
-                    )}
-                    {destination('Belum terjadwal', '')}
-                    {destination('Cadangan · Boneyard', '', true)}
-                    <button onClick={() => dialog('Subpapan')}>
-                      Ke subpapan lain <ArrowRight />
-                    </button>
-                  </>
+                {calendar.list.map((d) =>
+                  destination('Hari ' + d.day + ' · ' + calendarDate(d.date), d.boundary),
                 )}
+                {destination('Belum terjadwal', '')}
+                {destination('Cadangan · Boneyard', '', true)}
+                <button onClick={() => dialog('Subpapan')}>
+                  Ke subpapan lain <ArrowRight />
+                </button>
               </div>
               {!calendar.list.length && (
                 <button className="solid" onClick={() => request('Bagi hari otomatis')}>
@@ -1879,7 +1736,6 @@ export function Planner(props: Props) {
               {!issueList.length && <p>Tidak ada kendala pemblokir saat ini.</p>}
               {issueList.map(({ d, issue: x }) => (
                 <button
-                  data-learn="conflict"
                   key={d.day + x.key}
                   onClick={() => {
                     if (x.key.startsWith('sub/')) {

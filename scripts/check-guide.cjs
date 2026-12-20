@@ -1,7 +1,23 @@
-// Jalankan dengan Playwright dan Chromium di lingkungan pengujian.
+// Jalankan dengan Playwright dan Chromium, atau CHECK_WEBKIT=1 untuk WebKit.
 // node scripts/check-guide.cjs http://localhost:5188
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
+
+async function checkIndexNumbers(index) {
+  const broken = await index.locator('small').evaluateAll((labels) =>
+    labels
+      .filter((label) => {
+        const button = label.parentElement;
+        return (
+          label.offsetHeight > Math.ceil(parseFloat(getComputedStyle(label).lineHeight)) ||
+          label.scrollWidth > label.clientWidth + 1 ||
+          button.scrollWidth > button.clientWidth + 1
+        );
+      })
+      .map((label) => label.textContent),
+  );
+  assert.deepEqual(broken, [], 'Nomor panduan harus utuh dan muat di dalam tombol');
+}
 
 async function check(browser, width, height) {
   const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
@@ -9,60 +25,19 @@ async function check(browser, width, height) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const button = (name, root = page) => root.getByRole('button', { name, exact: true });
-  const tab = (name) => button(name, page.locator('.hp-nav')).click();
-  const steps = [
-    'scene-12',
-    'warnings',
-    'conflict',
-    'date-2027-01-13',
-    'Papan',
-    'scene-12',
-    'move',
-    'before',
-    'apply',
-    'Breakdown',
-    'quantity',
-    'daily',
-    'save-qty',
-    'Elemen',
-    'DOOD',
-    'Laporan',
-    'working',
-    'excel',
-    'save',
-  ];
   try {
     await page.goto(process.argv[2] || 'http://localhost:5188');
-    await button('Mulai panduan').click();
-    for (const [index, id] of steps.entries()) {
-      const target = page.locator('[data-lit][data-learn="' + id + '"]');
-      await target.waitFor();
-      assert.match(
-        await page.locator('.hs-instructions').innerText(),
-        new RegExp('Langkah ' + (index + 1) + ' dari ' + steps.length, 'i'),
-      );
-      if (id === 'before') {
-        await target.selectOption({ label: '19 · Kedai Ratih' });
-      } else if (id === 'working' && (await target.evaluate((el) => el.tagName === 'SELECT'))) {
-        await target.selectOption('5');
-      } else if (id === 'excel') {
-        if (width < 600) {
-          await button('Lewati').click();
-        } else {
-          const [download] = await Promise.all([page.waitForEvent('download'), target.click()]);
-          assert.equal(download.suggestedFilename(), 'Hari kerja.xlsx');
-        }
-      } else {
-        await target.click();
-      }
-    }
-    await button('Selesai').click();
-    await tab('Papan');
-    assert.match(await page.locator('.hp-count').innerText(), /0 kendala/);
-    await tab('DOOD');
-    const bima = page.locator('.hs-matrix tbody tr').filter({ hasText: 'Bima' });
-    assert.equal(await bima.locator('td').nth(1).innerText(), '1');
+    await button('Buat proyek').waitFor();
+    assert.equal(await button('Mulai panduan').count(), 0);
+    assert.equal(await page.getByText('Latihan Kunci Terakhir').count(), 0);
+    const cover = await page.locator('.hs-cover').boundingBox();
+    const library = await page.locator('.hs-library').boundingBox();
+    assert.ok(Math.abs(cover.width - library.width) < 1, 'Daftar proyek mengisi lebar beranda');
+    await button('Buka proyek').click();
+    await button('Contoh serial').click();
+    await page.locator('.hp-nav').waitFor();
     await button('Panduan penjadwalan').click();
+    assert.equal(await button('Mulai panduan').count(), 0);
     const index = page.locator('.hf-index button');
     const body = page.locator('.hf-reader-body');
     assert.equal(await index.count(), 18);
@@ -71,17 +46,27 @@ async function check(browser, width, height) {
       assert.match(await body.innerText(), new RegExp('Bab ' + (i + 1) + ' dari 18', 'i'));
       count += await body.locator('.hf-item').count();
       assert.ok(await body.locator('.hf-check').isVisible());
+      if (await index.first().isVisible()) await checkIndexNumbers(index);
       if (i < 17) await button('Bab berikutnya').click();
     }
     assert.equal(count, 120);
-    await page.getByRole('searchbox', { name: 'Cari fitur di panduan' }).fill('dua papan');
+    if (width > 800) {
+      await index.nth(15).click();
+      await checkIndexNumbers(index);
+      assert.equal(await index.nth(15).locator('small').textContent(), '16');
+    }
+    const search = page.getByRole('searchbox', { name: 'Cari fitur di panduan' });
+    await search.fill('a');
+    await index.getByText('16.1', { exact: true }).waitFor();
+    await checkIndexNumbers(index);
+    await search.fill('dua papan');
     await index.first().click();
     assert.match(await body.innerText(), /Dua papan/i);
     await button('Ikuti di proyek').click();
     assert.equal(await page.locator('.hp-nav [aria-current]').textContent(), 'Papan');
     const task = page.locator('.hs-task');
     await button('Baca alur kerja').click();
-    if (width < 800) await page.getByLabel('Pilih bab', { exact: true }).selectOption('3');
+    if (width <= 800) await page.getByLabel('Pilih bab', { exact: true }).selectOption('3');
     else await index.nth(3).click();
     await button('Ikuti di proyek').click();
     for (const [label, n] of [
@@ -111,6 +96,19 @@ async function check(browser, width, height) {
       }
     }
     assert.equal(await task.count(), 0);
+    await button('Panduan penjadwalan').click();
+    if (width <= 800) await page.getByLabel('Pilih bab', { exact: true }).selectOption('15');
+    else await index.nth(15).click();
+    await button('Ikuti di Laporan', body).first().click();
+    assert.equal(await page.locator('.hp-nav [aria-current]').textContent(), 'Laporan');
+    assert.equal(await page.locator('.hs-report-picker').inputValue(), '5');
+    if (width > 800) {
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        button('Excel').click(),
+      ]);
+      assert.equal(download.suggestedFilename(), 'Hari kerja.xlsx');
+    }
     assert.deepEqual(errors, []);
     console.log('Panduan selesai pada ' + width + ' × ' + height);
   } finally {
@@ -119,7 +117,7 @@ async function check(browser, width, height) {
 }
 
 async function main() {
-  const browser = await chromium.launch();
+  const browser = await (process.env.CHECK_WEBKIT ? webkit : chromium).launch();
   try {
     for (const [width, height] of [
       [1280, 720],

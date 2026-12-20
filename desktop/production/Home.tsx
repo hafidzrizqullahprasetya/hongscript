@@ -20,7 +20,6 @@ import {
   ArrowLeft,
   PencilLine,
 } from '@phosphor-icons/react';
-import { walk } from './Guide';
 import logo from '../../assets/app-icon.png';
 import { read, type Copy, type View } from '../data';
 
@@ -30,7 +29,6 @@ type HomeProps = {
   copies: Copy[];
   busy: boolean;
   open: (name: string) => void;
-  practice: () => void;
   library: () => void;
   start: (key: string) => void;
   leave: () => void;
@@ -46,7 +44,7 @@ function SampleBoard() {
           ))}
         </div>
         <div className="cover-tab">
-          <FilmSlate weight="fill" /> Kunci Terakhir <small>DRAF 01</small>
+          <FilmSlate weight="fill" /> Papan syuting <small>DRAF 01</small>
         </div>
         <div className="cover-date">
           <CalendarBlank /> Senin, 11 Januari <strong>HARI 01</strong>
@@ -74,17 +72,7 @@ function SampleBoard() {
   );
 }
 
-export function Home({
-  project,
-  copies,
-  busy,
-  open,
-  practice,
-  library,
-  start,
-  leave,
-  prepare,
-}: HomeProps) {
+export function Home({ project, copies, busy, open, library, start, leave, prepare }: HomeProps) {
   const [steps, show] = useState(false);
   const [topic, setTopic] = useState<{ chapter: number; step: number }>();
   const dismiss = () => {
@@ -250,77 +238,49 @@ export function Home({
           </div>
           <SampleBoard />
         </section>
-        <div className="hs-home-floor">
-          <section className="hs-library">
-            <div className="hs-titlebar">
-              <h2>Proyek di perangkat ini{!!local.length && <small>{local.length}</small>}</h2>
-              {!!local.length && (
-                <button onClick={library}>
-                  Lihat semua
-                  <CaretRight />
-                </button>
-              )}
-            </div>
-            {local.length ? (
-              local.slice(0, 4).map((x, i) => (
-                <button
-                  className="hs-file"
-                  key={x.key}
-                  onClick={() => start(x.key)}
-                  disabled={busy}
-                >
-                  <span className="hs-file-icon">
-                    <FilmSlate weight="duotone" />
-                  </span>
-                  <span>
-                    <b>{x.name}</b>
-                    <small>
-                      {x.draft
-                        ? 'Ada draf pemulihan'
-                        : i === 0 && x.key === latest
-                          ? 'Terakhir dibuka'
-                          : 'Salinan lokal'}{' '}
-                      · {x.key.slice(0, 6)}
-                    </small>
-                  </span>
-                  <ArrowUpRight />
-                </button>
-              ))
-            ) : (
-              <div className="hs-empty-files">
-                <div className="hs-empty-mark">
-                  <FolderOpen weight="duotone" />
-                </div>
-                <h3>Belum ada proyek lokal</h3>
-                <p>Proyek yang kamu buat akan muncul di sini.</p>
-                <button onClick={library} disabled={busy}>
-                  <FileArrowUp /> Buka cadangan
-                </button>
-              </div>
+        <section className="hs-library">
+          <div className="hs-titlebar">
+            <h2>Proyek di perangkat ini{!!local.length && <small>{local.length}</small>}</h2>
+            {!!local.length && (
+              <button onClick={library}>
+                Lihat semua
+                <CaretRight />
+              </button>
             )}
-          </section>
-          <section className="hs-training">
-            <div className="hs-kicker">
-              <CursorClick weight="fill" /> Panduan interaktif · {walk.length} langkah
-            </div>
-            <h2>Latihan Kunci Terakhir</h2>
-            <p>
-              Bima berhalangan hari Senin. Ikuti petunjuk di layar untuk memindahkan adegan tanpa
-              mengubah proyekmu.
-            </p>
-            <div className="hs-lesson-goals">
-              {['Temukan bentrok', 'Pindahkan adegan', 'Ekspor laporan'].map((x, i) => (
-                <span key={x}>
-                  <i>{i + 1}</i>
-                  {x}
+          </div>
+          {local.length ? (
+            local.slice(0, 4).map((x, i) => (
+              <button className="hs-file" key={x.key} onClick={() => start(x.key)} disabled={busy}>
+                <span className="hs-file-icon">
+                  <FilmSlate weight="duotone" />
                 </span>
-              ))}
+                <span>
+                  <b>{x.name}</b>
+                  <small>
+                    {x.draft
+                      ? 'Ada draf pemulihan'
+                      : i === 0 && x.key === latest
+                        ? 'Terakhir dibuka'
+                        : 'Salinan lokal'}{' '}
+                    · {x.key.slice(0, 6)}
+                  </small>
+                </span>
+                <ArrowUpRight />
+              </button>
+            ))
+          ) : (
+            <div className="hs-empty-files">
+              <div className="hs-empty-mark">
+                <FolderOpen weight="duotone" />
+              </div>
+              <h3>Belum ada proyek lokal</h3>
+              <p>Proyek yang kamu buat akan muncul di sini.</p>
+              <button onClick={library} disabled={busy}>
+                <FileArrowUp /> Buka cadangan
+              </button>
             </div>
-            <button className="hs-start" onClick={practice} disabled={busy}>
-              Mulai panduan <ArrowRight weight="bold" />
-            </button>
-          </section>
-        </div>
+          )}
+        </section>
         <div className="hs-home-tip">
           <CheckCircle weight="fill" />
           Proyek tersimpan di perangkat ini. Unduh cadangan sebelum berpindah perangkat.

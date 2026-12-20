@@ -36,7 +36,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Buka proyek → Contoh serial',
-        'Pilih untuk menjelajahi data yang sudah terisi. Mulai panduan membuka latihan bentrok Kunci Terakhir secara terpisah. Untuk bekerja dengan film sendiri, tetap di proyekmu.',
+        'Buka salinan contoh Zona Merah untuk melihat hubungan antara adegan, pemain dan jadwal. Untuk kembali ke produksi sendiri, buka daftar proyek dan pilih judulnya.',
       ],
     ],
     check:
@@ -460,7 +460,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Pilih adegan → Pindah → hari tujuan',
-        'Contoh pada latihan Kunci Terakhir, Bima berhalangan hari Senin. Cari adegan 12 dan periksa hari alternatif. Untuk meletakkannya sebelum adegan 19, pilih Sebelum adegan lalu 19.',
+        'Pilih hari saat semua pemain tersedia. Untuk mengatur urutan syuting, pilih Sebelum adegan lalu tentukan adegan yang akan mengikutinya.',
       ],
       [
         'Tinjau jadwal → Lihat perbandingan lengkap',

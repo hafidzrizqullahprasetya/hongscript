@@ -1223,14 +1223,6 @@
     background: var(--hs-tint);
     border-color: #efc6cf;
   }
-  .hs-home .hs-training .hs-lesson-goals span i {
-    font-weight: 670;
-    background: #ffeff2;
-    color: #af102d;
-  }
-  .hs-home .hs-start {
-    box-shadow: 0 2px 4px #1011170c;
-  }
   .hs-home .hs-file,
   .popup .hs-file {
     transition:
@@ -1588,7 +1580,7 @@
   }
 }
 @media screen and (max-width: 400px) {
-  .hp-app .hp-nav button[data-learn='Breakdown'] {
+  .hp-app .hp-nav button[data-tab='Breakdown'] {
     flex-grow: 1.32;
   }
   .popup .hs-swatches div {
@@ -1601,10 +1593,6 @@
 }
 
 @media screen {
-  .popup:not([data-compose]):has(.hs-walk) > .line:first-child {
-    position: relative;
-    z-index: 1;
-  }
   .popup .hs-command-search {
     border: 1px solid var(--hs-stroke);
     color: #555866;
@@ -1679,7 +1667,6 @@
     color: var(--hs-action);
     background: var(--hs-tint);
   }
-  .hs-walk button.hs-point:hover,
   .hs-task button:hover {
     border-color: #de8391;
     background: #fff7f8;

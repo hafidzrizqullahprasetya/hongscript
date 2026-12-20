@@ -6,9 +6,7 @@ HongScript membantu astrada membedah naskah, menyusun jadwal syuting dan memerik
 
 ## Mulai menyusun jadwal
 
-Pilih **Mulai panduan** untuk mencoba [latihan Kunci Terakhir](docs/latihan-kunci-terakhir.md) di salinan tersendiri. Ikuti sorotan dari adegan 12 sampai laporan hari kerja dan penyimpanan jadwal.
-
-Untuk produksi sendiri, pilih **Buat proyek → Ketik adegan** atau **Impor naskah**. Buka **Panduan** untuk memilih petunjuk saat bekerja. [Panduan penjadwalan](docs/ruang-jadwal.md) membahas keenam tab dan 12 laporan. **Buka proyek → Contoh serial** membuka salinan Zona Merah.
+Pilih **Buat proyek**, lalu **Ketik adegan** atau **Impor naskah**. Buka **Panduan** untuk memilih petunjuk saat bekerja. [Panduan penjadwalan](docs/ruang-jadwal.md) membahas keenam tab dan 12 laporan. **Buka proyek → Contoh serial** membuka salinan Zona Merah.
 
 Pilih **HongFilms AI** untuk membuat beberapa adegan, menjadwalkan syuting, memeriksa kendala dan mengunduh PDF dari satu perintah. Baca [contoh, privasi dan pemasangan server](docs/hongfilms-ai.md).
 
