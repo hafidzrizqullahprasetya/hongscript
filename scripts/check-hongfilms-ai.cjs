@@ -50,6 +50,16 @@ async function check(browser, width, creative) {
     assert.match(text, /Hari 1.*2027-01-12/);
     if (!creative) assert.match(text, /08.30/);
     await snap('draft');
+    await field.fill('Kirim laporan ke kru');
+    await field.press('Enter');
+    await m.getByText(/Saya tidak menjalankan permintaan ini/).waitFor();
+    await b('Simpan dan buka proyek', m).waitFor();
+    assert.match(await m.innerText(), /Hari 1.*2027-01-12/);
+    await field.fill('Siapkan PDF, Excel dan CSV hari kerja');
+    await field.press('Enter');
+    for (const ext of ['pdf', 'xlsx', 'csv']) {
+      await b('HongScript - Hari kerja.' + ext, m).waitFor();
+    }
     await field.fill('Ubah durasi adegan 1 menjadi 80 menit');
     await field.press('Enter');
     await m

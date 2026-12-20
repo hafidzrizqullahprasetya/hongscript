@@ -381,7 +381,7 @@ test('demo publik hanya menyertakan take simulasi dan kontak anonim', () => {
 });
 import { newProject, reviewImport, addScene, detach } from './projects.ts';
 import { fieldCopy } from './field.ts';
-import { records, lexical } from './evidence.ts';
+import { records } from './evidence.ts';
 import { search, permitted } from '../../server/rag.mjs';
 const spec = {
   no: '003',
@@ -1248,6 +1248,76 @@ test('HongFilms AI mengerjakan satu rangkaian tugas tanpa mengirim proyek', asyn
   assert.match(revised.calendar[0], /08.50/);
   assert.match(result.calendar[0], /08.30/);
   assert.match(JSON.stringify(revised.reports[0].report), /08.50/);
+});
+
+test('Penolakan dan pertanyaan identitas mempertahankan usulan tanpa memanggil model', async () => {
+  const { result: draft } = await agentRun(requestFilm);
+  const before = structuredClone(draft);
+  const localOnly = () => assert.fail('Perintah ini tidak perlu dikirim');
+  for (const query of ['Kirim laporan ke kru', 'Jangan ubah jadwal', 'Kamu model apa?']) {
+    const outcome = await agentRun(query, undefined, undefined, undefined, localOnly, draft);
+    assert.equal(outcome.reply.action, undefined);
+    assert.equal(outcome.result, draft);
+  }
+  const { result: revised } = await agentRun(
+    'Ubah durasi adegan 1 jadi 80 menit',
+    undefined,
+    undefined,
+    undefined,
+    localOnly,
+    draft,
+  );
+  assert.match(revised.calendar[0], /08.50/);
+  assert.deepEqual(draft, before);
+});
+
+test('Semua format dalam satu permintaan mengacu ke laporan yang disebutkan', async () => {
+  const { result: draft } = await agentRun(requestFilm);
+  for (const query of [
+    'Siapkan PDF, Excel dan CSV hari kerja',
+    'PDF, Excel dan CSV hari kerja',
+    'Siapkan PDF hari kerja, Excel dan CSV',
+    'Unduh laporan hari kerja dalam format PDF, Excel dan CSV',
+  ]) {
+    const { result } = await agentRun(query, draft.next);
+    assert.deepEqual(
+      result.reports.map(({ format, report }) => [format, report.title]),
+      [
+        ['pdf', 'Hari kerja'],
+        ['excel', 'Hari kerja'],
+        ['csv', 'Hari kerja'],
+      ],
+      query,
+    );
+  }
+  for (const [query, title] of [
+    ['Siapkan PDF hari kerja dan Excel urutan syuting', 'Urutan syuting'],
+    ['Siapkan PDF hari kerja lalu Excel', 'Jadwal ringkas'],
+  ]) {
+    const { result } = await agentRun(query, draft.next);
+    assert.deepEqual(
+      result.reports.map(({ format, report }) => [format, report.title]),
+      [
+        ['pdf', 'Hari kerja'],
+        ['excel', title],
+      ],
+    );
+  }
+});
+
+test('Ekspor cepat menolak filter hari atau unit agar seluruh jadwal tidak ikut diunduh', async () => {
+  const { result } = await agentRun(requestFilm.replace('6 jam per hari', '1 jam per hari'));
+  assert.equal(result.calendar.length, 2);
+  for (const query of [
+    'Unduh PDF jadwal ringkas hari 1',
+    'Unduh PDF jadwal ringkas H2',
+    'Unduh Excel urutan syuting hari ke-2',
+    'Siapkan CSV jadwal ringkas unit A',
+  ]) {
+    await assert.rejects(agentRun(query, result.next), /filter/, query);
+  }
+  const all = await agentRun('Unduh PDF jadwal ringkas semua unit', result.next);
+  assert.equal(all.result.reports[0].report.sections[0].rows.length, 2);
 });
 
 test('Rencana yang gagal di tengah tidak mengubah satu pun adegan sumber', async () => {

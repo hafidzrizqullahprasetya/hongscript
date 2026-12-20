@@ -50,12 +50,35 @@ const namedScene =
 const schedule =
   /^(?:jadwal(?:kan|in)|susun jadwal|bagi hari|atur jadwal|mulai syuting|syuting mulai|jadwal syuting|buat(?:kan)? jadwal)\b/i;
 const check = /^(?:cek|periksa|lihat)\s+(?:(?:semua|potensi)\s+)?(?:bentrok|kendala|konflik)/i;
-const report =
-  /^(?:(?:unduh|download|cetak|export|ekspor|siapkan|buat(?:kan)?|tampilkan|buka)\s+)?(?:laporan|pdf|excel|csv|jadwal ringkas|dood)\b/i;
+const reportCommand = /^(?:unduh|download|cetak|export|ekspor|siapkan|buat(?:kan)?|tampilkan|buka)\s+/i;
+const isReport = (part: string) =>
+  /^(?:laporan|pdf|excel|csv|jadwal ringkas|dood)\b/i.test(part.replace(reportCommand, ''));
+const reportFormats = (part: string) =>
+  [...new Set(part.toLowerCase().match(/\b(?:pdf|excel|csv)\b/g))] as FileKind[];
 const stopwords =
   /^(?:(?:tolong|coba|mohon|bantu|aku|saya|dong|langsung|otomatis|sekalian|terus|kemudian|lalu|selanjutnya|dan)\s+)+/i;
 const queryOnly =
   /^(?:apa\b|bagaimana|gimana|cara\b|kenapa|mengapa|siapa|berapa|kapan|di mana|jelas|fungsi|untuk apa|apa bedanya|dari mana|mulai dari mana|bisakah kamu menjelaskan)/i;
+
+function groupReportFormats(parts: string[]) {
+  const tasks: string[] = [];
+  const formatsOnly = /^(?:laporan\s+)?(?:pdf|excel|csv)(?:\s+(?:pdf|excel|csv))*$/i;
+  for (const part of parts) {
+    const last = tasks.at(-1);
+    if (
+      last &&
+      isReport(last) &&
+      /^(?:pdf|excel|csv)\b/i.test(part) &&
+      (formatsOnly.test(last.replace(reportCommand, '')) || formatsOnly.test(part))
+    ) {
+      tasks[tasks.length - 1] += ' ' + part;
+    } else {
+      tasks.push(part);
+    }
+  }
+  return tasks;
+}
+
 // Split only at another task, preserving names (Nara dan Bima) and field lists.
 export function clauses(text: string) {
   const verb =
@@ -77,16 +100,16 @@ export function clauses(text: string) {
       '; jadwalkan mulai ',
     )
     .replace(/\b(jadwal(?:kan|in)|susun jadwal|atur jadwal)\s*;\s*jadwalkan/gi, 'jadwalkan')
+    .replace(/\s+(?:lalu|kemudian|setelah itu|selanjutnya)\s+(?=(?:pdf|csv|excel)\b)/gi, ';')
     .split(/[;\n]+|(?<!\b(?:INT|EXT|No|SC))\.\s+(?=[A-Z])/)
-    .flatMap((x) => x.split(boundary))
-    .map((x) =>
-      x
-        .trim()
-        .replace(stopwords, '')
-        .replace(/[,!.]+$/, '')
-        .trim(),
-    )
-    .filter(Boolean);
+    .flatMap((sentence) =>
+      groupReportFormats(
+        sentence
+          .split(boundary)
+          .map((x) => x.trim().replace(stopwords, '').replace(/[,!.]+$/, '').trim())
+          .filter(Boolean),
+      ),
+    );
 }
 const normalise = (x: string) =>
   x
@@ -95,7 +118,7 @@ const normalise = (x: string) =>
       'Tambah ',
     )
     .replace(/^(?=adegan|scene)/i, 'Tambah ')
-    .replace(/^(.+?\b(?:adegan|scene)\s*#?\d+[a-z]?)\s*[:\-]\s*/i, '$1 di ');
+    .replace(/^(.+?\b(?:adegan|scene)\s*#?\d+[a-z]?)\s*[:-]\s*/i, '$1 di ');
 function draftScene(fields: Partial<SceneSpec>, doc: Doc): SceneSpec {
   const item = {
     no: nextNumber(doc),
@@ -156,6 +179,7 @@ export async function agentRun(
     .replace(/\b(buatkan|buat|bikin|tulis)\s+(?:aku|saya|gue)\s+/gi, '$1 ')
     .replace(/\bmasukin\b/gi, 'masukkan');
   if (!raw || raw.length > 2400) throw Error('Gunakan 1 sampai 2.400 karakter.');
+  if (previous && previous.original !== source) throw Error('Proyek berubah. Buat pratinjau baru.');
 
   if (
     /\b(model (?:apa|ai|kamu|anda)|siapa (?:kamu|kamu ini|anda)|deepseek|qwen|llama|openai)\b/i.test(
@@ -166,12 +190,14 @@ export async function agentRun(
       reply: {
         text: 'Saya HongFilms AI. Saya membantu membuat adegan, menata draf jadwal dan menyiapkan laporan di perangkat ini.',
       },
+      result: previous,
     };
   if (restricted.test(raw))
     return {
       reply: {
         text: 'Saya tidak menjalankan permintaan ini. Saya hanya bisa menyiapkan draf lokal dan laporan. Tidak ada data yang diubah atau dikirim.',
       },
+      result: previous,
     };
   const parts = clauses(raw);
   const first = parts[0] || '';
@@ -179,11 +205,12 @@ export async function agentRun(
   if (parts.some((part) => part.length > 600 && !brainstorm.test(part)))
     throw Error('Batasi tiap langkah sampai 600 karakter. Pisahkan dengan titik.');
   const existing = previous?.next ?? source;
+  const requestedFormats = reportFormats(first);
   const direct =
     !!existing &&
-    report.test(first) &&
-    /\b(?:pdf|excel|csv)\b/i.test(first) &&
-    /^(unduh|download|ekspor|export|siapkan)/i.test(first);
+    isReport(first) &&
+    requestedFormats.length > 0 &&
+    (requestedFormats.length > 1 || /^(unduh|download|ekspor|export|siapkan)/i.test(first));
   if (
     queryOnly.test(first) ||
     raw.endsWith('?') ||
@@ -199,7 +226,7 @@ export async function agentRun(
       !create.test(first) &&
       !namedScene.test(first) &&
       !schedule.test(first) &&
-      !report.test(first);
+      !isReport(first);
     if (suggest && !think)
       return {
         reply: {
@@ -225,7 +252,6 @@ export async function agentRun(
     return { reply: known };
   }
   if (!parts.length || parts.length > 20) throw Error('Gunakan maksimal 20 perintah sekaligus.');
-  if (previous && previous.original !== source) throw Error('Proyek berubah. Buat pratinjau baru.');
 
   if (!existing && !create.test(first) && !brainstorm.test(first))
     throw Error(
@@ -340,9 +366,13 @@ export async function agentRun(
       save = true;
     } else if (check.test(part)) {
       wantCheck = true;
-    } else if (report.test(part)) {
+    } else if (isReport(part)) {
       const q = part.toLowerCase();
-      if (/\b(?:hanya|khusus|tanggal|untuk unit|periode)\b/.test(q))
+      if (
+        /\b(?:hanya|khusus|tanggal|unit|periode|(?:hari\s*(?:ke[\s-]*)?|h)\d+)\b/.test(
+          q.replace(/\bsemua unit\b/g, ''),
+        )
+      )
         throw Error('Untuk laporan dengan filter, pilih tanggal dan unit di tab Laporan.');
       const match = reportNames.findIndex(
         ([id, en]) => q.includes(id.toLowerCase()) || q.includes(en.toLowerCase()),
@@ -368,7 +398,8 @@ export async function agentRun(
               : /kalender/.test(q)
                 ? 4
                 : 0;
-      const formats = [...new Set(q.match(/\b(?:pdf|excel|csv)\b/g) ?? ['pdf'])] as FileKind[];
+      const formats = reportFormats(q);
+      if (!formats.length) formats.push('pdf');
       for (const format of formats)
         if (!targets.some((t) => t.index === index && t.format === format))
           targets.push({ index, format });

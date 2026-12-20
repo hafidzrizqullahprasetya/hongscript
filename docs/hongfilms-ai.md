@@ -14,6 +14,10 @@ Periksa jam pertama 07.00, perpindahan set 30 menit dan jam kedua 08.30. Laporan
 
 Untuk merevisi sebelum menyetujui, ketik **Ubah durasi adegan 1 menjadi 80 menit** di percakapan yang sama. Cek apakah adegan kedua bergeser ke 08.50 dan isi PDF ikut berubah. Pilih **Simpan dan buka proyek** untuk menyimpan proyek baru. Untuk proyek yang sedang terbuka, pilih **Terapkan ke draf** lalu **Simpan**. Seluruh rangkaian perubahan dapat diurungkan sekaligus. Menutup jendela membuang usulan yang belum diterapkan. Berkas yang sudah diunduh tetap ada di perangkat.
 
+Untuk membuat tiga berkas dari laporan yang sama, ketik **Siapkan PDF, Excel dan CSV hari kerja**. Untuk laporan berbeda, sebutkan nama masing-masing, misalnya **Siapkan PDF hari kerja dan Excel urutan syuting**. Jika hanya perlu hari atau unit tertentu, atur filter di tab **Laporan**. Ekspor cepat akan menolak permintaan seperti **Unduh PDF jadwal ringkas hari 1** agar seluruh jadwal tidak ikut terunduh.
+
+Jika perintah ditolak, usulan dan lampiran sebelumnya tetap tersedia. Kamu bisa melanjutkan revisi atau memilih **Buang usulan dan mulai lagi**.
+
 ## Mulai dari ide
 
 Jika penulisan cerita aktif di layanan web, masuk ke akun HongScript dan centang izin pemrosesan teks pada panel. Pengguna tidak perlu memasang model atau membeli kredit. Perintah terstruktur di atas dapat dijalankan sepenuhnya di browser.
