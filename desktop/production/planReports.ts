@@ -1,4 +1,14 @@
-import { type Doc, type Sheet, prod, name, members, fraction, minutes, sheets } from './model.ts';
+import {
+  type Doc,
+  type Sheet,
+  prod,
+  name,
+  members,
+  fraction,
+  minutes,
+  durationLabel,
+  sheets,
+} from './model.ts';
 import {
   dailyWork,
   slots,
@@ -136,10 +146,19 @@ export function planReport(
   unit = '',
   from = '',
   to = '',
-  options: { combine?: boolean; department?: string; groupDay?: boolean; clashes?: boolean } = {},
+  options: {
+    numericMinutes?: boolean;
+    combine?: boolean;
+    department?: string;
+    groupDay?: boolean;
+    clashes?: boolean;
+  } = {},
 ): Report {
   const pr = prod(p);
   const cal = board(p).main.calendar;
+  const heading = options.numericMinutes ? 'Menit' : 'Estimasi';
+  const estimate = (sh: Sheet) =>
+    options.numericMinutes ? String(minutes(sh)) : durationLabel(minutes(sh));
   const inRange = (date: string) => (!from || date >= from) && (!to || date <= to);
   const list = days(p).list.filter((d) => inRange(d.date));
   const section = (title: string, headers: string[], rows: string[][]) => {
@@ -214,7 +233,7 @@ export function planReport(
                   ref(t.s),
                   name(p, t.s.set),
                   fraction(t.s.eigths),
-                  String(minutes(t.s)),
+                  estimate(t.s),
                 ],
               })),
           );
@@ -222,14 +241,14 @@ export function planReport(
       .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
     section(
       'Jadwal lintas unit',
-      ['Tanggal', 'Subpapan', 'Jam', 'Adegan', 'Set', 'Hal.', 'Menit'],
+      ['Tanggal', 'Subpapan', 'Jam', 'Adegan', 'Set', 'Hal.', heading],
       combined.map((r) => r.data),
     );
   }
   if (which === 0 && !options.combine)
     section(
       'Urutan per hari',
-      ['Hari', 'Jam', 'Adegan', 'Set', 'INT/EXT', 'Waktu', 'Hal.', 'Menit'],
+      ['Hari', 'Jam', 'Adegan', 'Set', 'INT/EXT', 'Waktu', 'Hal.', heading],
       rows.map((r) => [
         label(r),
         datedTime(r.date, r.start),
@@ -238,7 +257,7 @@ export function planReport(
         name(p, r.s.intExt),
         timeName(name(p, r.s.dayNight)),
         fraction(r.s.eigths),
-        String(minutes(r.s)),
+        estimate(r.s),
       ]),
     );
   if (which === 1) {
@@ -297,7 +316,7 @@ export function planReport(
           ['Halaman', fraction(s.eigths)],
           ['Halaman naskah', pr.sceneInfo?.[s.id]?.pages || '–'],
           ['Durasi layar', pr.sceneInfo?.[s.id]?.screen || '–'],
-          ['Durasi', minutes(s) + ' menit'],
+          ['Estimasi syuting', durationLabel(minutes(s))],
           ['Sinopsis', s.synopsis],
           ['Kebutuhan', labels(s)],
           ['Instruksi bersama', pr.details[s.id].shared],

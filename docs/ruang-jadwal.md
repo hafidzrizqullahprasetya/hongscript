@@ -31,16 +31,33 @@ Klik atau sentuh kolom, atau pindah dengan Tab. Panel bergambar lampu di bawah j
 
 Jika sudah memiliki berkas, pilih **Impor naskah**. Tinjau nomor dan nama pemain. Untuk proyek kosong, tujuan awal **Belum terjadwal** langsung memasukkan baris ke Papan tanpa tanggal. Jika proyek sudah berisi adegan, tujuan awal **Cadangan** menyisihkan tambahan sampai kamu siap menjadwalkannya. Periksa tujuan sebelum menekan **Tambahkan**.
 
-Untuk memasukkan satu adegan, pilih **Ketik adegan**. Isi nomor dan **Tempat dalam cerita**. Estimasi syuting dimulai dari 60 menit. Ubah langsung di kolom menit dan atur panjang naskah dalam halaman utuh dan pecahan seperdelapan. Pisahkan nama karakter dengan koma.
+Untuk memasukkan satu adegan, pilih **Ketik adegan**. Isi nomor dan **Tempat dalam cerita**. Tulis **Sinopsis** untuk menjelaskan tindakan utama. **Estimasi syuting** dimulai dari 1 jam 0 menit. Untuk adegan pendek isi 0 jam dan 45 menit. Untuk satu setengah jam isi 1 jam dan 30 menit. Gunakan angka bulat dengan sisa menit 0–59 dan total 1 menit sampai 24 jam. Atur panjang naskah dalam halaman utuh dan pecahan seperdelapan. Pisahkan nama karakter dengan koma.
 
 ![Formulir tambah adegan](penjadwalan/adegan.png)
 
 Buka **Detail produksi** untuk mengisi lokasi syuting, unit dan waktu cerita. Menutup bagian itu tetap mempertahankan isian. Klik **Tambahkan adegan**. Untuk memperbaiki data, pilih adegannya di **Breakdown**, klik **Edit**, lalu **Terapkan**. Bila terlanjur menekan **Batal** setelah mengubah isian, pilih **Lanjutkan mengedit** untuk kembali ke formulir atau **Buang perubahan** untuk menutupnya.
 
+## Mengoreksi data tanpa kehilangan pekerjaan
+
+Klik kolom atau tekan Tab untuk melihat kegunaan dan contoh isian. Pada dialog penghapusan, cocokkan nama dan dampaknya sebelum menyetujui. Gunakan **Urungkan** untuk mengembalikan perubahan selama proyek masih terbuka.
+
+| Yang ingin diubah | Langkah di HongScript |
+|---|---|
+| Judul dan salinan lokal | Pilih **Menu proyek → Ubah judul proyek**. Untuk menyisihkan salinan, simpan dan tutup dulu. Di **Buka proyek**, pilih **Pindahkan ke Sampah** lalu konfirmasi. Gunakan **Sampah → Pulihkan proyek** untuk mengembalikannya. Penanda di penyimpanan lokal menyembunyikan proyek beserta draf dan cadangannya. Berkas dan salinan di akun tetap tersimpan. |
+| Adegan dan pemeran | Di **Breakdown → Edit**, perbaiki nomor, sinopsis, karakter, estimasi dan halaman. Buka **Detail produksi** untuk mengubah episode atau lokasi. Kosongkan isian opsional yang tidak berlaku. Klik **Terapkan**. Hapus satu nama karakter untuk melepasnya dari adegan ini saja. |
+| Seluruh adegan | **Breakdown → Hapus adegan** melepas strip di semua papan dan alternatif. Catatan serta rincian kebutuhan di lembar itu ikut terhapus. Elemen tetap ada di katalog. Setelah menghapus adegan terakhir, gunakan **Urungkan hapus adegan** untuk mengembalikannya. Adegan yang terkait take, acuan, reservasi atau catatan produksi dilindungi. |
+| Kategori dan elemen | Pilih kategori di **Elemen**. Gunakan ikon pengaturan untuk mengubah nama atau menghapus kategori kosong. Kategori yang diperlukan formulir tetap tersedia. **Edit** mengubah nama elemen di seluruh proyek. **Hapus elemen** berdampak ke semua pemakaian. Periksa dulu agenda, Red Flag dan tautannya. |
+| Properti tambahan | Pilih nama di **Elemen → Edit**. Klik **Tambah properti**, lalu isi nama dan nilainya. Ubah baris lama langsung atau tekan ikon tempat sampah pada baris yang tidak diperlukan. Klik **Simpan**. |
+| Pemakaian lokal | Di **Breakdown → Tambah elemen**, buka nama lalu pilih **Lepas dari** nomor adegan. Untuk memakainya kembali klik **Tautkan ke** nomor adegan. |
+| Subpapan dan alternatif | Di **Papan → Subpapan** atau **Menu proyek → Kelola papan**, klik pengaturan di samping nama. Ganti nama atau periksa dampak penghapusan. Pindahkan strip ke Cadangan sebelum menghapus subpapan. Subpapan utama, arsip kru dan hubungan dengan alternatif dilindungi. |
+| Agenda dan Red Flag | Pilih tanggal di Kalender, lalu ikon pensil di samping entri. Perbarui rentang tanggal, catatan atau elemen dan klik **Simpan perubahan**. Ikon tempat sampah membatalkan seluruh rentang. Batas ketersediaan juga dapat diubah di **Elemen**. |
+
+<img width="265" alt="Jam dan menit syuting" src="penjadwalan/estimasi.png"> <img width="265" alt="Dua baris properti yang dapat dikoreksi" src="penjadwalan/properti.png">
+
 ## Bagaimana satu adegan masuk laporan
 
 1. Setelah menambahkan adegan, lihat status **Belum terjadwal**. Ini berarti adegan sudah ada di naskah dan masih memerlukan hari syuting.
-2. Setelah meninjau Breakdown, Elemen dan Kalender, pilih strip terakhir hari itu di Papan dan klik **Tutup hari**. Untuk membagi beberapa hari berdasarkan kapasitas, buka **Lainnya → Bagi hari otomatis** atau **Laporan → Jadwalkan adegan**. Isi tanggal pertama dan target menit syuting per hari. Gunakan 360 untuk enam jam adegan. Waktu persiapan dan pindah tempat bisa membuat hari kerja lebih panjang.
+2. Setelah meninjau Breakdown, Elemen dan Kalender, pilih strip terakhir hari itu di Papan dan klik **Tutup hari**. Untuk membagi beberapa hari berdasarkan kapasitas, buka **Lainnya → Bagi hari otomatis** atau **Laporan → Jadwalkan adegan**. Isi tanggal pertama dan target jam serta menit syuting per hari. Untuk enam jam isi 6 jam dan 0 menit. Waktu persiapan dan pindah tempat bisa membuat hari kerja lebih panjang.
 3. Biarkan opsi susun ulang kosong agar batas hari yang sudah ada tetap dipakai. Pilih **Tinjau jadwal**, periksa jam mulai dan selesai, lalu pilih **Terapkan ke draf**. Buka **DOOD** untuk memeriksa pemain. Klik **Simpan** di bagian atas.
 4. Buka **Laporan** dan pilih **Jadwal ringkas**. Kosongkan kedua tanggal untuk melihat semua hari. Periksa setiap baris. Jika ada adegan yang belum terjadwal, masukkan dulu ke hari yang sesuai agar ikut muncul di laporan.
 5. Pilih **Cetak / PDF → Unduh PDF**. Lihat berkas di folder unduhan. Di browser, gunakan **Pengaturan cetak** jika ingin memilih printer. PDF adalah salinan untuk dibaca. Simpan cadangan JSON secara terpisah bila perlu melanjutkan pekerjaan di perangkat lain.
@@ -57,7 +74,7 @@ Pilih ikon bintang di bagian atas. Buka [panduan HongFilms AI](hongfilms-ai.md) 
 | Proyek baru atau papan | Tambah adegan 1 di Kedai Ratih, INT, pagi, 45 menit, pemain Nara dan Bima | Klik **Periksa isian**, koreksi bila perlu, lalu **Tambahkan adegan** |
 | Rincian | Siapa pemain adegan 1? | Nama karakter yang tercatat di adegan |
 | Waktu | Berapa durasi adegan 1? | Estimasi serta tanggal di papan aktif jika sudah ada |
-| Koreksi | Ubah durasi adegan 1 jadi 90 menit | Bandingkan angka awal dan usulan. Klik **Ubah durasi di draf** bila sesuai |
+| Koreksi | Ubah durasi adegan 1 jadi 1 jam 30 menit | Bandingkan angka awal dan usulan. Klik **Ubah durasi di draf** bila sesuai |
 | Hari syuting | Jadwalkan semua mulai 12 Januari 2027, 8 jam per hari | Tinjau hari dan jam sebelum menerapkan |
 | Urutan | Pindahkan adegan 2 ke hari 1 | Pastikan hari tujuan sudah ada dan lihat dampaknya di pratinjau |
 | Kendala | Cek bentrok jadwal | Jumlah kendala dan tombol menuju laporan |
@@ -126,6 +143,8 @@ Gunakan **Menu proyek → Cari perintah atau adegan** untuk mencari alat atau ad
 
 ## Jenis laporan
 
+Pratinjau dan PDF **Jadwal ringkas** menampilkan estimasi dalam jam dan menit. Excel dan CSV menyimpan angka total menit agar kru dapat menjumlahkannya. **Durasi layar** dicatat dalam menit dan detik. Durasi tambahan banner dan waktu pemakaian elemen mengikuti satuan menit di formulir masing-masing.
+
 Untuk mengecek hari kerja pemain, buka **Panduan → Bab 16 → 06 · Hari kerja → Ikuti di Laporan**. Pilih kategori **Pemain**, periksa tanggal, lalu klik **Excel** untuk mengunduh tabel.
 
 ![Bab 16 dan tombol Ikuti di Laporan](penjadwalan/panduan.png)
@@ -154,6 +173,10 @@ Jalankan dari akar repositori setelah memasang dependensi desktop. Gunakan lingk
 | Satu produksi | `node scripts/check-crew-flow.cjs http://localhost:5188` | Impor teks dan FDX, koreksi nomor, pembatalan, pemain berhalangan, penjadwalan, koreksi tanggal, DOOD, PDF, Excel, CSV serta pemulihan dari JSON. |
 
 Kedua skrip Playwright memakai profil sementara. Verifikasi akun daring nyata dan pengalaman kru di lokasi memerlukan sesi terpisah.
+
+## Pengujian perubahan data
+
+Jalankan `node scripts/check-records.cjs http://localhost:5188` dengan Playwright. Ulangi dengan `CHECK_WEBKIT=1`. Pada lebar 1366, 390 dan 320 piksel, pengujian membuat proyek sementara dan memeriksa edit adegan, pembatalan penghapusan, pemulihan adegan terakhir, properti, kategori berisi data, elemen, agenda lintas bulan, Red Flag, subpapan, alternatif serta pemulihan proyek setelah muat ulang.
 
 ## Pengujian panduan
 

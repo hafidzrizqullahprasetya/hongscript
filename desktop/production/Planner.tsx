@@ -1,3 +1,6 @@
+import { RecordActions } from './RecordActions';
+import { removeScene, manageAlternative } from './manage';
+import { readDuration, ShootDuration } from './ShootDuration';
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import {
   ListChecks,
@@ -218,6 +221,7 @@ export function Planner(props: Props) {
       select([]);
     } catch (err) {
       say((err as Error).message);
+      return (err as Error).message;
     }
   };
   const go = (id: string) => {
@@ -562,6 +566,13 @@ export function Planner(props: Props) {
             >
               <Scissors /> Pecah
             </button>
+            <RecordActions
+              kind="adegan"
+              name={'Adegan ' + scene.no + ' · ' + label(scene)}
+              change={saveChange}
+              remove={(q) => removeScene(q, scene.id)}
+              impact="Sinopsis, catatan, rincian kebutuhan dan strip adegan ini akan dihapus dari seluruh papan, termasuk alternatif. Daftar elemen tetap tersimpan."
+            />
           </div>
         </div>
         <button
@@ -1836,8 +1847,9 @@ export function Planner(props: Props) {
               ids={group}
               pick={pick}
               change={(fn, note) => {
-                saveChange(fn, note);
-                clear();
+                const issue = saveChange(fn, note);
+                if (!issue) clear();
+                return issue;
               }}
             />
           )}
@@ -1879,6 +1891,15 @@ export function Planner(props: Props) {
                 <MagnifyingGlass />
                 Cari perintah atau adegan<kbd>{mod}+K</kbd>
               </button>
+              <RecordActions
+                kind="judul proyek"
+                name={v.name}
+                change={saveChange}
+                example="Senja di Glodok"
+                rename={(q, title) => {
+                  q.name = title;
+                }}
+              />
               <ToolMenu request={request} />
             </>
           )}
@@ -2136,7 +2157,7 @@ export function Planner(props: Props) {
                     kind: 'auto',
                     by: basis,
                     reset: f.has('reset'),
-                    minutes: Number(get('minutes')),
+                    minutes: basis === 'minutes' ? readDuration(f) : Number(get('target')),
                     start: get('start'),
                   });
                 if (modal === 'Kelola papan')
@@ -2192,6 +2213,16 @@ export function Planner(props: Props) {
                       >
                         Pakai
                       </button>
+                      <RecordActions
+                        compact
+                        kind="alternatif"
+                        name={b.title}
+                        change={saveChange}
+                        example="Rencana hujan"
+                        rename={(q, title) => manageAlternative(q, b.id, title)}
+                        remove={(q) => manageAlternative(q, b.id)}
+                        impact="Hanya susunan alternatif ini yang akan dihapus. Papan aktif dan daftar adegan tetap tersimpan."
+                      />
                     </div>
                   ))}
                   <label>
@@ -2459,7 +2490,7 @@ export function Planner(props: Props) {
                   <label>
                     Kolom
                     <select
-                      data-example="Ringkasan"
+                      data-example="Sinopsis"
                       aria-description="Pilih bagian teks yang akan diperbarui pada adegan terpilih."
                       value={field}
                       onChange={(e) => setField(e.target.value as typeof field)}
@@ -2531,35 +2562,33 @@ export function Planner(props: Props) {
                           <option value="screen">Durasi layar</option>
                         </select>
                       </label>
-                      <label key={basis}>
-                        {basis === 'pages'
-                          ? 'Target per delapan halaman (8 = 1 halaman)'
-                          : basis === 'screen'
-                            ? 'Target detik layar per hari'
-                            : 'Target menit syuting per hari'}
-                        <input
-                          data-example={
-                            basis === 'pages'
-                              ? '32 untuk empat halaman'
-                              : basis === 'screen'
-                                ? '360 untuk enam menit di layar'
-                                : '480 untuk delapan jam syuting'
-                          }
-                          aria-description={
-                            basis === 'pages'
-                              ? 'Hitung seperdelapan halaman per hari. Kalikan jumlah halaman utuh dengan delapan.'
-                              : basis === 'screen'
-                                ? 'Masukkan target durasi hasil akhir per hari dalam detik.'
-                                : 'Isi total waktu syuting yang tersedia per hari dalam menit.'
-                          }
-                          name="minutes"
-                          type="number"
-                          required
-                          min="1"
-                          max="1440"
-                          defaultValue={basis === 'pages' ? 32 : 360}
-                        />
-                      </label>
+                      {basis === 'minutes' ? (
+                        <ShootDuration title="Target syuting per hari" daily initial={360} />
+                      ) : (
+                        <label key={basis}>
+                          {basis === 'pages'
+                            ? 'Target per delapan halaman (8 = 1 halaman)'
+                            : 'Target detik layar per hari'}
+                          <input
+                            data-example={
+                              basis === 'pages'
+                                ? '32 untuk empat halaman'
+                                : '360 untuk enam menit di layar'
+                            }
+                            aria-description={
+                              basis === 'pages'
+                                ? 'Hitung seperdelapan halaman per hari. Kalikan jumlah halaman utuh dengan delapan.'
+                                : 'Masukkan target durasi hasil akhir per hari dalam detik.'
+                            }
+                            name="target"
+                            type="number"
+                            required
+                            min="1"
+                            max="1440"
+                            defaultValue={basis === 'pages' ? 32 : 360}
+                          />
+                        </label>
+                      )}
                       <label className="inline">
                         <input
                           data-example="Centang hanya jika batas hari boleh berubah."

@@ -1,3 +1,4 @@
+import { readDuration } from './ShootDuration';
 import { useState } from 'react';
 import { FormActions } from './Modal';
 import { SceneFields } from './SceneFields';
@@ -17,7 +18,7 @@ import {
 } from './model';
 import { board, days, slots, dot } from './schedule';
 import { blockers, propose, type Proposal } from './revisions';
-import { element, dimensions, newProject, type SceneSpec } from './projects';
+import { detach, element, dimensions, newProject, type SceneSpec } from './projects';
 import template from './zona.json' with { type: 'json' };
 import { date, label } from '../data';
 import {
@@ -196,7 +197,7 @@ export function NewScene({
             {
               ...props,
               no: get('no'),
-              minutes: +get('minutes'),
+              minutes: readDuration(data),
               pages: +get('pages') * 8 + +get('part'),
               players: get('players'),
               synopsis: get('synopsis'),
@@ -407,7 +408,22 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
                 )}
               </summary>
               {x.properties.actor && <p>{x.properties.actor}</p>}
-              {!rows.some((y) => y.id === s.id) && (
+              {rows.some((y) => y.id === s.id) ? (
+                <button
+                  type="button"
+                  className="text"
+                  aria-description="Lepas kebutuhan hanya dari adegan aktif. Daftar elemen dan adegan lain tetap utuh."
+                  data-help-group="Lepas dari adegan"
+                  onClick={() =>
+                    change(
+                      (next) => detach(next, sheet(next, s.id), x.id),
+                      'Elemen dilepas dari adegan ini.',
+                    )
+                  }
+                >
+                  Lepas dari {s.no}
+                </button>
+              ) : (
                 <button
                   aria-description="Gunakan kebutuhan ini di adegan aktif agar jumlah dan jadwalnya ikut dihitung."
                   data-help-group="Tautkan ke adegan"

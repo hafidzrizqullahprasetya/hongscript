@@ -53,7 +53,7 @@ async function check(browser, width, creative) {
     await field.fill('Ubah durasi adegan 1 menjadi 80 menit');
     await field.press('Enter');
     await m
-      .getByText(/→ 80 menit/)
+      .getByText(/→ 1 jam 20 menit/)
       .first()
       .waitFor();
     await b('Simpan dan buka proyek', m).click();
@@ -68,14 +68,14 @@ async function check(browser, width, creative) {
     await field.fill('Ubah durasi adegan 1 menjadi 90 menit lalu cek bentrok dan siapkan CSV');
     await field.press('Enter');
     await b('Terapkan ke draf', m).waitFor();
-    assert.match(await m.innerText(), /80 → 90/);
+    assert.match(await m.innerText(), /1 jam 20 menit → 1 jam 30 menit/);
     await b('Terapkan ke draf', m).click();
     await b('Urungkan').click();
     await b('HongFilms AI').click();
     await field.fill('berapa durasi adegan 1?');
     await field.press('Enter');
     await m.locator('.hs-chat-thread').waitFor();
-    assert.match(await m.innerText(), /80 menit/);
+    assert.match(await m.innerText(), /1 jam 20 menit/);
     assert.deepEqual(errors, []);
     console.log(
       'Draf, PDF, revisi, batal dan urungkan lulus',

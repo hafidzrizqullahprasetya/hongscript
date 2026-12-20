@@ -20,6 +20,8 @@ import {
   label,
   save,
   list,
+  projectLibrary,
+  moveToTrash,
   read,
   remember,
   inspectJSON,
@@ -92,6 +94,8 @@ function App() {
     [redo, redoStack] = useState<View[]>([]);
   const [base, baseline] = useState<View>();
   const [projectSearch, setProjectSearch] = useState('');
+  const [trash, setTrash] = useState<Copy[]>([]);
+  const [removing, confirmRemove] = useState('');
   const [copies, setCopies] = useState<Copy[]>([]),
     [incoming, review] = useState<Preview & { text: string }>();
   const [search, query] = useState(''),
@@ -160,7 +164,18 @@ function App() {
   }
   async function library() {
     open('Proyek lokal');
-    setCopies(await list());
+    confirmRemove('');
+    const files = await projectLibrary();
+    setCopies(files.visible);
+    setTrash(files.trash);
+  }
+  function moveCopy(key: string, toTrash: boolean) {
+    if (key === v?.key) return;
+    void run(async () => {
+      moveToTrash(key, toTrash);
+      await library();
+      setProjectSearch('');
+    });
   }
   async function example() {
     try {
@@ -506,7 +521,9 @@ function App() {
                   <p className="hs-zero-files">
                     {copies.length
                       ? 'Judul tidak ditemukan. Coba kata lain.'
-                      : 'Belum ada proyek. Pilih Proyek baru atau buka cadangan.'}
+                      : trash.length
+                        ? 'Daftar proyek kosong. Pulihkan dari Sampah atau buat proyek baru.'
+                        : 'Belum ada proyek. Pilih Proyek baru atau buka cadangan.'}
                   </p>
                 )}
                 {filteredCopies.map((c) => (
@@ -527,6 +544,37 @@ function App() {
                       </span>
                       <ArrowUpRight />
                     </button>
+                    {c.key !== v?.key &&
+                      (removing === c.key ? (
+                        <div className="hs-file-removal">
+                          <p>
+                            Pindahkan “{c.name}” ke Sampah? Proyek, draf dan cadangannya bisa
+                            dipulihkan di perangkat ini.
+                          </p>
+                          <button
+                            type="button"
+                            aria-description="Biarkan proyek di daftar ini."
+                            onClick={() => confirmRemove('')}
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="button"
+                            aria-description="Sembunyikan salinan ini beserta draf dan cadangannya hingga dipulihkan."
+                            onClick={() => moveCopy(c.key, true)}
+                          >
+                            Ya, pindahkan
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-description="Keluarkan proyek dari daftar lokal. Kamu bisa memulihkannya melalui Sampah."
+                          onClick={() => confirmRemove(c.key)}
+                        >
+                          Pindahkan ke Sampah
+                        </button>
+                      ))}
                     {c.draft && (
                       <button
                         aria-description="Buka perubahan terakhir yang belum sempat disimpan. Periksa dahulu sebelum menyimpan."
@@ -545,6 +593,29 @@ function App() {
                     )}
                   </div>
                 ))}
+                {trash.length > 0 && (
+                  <details className="hs-trash">
+                    <summary aria-description="Tampilkan proyek yang dikeluarkan dari daftar lokal. Pulihkan untuk membukanya kembali.">
+                      Sampah ({trash.length})
+                    </summary>
+                    {trash.map((c) => (
+                      <div className="hs-row" key={c.key}>
+                        <span>
+                          <b>{c.name}</b>
+                          <br />
+                          Salinan lokal · {c.key.slice(0, 6)}
+                        </span>
+                        <button
+                          type="button"
+                          aria-description="Kembalikan proyek, draf dan cadangan ke daftar lokal."
+                          onClick={() => moveCopy(c.key, false)}
+                        >
+                          Pulihkan proyek
+                        </button>
+                      </div>
+                    ))}
+                  </details>
+                )}
               </>
             )}
           </fieldset>
@@ -783,6 +854,8 @@ function App() {
           busy={busy}
           copies={copies}
           project={v}
+          change={change}
+          undo={history.at(-1)?.scenes.length ? () => revert(false) : undefined}
           open={open}
           library={() => void run(library)}
           start={(key) => void run(async () => activate(await load(key)))}

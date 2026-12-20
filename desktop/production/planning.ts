@@ -258,6 +258,7 @@ export function addBanner(
     bannerKind,
   });
 }
+export type EventTarget = { index: number } | { flag: string };
 export function addEvent(
   p: Doc,
   type: string,
@@ -266,34 +267,48 @@ export function addEvent(
   ids: string[],
   note: string,
   color?: string,
+  editing?: EventTarget,
 ) {
   checkDate(start);
   checkDate(end);
   if (end < start) throw Error('Akhir kegiatan mendahului tanggal mulai.');
   if (ids.some((id) => !p.contents.element[id])) throw Error('Elemen tidak ditemukan.');
   const range = { startDate: compact(start), endDate: compact(end) };
+  if (type === 'flag' && !ids.length) throw Error('Pilih elemen yang tidak tersedia.');
+  const events = board(p).main.calendar.events,
+    flags = p.contents.redflag;
+  const oldFlag = editing && 'flag' in editing ? flags[editing.flag] : undefined;
+  const oldEvent = editing && 'index' in editing ? events[editing.index] : undefined;
+  if (editing && !oldFlag && !oldEvent) throw Error('Kegiatan yang ingin diubah sudah tidak ada.');
+  if (editing && 'flag' in editing) delete flags[editing.flag];
+  if (editing && 'index' in editing && type === 'flag') events.splice(editing.index, 1);
   if (type === 'flag') {
-    if (!ids.length) throw Error('Pilih elemen yang tidak tersedia.');
-    for (const elementId of ids) {
-      const id = crypto.randomUUID();
-      p.contents.redflag[id] = {
+    for (const [index, elementId] of ids.entries()) {
+      const retain = editing && 'flag' in editing && index === 0;
+      const id = retain ? editing.flag : crypto.randomUUID();
+      flags[id] = {
+        flagType: 'unavailable',
+        color: '',
+        ...(retain ? oldFlag : undefined),
         ...range,
+        id,
         elementId,
         note,
-        flagType: 'unavailable',
-        id,
-        color: '',
       };
     }
-  } else
-    board(p).main.calendar.events.push({
-      id: crypto.randomUUID(),
+  } else {
+    const event = {
+      ...oldEvent,
+      id: oldEvent?.id || crypto.randomUUID(),
       ...range,
       type,
       color,
       elements: ids,
       note,
-    });
+    };
+    if (editing && 'index' in editing) events[editing.index] = event;
+    else events.push(event);
+  }
 }
 export function attach(p: Doc, sid: string, id: string) {
   if (!sheet(p, sid).elements[id]) setUse(p, sid, id, defaultUse(p, id));

@@ -1,3 +1,5 @@
+import type { Action } from './Documents';
+import { RecordActions } from './RecordActions';
 import { useState } from 'react';
 import { ControlHelp, screens, workspaceTabs } from './ControlHelp';
 import { HongAgent } from './AgentPanel';
@@ -27,6 +29,8 @@ import { read, type Copy, type View } from '../data';
 type HomeProps = {
   prepare: (fill: Fill) => void;
   project?: View;
+  change: Action;
+  undo?: () => void;
   copies: Copy[];
   busy: boolean;
   open: (name: string) => void;
@@ -73,7 +77,18 @@ function SampleBoard() {
   );
 }
 
-export function Home({ project, copies, busy, open, library, start, leave, prepare }: HomeProps) {
+export function Home({
+  change,
+  undo,
+  project,
+  copies,
+  busy,
+  open,
+  library,
+  start,
+  leave,
+  prepare,
+}: HomeProps) {
   const [steps, show] = useState(false);
   const [topic, setTopic] = useState<{ chapter: number; step: number }>();
   const dismiss = () => {
@@ -153,8 +168,27 @@ export function Home({ project, copies, busy, open, library, start, leave, prepa
                 Proyek baru
               </div>
               <h1>{project.name}</h1>
+              <RecordActions
+                kind="judul proyek"
+                name={project.name}
+                change={change}
+                example="Senja di Glodok"
+                rename={(q, title) => {
+                  q.name = title;
+                }}
+              />
             </div>
             <div className="hs-source-body">
+              {undo && (
+                <button
+                  className="lined hs-undo-delete"
+                  disabled={busy}
+                  onClick={undo}
+                  aria-description="Kembalikan adegan beserta catatan, kebutuhan dan posisi di semua papan."
+                >
+                  Urungkan hapus adegan
+                </button>
+              )}
               <h2>Masukkan adegan pertama</h2>
               <p>
                 Pilih Ketik adegan untuk mulai dari nol, atau impor naskah yang sudah ada. Sesudah

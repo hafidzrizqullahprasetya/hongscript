@@ -125,7 +125,7 @@ const explanations: Record<string, string> = {
   'Tutup hari':
     'Akhiri hari syuting setelah adegan ini. Periksa tanggal dan durasi sebelum menyetujui.',
   'Bagi hari otomatis':
-    'Usulkan batas hari berdasarkan target menit atau jumlah halaman per hari syuting.',
+    'Usulkan batas hari berdasarkan target jam dan menit, panjang naskah atau durasi layar.',
   'Urutkan strip':
     'Susun baris dengan maksimal tiga aturan, misalnya lokasi lalu waktu cerita. Periksa batas hari sebelum menerapkan.',
   'Cari dan ganti':

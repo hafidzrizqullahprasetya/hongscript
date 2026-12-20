@@ -1,3 +1,4 @@
+import { ShootDuration } from './ShootDuration';
 import { useState } from 'react';
 import { FileArrowUp, ArrowRight } from '@phosphor-icons/react';
 import { type Doc, sheets, name } from './model';
@@ -70,9 +71,10 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
     [rows, setRows] = useState<Draft[]>([]),
     [error, say] = useState('');
   const [episode, ep] = useState(''),
-    [estimate, duration] = useState('60'),
+    [mins, duration] = useState(60),
     [parking, park] = useState(() => sheets(p).length > 0);
   function read(text: string, fdx = false) {
+    if (!validMinutes) duration(60);
     say('');
     try {
       setRows(parseScript(text, fdx));
@@ -96,7 +98,6 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
     else if (!r.set.trim()) bad.set(i, 'Isi tempat adegan pada kolom Set.');
     keys.add(key);
   });
-  const mins = Number(estimate);
   const validMinutes = Number.isInteger(mins) && mins >= 1 && mins <= 1440;
   const count = rows.filter((r) => r.selected).length;
   return (
@@ -167,19 +168,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
                 onChange={(e) => ep(e.target.value)}
               />
             </label>
-            <label>
-              Estimasi awal (menit)
-              <input
-                data-example="45 untuk 45 menit per adegan"
-                required
-                aria-description="Atur perkiraan waktu syuting tiap adegan impor. Koreksi kemudian di Breakdown."
-                type="number"
-                min={1}
-                max={1440}
-                value={estimate}
-                onChange={(e) => duration(e.target.value)}
-              />
-            </label>
+            <ShootDuration title="Estimasi per adegan" initial={mins || 60} onTotal={duration} />
             <label>
               Tujuan
               <select
@@ -200,7 +189,9 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
               : 'Adegan akan masuk Papan tanpa tanggal. Setelah memeriksa Breakdown, tentukan hari syuting di Papan.'}
           </p>
           {!validMinutes && (
-            <p role="alert">Isi estimasi awal dengan angka bulat dari 1 sampai 1440 menit.</p>
+            <p role="alert">
+              Isi jam dan menit dengan angka bulat. Durasi minimal 1 menit dan maksimal 24 jam.
+            </p>
           )}
           <p role="status" className={bad.size ? 'hs-import-issue' : undefined}>
             {count} dari {rows.length} adegan dipilih.{' '}
@@ -253,7 +244,10 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           <div className="actions hs-import-actions">
             <button
               aria-description="Kembali memeriksa sumber naskah sebelum mengimpor."
-              onClick={() => setRows([])}
+              onClick={() => {
+                if (!validMinutes) duration(60);
+                setRows([]);
+              }}
             >
               Kembali
             </button>

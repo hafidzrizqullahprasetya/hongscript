@@ -1,15 +1,14 @@
+import { ShootDuration } from './ShootDuration';
 import { useId, useState } from 'react';
 import {
-  Clock,
   CaretDown,
   MapPin,
   SlidersHorizontal,
   Users,
   Hash,
   FilmStrip,
-  NotePencil,
 } from '@phosphor-icons/react';
-import { category, minutes, name, type Doc, type Sheet } from './model';
+import { castIds, category, minutes, name, type Doc, type Sheet } from './model';
 import type { dimensions, SceneSpec } from './projects';
 
 type Dimension = (typeof dimensions)[number];
@@ -110,7 +109,7 @@ export function SceneFields({
       </div>
       <label>
         <span>
-          Ringkasan <small>Opsional</small>
+          Sinopsis <small>Opsional</small>
         </span>
         <textarea
           data-example="Nara menunggu bus pertama."
@@ -122,24 +121,7 @@ export function SceneFields({
         />
       </label>
       <div className="hs-scene-numbers">
-        <label>
-          Estimasi syuting
-          <span className="hs-control hs-time">
-            <Clock />
-            <input
-              data-example="90 untuk satu setengah jam"
-              aria-description="Isi waktu kerja di lokasi dalam menit, termasuk persiapan. Durasi layar diisi terpisah."
-              type="number"
-              aria-label="Estimasi (menit)"
-              name="minutes"
-              required
-              min={1}
-              max={1440}
-              defaultValue={scene ? minutes(scene) : (seed?.minutes ?? 60)}
-            />
-            <span>menit</span>
-          </span>
-        </label>
+        <ShootDuration initial={scene ? minutes(scene) : (seed?.minutes ?? 60)} />
         <div className="hs-pages" role="group" aria-label="Panjang naskah">
           <span>Halaman naskah</span>
           <div className="hs-control">
@@ -169,7 +151,7 @@ export function SceneFields({
           </div>
         </div>
       </div>
-      {editing ? (
+      {editing && (
         <label>
           <span>
             Catatan adegan <small>Opsional</small>
@@ -183,23 +165,32 @@ export function SceneFields({
             placeholder="Tambahkan catatan untuk adegan ini"
           />
         </label>
-      ) : (
-        <label>
-          <span>
-            Karakter <small>Pisahkan dengan koma</small>
-          </span>
-          <span className="hs-control">
-            <Users />
-            <input
-              data-example="Nara, Bima"
-              aria-description="Pisahkan nama karakter dengan koma. Pakai ejaan yang sama agar hari kerja terhitung benar."
-              name="players"
-              defaultValue={seed?.players}
-              placeholder="Nara, Bima"
-            />
-          </span>
-        </label>
       )}
+      <label>
+        <span>
+          Karakter <small>Pisahkan dengan koma</small>
+        </span>
+        <span className="hs-control">
+          <Users />
+          <input
+            data-example="Nara, Bima"
+            aria-description={
+              editing
+                ? 'Pisahkan karakter dengan koma. Hapus nama untuk melepas karakter dari adegan ini saja. Untuk mengganti nama di semua adegan, buka Elemen.'
+                : 'Pisahkan nama karakter dengan koma. Pakai ejaan yang sama agar hari kerja terhitung benar.'
+            }
+            name="players"
+            defaultValue={
+              scene
+                ? castIds(p, scene)
+                    .map((k) => name(p, k))
+                    .join(', ')
+                : seed?.players
+            }
+            placeholder="Nara, Bima"
+          />
+        </span>
+      </label>
       <div className="hs-production">
         <button
           aria-description="Buka atau lipat isian lokasi, unit, waktu cerita dan INT/EXT. Isian tetap ada saat dilipat."
@@ -234,13 +225,7 @@ export function SceneFields({
           <div className="hs-field-grid">
             {field('location', 'Lokasi syuting', 'Ruko Tebet')}
             {field('unit', 'Unit', 'Unit utama')}
-            {!editing ? (
-              field('sequence', 'Episode', 'Episode 1')
-            ) : (
-              <div className="hs-episode">
-                <NotePencil /> {(scene && name(p, scene.sequence)) || 'Tanpa episode'}
-              </div>
-            )}
+            {field('sequence', 'Episode', 'Episode 1')}
             {field('scriptDay', 'Hari cerita', 'Hari 1')}
             {field('intExt', 'INT / EXT', 'INT')}
             {field('dayNight', 'Waktu cerita', 'Siang / Malam')}

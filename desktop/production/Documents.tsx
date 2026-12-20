@@ -4,7 +4,7 @@ import { native } from '../data';
 import { fields, reports, message, csv, type Report } from './outputs';
 import { prod, name, sheet, type Doc, type Template } from './model';
 import { days, calendarDate } from './schedule';
-export type Action = (fn: (p: Doc) => void, note?: string) => void;
+export type Action = (fn: (p: Doc) => void, note?: string) => void | string;
 export function Preview({ doc, crew = false }: { doc: Report; crew?: boolean }) {
   // Escape the entire user-supplied label as CSS code points, including quotes and line breaks.
   const heading = Array.from(

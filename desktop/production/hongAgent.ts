@@ -1,4 +1,4 @@
-import { castIds, minutes, name, sheets, type Doc } from './model.ts';
+import { castIds, minutes, durationLabel, name, sheets, type Doc } from './model.ts';
 import { board, days, planningIssues, slots, datedTime } from './schedule.ts';
 import { iso } from './planning.ts';
 import { checkDate, type SceneSpec } from './projects.ts';
@@ -161,7 +161,7 @@ function readDate(q: string) {
   const m = q.match(/\b(\d{1,2})[ /.-]([a-z]+|\d\d?)[ /.-](\d{4})\b/);
   if (m) return m[3] + '-' + pad(Number(m[2]) || months.indexOf(m[2]) + 1) + '-' + pad(m[1]);
 }
-function duration(q: string) {
+export function duration(q: string) {
   const m = q.match(/(?:^|\s)(-?\d+(?:[.,]\d+)?)\s*(jam|menit|mnt)\b(?:\s*(\d+)\s*(?:menit|mnt))?/);
   if (!m) return;
   const n = Number(m[1].replace(',', '.'));
@@ -177,7 +177,7 @@ const fillScene = (raw: string, p: Doc, no?: string): Reply => {
   const cleaned = raw.replace(/(\d),(\d+)\s*jam\b/gi, '$1.$2 jam');
   const value = duration(cleaned.toLowerCase());
   if (value !== undefined && (!Number.isInteger(value) || value < 1 || value > 1440))
-    return { text: 'Gunakan durasi 1 sampai 1.440 menit.' };
+    return { text: 'Gunakan durasi 1 menit sampai 24 jam.' };
   const fields: Partial<SceneSpec> = { no: no || nextNumber(p), minutes: value ?? 60 };
   const actors: string[] = [];
   let listing = false;
@@ -223,7 +223,7 @@ const fillScene = (raw: string, p: Doc, no?: string): Reply => {
         fields.set || 'Isi tempat dalam cerita',
         fields.intExt,
         fields.dayNight,
-        fields.minutes + ' menit' + (value === undefined ? ' (awal)' : ''),
+        durationLabel(fields.minutes!) + (value === undefined ? ' (awal)' : ''),
         fields.players,
       ]
         .filter(Boolean)
@@ -418,14 +418,14 @@ export function assist(input: string, p?: Doc, sid?: string, screen?: Screen): R
       if (!/\b(?:ubah|ganti|jadikan|menjadi|jadi|set|koreksi)\b/.test(q))
         return route(
           'Breakdown',
-          'Estimasi syuting adegan ' + row.scenes + ' adalah ' + minutes(row) + ' menit.',
+          'Estimasi syuting adegan ' + row.scenes + ' adalah ' + durationLabel(minutes(row)) + '.',
           undefined,
           row.id,
         );
       const value = duration(q);
       if (!value || !Number.isInteger(value) || value < 1 || value > 1440)
         return {
-          text: 'Contoh perintah “ubah durasi adegan 1 menjadi 90 menit”. Gunakan 1 sampai 1.440 menit.',
+          text: 'Contoh perintah “ubah durasi adegan 1 menjadi 1 jam 30 menit”. Gunakan 1 menit sampai 24 jam.',
         };
       return {
         text:
@@ -434,10 +434,10 @@ export function assist(input: string, p?: Doc, sid?: string, screen?: Screen): R
           ' · ' +
           name(p, row.set) +
           '. Estimasi syuting berubah dari ' +
-          minutes(row) +
+          durationLabel(minutes(row)) +
           ' menjadi ' +
-          value +
-          ' menit. Periksa kembali jam syuting setelah perubahan.',
+          durationLabel(value) +
+          '. Periksa kembali jam syuting setelah perubahan.',
         label: 'Ubah durasi di draf',
         action: { kind: 'duration', sid: row.id, value },
       };
@@ -497,15 +497,15 @@ export function assist(input: string, p?: Doc, sid?: string, screen?: Screen): R
       }
       const value = duration(q) ?? 360;
       if (value < 1 || value > 1440 || !Number.isInteger(value))
-        return { text: 'Masukkan target 1 sampai 1.440 menit per hari.' };
+        return { text: 'Masukkan target 1 menit sampai 24 jam per hari.' };
       return {
         text:
           pending +
           ' adegan belum terjadwal. ' +
           (cal.list.length ? 'Lanjut setelah hari terakhir' : 'Mulai ' + start) +
           ', target ' +
-          value +
-          ' menit per hari. Hari libur mengikuti kalender.',
+          durationLabel(value) +
+          ' per hari. Hari libur mengikuti kalender.',
         label: 'Tinjau jadwal',
         action: {
           kind: 'review',
@@ -537,7 +537,7 @@ export function assist(input: string, p?: Doc, sid?: string, screen?: Screen): R
           'Adegan ' + row.scenes,
           name(p, row.set),
           name(p, row.location),
-          minutes(row) + ' menit',
+          durationLabel(minutes(row)),
           when,
         ]
           .filter(Boolean)

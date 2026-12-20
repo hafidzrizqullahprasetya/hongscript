@@ -3,6 +3,7 @@ import {
   type Zone,
   type Project,
   type Sheet,
+  castIds,
   prod,
   initialize,
   sheets,
@@ -61,6 +62,35 @@ export function element(p: Doc, group: string, label: string, actor = '') {
   };
   return id;
 }
+export function setSceneCast(p: Doc, row: Sheet, names: string) {
+  const current = castIds(p, row);
+  if (current.map((k) => name(p, k)).join(', ') === names) return;
+  if (current.some((k) => name(p, k).includes(',')))
+    throw Error(
+      'Ada nama karakter yang memuat koma. Gunakan Tambah elemen untuk menautkan atau melepas karakter satu per satu.',
+    );
+  const wanted = new Set(
+    names
+      .split(',')
+      .map((n) => n.trim())
+      .filter(Boolean)
+      .map((n) => resolve(p, 'castMember', n)),
+  );
+  for (const key of current) if (!wanted.has(key)) detach(p, row, key);
+  for (const key of wanted) if (!row.elements[key]) setUse(p, row.id, key, defaultUse(p, key));
+}
+export function setSceneEpisode(p: Doc, row: Sheet, title: string) {
+  const next = title.trim();
+  if (next === name(p, row.sequence)) return;
+  if (
+    p.contents.takes.some((t) => takeMatch(p, row, t)) ||
+    prod(p).camera?.some((x) => x.scene === row.id)
+  )
+    throw Error(
+      'Episode ini terhubung dengan take kamera. Pertahankan episode agar riwayat pengambilan tetap utuh.',
+    );
+  row.sequence = next ? resolve(p, 'sequence', next) : '';
+}
 export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
   if (
     !r.no.trim() ||
@@ -100,13 +130,7 @@ export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
     throw Error('Nomor sudah digunakan di episode ini.');
   list.splice(after ? list.findIndex((x) => x.id === after) + 1 : list.length, 0, row);
   prod(p).details[id] = blank();
-  for (const person of r.players
-    .split(',')
-    .map((x) => x.trim())
-    .filter(Boolean)) {
-    const key = resolve(p, 'castMember', person);
-    setUse(p, id, key, defaultUse(p, key));
-  }
+  setSceneCast(p, row, r.players);
   const main = board(p).main;
   for (const alt of prod(p).boards ?? [])
     alt.reserve.strips.push({ id: crypto.randomUUID(), type: 'breakdown', sheet: id });
@@ -328,6 +352,7 @@ export function reviewImport(raw: unknown) {
 export function detach(p: Doc, s: Sheet, key: string) {
   const d = prod(p).details[s.id];
   if (
+    prod(p).observations.some((c) => c.scene === s.id && c.subject === key) ||
     prod(p).cues.some((c) => c.scene === s.id && c.subject === key) ||
     prod(p).bookings?.some((b) => b.element === key && b.scene === s.id) ||
     Object.values(d.uses).some((u) => u.user === key)

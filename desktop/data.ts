@@ -53,7 +53,21 @@ export function matches(s: Scene, q: string) {
 }
 export const dayKey = (s: Scene) =>
   s.reserve ? 'Cadangan' : s.slot ? 'Hari ' + s.slot.day : 'Belum terjadwal';
-export const list = () => (native ? invoke<Copy[]>('list') : projects());
+export async function projectLibrary() {
+  const copies = await (native ? invoke<Copy[]>('list') : projects());
+  const visible: Copy[] = [],
+    trash: Copy[] = [];
+  for (const c of copies) (read('trash-' + c.key) === '1' ? trash : visible).push(c);
+  return { visible, trash };
+}
+export const list = async () => (await projectLibrary()).visible;
+export function moveToTrash(key: string, trash: boolean) {
+  const marker = 'trash-' + key;
+  if (trash) remember(marker, '1');
+  else localStorage.removeItem('hongscript.' + marker);
+  if ((read(marker) === '1') !== trash)
+    throw Error('Perubahan daftar proyek gagal disimpan di perangkat ini.');
+}
 export function inspectJSON(text: string) {
   if (native) return invoke<Preview>('preview', { text });
   return reviewImport(JSON.parse(text));

@@ -219,6 +219,15 @@ export const episode = (p: Project, s: Sheet) =>
     .replace(/^Episode /, '')
     .trim();
 export const minutes = (s: Sheet) => s.estHours * 60 + s.estMinutes;
+export function durationLabel(total: number) {
+  const m = Math.abs(total);
+  const hours = Math.floor(m / 60);
+  const rest = m % 60;
+  return (
+    (total < 0 ? '−' : '') +
+    [hours ? hours + ' jam' : '', rest || !hours ? rest + ' menit' : ''].filter(Boolean).join(' ')
+  );
+}
 export const fraction = (n: number) =>
   [n >= 8 ? Math.floor(n / 8) : '', n % 8 ? (n % 8) + '/8' : ''].filter(Boolean).join(' ') || '0';
 export const time = (n: number) =>

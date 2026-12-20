@@ -1,4 +1,5 @@
-import { detach, element } from './projects';
+import { readDuration, ShootDuration } from './ShootDuration';
+import { detach, element, setSceneCast, setSceneEpisode } from './projects';
 import { useState } from 'react';
 import { FormActions } from './Modal';
 import { SceneFields } from './SceneFields';
@@ -10,6 +11,7 @@ import {
   sheet,
   castIds,
   minutes,
+  durationLabel,
   split,
   checklist,
   setUse,
@@ -77,19 +79,11 @@ export function Split({ p, id, change }: EditorProps) {
                 onChange={(e) => patch(i, { eighths: +e.target.value })}
               />
             </label>
-            <label>
-              Menit
-              <input
-                data-example="30 untuk setengah jam"
-                aria-description="Masukkan perkiraan waktu syuting bagian ini, termasuk persiapan."
-                type="number"
-                min={1}
-                max={1440}
-                required
-                value={r.minutes}
-                onChange={(e) => patch(i, { minutes: +e.target.value })}
-              />
-            </label>
+            <ShootDuration
+              title={'Estimasi bagian ' + (i + 1)}
+              initial={r.minutes}
+              onTotal={(value) => patch(i, { minutes: value })}
+            />
           </div>
           <label>
             Set
@@ -130,7 +124,7 @@ export function Split({ p, id, change }: EditorProps) {
       ))}
       <p className="desc">
         Selisih total {rows.reduce((n, r) => n + r.eighths, 0) - s.eigths}/8 halaman ·{' '}
-        {rows.reduce((n, r) => n + r.minutes, 0) - minutes(s)} menit
+        {durationLabel(rows.reduce((n, r) => n + r.minutes, 0) - minutes(s))}
       </p>
       <button
         aria-description="Bagi adegan menjadi tiga bagian. Periksa total durasi, halaman dan pemain terlebih dahulu."
@@ -335,6 +329,9 @@ export function SceneEdit({ p, id, change }: EditorProps) {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
         change((q) => {
+          const row = sheet(q, id);
+          setSceneEpisode(q, row, String(data.get('sequence') || ''));
+          setSceneCast(q, row, String(data.get('players') || ''));
           edit(
             q,
             id,
@@ -342,8 +339,7 @@ export function SceneEdit({ p, id, change }: EditorProps) {
             String(data.get('synopsis')),
             String(data.get('comments')),
           );
-          const row = sheet(q, id),
-            min = Number(data.get('minutes'));
+          const min = readDuration(data);
           row.eigths = Number(data.get('pages')) * 8 + Number(data.get('part'));
           row.estHours = Math.floor(min / 60);
           row.estMinutes = min % 60;

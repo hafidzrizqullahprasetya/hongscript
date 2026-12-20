@@ -139,7 +139,7 @@ export function HongAgent({
     project +
     'Tambah adegan ' +
     n +
-    ' di Halte Glodok, EXT, pagi, 60 menit, pemain Nara. Tambah adegan di Kedai Ratih, INT, pagi, 45 menit, pemain Nara dan Bima. ' +
+    ' di Halte Glodok, EXT, pagi, 1 jam, pemain Nara. Tambah adegan di Kedai Ratih, INT, pagi, 45 menit, pemain Nara dan Bima. ' +
     plan +
     '. Cek bentrok dan siapkan PDF jadwal ringkas.';
   const examples = [
@@ -450,7 +450,7 @@ export function HongAgent({
                 disabled={!!progress}
                 placeholder={
                   result?.changed
-                    ? 'Lanjutkan draf, misalnya ubah durasi adegan 1 menjadi 80 menit…'
+                    ? 'Lanjutkan draf, misalnya ubah durasi adegan 1 menjadi 1 jam 20 menit…'
                     : 'Tulis perintah atau pilih contoh di atas…'
                 }
                 aria-label="Perintah untuk asisten"

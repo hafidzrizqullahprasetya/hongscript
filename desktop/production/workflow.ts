@@ -24,7 +24,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Beranda → Buka proyek → Cari',
-        'Untuk melanjutkan pekerjaan, cari judul dan cocokkan salinan lokal. Di proyek yang sedang dibuka, klik judul di bagian atas. Simpan draf sebelum beralih.',
+        'Untuk melanjutkan pekerjaan, cari judul dan cocokkan salinan lokal. Di dalam proyek, klik judul di atas untuk beralih. Untuk mengganti judul, buka Menu proyek → Ubah judul proyek. Simpan draf sebelum beralih.',
       ],
       [
         'Buka cadangan (.json / .mmsj) → Buat salinan baru',
@@ -61,7 +61,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Pratinjau impor → Episode dan estimasi',
-        'Centang hanya adegan yang diperlukan. Koreksi nomor ganda, set kosong, waktu dan pemain. Gunakan episode agar adegan 1 pada dua episode bisa dibedakan. Sesuaikan estimasi masing-masing setelah impor.',
+        'Centang hanya adegan yang diperlukan. Koreksi nomor ganda, set kosong, waktu dan pemain. Gunakan episode agar adegan 1 pada dua episode bisa dibedakan. Isi jam dan menit per adegan. Sesuaikan tiap adegan di Breakdown setelah impor.',
       ],
       [
         'Tujuan → Cadangan atau Belum terjadwal',
@@ -85,12 +85,12 @@ export const workflow: Chapter[] = [
         'Gunakan nomor naskah, misalnya 1 atau 3A. Isi Tempat dalam cerita dengan Halte Glodok. Nomor dan tempat wajib ada agar strip bisa dikenali setelah urutan syuting berubah.',
       ],
       [
-        'Ringkasan',
-        'Tuliskan tindakan utama, misalnya “Nara menunggu bus pertama”. Ringkasan membantu astrada membedakan dua adegan yang berada di tempat sama.',
+        'Sinopsis',
+        'Tuliskan tindakan utama, misalnya “Nara menunggu bus pertama”. Sinopsis membantu astrada membedakan dua adegan yang berada di tempat sama.',
       ],
       [
-        'Estimasi syuting → menit',
-        'Masukkan waktu yang diperlukan kru untuk merekam. Ganti nilai awal 60 bila perlu. Jangan masukkan panjang hasil film di kolom ini karena target menit per hari memakai waktu syuting.',
+        'Estimasi syuting → jam dan menit',
+        'Masukkan waktu kerja kru, termasuk persiapan. Untuk satu setengah jam isi 1 jam dan 30 menit. Untuk kurang dari sejam isi 0 jam dan sisa menit. Durasi layar diisi terpisah.',
       ],
       [
         'Halaman naskah → angka utuh dan pecahan',
@@ -139,7 +139,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Rincian adegan → Edit → Terapkan',
-        'Perbaiki set, ringkasan, ruang, waktu, halaman atau estimasi. Catatan adegan membantu memberi konteks tambahan. Untuk kebutuhan departemen gunakan Tambah elemen.',
+        'Perbaiki sinopsis, estimasi, halaman dan karakter. Hapus nama untuk melepasnya dari adegan ini saja. Buka Detail produksi untuk memperbaiki episode, lokasi, unit dan waktu. Gunakan Tambah elemen untuk kebutuhan lain.',
       ],
       [
         'Durasi layar & matahari → Terapkan ke draf',
@@ -151,11 +151,11 @@ export const workflow: Chapter[] = [
       ],
       [
         'Pecah → Terapkan pemecahan',
-        'Bagi adegan menjadi tiga bagian. Periksa nomor, halaman dalam satuan 1/8, menit, set dan pemain tiap bagian. Nomor pertama mempertahankan acuan awal. Periksa jumlah seluruh bagian dan kebutuhan yang disalin.',
+        'Bagi adegan menjadi tiga bagian. Periksa nomor, halaman dalam satuan 1/8, jam dan menit, set dan pemain tiap bagian. Nomor pertama mempertahankan acuan awal. Periksa jumlah seluruh bagian dan kebutuhan yang disalin.',
       ],
       [
         'Papan → Lainnya → Cari dan ganti',
-        'Untuk perubahan massal, pilih Sinopsis, Lokasi atau Set. Isi teks asal dan pengganti. Cek jumlah kecocokan sebelum menerapkan. Jika hanya satu adegan yang berubah, gunakan Edit.',
+        'Untuk perubahan massal, pilih Sinopsis, Lokasi atau Set. Isi teks asal dan pengganti. Cek jumlah kecocokan sebelum menerapkan. Untuk satu adegan, gunakan Edit. Untuk menghapusnya dari semua papan, buka Breakdown → Hapus adegan. Baca dampaknya sebelum menyetujui.',
       ],
     ],
     check:
@@ -168,7 +168,7 @@ export const workflow: Chapter[] = [
     steps: [
       [
         'Tambah elemen → cari nama atau pemeran',
-        'Saring kategori lalu buka nama yang sudah ada. Klik Tautkan ke nomor adegan aktif. Tanda centang berarti sudah terhubung. Daftar adegan menunjukkan pemakaian lain untuk pengecekan.',
+        'Saring kategori lalu buka nama yang sudah ada. Klik Tautkan ke nomor adegan aktif. Tanda centang berarti sudah terhubung. Pilih Lepas untuk mengeluarkannya dari adegan ini saja. Daftar adegan menunjukkan pemakaian lain untuk pengecekan.',
       ],
       [
         'Tambah elemen ke adegan → Tambah ke adegan',
@@ -201,7 +201,7 @@ export const workflow: Chapter[] = [
     steps: [
       [
         'Elemen → Kategori → + Kategori',
-        'Pilih kelompok seperti Pemain atau Properti. Tambahkan kategori hanya jika departemen yang diperlukan belum tersedia. Gunakan satu penamaan agar daftar mudah disaring.',
+        'Pilih kelompok seperti Pemain atau Properti. Tambahkan kategori hanya jika departemen yang diperlukan belum tersedia. Klik Kelola kategori untuk mengganti namanya atau menghapus kategori kosong. Kategori yang dipakai formulir wajib dipertahankan.',
       ],
       [
         '+ Elemen → Simpan',
@@ -209,7 +209,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Pilih nama → Edit',
-        'Perbaiki nama, pemeran dan properti tambahan seperti ukuran kostum. Isikan nilai, lalu Simpan. Mengosongkan nilai menghapus properti tambahan itu. Periksa dampaknya pada semua adegan terkait.',
+        'Perbaiki nama, pemeran dan properti tambahan seperti ukuran kostum. Klik Tambah properti untuk baris baru, atau ikon tempat sampah di samping baris untuk melepasnya. Klik Simpan. Hapus elemen di panel utama akan menghapusnya dari semua adegan.',
       ],
       [
         'Tambahkan ke adegan aktif → Pemakaian di naskah',
@@ -328,11 +328,11 @@ export const workflow: Chapter[] = [
       ],
       [
         'Subpapan → Tujuan → Jadwal tujuan',
-        'Pilih satu atau beberapa strip di papan asal. Pilih subpapan tujuan, lalu hari yang ada, Belum terjadwal, atau tutup hari baru bersama strip yang menunggu. Klik Pindahkan ke tujuan dan cek dua kalender.',
+        'Pilih satu atau beberapa strip di papan asal. Pilih subpapan tujuan, lalu hari yang ada, Belum terjadwal, atau tutup hari baru bersama strip yang menunggu. Klik Pindahkan ke tujuan dan cek dua kalender. Gunakan Kelola subpapan untuk mengganti nama atau menghapus subpapan yang sudah kosong.',
       ],
       [
         'Papan utama atau Menu proyek → Kelola papan',
-        'Sebelum mencoba skenario hujan, simpan alternatif dengan nama jelas. Opsi Mulai kosong meletakkan semua adegan di cadangan alternatif. Simpan draf untuk mempertahankan alternatif.',
+        'Sebelum mencoba skenario hujan, simpan alternatif dengan nama jelas. Opsi Mulai kosong meletakkan semua adegan di cadangan alternatif. Gunakan Kelola alternatif untuk mengganti nama atau menghapus versi itu. Simpan proyek untuk mempertahankan perubahan.',
       ],
       [
         'Kelola papan → Bandingkan',
@@ -394,7 +394,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Lainnya → Bagi hari otomatis',
-        'Pilihan untuk membagi banyak strip berdasarkan kapasitas. Pilih Waktu syuting dalam menit, Panjang naskah dalam satuan 1/8, atau Durasi layar dalam detik. Isi nilai yang sesuai, misalnya 360 menit atau 32 perdelapan untuk empat halaman.',
+        'Pilihan untuk membagi banyak strip berdasarkan kapasitas. Pilih Waktu syuting dalam jam dan menit, Panjang naskah dalam satuan 1/8, atau Durasi layar dalam detik. Isi nilai yang sesuai, misalnya 6 jam 0 menit atau 32 perdelapan untuk empat halaman.',
       ],
       [
         'Susun ulang seluruh batas hari',
@@ -402,7 +402,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Lihat perbandingan lengkap → Terapkan ke draf',
-        'Bandingkan posisi dan jam tiap adegan, persiapan, perpindahan set dan waktu selesai. Target menit adegan tidak menjamin kru pulang tepat pada batas tersebut. Klik Batal jika beban terlalu besar.',
+        'Bandingkan posisi dan jam tiap adegan, persiapan, perpindahan set dan waktu selesai. Target durasi adegan tidak menjamin kru pulang tepat pada batas tersebut. Klik Batal jika beban terlalu besar.',
       ],
       [
         'Hapus batas hari',
@@ -442,8 +442,8 @@ export const workflow: Chapter[] = [
         'Pilih nama lalu Syuting, Agenda atau Kendala. Kembalikan ke Semua elemen dan Semua kegiatan untuk membaca keseluruhan bulan.',
       ],
       [
-        'Rincian tanggal → Hapus agenda atau Hapus batas',
-        'Jika kegiatan dibatalkan atau pemain telah mengonfirmasi perubahan, hapus entri yang benar lalu buat penggantinya bila diperlukan. Jangan hapus ketidaktersediaan yang masih berlaku hanya untuk menghilangkan peringatan.',
+        'Rincian tanggal → Edit agenda atau Edit batas',
+        'Klik pensil untuk mengubah tanggal, elemen atau catatan lalu Simpan perubahan. Untuk membatalkan kegiatan, klik Hapus agenda atau Hapus batas. Seluruh rentang ikut berubah. Gunakan Urungkan jika keliru.',
       ],
     ],
     check:
@@ -522,7 +522,7 @@ export const workflow: Chapter[] = [
     steps: [
       [
         '01 · Jadwal ringkas',
-        'Untuk kru yang perlu tahu urutan dan jam kerja. Periksa hari, jam, nomor, set, ruang, waktu cerita, halaman dan menit. Gabungkan subpapan jika perlu satu jadwal lintas unit.',
+        'Untuk kru yang perlu tahu urutan dan jam kerja. Periksa hari, jam, nomor, set, ruang, waktu cerita, halaman dan estimasi syuting. Jadwal ringkas di Excel dan CSV memakai total menit agar mudah dijumlahkan. Gabungkan subpapan jika perlu satu jadwal lintas unit.',
       ],
       [
         '02 · Matriks adegan',
@@ -637,7 +637,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Simpan dan tutup → Tutup proyek',
-        'Selesaikan penyimpanan bila diminta. Kembali melalui daftar proyek di beranda. Bila muncul pemulihan, bandingkan draf dengan versi tersimpan lalu pilih Pulihkan draf jika itu versi yang diperlukan.',
+        'Selesaikan penyimpanan bila diminta. Kembali melalui daftar proyek di beranda. Pulihkan draf jika diperlukan. Untuk menyisihkan salinan lokal, pilih Pindahkan ke Sampah dan konfirmasi. Buka Sampah → Pulihkan proyek untuk mengembalikannya.',
       ],
       [
         'Ketika ada revisi',
@@ -645,7 +645,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Panduan dan HongFilms AI',
-        'Buka Fungsi tombol untuk melihat kegunaan dan letak tombol. Asisten memahami perintah lokal seperti “kapan syuting adegan 1?”, “ubah durasi adegan 1 jadi 90 menit”, “pindahkan adegan 2 ke hari 1”, “cek bentrok” dan “unduh PDF hari kerja”. Periksa usulan sebelum menerapkannya.',
+        'Buka Fungsi tombol untuk melihat kegunaan dan letak tombol. Asisten memahami perintah lokal seperti “kapan syuting adegan 1?”, “ubah durasi adegan 1 jadi 1 jam 30 menit”, “pindahkan adegan 2 ke hari 1”, “cek bentrok” dan “unduh PDF hari kerja”. Periksa usulan sebelum menerapkannya.',
       ],
     ],
     check: 'Proyek dapat dibuka kembali, cadangan aman, dan tim menggunakan revisi yang sama.',

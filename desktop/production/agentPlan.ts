@@ -1,9 +1,10 @@
-import { assist, nextNumber, type Reply } from './hongAgent.ts';
+import { assist, nextNumber, duration, type Reply } from './hongAgent.ts';
 import {
   type Doc,
   type Project,
   type Zone,
   castIds,
+  durationLabel,
   minutes,
   name,
   sheet,
@@ -228,7 +229,7 @@ export async function agentRun(
 
   if (!existing && !create.test(first) && !brainstorm.test(first))
     throw Error(
-      'Mulai dengan judul, misalnya “Buat proyek Senja. Tambah adegan 1 di Halte, 60 menit.”',
+      'Mulai dengan judul, misalnya “Buat proyek Senja. Tambah adegan 1 di Halte, 1 jam.”',
     );
   let doc: Doc | undefined = existing;
   const steps = previous ? previous.steps.filter((x) => !x.includes('kendala terdeteksi')) : [],
@@ -280,8 +281,9 @@ export async function agentRun(
       const suggestion = await think({ mode: 'scenes', count, text: part });
       if (suggestion.scenes?.length !== count)
         throw Error('Adegan belum lengkap. Coba lagi dengan deskripsi yang lebih singkat.');
-      const time = Number(part.match(/\b(\d+)\s*(?:menit|mnt)\b/i)?.[1] ?? 60);
-      if (time < 1 || time > 1440) throw Error('Durasi per adegan harus 1–1.440 menit.');
+      const time = duration(part.toLowerCase()) ?? 60;
+      if (!Number.isInteger(time) || time < 1 || time > 1440)
+        throw Error('Durasi per adegan minimal 1 menit dan maksimal 24 jam.');
       for (const r of suggestion.scenes) {
         if (
           ![r.set, r.players, r.synopsis].every((v) => typeof v === 'string' && v.trim()) ||
@@ -299,7 +301,7 @@ export async function agentRun(
         });
       }
       generated = true;
-      steps.push(count + ' usulan adegan · ' + time + ' menit per adegan');
+      steps.push(count + ' usulan adegan · ' + durationLabel(time) + ' per adegan');
     } else if (namedScene.test(part)) {
       const reply = assist(normalise(part), doc, sid, screen);
       if (reply.action?.kind !== 'scene') throw Error(reply.text);
@@ -316,10 +318,9 @@ export async function agentRun(
             ' · ' +
             name(doc, scene.set) +
             ' · ' +
-            minutes(scene) +
+            durationLabel(minutes(scene)) +
             ' → ' +
-            a.value +
-            ' menit',
+            durationLabel(a.value),
         );
         doc = update(doc, (q) => {
           const sh = sheet(q, a.sid);
@@ -330,7 +331,7 @@ export async function agentRun(
         doc = preview(doc, propose(doc, a.op), true, 'schedule').next;
         steps.push(
           a.op.kind === 'auto'
-            ? 'Jadwal dibagi · target ' + a.op.minutes + ' menit per hari'
+            ? 'Jadwal dibagi · target ' + durationLabel(a.op.minutes) + ' per hari'
             : reply.text,
         );
       } else throw Error(reply.text);
@@ -389,7 +390,7 @@ export async function agentRun(
       r.scenes + ' · ' + name(resultDoc, r.set),
       name(resultDoc, r.intExt),
       name(resultDoc, r.dayNight),
-      minutes(r) + ' menit',
+      durationLabel(minutes(r)),
       castIds(resultDoc, r)
         .map((id) => name(resultDoc, id))
         .join(', '),
@@ -433,7 +434,9 @@ export async function agentRun(
   });
   if (targets.length > 6) throw Error('Pilih maksimal enam berkas per permintaan.');
   const reports = targets.map(({ index, format }) => {
-    const report = planReport(resultDoc, index, castGroup(resultDoc));
+    const report = planReport(resultDoc, index, castGroup(resultDoc), '', '', '', {
+      numericMinutes: format !== 'pdf',
+    });
     if (!report.sections.some((s) => s.rows.length))
       throw Error(
         'Laporan ' +

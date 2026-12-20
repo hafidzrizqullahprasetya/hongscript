@@ -56,7 +56,7 @@ async function run(browser, width) {
     assert.equal(await estimate.inputValue(), '');
     await modal.getByText(/angka bulat/).waitFor();
     assert.ok(await button('Tambahkan 2 adegan').isDisabled());
-    await estimate.fill('60');
+    await estimate.fill('1');
     await line('Pemain').first().fill('NARA');
     await line('Pemain').last().fill('NARA, BIMA');
     assert.equal(await modal.getByRole('combobox', { name: 'Tujuan' }).inputValue(), '0');
@@ -100,7 +100,8 @@ async function run(browser, width) {
     await click('Aksi strip');
     await click('Bagi hari otomatis', modal);
     await field('start').fill('2027-01-12');
-    await field('minutes').fill('60');
+    await field('hours').fill('1');
+    await field('minutes').fill('0');
     await click('Tinjau jadwal');
     await click('Terapkan ke draf');
     await modal.waitFor({ state: 'detached' });

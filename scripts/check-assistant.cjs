@@ -100,6 +100,7 @@ async function check(browser, width, examples) {
         set: 'Kedai Ratih',
         players: 'Nara, Bima',
         dayNight: 'Pagi',
+        hours: '0',
         minutes: '45',
       }))
         assert.equal(await input(field).inputValue(), value);
@@ -114,7 +115,7 @@ async function check(browser, width, examples) {
       await tap('Ubah durasi di draf', modal);
       await tap('Urungkan');
       await ask('ubah durasi adegan 1 menjadi 65 menit');
-      assert.match(await modal.innerText(), /dari 45 menjadi 65/);
+      assert.match(await modal.innerText(), /dari 45 menit menjadi 1 jam 5 menit/);
       await close();
       await nav('Laporan');
       assert.equal(await button('Cetak / PDF').isDisabled(), true);

@@ -1,5 +1,5 @@
-// Jalankan dengan Playwright dan Chromium. Seluruh perubahan memakai profil uji sementara.
-const { chromium } = require('playwright');
+// Jalankan dengan Playwright dan Chromium atau CHECK_WEBKIT=1. Seluruh perubahan memakai profil uji sementara.
+const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
 const host = process.argv[2] || 'http://localhost:5188';
 const sizes = [
@@ -58,9 +58,10 @@ async function check(browser, width, height) {
     assert.doesNotMatch(await page.locator('main').innerText(), /Kunci Terakhir/);
     await tap('Ketik adegan');
     await verifyFrame('Tambahkan adegan');
-    assert.equal(await field('minutes').inputValue(), '60');
+    assert.equal(await field('hours').inputValue(), '1');
+    assert.equal(await field('minutes').inputValue(), '0');
     await field('set').fill('Kedai Ratih');
-    await field('minutes').fill('85');
+    await field('minutes').fill('25');
     await field('part').selectOption('3');
     await field('players').fill('Nara, Bima');
     const details = button('Detail produksi', dialog);
@@ -75,7 +76,8 @@ async function check(browser, width, height) {
     assert.equal(await field('location').isVisible(), false);
     await tap('Batal', dialog);
     await tap('Lanjutkan mengedit');
-    assert.equal(await field('minutes').inputValue(), '85');
+    assert.equal(await field('hours').inputValue(), '1');
+    assert.equal(await field('minutes').inputValue(), '25');
     await tap('Tambahkan adegan', dialog);
     await page.locator('.hp-app').waitFor();
     await tap('Tutup petunjuk');
@@ -83,7 +85,8 @@ async function check(browser, width, height) {
     await tap('Edit');
     await verifyFrame('Terapkan');
     assert.equal(await field('part').inputValue(), '3');
-    assert.equal(await field('minutes').inputValue(), '85');
+    assert.equal(await field('hours').inputValue(), '1');
+    assert.equal(await field('minutes').inputValue(), '25');
     await tap('Detail produksi');
     assert.equal(await field('location').inputValue(), 'Glodok');
     await field('location').clear();
@@ -117,7 +120,7 @@ async function check(browser, width, height) {
   }
 }
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await (process.env.CHECK_WEBKIT ? webkit : chromium).launch();
   try {
     for (const [w, h] of sizes) await check(browser, w, h);
   } finally {

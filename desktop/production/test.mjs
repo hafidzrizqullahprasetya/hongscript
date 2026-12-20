@@ -1244,7 +1244,7 @@ test('HongFilms AI mengerjakan satu rangkaian tugas tanpa mengirim proyek', asyn
     undefined,
     result,
   );
-  assert.match(revised.scenes[0], /80 menit/);
+  assert.match(revised.scenes[0], /1 jam 20 menit/);
   assert.match(revised.calendar[0], /08.50/);
   assert.match(result.calendar[0], /08.30/);
   assert.match(JSON.stringify(revised.reports[0].report), /08.50/);
@@ -1349,4 +1349,152 @@ test('Server AI membatasi izin, ukuran, konkurensi, identitas dan kolom masukan'
   assert.deepEqual(await pending, [200, { answer: 'A' }]);
   assert.throws(() => decodeAI(aiTask({ mode: 'ask', text: 'Halo' }), '{"jawaban":"Qwen"}'));
   assert.throws(() => aiTask({ mode: 'scenes', text: 'Halo', count: 9 }));
+});
+
+import {
+  manageAlternative,
+  manageLane,
+  manageCategory,
+  removeElement,
+  removeScene,
+} from './manage.ts';
+import { durationLabel } from './model.ts';
+test('Estimasi jam dan menit tetap tepat saat disimpan dan diproses oleh HongFilms AI', () => {
+  const q = newProject(raw, 'Latihan', '2027-01-12', agentFields);
+  const id = sheets(q)[0].id;
+  assert.equal(durationLabel(90), '1 jam 30 menit');
+  assert.equal(durationLabel(120), '2 jam');
+  assert.equal(durationLabel(0), '0 menit');
+  assert.equal(durationLabel(-65), '−1 jam 5 menit');
+  assert.deepEqual(assist('ubah estimasi adegan 1 jadi 1 jam 30 menit', q, id).action, {
+    kind: 'duration',
+    value: 90,
+    sid: id,
+  });
+  assert.equal(assist('ubah durasi adegan 1 jadi 24 jam 1 menit', q, id).action, undefined);
+  assert.equal(minutes(sheet(q, id)), 45);
+});
+test('Hapus satu adegan dari semua papan, lindungi riwayat, pulihkan atau mulai lagi', () => {
+  const q = newProject(raw, 'Jadwal', '2027-01-12', spec);
+  const id = sheets(q)[0].id;
+  const other = addScene(q, { ...spec, no: '004' }, -1);
+  saveBoard(q, 'A');
+  saveBoard(q, 'B', true);
+  prod(q).sceneInfo = { [other]: { screen: '01:30' } };
+  const linked = update(q, (r) => {
+    prod(r).documents = [{ scene: other, key: 'test' }];
+  });
+  assert.throws(() => update(linked, (r) => removeScene(r, other)), /sumber/);
+  const next = update(q, (r) => removeScene(r, other));
+  assert.equal(sheets(q).length, 2);
+  assert.equal(prod(next).details[other], undefined);
+  assert.equal(prod(next).sceneInfo[other], undefined);
+  for (const b of prod(next).boards) restoreBoard(next, b.id);
+  assert.deepEqual(reviewImport(next).issues, []);
+  removeScene(next, id);
+  assert.equal(prod(next).preparing, true);
+  assert.deepEqual(reviewImport(next).issues, []);
+  addScene(next, spec, -1);
+  assert.equal(days(next).list.length, 1);
+  assert.deepEqual(reviewImport(next).issues, []);
+});
+test('Ubah kategori dan properti terkait serta cegah penghapusan yang memutus tautan', () => {
+  const q = newProject(raw, 'Jadwal', '2027-01-12', spec);
+  const sh = sheets(q)[0],
+    cid = 'kelompok';
+  q.contents.category[cid] = { name: 'Busana', sortOrder: 100 };
+  const eid = addElement(q, cid, 'Kemeja');
+  attach(q, sh.id, eid);
+  manageCategory(q, cid, 'Busana tari');
+  assert.equal(prod(q).details[sh.id].uses[eid].department, 'Busana tari');
+  assert.throws(() => manageCategory(q, cid), /Kosongkan/);
+  assert.throws(() => manageCategory(q, castGroup(q)), /formulir/);
+  assert.throws(() => removeElement(q, sh.set), /Ganti/);
+  addEvent(q, 'meeting', '2027-01-01', '2027-01-02', [eid], 'Rapat');
+  saveBoard(q, 'A');
+  board(q).main.calendar.events = [];
+  assert.throws(() => removeElement(q, eid), /agenda/);
+  manageAlternative(q, prod(q).boards[0].id);
+  removeElement(q, eid);
+  assert.equal(prod(q).details[sh.id].uses[eid], undefined);
+  assert.equal(sh.elements[eid], undefined);
+  manageCategory(q, cid);
+  assert.deepEqual(reviewImport(q).issues, []);
+});
+test('Subpapan, pengaturan unit aktif dan alternatif tidak saling tertimpa', () => {
+  const q = newProject(raw, 'Dua unit', '2027-01-12', spec);
+  const id = addLane(q, 'Kedua', '2027-01-13');
+  manageLane(q, id, 'Tim B');
+  assert.throws(() => manageLane(q, 'main'), /utama/);
+  activateLane(q, id);
+  assert.equal(board(q).main.title, 'Tim B');
+  saveBoard(q, 'A');
+  const alt = prod(q).boards[0].id;
+  manageAlternative(q, alt, 'Hujan');
+  assert.throws(() => manageLane(q, id), /alternatif/);
+  manageAlternative(q, alt);
+  transfer(q, [sheets(q)[0].id], id);
+  assert.throws(() => manageLane(q, id), /Pindahkan/);
+  transfer(q, [sheets(q)[0].id], 'reserve');
+  manageLane(q, id);
+  assert.equal(board(q).lanes.length, 1);
+  assert.equal(prod(q).activeLane, 'main');
+  assert.deepEqual(reviewImport(q).issues, []);
+});
+test('Koreksi agenda, tanggal dan Red Flag tanpa data ganda, termasuk entri lawas tanpa ID', () => {
+  const q = newProject(raw, 'Jadwal', '2027-01-12', spec);
+  const ids = castIds(q, sheets(q)[0]);
+  const events = board(q).main.calendar.events;
+  addEvent(q, 'meeting', '2027-01-01', '2027-01-02', ids, 'Awal');
+  const id = events[0].id;
+  addEvent(q, 'fitting', '2027-02-01', '2027-02-01', ids, 'Ubah', '#123456', { index: 0 });
+  assert.equal(events[0].id, id);
+  assert.equal(events[0].startDate, '20270201');
+  delete events[0].id;
+  assert.throws(() =>
+    addEvent(q, 'flag', '2027-02-01', '2027-02-01', [], 'Salah', '', { index: 0 }),
+  );
+  assert.equal(events.length, 1);
+  addEvent(q, 'flag', '2027-02-01', '2027-02-01', ids, 'Batas', '', { index: 0 });
+  assert.equal(events.length, 0);
+  const keys = Object.keys(q.contents.redflag);
+  assert.equal(keys.length, 2);
+  addEvent(q, 'flag', '2027-02-03', '2027-02-03', [ids[0]], 'Baru', '', { flag: keys[0] });
+  assert.equal(q.contents.redflag[keys[0]].note, 'Baru');
+  addEvent(q, 'meeting', '2027-02-01', '2027-02-03', ids, 'Rapat', '', { flag: keys[0] });
+  assert.equal(events.length, 1);
+  assert.deepEqual(Object.keys(q.contents.redflag), [keys[1]]);
+  assert.deepEqual(reviewImport(q).issues, []);
+});
+
+test('Jadwal cetak menampilkan jam dan menit, spreadsheet tetap dapat dijumlahkan', () => {
+  const q = newProject(raw, 'Durasi', '2027-01-12', { ...spec, minutes: 95 });
+  for (const combine of [false, true]) {
+    const schedule = (numericMinutes) =>
+      planReport(q, 0, castGroup(q), '', '', '', { numericMinutes, combine }).sections[0];
+    assert.equal(schedule(false).headers.at(-1), 'Estimasi');
+    assert.equal(schedule(false).rows[0].at(-1), '1 jam 35 menit');
+    assert.equal(schedule(true).headers.at(-1), 'Menit');
+    assert.equal(schedule(true).rows[0].at(-1), '95');
+  }
+});
+
+import { setSceneCast, setSceneEpisode } from './projects.ts';
+test('Edit karakter dan episode hanya memengaruhi adegan terkait dan menjaga pemakaian lama', () => {
+  const q = newProject(raw, 'Proyek', '2027-01-12', spec);
+  const sh = sheets(q)[0],
+    [rara, jo] = castIds(q, sh);
+  const second = addScene(q, { ...spec, no: '004' }, 0);
+  prod(q).details[sh.id].uses[rara].condition = 'Baju hijau';
+  setSceneCast(q, sh, 'Rara, Bima, rara');
+  assert.equal(prod(q).details[sh.id].uses[rara].condition, 'Baju hijau');
+  assert.equal(castIds(q, sh).length, 2);
+  assert.equal(sh.elements[jo], undefined);
+  assert.ok(sheet(q, second).elements[jo]);
+  setSceneEpisode(q, sh, 'Episode 2');
+  assert.equal(name(q, sh.sequence), 'Episode 2');
+  assert.equal(name(q, sheet(q, second).sequence), 'Episode 1');
+  setSceneCast(q, sh, '');
+  assert.equal(castIds(q, sh).length, 0);
+  assert.deepEqual(reviewImport(q).issues, []);
 });

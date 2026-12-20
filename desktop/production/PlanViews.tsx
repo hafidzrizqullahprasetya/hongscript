@@ -1,3 +1,7 @@
+import { RecordActions } from './RecordActions';
+import { manageCategory, removeElement } from './manage';
+import type { Action } from './Documents';
+import type { EventTarget } from './planning';
 import { useState } from 'react';
 import {
   Check,
@@ -328,6 +332,7 @@ export function CalendarPanel({
               <br />
               {f.note}
             </span>
+            <EditEvent p={p} editing={{ flag: key }} change={change} select={select} />
             <button
               aria-description="Cabut larangan pada tanggal terkait. Periksa lagi kendala di Papan."
               aria-label="Hapus batas"
@@ -348,6 +353,12 @@ export function CalendarPanel({
               <br />
               {e.elements.map((id) => name(p, id)).join(', ')}
             </span>
+            <EditEvent
+              p={p}
+              editing={{ index: cal.events.indexOf(e) }}
+              change={change}
+              select={select}
+            />
             <button
               aria-description="Keluarkan kegiatan ini dari kalender. Gunakan Urungkan jika salah."
               aria-label="Hapus agenda"
@@ -462,8 +473,10 @@ export function CalendarPanel({
             <EventForm
               p={p}
               date={date}
-              apply={(fn) => {
-                change(fn);
+              apply={(fn, start) => {
+                const issue = change(fn);
+                if (issue) return issue;
+                select(start);
                 setModal('');
               }}
             />
@@ -482,8 +495,10 @@ const colors = [
   ['Abu gelap', '#424651'],
 ];
 
-function AgendaColor() {
-  const [color, setColor] = useState(colors[0][1]);
+function AgendaColor({ initial }: { initial?: string }) {
+  const [color, setColor] = useState(
+    initial && /^#[0-9a-f]{6}$/i.test(initial) ? initial : colors[0][1],
+  );
   return (
     <fieldset className="hs-swatches">
       <legend>Warna agenda</legend>
@@ -520,8 +535,8 @@ function AgendaColor() {
   );
 }
 
-function EventElements({ p, id }: { p: Doc; id?: string }) {
-  const [choice, select] = useState<string[]>(id ? [id] : []);
+function EventElements({ p, initial }: { p: Doc; initial: string[] }) {
+  const [choice, select] = useState<string[]>(initial);
   const [term, query] = useState('');
   const search = term.toLowerCase().trim();
   const entries = categoryIds(p)
@@ -594,18 +609,69 @@ function EventElements({ p, id }: { p: Doc; id?: string }) {
     </fieldset>
   );
 }
+function EditEvent({
+  p,
+  editing,
+  change,
+  select,
+}: {
+  p: Doc;
+  editing: EventTarget;
+  change: Action;
+  select?: (date: string) => void;
+}) {
+  const [open, show] = useState(false);
+  const label = 'flag' in editing ? 'Edit batas' : 'Edit agenda';
+  return (
+    <>
+      <button
+        type="button"
+        className="hs-event-edit"
+        aria-label={label}
+        title={label}
+        aria-description="Perbarui tanggal, elemen terkait atau catatan untuk seluruh rentang kegiatan ini."
+        onClick={() => show(true)}
+      >
+        <PencilSimple />
+      </button>
+      {open && (
+        <Modal name={label} close={() => show(false)}>
+          <EventForm
+            p={p}
+            editing={editing}
+            date=""
+            apply={(fn, start) => {
+              const issue = change(fn, 'Perubahan kalender disimpan di draf.');
+              if (!issue) {
+                select?.(start);
+                show(false);
+              }
+              return issue;
+            }}
+          />
+        </Modal>
+      )}
+    </>
+  );
+}
 function EventForm({
   p,
   date,
   apply,
   id,
+  editing,
 }: {
   p: Doc;
   date: string;
-  apply: (fn: (q: Doc) => void) => void;
+  apply: (fn: (q: Doc) => void, start: string) => void | string;
+  editing?: EventTarget;
   id?: string;
 }) {
-  const [kind, set] = useState(id ? 'flag' : 'fitting');
+  const event =
+    editing && 'index' in editing ? board(p).main.calendar.events[editing.index] : undefined;
+  const flag = editing && 'flag' in editing ? p.contents.redflag[editing.flag] : undefined;
+  const initial = flag || event;
+  const [kind, set] = useState(event?.type || (flag || id ? 'flag' : 'fitting'));
   const [err, say] = useState('');
   return (
     <form
@@ -627,9 +693,21 @@ function EventForm({
           );
           return;
         }
-        apply((q) =>
-          addEvent(q, kind, start, end, ids, String(f.get('note')), String(f.get('color') || '')),
+        const issue = apply(
+          (q) =>
+            addEvent(
+              q,
+              kind,
+              start,
+              end,
+              ids,
+              String(f.get('note')),
+              String(f.get('color') || ''),
+              editing,
+            ),
+          start,
         );
+        if (issue) say(issue);
       }}
     >
       <label>
@@ -642,6 +720,9 @@ function EventForm({
           onChange={(e) => set(e.target.value)}
         >
           <option value="flag">Batas ketersediaan · Red Flag</option>
+          {event && !Object.hasOwn(eventNames, event.type) && (
+            <option value={event.type}>{event.type}</option>
+          )}
           {Object.entries(eventNames).map(([k, n]) => (
             <option value={k} key={k}>
               {n}
@@ -649,7 +730,7 @@ function EventForm({
           ))}
         </select>
       </label>
-      {kind !== 'flag' && <AgendaColor />}
+      {kind !== 'flag' && <AgendaColor initial={event?.color} />}
       <div className="grid2">
         <label>
           Tanggal
@@ -659,7 +740,7 @@ function EventForm({
             name="start"
             type="date"
             required
-            defaultValue={date}
+            defaultValue={initial ? iso(initial.startDate) : date}
           />
         </label>
         <label>
@@ -668,26 +749,33 @@ function EventForm({
             data-example="14 Januari untuk kegiatan tanggal 12–14 Januari"
             aria-description="Isi tanggal terakhir bila kegiatan berlangsung beberapa hari."
             name="end"
+            defaultValue={
+              initial && initial.endDate !== initial.startDate ? iso(initial.endDate) : ''
+            }
             type="date"
           />
         </label>
       </div>
-      <EventElements p={p} id={id} />
+      <EventElements
+        p={p}
+        initial={event?.elements || (flag ? [flag.elementId] : id ? [id] : [])}
+      />
       <label>
         Catatan internal
         <input
           data-example="Lokasi tutup untuk perawatan"
           aria-description="Jelaskan keperluan atau alasan batas waktu agar kru dapat menindaklanjuti."
           name="note"
+          defaultValue={initial?.note}
           maxLength={300}
         />
       </label>
       {err && <p role="alert">{err}</p>}
       <button
-        aria-description="Masukkan kegiatan ke kalender dan periksa apakah ada jadwal yang bentrok."
+        aria-description="Simpan rincian kegiatan di kalender lalu periksa apakah ada jadwal yang bentrok."
         className="solid"
       >
-        Simpan agenda
+        {editing ? 'Simpan perubahan' : 'Simpan agenda'}
       </button>
     </form>
   );
@@ -1040,14 +1128,77 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
   );
 }
 
+function PropertyFields({ properties }: { properties: Record<string, string> }) {
+  const [rows, set] = useState(() => [
+    ...Object.entries(properties).filter(([key]) => key !== 'actor'),
+    ['', ''],
+  ]);
+  return (
+    <fieldset className="hs-properties">
+      <legend>Properti tambahan</legend>
+      {rows.map(([key, value], i) => (
+        <div className="hs-property" key={i}>
+          <label>
+            Nama properti
+            <input
+              name="property"
+              maxLength={45}
+              placeholder="Ukuran kostum"
+              value={key}
+              required={!!value}
+              aria-description="Beri nama untuk informasi tambahan seperti ukuran kostum, atau ubah nama yang sudah ada."
+              data-example="Ukuran kostum"
+              onChange={(e) =>
+                set(rows.map((pair, j) => (i === j ? [e.target.value, value] : pair)))
+              }
+            />
+          </label>
+          <label>
+            Nilai
+            <input
+              name="value"
+              maxLength={180}
+              placeholder="M"
+              value={value}
+              required={!!key}
+              aria-description="Catat rincian untuk properti di sampingnya. Gunakan ikon tempat sampah untuk melepas satu baris."
+              data-example="M untuk ukuran kostum"
+              onChange={(e) => set(rows.map((pair, j) => (i === j ? [key, e.target.value] : pair)))}
+            />
+          </label>
+          <button
+            type="button"
+            className="lined"
+            aria-label={'Hapus properti ' + (key || String(i + 1))}
+            aria-description="Keluarkan baris ini dari isian. Perubahan berlaku setelah menekan Simpan. Tutup formulir untuk membatalkan."
+            disabled={!key && !value && rows.length === 1}
+            onClick={() => set(rows.length === 1 ? [['', '']] : rows.filter((_, j) => j !== i))}
+          >
+            <Trash />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        className="lined"
+        aria-description="Tambahkan satu baris nama dan nilai properti sebelum menyimpan."
+        onClick={() => set([...rows, ['', '']])}
+      >
+        <Plus />
+        Tambah properti
+      </button>
+    </fieldset>
+  );
+}
 export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
   const p = v.source,
     pr = prod(p);
-  const [cid, set] = useState(castGroup(p)),
+  const [selectedCategory, set] = useState(castGroup(p)),
     [key, choose] = useState(''),
     [modal, popup] = useState(''),
     [query, search] = useState(''),
     [err, say] = useState('');
+  const cid = p.contents.category[selectedCategory] ? selectedCategory : castGroup(p);
   const group = p.contents.category[cid],
     list = values(p, cid).filter((e) =>
       (e.name + ' ' + (e.properties.actor || '')).toLowerCase().includes(query.toLowerCase()),
@@ -1060,8 +1211,10 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
     say('');
   };
   const apply = (fn: (q: Doc) => void) => {
-    change(fn);
-    close();
+    const issue = change(fn);
+    if (issue) say(issue);
+    else close();
+    return issue;
   };
   return (
     <div className="hs-elements">
@@ -1086,6 +1239,18 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
           >
             <Plus /> Kategori
           </button>
+          {!group.code && (
+            <RecordActions
+              compact
+              kind="kategori"
+              name={group.name}
+              change={change}
+              example="Kendaraan khusus"
+              rename={(q, title) => manageCategory(q, cid, title)}
+              remove={(q) => manageCategory(q, cid)}
+              impact="Kategori hanya bisa dihapus jika semua elemennya sudah dipindahkan atau dihapus."
+            />
+          )}
         </div>
         <div className="hs-line">
           <input
@@ -1201,6 +1366,17 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 <ArrowsLeftRight /> Gabungkan
               </button>
             )}
+            <RecordActions
+              kind="elemen"
+              name={item.name}
+              change={change}
+              remove={(q) => removeElement(q, id)}
+              impact={
+                'Elemen ini dipakai di ' +
+                sheets(p).filter((sh) => assigned(sh, id)).length +
+                ' adegan. Rincian pemakaian, foto dan aturan elemen ikut terhapus. Untuk melepas dari satu adegan saja, buka Breakdown.'
+              }
+            />
           </div>
           {(pr.links?.[id] || []).map((x) => (
             <div className="hs-row" key={x}>
@@ -1227,6 +1403,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             .map(([k, f]) => (
               <div className="hs-row" key={k}>
                 <Warning /> {iso(f.startDate)} – {iso(f.endDate)} · {f.note}
+                <EditEvent p={p} editing={{ flag: k }} change={change} />
                 <button
                   aria-description="Cabut batas ketersediaan ini lalu cek kembali kendala jadwal."
                   aria-label="Hapus batas"
@@ -1497,6 +1674,27 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                   say('Nama kosong atau sudah digunakan.');
                   return;
                 }
+                const props: Record<string, string> = {};
+                const vals = f.getAll('value').map((v) => String(v).trim());
+                for (const [i, k] of f.getAll('property').entries()) {
+                  const key = String(k).trim(),
+                    value = vals[i];
+                  if (!key && !value) continue;
+                  if (
+                    !key ||
+                    !value ||
+                    ['actor', '__proto__', 'constructor', 'prototype'].includes(
+                      key.toLowerCase(),
+                    ) ||
+                    Object.keys(props).some((x) => x.toLowerCase() === key.toLowerCase())
+                  ) {
+                    say(
+                      'Isi nama dan nilai tiap properti. Gunakan nama berbeda dan hindari kata khusus seperti actor.',
+                    );
+                    return;
+                  }
+                  props[key] = value;
+                }
                 apply((q) => {
                   if (isCat) {
                     const k = crypto.randomUUID();
@@ -1509,15 +1707,10 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                   } else if (editing) {
                     const el = q.contents.element[id];
                     el.name = text;
-                    const property = String(f.get('property') || '').trim();
-                    if (
-                      property &&
-                      !['actor', '__proto__', 'constructor', 'prototype'].includes(property)
-                    ) {
-                      const value = String(f.get('value') || '').trim();
-                      if (value) el.properties[property] = value;
-                      else delete el.properties[property];
-                    }
+                    el.properties =
+                      group.code !== 'castMember' && el.properties.actor
+                        ? { ...props, actor: el.properties.actor }
+                        : props;
                     if (group.code === 'castMember') el.properties.actor = actor;
                   } else choose(element(q, cid, text, actor));
                   search('');
@@ -1554,36 +1747,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               )}
               {modal === 'Edit elemen' && (
                 <>
-                  <div className="grid2">
-                    <label>
-                      Properti tambahan
-                      <input
-                        data-example="Ukuran kostum"
-                        aria-description="Masukkan jenis informasi tambahan, misalnya ukuran kostum."
-                        name="property"
-                        list="hs-props"
-                        maxLength={45}
-                        placeholder="Ukuran kostum"
-                      />
-                      <datalist id="hs-props">
-                        {[...new Set(values(p, cid).flatMap((x) => Object.keys(x.properties)))]
-                          .filter((k) => k !== 'actor')
-                          .map((k) => (
-                            <option key={k}>{k}</option>
-                          ))}
-                      </datalist>
-                    </label>
-                    <label>
-                      Nilai
-                      <input
-                        data-example="M untuk ukuran kostum"
-                        aria-description="Isi informasi tambahan. Kosongkan untuk menghapus nilai yang dipilih."
-                        name="value"
-                        maxLength={180}
-                        placeholder="Kosongkan untuk hapus"
-                      />
-                    </label>
-                  </div>
+                  <PropertyFields properties={item.properties} />
                   <p>Nama akan berubah di semua adegan yang memakai ID ini.</p>
                 </>
               )}
@@ -1635,12 +1799,15 @@ export function ReportView({
     [groupDay, grouped] = useState(false),
     [clashes, onlyClashes] = useState(false),
     [summary, append] = useState(true);
-  const report = planReport(p, which, cid, which === 10 ? '' : unit, from, to, {
-    combine,
-    department: which === 2 || which === 3 ? department : '',
-    groupDay,
-    clashes,
-  });
+  const makeReport = (numericMinutes = false) =>
+    planReport(p, which, cid, which === 10 ? '' : unit, from, to, {
+      numericMinutes,
+      combine,
+      department: which === 2 || which === 3 ? department : '',
+      groupDay,
+      clashes,
+    });
+  const report = makeReport();
   const docs = which === 5 && summary ? [report, planReport(p, 6, cid, unit, from, to)] : [report];
   const doc = { ...report, sections: docs.flatMap((d) => d.sections) };
   const invalid = !!(from && to && from > to);
@@ -1686,7 +1853,7 @@ export function ReportView({
     }
   }
   const save = (kind: string) =>
-    output(doc, prod(p).template.paper, kind)
+    output(kind === 'csv' && which === 0 ? makeReport(true) : doc, prod(p).template.paper, kind)
       .then(say)
       .catch((e) => say(String(e)));
   return (
@@ -1835,18 +2002,18 @@ export function ReportView({
           )}
           <div className="hs-exports">
             <button
-              aria-description="Unduh tabel yang bisa diolah di Excel. Periksa rentang tanggal dan data bila tombol redup."
+              aria-description="Unduh tabel Excel. Jadwal ringkas memakai total menit agar mudah dijumlahkan."
               className="lined"
               disabled={invalid || !hasData}
               onClick={() => {
-                downloadExcel(docs);
+                downloadExcel(which === 0 ? [makeReport(true)] : docs);
                 say('Unduhan Excel disiapkan.');
               }}
             >
               <DownloadSimple /> Excel
             </button>
             <button
-              aria-description="Unduh data untuk diimpor ke aplikasi lain. Periksa rentang tanggal dan data bila tombol redup."
+              aria-description="Unduh tabel CSV untuk aplikasi lain. Durasi pada Jadwal ringkas berupa total menit."
               className="lined"
               disabled={invalid || !hasData}
               onClick={() => save('csv')}

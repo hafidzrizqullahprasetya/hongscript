@@ -1,3 +1,5 @@
+import { RecordActions } from './RecordActions';
+import { manageLane } from './manage';
 import { useState } from 'react';
 import { ArrowRight, CalendarBlank, CheckCircle, Plus } from '@phosphor-icons/react';
 import { type Doc } from './model';
@@ -55,6 +57,20 @@ export function LanePanel({
                 Buka <ArrowRight />
               </button>
             )}
+            <RecordActions
+              compact
+              kind="subpapan"
+              name={laneTitle(g)}
+              change={change}
+              example="Unit malam"
+              rename={(q, title) => manageLane(q, laneKey(g), title)}
+              remove={
+                g === lanes[0] || laneKey(g) === 'main'
+                  ? undefined
+                  : (q) => manageLane(q, laneKey(g))
+              }
+              impact="Kalender, agenda, banner dan pengaturan kru di subpapan ini ikut terhapus. Pindahkan dulu adegan ke subpapan lain atau Cadangan."
+            />
           </section>
         ))}
       </div>
