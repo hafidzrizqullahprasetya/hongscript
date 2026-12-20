@@ -18,6 +18,15 @@ Untuk memakai naskah sendiri, pilih **Buat proyek**, isi judul dan zona waktu pr
 
 ![Daftar bab dan petunjuk per tombol](penjadwalan/alur.png)
 
+## Mengisi formulir
+
+Klik atau sentuh kolom, atau pindah dengan Tab. Panel bergambar lampu di bawah judul formulir mengikuti kolom yang dipilih. Baca fungsinya, status isian dan contoh sebelum mengetik. Contoh hanya petunjuk. Nilainya tidak otomatis dimasukkan ke proyek. Pilih panah di kanan untuk meringkas panel atau membukanya kembali.
+
+- **Wajib** perlu diisi. Saat menyimpan, periksa kolom yang ditandai dan ikuti pesan koreksi.
+- **Opsional** boleh dikosongkan. Pada beberapa fitur seperti Cari dan ganti, mengosongkan nilai pengganti berarti menghapus teks yang cocok.
+- **Pilihan** menjelaskan dampak daftar, penggeser atau centang. **Terkunci** menunjukkan nilai yang diatur di tempat lain.
+- Pada filter, pencarian dan panel lain, buka **Fungsi tombol** atau **?** untuk melihat contoh dan arti kolom. Buka bagian seperti **Detail produksi** dahulu agar isiannya masuk daftar.
+
 ## Menambahkan adegan pertama
 
 Jika sudah memiliki berkas, pilih **Impor naskah**. Tinjau nomor dan nama pemain. Untuk proyek kosong, tujuan awal **Belum terjadwal** langsung memasukkan baris ke Papan tanpa tanggal. Jika proyek sudah berisi adegan, tujuan awal **Cadangan** menyisihkan tambahan sampai kamu siap menjadwalkannya. Periksa tujuan sebelum menekan **Tambahkan**.
@@ -92,7 +101,20 @@ Di ponsel tekan nomor strip untuk membuka rincian. Tombol tiga titik di dekat pe
 
 Dua papan bisa menampilkan naskah atau alternatif untuk perbandingan, serta Cadangan dan subpapan lain sebagai tujuan perpindahan strip. Alternatif merekam urutan, subpapan, kalender dan agenda. Rincian adegan tetap dipakai bersama. Adegan baru masuk cadangan pada alternatif lama. Gunakan Subpapan untuk tim dengan kalender mandiri. Atur unit adalah label pada lembar adegan dan tidak memindahkan strip antarjadwal.
 
+## Menambah penanda di antara adegan
+
+Pilih adegan di Papan, lalu **Banner** atau **Lainnya → Tambah banner**. Baris penanda muncul sebelum adegan terpilih. Cek pratinjau, lalu pilih **Terapkan ke draf**.
+
+- **Jadwal** menambah waktu. Untuk pindah lokasi selama setengah jam, isi teks “Pindah lokasi ke pasar” dan durasi 30. Gunakan 0 jika hanya butuh penanda.
+- **Unit** merangkum kelompok adegan sampai penanda unit berikutnya atau batas hari. Jam syuting tetap. Beralih kembali ke Jadwal sebelum menerapkan akan menampilkan lagi durasi yang tadi diketik.
+
+<img width="265" alt="Petunjuk waktu cerita di Detail produksi" src="penjadwalan/detail.png"> <img width="265" alt="Pratinjau penanda tiga puluh menit" src="penjadwalan/banner.png">
+
 ## Mencatat agenda dan batas ketersediaan
+
+Tombol panah membuka tanggal 1 pada bulan sebelumnya atau berikutnya. Kotak kosong menjaga posisi hari dalam minggu. Hari kerja dan agenda dari bulan lain hanya terlihat saat bulan tersebut dibuka. Tombol **Hari aktif** kembali ke tanggal adegan terpilih, hari syuting pertama, tanggal awal produksi atau hari ini jika semuanya masih kosong.
+
+![Oktober berakhir di tanggal 31 dan jadwal November tetap di bulan berikutnya](penjadwalan/kalender-bulanan.png)
 
 Klik tanggal di **Kalender**, pilih **Agenda**, lalu pilih jenis, warna dan tanggal. Di **Elemen terkait**, cari nama pemain atau kategori dan centang hasilnya. Pilihan tetap terlihat di atas kolom pencarian saat mencari nama berikutnya. Tekan **×** di samping nama yang ingin dilepas. Klik **Simpan agenda**. Dari tab **Elemen**, tombol **Red Flag** membuka formulir yang sama dengan elemen aktif terpilih.
 
@@ -128,6 +150,7 @@ Jalankan dari akar repositori setelah memasang dependensi desktop. Gunakan lingk
 |---|---|---|
 | Kontrol aktif | `npm --prefix desktop test` | Tes TypeScript mengikuti komponen dari main.tsx. Setiap tombol, kolom, pilihan dan pembuka rincian yang dirujuk harus memiliki penjelasan. |
 | Bantuan | `node scripts/check-controls.cjs http://localhost:5188` | Tautan dari beranda, pencarian, sorotan aman, formulir, enam tab, menu kontekstual, 12 laporan dan perubahan ukuran layar. |
+| Isian dan bulan | `node scripts/check-fields.cjs http://localhost:5188` | Perubahan fokus dan contoh, validasi, pratinjau dan koreksi banner, navigasi kalender utama dan panel kecil hingga Februari 2028. |
 | Satu produksi | `node scripts/check-crew-flow.cjs http://localhost:5188` | Impor teks dan FDX, koreksi nomor, pembatalan, pemain berhalangan, penjadwalan, koreksi tanggal, DOOD, PDF, Excel, CSV serta pemulihan dari JSON. |
 
 Kedua skrip Playwright memakai profil sementara. Verifikasi akun daring nyata dan pengalaman kru di lokasi memerlukan sesi terpisah.

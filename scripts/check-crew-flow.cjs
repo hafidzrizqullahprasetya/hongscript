@@ -49,7 +49,14 @@ async function run(browser, width) {
     await click('Tinjau naskah');
     assert.ok(await button('Tambahkan 2 adegan').isDisabled());
     const line = (label) => modal.getByLabel(label, { exact: true });
+    await modal.getByText(/Nomor sudah digunakan/).waitFor();
     await line('Nomor').last().fill('2');
+    const estimate = modal.locator('input[type=number]').first();
+    await estimate.clear();
+    assert.equal(await estimate.inputValue(), '');
+    await modal.getByText(/angka bulat/).waitFor();
+    assert.ok(await button('Tambahkan 2 adegan').isDisabled());
+    await estimate.fill('60');
     await line('Pemain').first().fill('NARA');
     await line('Pemain').last().fill('NARA, BIMA');
     assert.equal(await modal.getByRole('combobox', { name: 'Tujuan' }).inputValue(), '0');
@@ -59,15 +66,13 @@ async function run(browser, width) {
     await shot('first');
     await click('Tutup petunjuk');
     await click('Impor naskah');
-    await modal
-      .locator('input[type=file]')
-      .setInputFiles({
-        name: 'uji.fdx',
-        mimeType: 'text/xml',
-        buffer: Buffer.from(
-          '<FinalDraft><Content><Paragraph Type="Scene Heading" Number="3"><Text>INT. KAMAR - MALAM</Text></Paragraph><Paragraph Type="Character"><Text>BIMA</Text></Paragraph></Content></FinalDraft>',
-        ),
-      });
+    await modal.locator('input[type=file]').setInputFiles({
+      name: 'uji.fdx',
+      mimeType: 'text/xml',
+      buffer: Buffer.from(
+        '<FinalDraft><Content><Paragraph Type="Scene Heading" Number="3"><Text>INT. KAMAR - MALAM</Text></Paragraph><Paragraph Type="Character"><Text>BIMA</Text></Paragraph></Content></FinalDraft>',
+      ),
+    });
     assert.equal(await modal.getByRole('combobox', { name: 'Tujuan' }).inputValue(), '1');
     assert.equal(await line('Pemain').first().inputValue(), 'BIMA');
     await click('Tambahkan 1 adegan');

@@ -16,7 +16,7 @@ export const workflow: Chapter[] = [
     steps: [
       [
         'Beranda → Buat proyek',
-        'Untuk produksi baru, ketik judul, misalnya Senja di Glodok. Pilih WIB, WITA atau WIT sesuai lokasi kerja agar jam kru terbaca dalam zona yang benar.',
+        'Untuk produksi baru, ketik judul, misalnya Senja di Glodok. Pilih WIB, WITA atau WIT sesuai lokasi syuting. Pilih kolom untuk membaca petunjuk dan contoh di bawah judul formulir. Isian Wajib perlu dilengkapi.',
       ],
       [
         'Hari pertama → Buat proyek',
@@ -151,7 +151,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Pecah → Terapkan pemecahan',
-        'Jika satu adegan perlu direkam terpisah, bagi nomor, halaman dalam satuan 1/8, menit, set dan pemain. Nomor pertama mempertahankan acuan awal. Periksa jumlah seluruh bagian dan kebutuhan yang disalin.',
+        'Bagi adegan menjadi tiga bagian. Periksa nomor, halaman dalam satuan 1/8, menit, set dan pemain tiap bagian. Nomor pertama mempertahankan acuan awal. Periksa jumlah seluruh bagian dan kebutuhan yang disalin.',
       ],
       [
         'Papan → Lainnya → Cari dan ganti',
@@ -303,7 +303,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Banner → Jadwal',
-        'Sisipkan penanda sebelum adegan aktif. Isi nama seperti Istirahat makan dan durasi menit. Jenis ini menambah waktu sehingga jam berikutnya dapat bergeser.',
+        'Sisipkan penanda sebelum adegan aktif. Isi Istirahat makan dan 30 menit. Periksa pratinjau +30 menit sebelum menerapkan. Jam adegan berikutnya di hari itu ikut bergeser.',
       ],
       [
         'Banner → Unit',
@@ -353,7 +353,7 @@ export const workflow: Chapter[] = [
     steps: [
       [
         'Kalender → panah bulan → pilih tanggal',
-        'Kalender menampilkan bulan produksi. Gunakan Hari aktif untuk kembali ke tanggal acuan. Klik tanggal untuk membaca adegan, kegiatan dan hambatan di panel rincian.',
+        'Hanya tanggal pada bulan yang dipilih terlihat. Panah membuka tanggal 1 bulan tujuan. Gunakan Hari aktif untuk kembali ke tanggal acuan. Klik tanggal untuk membaca adegan, kegiatan dan hambatan di panel rincian.',
       ],
       [
         'Hari kerja → Mulai produksi',

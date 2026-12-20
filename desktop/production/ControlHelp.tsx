@@ -56,8 +56,26 @@ export const screens = {
 export const workspaceTabs = Object.keys(screens) as Screen[];
 type Entry = { name: string; text: string; node: HTMLElement; disabled: boolean };
 const selector = '[aria-description]';
+
+function explanation(node: HTMLElement) {
+  const help = node.getAttribute('aria-description')?.trim();
+  if (!help || !node.dataset.example) return help;
+  return fieldKind(node) + ' · ' + help + ' Contoh — ' + node.dataset.example;
+}
 const textOf = (s?: string | null) => s?.replace(/\s+/g, ' ').trim();
-function caption(el: HTMLElement) {
+export function fieldKind(el: HTMLElement) {
+  if (el.matches(':disabled')) return 'Belum aktif';
+  if (el.hasAttribute('readonly')) return 'Terkunci';
+  if (el.matches(':required')) return 'Wajib';
+  if (el.dataset.fieldKind) return el.dataset.fieldKind;
+  if (el.matches('input[type=search]')) return 'Pencarian';
+  if (el.matches('select,input[type=checkbox],input[type=color],input[type=range]'))
+    return 'Pilihan';
+  if (el.matches('input[type=file]')) return 'Berkas';
+  return 'Opsional';
+}
+
+export function caption(el: HTMLElement) {
   const label = el.closest('label');
   const input = el.matches('input,textarea,select');
   if (el.closest('.hs-reports .hs-list'))
@@ -95,7 +113,7 @@ function entries(root: HTMLElement) {
     if (!target.getClientRects().length || getComputedStyle(target).visibility === 'hidden')
       continue;
     const name = caption(node),
-      text = node.getAttribute('aria-description')?.trim();
+      text = explanation(node);
     if (!text) continue;
     const key = name + '\n' + text;
     if (!rows.has(key))
@@ -187,6 +205,7 @@ export function ControlHelp({ context, compact = false }: { context: string; com
               <label>
                 <MagnifyingGlass />
                 <input
+                  data-example="Durasi atau cetak"
                   type="search"
                   aria-label="Cari fungsi"
                   aria-description="Cari nama tombol atau kata dalam penjelasannya."
@@ -269,10 +288,11 @@ export function useControlTips() {
       hide();
       if (
         !el ||
-        el.closest('.hc-sheet') ||
+        el.closest('.hc-sheet,.hs-month-grid,.hc-guide') ||
         (e instanceof PointerEvent && (e.pointerType !== 'mouse' || e.buttons !== 0)) ||
-        (e.type === 'focusin' && !el.matches(':focus-visible')) ||
-        (el.matches('input,textarea') && document.activeElement === el)
+        (e.type === 'focus' && !el.matches(':focus-visible,[data-example]')) ||
+        (el.hasAttribute('data-example') &&
+          el.closest('.popup')?.querySelector('.hc-guide:not([hidden])'))
       )
         return;
       owner = el;
@@ -287,7 +307,7 @@ export function useControlTips() {
           const box = (
             el.getClientRects().length ? el : el.closest('label')!
           ).getBoundingClientRect();
-          tip.textContent = el.getAttribute('aria-description');
+          tip.textContent = explanation(el) || '';
           tip.hidden = false;
           const { offsetWidth: w, offsetHeight: h } = tip;
           tip.style.left =
@@ -296,18 +316,18 @@ export function useControlTips() {
             (box.bottom + h + 10 < innerHeight ? box.bottom + 7 : Math.max(5, box.top - h - 7)) +
             'px';
         },
-        e.type === 'focusin' ? 350 : 600,
+        e.type === 'focus' ? 350 : 600,
       );
     }
     function out(e: PointerEvent) {
       if (!(e.relatedTarget instanceof Node && owner?.contains(e.relatedTarget))) hide();
     }
     function key(e: KeyboardEvent) {
-      if (e.key === 'Escape') hide();
+      if (e.key === 'Escape' || owner?.hasAttribute('data-example')) hide();
     }
     document.addEventListener('pointerover', queue);
     document.addEventListener('pointerout', out);
-    document.addEventListener('focusin', queue);
+    document.addEventListener('focus', queue, true);
     document.addEventListener('focusout', hide);
     document.addEventListener('pointerdown', hide, true);
     document.addEventListener('scroll', hide, true);
@@ -318,7 +338,7 @@ export function useControlTips() {
       tip.remove();
       document.removeEventListener('pointerover', queue);
       document.removeEventListener('pointerout', out);
-      document.removeEventListener('focusin', queue);
+      document.removeEventListener('focus', queue, true);
       document.removeEventListener('focusout', hide);
       document.removeEventListener('pointerdown', hide, true);
       document.removeEventListener('scroll', hide, true);

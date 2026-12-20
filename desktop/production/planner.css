@@ -857,11 +857,13 @@
 }
 .hs-month-grid {
   flex: 1;
-  grid-template-rows: repeat(6, minmax(84px, 1fr));
+  grid-auto-rows: minmax(84px, 1fr);
 }
-.hs-month-grid button {
+.hs-month-grid > :is(button, .hs-month-blank) {
   border-bottom: 1px solid var(--hp-line);
   border-right: 1px solid var(--hp-line);
+}
+.hs-month-grid button {
   border-radius: 0;
   position: relative;
   display: flex;
@@ -872,9 +874,8 @@
   padding: 7px;
   gap: 3px;
 }
-.hs-month-grid button.outside {
-  color: #aaaab2;
-  background: #fafafb;
+.hs-month-blank {
+  background: #f4f4f7;
 }
 .hs-month-grid button.holiday {
   background: #f6f6f7;
@@ -938,7 +939,7 @@
   border: 0;
 }
 .hs-calendar.small .hs-month-grid {
-  grid-template-rows: repeat(6, minmax(55px, auto));
+  grid-auto-rows: minmax(55px, auto);
 }
 .hs-calendar.small .hs-month-grid button {
   padding: 4px;
@@ -1346,7 +1347,7 @@
     font-size: 16px;
   }
   .hs-month-grid {
-    grid-template-rows: repeat(6, minmax(58px, auto));
+    grid-auto-rows: minmax(58px, auto);
   }
   .hs-month-grid button {
     padding: 3px;

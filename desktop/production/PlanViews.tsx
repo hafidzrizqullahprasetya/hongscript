@@ -28,16 +28,7 @@ import {
   Trash,
 } from '@phosphor-icons/react';
 import { name, prod, sheet, sheets, type Doc, category } from './model';
-import {
-  days,
-  board,
-  laneClashes,
-  calendarDate,
-  dayOffset,
-  slots,
-  dot,
-  planningIssues,
-} from './schedule';
+import { days, board, laneClashes, calendarDate, slots, dot, planningIssues } from './schedule';
 import {
   iso,
   compact,
@@ -75,6 +66,7 @@ const weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 function Categories({ p, value, set }: { p: Doc; value: string; set: (id: string) => void }) {
   return (
     <select
+      data-example="Pemain"
       aria-description="Pilih kelompok yang akan diperiksa, misalnya Pemain atau Properti."
       aria-label="Kategori"
       value={value}
@@ -100,12 +92,17 @@ export function CalendarPanel({
   const p = v.source,
     cal = board(p).main.calendar,
     list = days(p).list;
-  const [date, select] = useState(s.slot?.date || list[0]?.date || iso(cal.prodStart) || now());
+  const activeDate = s.slot?.date || list[0]?.date || iso(cal.prodStart) || now();
+  const [date, select] = useState(activeDate);
   const [modal, setModal] = useState(''),
     [person, setPerson] = useState(''),
     [filter, setFilter] = useState('all');
   const first = date.slice(0, 7) + '-01';
-  const monday = dayOffset(first, -1440 * ((new Date(first).getUTCDay() + 6) % 7));
+  const last = new Date(first);
+  const offset = (last.getUTCDay() + 6) % 7;
+  last.setUTCMonth(last.getUTCMonth() + 1, 0);
+  const dayCount = last.getUTCDate();
+  const cells = Math.ceil((offset + dayCount) / 7) * 7;
   const d = list.find((x) => x.date === date);
   const flags = Object.entries(p.contents.redflag);
   const hit = (sid: string) => !person || assigned(sheet(p, sid), person);
@@ -128,7 +125,7 @@ export function CalendarPanel({
       <div className="hs-month">
         <div className="hs-line">
           <button
-            aria-description="Lihat jadwal satu bulan sebelumnya."
+            aria-description="Buka tanggal 1 bulan sebelumnya."
             aria-label="Bulan sebelumnya"
             onClick={() => shift(-1)}
           >
@@ -142,7 +139,7 @@ export function CalendarPanel({
             })}
           </h2>
           <button
-            aria-description="Lihat jadwal satu bulan sesudahnya."
+            aria-description="Buka tanggal 1 bulan berikutnya."
             aria-label="Bulan berikutnya"
             onClick={() => shift(1)}
           >
@@ -150,15 +147,16 @@ export function CalendarPanel({
           </button>
           <div className="hs-grow" />
           <button
-            aria-description="Kembali ke tanggal adegan terpilih atau hari syuting pertama jika adegan belum dijadwalkan."
+            aria-description="Kembali ke tanggal adegan, hari syuting pertama atau awal produksi. Jika belum diatur, buka hari ini."
             className="hs-today"
-            onClick={() => select(s.slot?.date || list[0]?.date || now())}
+            onClick={() => select(activeDate)}
           >
             <CalendarBlank />
             Hari aktif
           </button>
           {!compactView && (
             <select
+              data-example="Nara"
               aria-description="Tampilkan kegiatan untuk satu pemain atau kebutuhan tertentu."
               aria-label="Filter elemen kalender"
               style={{ maxWidth: 165 }}
@@ -179,6 +177,7 @@ export function CalendarPanel({
           )}
           {!compactView && (
             <select
+              data-example="Kendala untuk mencari bentrok"
               aria-description="Saring isi kalender menurut jenis kegiatan."
               aria-label="Filter kalender"
               value={filter}
@@ -197,8 +196,11 @@ export function CalendarPanel({
           ))}
         </div>
         <div className="hs-month-grid">
-          {Array.from({ length: 42 }, (_, i) => {
-            const key = dayOffset(monday, 1440 * i),
+          {Array.from({ length: cells }, (_, i) => {
+            const number = i - offset + 1;
+            if (number < 1 || number > dayCount)
+              return <span key={'blank-' + i} className="hs-month-blank" aria-hidden="true" />;
+            const key = first.slice(0, 8) + String(number).padStart(2, '0'),
               k = compact(key),
               day = list.find((r) => r.date === key),
               special = cal.specialDays[k],
@@ -209,7 +211,7 @@ export function CalendarPanel({
             const clashes = day ? planningIssues(p, day.day).length : 0;
             return (
               <button
-                aria-description="Periksa syuting, agenda dan kendala pada tanggal pilihan."
+                aria-description="Pilih tanggal untuk melihat jadwal dan kendala. Klik kanan untuk menambah agenda."
                 data-help-group="Tanggal kalender"
                 key={key}
                 aria-label={calendarDate(key)}
@@ -228,19 +230,13 @@ export function CalendarPanel({
                     review({ kind: 'move', sid, before: day.boundary, reserve: false });
                 }}
                 aria-pressed={date === key}
-                className={
-                  key.slice(0, 7) !== date.slice(0, 7)
-                    ? 'outside'
-                    : kind === 'Libur'
-                      ? 'holiday'
-                      : ''
-                }
+                className={kind === 'Libur' ? 'holiday' : ''}
                 onClick={() => {
                   select(key);
                   if (day?.ids.some(hit)) pick(day.ids.find(hit)!);
                 }}
               >
-                <b>{Number(key.slice(-2))}</b>
+                <b>{number}</b>
                 {day && (!person || day.ids.some(hit)) && ['all', 'shoot'].includes(filter) && (
                   <strong>
                     H{day.day}
@@ -415,6 +411,7 @@ export function CalendarPanel({
               <label>
                 Mulai produksi
                 <input
+                  data-example="12 Januari 2027"
                   aria-description="Pilih tanggal yang menjadi acuan hari syuting pertama."
                   type="date"
                   name="start"
@@ -425,6 +422,7 @@ export function CalendarPanel({
               <label>
                 {calendarDate(date)}
                 <select
+                  data-example="Kerja jika hari libur ini tetap dipakai syuting"
                   aria-description="Tetapkan pengecualian pada tanggal ini atau ikuti jadwal mingguan."
                   name="kind"
                   defaultValue={cal.specialDays[compact(date)] || ''}
@@ -442,6 +440,7 @@ export function CalendarPanel({
                 {weekdays.map((day, i) => (
                   <label className="inline" key={day}>
                     <input
+                      data-example="Centang Min untuk libur setiap Minggu."
                       aria-description="Centang hari tanpa syuting yang berulang setiap minggu."
                       name="off"
                       type="checkbox"
@@ -507,6 +506,7 @@ function AgendaColor() {
         <label title="Pilih warna lain" style={{ borderColor: color }}>
           <Palette />
           <input
+            data-example="Biru untuk rapat"
             aria-description="Tentukan warna khusus jika pilihan yang tersedia kurang sesuai."
             type="color"
             aria-label="Pilih warna lain"
@@ -562,6 +562,7 @@ function EventElements({ p, id }: { p: Doc; id?: string }) {
         <input key={key} type="hidden" name="element" value={key} />
       ))}
       <input
+        data-example="Nara"
         aria-description="Cari pemain, barang atau kategori yang terkait dengan agenda."
         type="search"
         autoComplete="off"
@@ -574,6 +575,7 @@ function EventElements({ p, id }: { p: Doc; id?: string }) {
         {entries.map((x) => (
           <label key={x.id}>
             <input
+              data-example="Centang semua pemeran yang ikut fitting."
               aria-description="Pilih nama yang terlibat agar kegiatan muncul di jadwalnya."
               data-help-group="Peserta dan kebutuhan"
               type="checkbox"
@@ -613,12 +615,16 @@ function EventForm({
         const start = String(f.get('start')),
           end = String(f.get('end')) || start;
         if (end < start) {
-          say('Periksa urutan tanggal.');
+          say(
+            'Tanggal akhir tidak boleh mendahului tanggal mulai. Untuk satu hari, kosongkan kolom Sampai.',
+          );
           return;
         }
         const ids = f.getAll('element').map(String);
         if (kind === 'flag' && !ids.length) {
-          say('Pilih elemen terlebih dahulu.');
+          say(
+            'Centang pemain atau kebutuhan di Elemen terkait agar Red Flag bisa mendeteksi bentrok.',
+          );
           return;
         }
         apply((q) =>
@@ -629,6 +635,7 @@ function EventForm({
       <label>
         Jenis
         <select
+          data-example="Red Flag saat pemeran berhalangan"
           aria-description="Pilih jenis kegiatan. Gunakan Red Flag saat pemain atau barang tidak tersedia."
           data-initial=""
           value={kind}
@@ -647,6 +654,7 @@ function EventForm({
         <label>
           Tanggal
           <input
+            data-example="12 Januari 2027"
             aria-description="Tentukan hari pertama kegiatan atau batas ketersediaan."
             name="start"
             type="date"
@@ -657,6 +665,7 @@ function EventForm({
         <label>
           Sampai (opsional)
           <input
+            data-example="14 Januari untuk kegiatan tanggal 12–14 Januari"
             aria-description="Isi tanggal terakhir bila kegiatan berlangsung beberapa hari."
             name="end"
             type="date"
@@ -667,6 +676,7 @@ function EventForm({
       <label>
         Catatan internal
         <input
+          data-example="Lokasi tutup untuk perawatan"
           aria-description="Jelaskan keperluan atau alasan batas waktu agar kru dapat menindaklanjuti."
           name="note"
           maxLength={300}
@@ -789,6 +799,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
         {unitChoice}
         <Categories p={p} value={cid} set={set} />
         <select
+          data-example="Terbanyak bekerja"
           aria-description="Urutkan daftar nama untuk membaca tabel sesuai keperluan divisi."
           aria-label="Urutan DOOD"
           value={order}
@@ -839,6 +850,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
                 <label key={i}>
                   Urutan {i + 2}
                   <select
+                    data-example="Nama A–Z setelah jumlah hari kerja"
                     aria-description="Pilih pembanding tambahan bila aturan urutan sebelumnya menghasilkan nilai sama."
                     name={'sort' + (i + 1)}
                     defaultValue={key}
@@ -858,6 +870,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
                   <label key={k}>
                     {v}
                     <input
+                      data-example={k + ' untuk ' + v.toLowerCase()}
                       aria-description="Gunakan satu sampai empat huruf atau angka yang dikenali kru untuk status ini."
                       name={k}
                       required
@@ -984,6 +997,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           >
             <label className="inline">
               <input
+                data-example="Senin dan Rabu syuting, Selasa menunggu."
                 aria-description="Hitung hari di antara dua panggilan sebagai hari tunggu."
                 type="checkbox"
                 name="hold"
@@ -993,6 +1007,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
             </label>
             <label className="inline">
               <input
+                data-example="Aktifkan untuk jeda panjang antarjadwal pemain."
                 aria-description="Tandai waktu ketika pemain boleh dilepas dan dipanggil kembali setelah jeda."
                 type="checkbox"
                 name="drop"
@@ -1003,6 +1018,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
             <label>
               Minimal jeda hari kerja
               <input
+                data-example="3 untuk minimal tiga hari kerja"
                 aria-description="Masukkan batas jumlah hari kerja agar jeda bisa dianggap pelepasan."
                 type="number"
                 min="1"
@@ -1073,6 +1089,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
         </div>
         <div className="hs-line">
           <input
+            data-example="Nara"
             aria-description="Temukan karakter, pemeran atau kebutuhan yang sudah ada."
             type="search"
             placeholder="Cari elemen atau pemeran"
@@ -1297,6 +1314,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <label>
                 ID papan untuk {item.name}
                 <input
+                  data-example="12A"
                   aria-description="Nomor ini mewakili nama di papan dan laporan. Pilih nomor yang belum digunakan."
                   name="boardId"
                   readOnly={pr.lockedIds?.includes(id)}
@@ -1307,6 +1325,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               </label>
               <label className="inline">
                 <input
+                  data-example="Kunci ID pemain yang sudah dicetak di jadwal."
                   aria-description="Pertahankan nomor ini bila kategori dinomori ulang."
                   name="lock"
                   type="checkbox"
@@ -1316,6 +1335,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               </label>
               <label className="inline">
                 <input
+                  data-example="Centang setelah memeriksa nomor yang dikunci."
                   aria-description="Atur kembali nomor dalam satu kategori. Nomor yang dikunci tetap sama."
                   name="renumber"
                   type="checkbox"
@@ -1352,6 +1372,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <label>
                 Gabungkan {item.name} ke
                 <select
+                  data-example="Pertahankan Nara saat menggabungkan NARA dan Nara."
                   aria-description="Pilih nama yang dipertahankan. Periksa ejaan dan kategori keduanya sebelum melanjutkan."
                   name="target"
                   required
@@ -1382,6 +1403,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 <UploadSimple /> Pilih foto acuan
                 <small>JPG, PNG atau WebP hingga 1 MB. Hanya untuk proyek ini.</small>
                 <input
+                  data-example="Foto kostum saat latihan"
                   aria-description="Pilih gambar untuk dijadikan rujukan elemen ini."
                   aria-label="Foto acuan"
                   type="file"
@@ -1435,6 +1457,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <label>
                 Elemen pendamping
                 <select
+                  data-example="Helm untuk setiap adegan dengan motor"
                   aria-description="Pilih barang atau orang yang harus disertakan bersama kebutuhan utama."
                   name="target"
                   required
@@ -1504,6 +1527,13 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <label>
                 Nama
                 <input
+                  data-example={
+                    modal === 'Kategori baru'
+                      ? 'Kendaraan'
+                      : group.code === 'castMember'
+                        ? 'Nara'
+                        : 'Motor merah'
+                  }
                   aria-description="Gunakan nama yang mudah dikenali oleh seluruh divisi."
                   name="name"
                   required
@@ -1515,6 +1545,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 <label>
                   Pemeran
                   <input
+                    data-example="Sari Putri untuk karakter Nara"
                     aria-description="Tulis nama orang yang memerankan karakter ini."
                     name="actor"
                     defaultValue={modal === 'Edit elemen' ? item.properties.actor : ''}
@@ -1527,6 +1558,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                     <label>
                       Properti tambahan
                       <input
+                        data-example="Ukuran kostum"
                         aria-description="Masukkan jenis informasi tambahan, misalnya ukuran kostum."
                         name="property"
                         list="hs-props"
@@ -1544,6 +1576,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                     <label>
                       Nilai
                       <input
+                        data-example="M untuk ukuran kostum"
                         aria-description="Isi informasi tambahan. Kosongkan untuk menghapus nilai yang dipilih."
                         name="value"
                         maxLength={180}
@@ -1663,6 +1696,7 @@ export function ReportView({
           <FileText /> Laporan produksi <small>{reportNames.length}</small>
         </h2>
         <select
+          data-example={reportNames[which][0]}
           aria-description={reportHints[which]}
           aria-label="Jenis laporan"
           className="hs-report-picker"
@@ -1703,6 +1737,7 @@ export function ReportView({
           <label>
             Mulai
             <input
+              data-example="12 Januari 2027"
               aria-description="Batasi laporan mulai tanggal ini. Kosongkan untuk menyertakan hari sebelumnya."
               type="date"
               value={from}
@@ -1712,6 +1747,7 @@ export function ReportView({
           <label>
             Sampai
             <input
+              data-example="16 Januari 2027"
               aria-description="Batasi laporan hingga tanggal ini. Kosongkan untuk menyertakan hari berikutnya."
               type="date"
               value={to}
@@ -1722,6 +1758,7 @@ export function ReportView({
           {which === 0 && board(p).lanes.length > 1 && (
             <label className="hs-switch">
               <input
+                data-example="Satukan Unit utama dan Unit kedua."
                 aria-description="Tampilkan jadwal beberapa tim dalam satu laporan ringkas."
                 type="checkbox"
                 checked={combine}
@@ -1732,6 +1769,7 @@ export function ReportView({
           )}
           {(which === 2 || which === 3) && (
             <select
+              data-example="Properti untuk tim artistik"
               aria-description="Pilih kategori kebutuhan untuk laporan divisi tertentu."
               aria-label="Filter kebutuhan"
               value={department}
@@ -1748,6 +1786,7 @@ export function ReportView({
           {which === 3 && (
             <label className="hs-switch">
               <input
+                data-example="Kelompokkan semua adegan Hari 1."
                 aria-description="Gabungkan rincian berdasarkan hari syuting."
                 type="checkbox"
                 checked={groupDay}
@@ -1759,6 +1798,7 @@ export function ReportView({
           {which === 5 && (
             <label className="hs-switch">
               <input
+                data-example="Tampilkan jumlah hari kerja setiap pemain."
                 aria-description="Tambahkan rekap per nama setelah tabel hari kerja."
                 type="checkbox"
                 checked={summary}
@@ -1770,6 +1810,7 @@ export function ReportView({
           {which === 11 && (
             <label className="hs-switch">
               <input
+                data-example="Periksa pemain yang berhalangan saat dijadwalkan."
                 aria-description="Batasi laporan pada kebutuhan yang dijadwalkan saat tidak tersedia."
                 type="checkbox"
                 checked={clashes}

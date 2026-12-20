@@ -65,6 +65,7 @@ export function LanePanel({
           <label>
             Tujuan
             <select
+              data-example="Unit kedua"
               aria-description="Pilih jadwal tim yang akan menerima adegan terpilih."
               value={target}
               onChange={(e) => {
@@ -87,6 +88,7 @@ export function LanePanel({
             <label>
               Jadwal tujuan
               <select
+                data-example="Belum terjadwal"
                 aria-description="Tentukan posisi adegan di subpapan tujuan."
                 value={to}
                 onChange={(e) => place(e.target.value)}
@@ -134,6 +136,7 @@ export function LanePanel({
           <label>
             Nama unit atau blok
             <input
+              data-example="Unit kedua"
               aria-description="Beri nama yang mudah dibedakan, misalnya Unit kedua."
               name="title"
               required
@@ -144,6 +147,7 @@ export function LanePanel({
           <label>
             Tanggal mulai
             <input
+              data-example="12 Januari 2027"
               aria-description="Tentukan tanggal mulai syuting tim ini."
               name="date"
               type="date"

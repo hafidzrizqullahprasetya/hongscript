@@ -115,6 +115,7 @@ export function NewProject({
         <label>
           Judul proyek
           <input
+            data-example="Senja di Glodok"
             aria-description="Beri nama film atau serial agar mudah ditemukan di daftar proyek."
             name="title"
             defaultValue={title}
@@ -129,6 +130,7 @@ export function NewProject({
           <label>
             Zona waktu produksi
             <select
+              data-example="WITA untuk syuting di Bali"
               aria-description="Gunakan zona waktu lokasi syuting untuk membaca jam kerja kru."
               name="zone"
             >
@@ -142,6 +144,7 @@ export function NewProject({
               Hari pertama <small>Opsional</small>
             </span>
             <input
+              data-example="12 Januari 2027"
               aria-description="Pilih tanggal mulai produksi jika sudah disepakati. Kamu bisa mengaturnya di Kalender nanti."
               type="date"
               name="start"
@@ -219,6 +222,7 @@ export function NewScene({
             <label>
               Urutan cerita
               <select
+                data-example="Setelah 12 untuk menyisipkan 12A"
                 aria-description="Tentukan posisi di naskah, misalnya sesudah adegan yang sedang dibuka."
                 name="after"
                 defaultValue={s?.id}
@@ -234,6 +238,7 @@ export function NewScene({
             <label>
               Jadwal syuting
               <select
+                data-example="Belum terjadwal bila tanggal belum pasti"
                 aria-description="Masukkan ke hari syuting tertentu atau biarkan di Belum terjadwal sampai jadwal siap."
                 name="day"
               >
@@ -277,6 +282,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
         <label>
           <MagnifyingGlass />
           <input
+            data-example="Nara atau sepeda"
             aria-description="Cari kebutuhan yang sudah ada sebelum membuat nama baru."
             type="search"
             aria-label="Cari elemen atau pemeran"
@@ -286,6 +292,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           />
         </label>
         <select
+          data-example="Pemain"
           aria-description="Batasi pencarian ke satu kelompok, misalnya Pemain."
           aria-label="Kategori"
           value={group}
@@ -323,6 +330,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           <label>
             Nama elemen atau karakter
             <input
+              data-example="Nara atau sepeda merah"
               aria-description="Pakai nama karakter untuk pemain atau nama barang yang dikenal kru."
               name="label"
               required
@@ -334,6 +342,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           <label>
             Kategori
             <select
+              data-example="Pemain untuk Nara"
               aria-description="Kelompokkan kebutuhan agar muncul di laporan divisi yang sesuai."
               name="group"
               onChange={(e) => editGroup(e.target.value)}
@@ -356,6 +365,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           <label>
             Nama pemeran bila ada
             <input
+              data-example="Sari Putri untuk karakter Nara"
               aria-description="Bedakan nama orang yang berperan dari nama karakter dalam cerita."
               name="actor"
             />

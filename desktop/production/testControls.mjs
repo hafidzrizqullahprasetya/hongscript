@@ -40,6 +40,11 @@ test('Setiap kontrol di antarmuka penjadwalan memiliki penjelasan', (t) => {
           node.attributes.properties.find((p) => p.name?.getText() === key)?.initializer?.getText();
         if (attr('type') !== '"hidden"') {
           counts.set(tag, (counts.get(tag) || 0) + 1);
+          if (['input', 'textarea', 'select'].includes(tag) && !attr('data-example')) {
+            missing.push(
+              node.getSourceFile().fileName.slice(base.length) + ' ' + tag + ' tanpa contoh',
+            );
+          }
           if (!attr('aria-description') || /^["']\s*["']$/.test(attr('aria-description'))) {
             const src = node.getSourceFile();
             missing.push(

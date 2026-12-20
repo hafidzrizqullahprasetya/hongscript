@@ -2,6 +2,8 @@
 
 Di beranda, pilih tahap di **Urutan kerja kru** atau baca [alur kerja lengkap](docs/ruang-jadwal.md). Selama bekerja, pilih **Fungsi tombol** atau ikon **?** untuk mencari kegunaan tombol dan kolom pada layar saat ini. Pilih hasilnya untuk menyorot letaknya tanpa menjalankan tindakan.
 
+Saat mengisi formulir produksi, pilih kolom untuk membaca fungsi dan contoh di bawah judul. Klik tanda panah pada petunjuk untuk meringkasnya. Di Kalender, setiap bulan hanya menampilkan tanggal dan agenda bulan tersebut.
+
 HongScript membantu astrada membedah naskah, menyusun jadwal syuting dan memeriksa ketersediaan pemain.
 
 ## Mulai menyusun jadwal

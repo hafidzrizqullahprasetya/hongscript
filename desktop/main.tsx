@@ -436,6 +436,7 @@ function App() {
               <label className="file">
                 <FileArrowUp /> Buka cadangan (.json / .mmsj)
                 <input
+                  data-example="Senja-di-Glodok.json"
                   aria-description="Pilih berkas .json atau .mmsj. Periksa isinya sebelum membuat salinan lokal."
                   type="file"
                   accept=".json,.mmsj"
@@ -490,6 +491,7 @@ function App() {
                       Proyek di perangkat ini <small>{filteredCopies.length}</small>
                     </label>
                     <input
+                      data-example="Senja"
                       aria-description="Ketik sebagian judul untuk menyaring proyek di perangkat ini."
                       type="search"
                       id="hs-find-file"
@@ -581,6 +583,7 @@ function App() {
       {dialog === 'Cari perintah atau scene' && (
         <>
           <input
+            data-example="12A atau Red Flag"
             aria-description="Cari tindakan, nomor adegan, pemain atau lokasi. Gunakan panah lalu Enter untuk membuka."
             type="search"
             aria-label="Cari perintah atau adegan"

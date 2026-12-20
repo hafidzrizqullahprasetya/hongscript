@@ -1011,7 +1011,7 @@
     line-height: 1.4;
     font-weight: 625;
   }
-  .hp-app .hs-month-grid button:is(.outside, .holiday) b {
+  .hp-app .hs-month-grid button.holiday b {
     color: #747789;
   }
   .hp-app .hs-month-grid button[aria-pressed='true'] b {

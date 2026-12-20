@@ -44,6 +44,7 @@ export function WorkflowReader({
           {workflow.length} bab · {featureCount} petunjuk
         </label>
         <input
+          data-example="Red Flag atau ekspor"
           aria-description="Cari fungsi dengan nama menu, tombol atau istilah seperti Red Flag."
           type="search"
           aria-label="Cari fitur di panduan"
@@ -52,6 +53,7 @@ export function WorkflowReader({
           onChange={(e) => search(e.target.value)}
         />
         <select
+          data-example="Bab 16 untuk laporan pemain"
           aria-description="Pilih bab yang ingin dibaca. Nomornya mengikuti urutan kerja produksi."
           aria-label="Pilih bab"
           value={chapter}

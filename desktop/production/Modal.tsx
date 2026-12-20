@@ -1,5 +1,6 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
+import { FieldGuide } from './FieldGuide';
 import { ControlHelp } from './ControlHelp';
 import { toolInfo } from './Tools';
 import { X, Plus, Check, WarningCircle } from '@phosphor-icons/react';
@@ -121,6 +122,14 @@ export function Modal({
               <X size={18} />
             </Dialog.Close>
           </div>
+          {![
+            'Alur kerja HongScript',
+            'Panduan penjadwalan',
+            'HongFilms AI',
+            'Cari perintah atau scene',
+            'Proyek lokal',
+            'Aksi strip',
+          ].includes(name) && <FieldGuide />}
           {leaving && (
             <div className="summary" role="alert">
               <p>

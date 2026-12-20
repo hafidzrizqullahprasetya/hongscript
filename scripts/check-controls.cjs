@@ -10,7 +10,8 @@ async function check(browser, width) {
   });
   const errors = [],
     seen = new Set();
-  let inspected = 0;
+  let inspected = 0,
+    guided = 0;
   page.on('pageerror', (e) => errors.push(e.message));
   page.setDefaultTimeout(4500);
   const button = (name, root = page) => root.getByRole('button', { name, exact: true });
@@ -30,9 +31,11 @@ async function check(browser, width) {
   async function inspect(label, locate) {
     const root = (await modal.count()) ? modal : page.locator('.hs-home,.hp-app');
     seen.add(label);
-    const report = await root.evaluate((root) => {
+    const report = await root.evaluate(async (root) => {
       const visible = (e) =>
-        e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+        e.getClientRects().length > 0 &&
+        getComputedStyle(e).visibility !== 'hidden' &&
+        !e.closest('details:not([open]) > :not(summary),[hidden]');
       const controls = Array.from(
         root.querySelectorAll('button,summary,input:not([type=hidden]),textarea,select'),
       ).filter(visible);
@@ -46,11 +49,38 @@ async function check(browser, width) {
       )
         .filter((c) => visible(c) && c.scrollWidth > c.clientWidth + 2)
         .map((c) => c.className || c.textContent);
-      return { n: controls.length, missing, clipped };
+      const fields = controls.filter((c) => c.matches('input,textarea,select'));
+      const examples = [];
+      const bar = root.querySelector('.hc-guide');
+      let checked = 0;
+      for (const field of fields) {
+        const sample = field.dataset.example?.trim();
+        if (!sample) missing.push(field.outerHTML.slice(0, 120));
+        else examples.push(sample);
+        if (!bar || field.matches(':disabled') || field.tabIndex < 0) continue;
+        field.focus({ preventScroll: true });
+        if (document.activeElement !== field) continue;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if (
+          !visible(bar) ||
+          !bar.textContent.includes(sample) ||
+          !bar.textContent.includes(field.getAttribute('aria-description')) ||
+          bar.scrollWidth > bar.clientWidth + 1
+        ) {
+          missing.push({
+            field: field.getAttribute('name') || field.getAttribute('aria-label'),
+            sample,
+            text: bar.textContent,
+          });
+        }
+        checked++;
+      }
+      return { n: controls.length, missing, clipped, examples, checked };
     });
     assert.deepEqual(report.missing, [], label + ' kontrol tanpa penjelasan');
     assert.deepEqual(report.clipped, [], label + ' terpotong');
     inspected += report.n;
+    guided += report.checked;
     await click('Fungsi tombol', root);
     await sheet.waitFor();
     assert.ok(await sheet.locator('.hc-results button').count(), label);
@@ -61,6 +91,9 @@ async function check(browser, width) {
       ),
       label,
     );
+    const help = await sheet.locator('.hc-results').textContent();
+    for (const example of report.examples)
+      assert.ok(help.includes(example), label + ' tidak memuat contoh ' + example);
     const unknown = await sheet.locator('.hc-results strong').allTextContents();
     assert.ok(!unknown.includes('Isian'), label + ' kolom tanpa nama');
     if (['Beranda', 'Papan', 'Edit', 'Laporan'].includes(label)) await screenshot('help-' + label);
@@ -126,6 +159,11 @@ async function check(browser, width) {
           await click(act);
           await modal.waitFor();
           await inspect(act);
+          if (act === 'Tambah elemen') {
+            const add = modal.locator('.hs-bank-new');
+            if (!(await add.evaluate((d) => d.open))) await add.locator('summary').click();
+            await inspect('Formulir elemen baru', 'Nama elemen atau karakter');
+          }
           if (act === 'Tambah adegan' || act === 'Edit') {
             const detail = button('Detail produksi', modal);
             if ((await detail.getAttribute('aria-expanded')) === 'false') await detail.click();
@@ -215,6 +253,16 @@ async function check(browser, width) {
         }
       }
       if (name === 'Kalender') {
+        // This project has H4 on October 29 and H5 on November 2.
+        const month = page.locator('.hs-month-grid');
+        await click('Bulan berikutnya');
+        assert.match(await month.innerText(), /\bH5\b/);
+        assert.doesNotMatch(await month.innerText(), /\bH4\b/);
+        await click('Bulan sebelumnya');
+        assert.equal(await month.locator('[aria-pressed=true] b').innerText(), '1');
+        assert.match(await month.innerText(), /\bH4\b/);
+        assert.doesNotMatch(await month.innerText(), /\bH5\b/);
+        await click('Hari aktif');
         for (const act of ['Agenda', 'Hari kerja']) {
           await click(act);
           await modal.waitFor();
@@ -315,7 +363,15 @@ async function check(browser, width) {
     await dismiss();
     assert.equal(await nav.locator('[aria-current]').textContent(), 'Breakdown');
     assert.deepEqual(errors, []);
-    console.log(width, seen.size, 'tampilan', inspected, 'kontrol teramati');
+    console.log(
+      width,
+      seen.size,
+      'tampilan',
+      inspected,
+      'kontrol teramati',
+      guided,
+      'isian difokuskan',
+    );
   } catch (err) {
     console.error(width, [...seen].slice(-3), errors);
     await screenshot('fail');

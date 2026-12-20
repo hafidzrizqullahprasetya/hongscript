@@ -421,6 +421,7 @@ export function HongAgent({
               (loggedIn ? (
                 <label className="hai-consent">
                   <input
+                    data-example="Biarkan kosong untuk perintah lokal."
                     aria-description="Izinkan pengolahan teks ide cerita pada layanan penulisan. Perintah terstruktur tetap bisa dipakai tanpa izin ini."
                     type="checkbox"
                     checked={consent}
@@ -440,6 +441,8 @@ export function HongAgent({
               }}
             >
               <textarea
+                data-example="Ubah durasi adegan 1 menjadi 45 menit."
+                data-field-kind="Perintah"
                 aria-description="Tulis tujuan, nomor adegan, durasi dan tanggal yang diperlukan. Shift + Enter membuat baris baru."
                 ref={field}
                 rows={3}

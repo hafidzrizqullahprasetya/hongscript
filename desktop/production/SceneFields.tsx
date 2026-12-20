@@ -14,9 +14,8 @@ import type { dimensions, SceneSpec } from './projects';
 
 type Dimension = (typeof dimensions)[number];
 const dimensionHelp: Record<Dimension, string> = {
-  set: 'Tulis tempat sesuai cerita, misalnya Kedai Ratih. Lokasi syuting diisi terpisah.',
-  location:
-    'Tulis tempat kru benar-benar syuting, misalnya Ruko Tebet. Gunakan ejaan yang sama untuk satu lokasi.',
+  set: 'Isi nama tempat seperti di naskah. Alamat syuting diisi di Detail produksi.',
+  location: 'Tulis tempat kru merekam adegan. Pakai ejaan yang sama untuk satu lokasi.',
   unit: 'Pilih tim yang merekam adegan ini agar jadwal bisa disaring per unit.',
   sequence: 'Kelompokkan nomor adegan menurut episode film atau serial.',
   scriptDay: 'Tentukan hari dalam cerita untuk menjaga kesinambungan kostum dan properti.',
@@ -67,6 +66,7 @@ export function SceneFields({
           {k === 'set' && <FilmStrip />}
           {k === 'location' && <MapPin />}
           <input
+            data-example={example}
             aria-description={dimensionHelp[k]}
             name={k}
             aria-label={title}
@@ -95,7 +95,8 @@ export function SceneFields({
           <span className="hs-control">
             <Hash />
             <input
-              aria-description="Ikuti nomor di naskah. Dalam satu episode setiap nomor harus unik, misalnya 12 atau 12A."
+              data-example="12A"
+              aria-description="Ikuti nomor di naskah. Gunakan nomor yang berbeda untuk tiap adegan dalam satu episode."
               name="no"
               aria-label="Nomor adegan"
               required
@@ -112,11 +113,12 @@ export function SceneFields({
           Ringkasan <small>Opsional</small>
         </span>
         <textarea
+          data-example="Nara menunggu bus pertama."
           aria-description="Rangkum tindakan utama agar kru mengenali adegan saat membaca jadwal."
           name="synopsis"
           rows={2}
           defaultValue={seed?.synopsis ?? scene?.synopsis}
-          placeholder="Apa yang terjadi dalam adegan ini?"
+          placeholder="Nara menunggu bus pertama."
         />
       </label>
       <div className="hs-scene-numbers">
@@ -125,7 +127,8 @@ export function SceneFields({
           <span className="hs-control hs-time">
             <Clock />
             <input
-              aria-description="Perkirakan lama syuting di lokasi dalam menit. Ubah angka awal sesuai kebutuhan kru."
+              data-example="90 untuk satu setengah jam"
+              aria-description="Isi waktu kerja di lokasi dalam menit, termasuk persiapan. Durasi layar diisi terpisah."
               type="number"
               aria-label="Estimasi (menit)"
               name="minutes"
@@ -141,7 +144,8 @@ export function SceneFields({
           <span>Halaman naskah</span>
           <div className="hs-control">
             <input
-              aria-description="Isi jumlah halaman penuh. Untuk 2⅜ halaman, masukkan 2 di sini."
+              data-example="2 untuk dua halaman penuh"
+              aria-description="Isi panjang adegan dalam halaman penuh. Pilih sisanya di kolom pecahan."
               aria-label="Halaman utuh"
               name="pages"
               type="number"
@@ -150,7 +154,8 @@ export function SceneFields({
               defaultValue={Math.floor(eighths / 8)}
             />
             <select
-              aria-description="Pilih sisa halaman dalam kelipatan seperdelapan. Untuk 2⅜ halaman, pilih 3/8."
+              data-example="4/8 untuk setengah halaman"
+              aria-description="Pilih sisa panjang adegan setelah halaman penuh. Jika pas satu halaman, pilih 0/8."
               aria-label="Pecahan halaman"
               name="part"
               defaultValue={eighths % 8}
@@ -170,6 +175,7 @@ export function SceneFields({
             Catatan adegan <small>Opsional</small>
           </span>
           <textarea
+            data-example="Siapkan baju ganti sebelum adegan hujan."
             aria-description="Tambahkan instruksi untuk adegan ini. Periksa isinya sebelum membagikan laporan."
             rows={2}
             name="comments"
@@ -185,6 +191,7 @@ export function SceneFields({
           <span className="hs-control">
             <Users />
             <input
+              data-example="Nara, Bima"
               aria-description="Pisahkan nama karakter dengan koma. Pakai ejaan yang sama agar hari kerja terhitung benar."
               name="players"
               defaultValue={seed?.players}
@@ -235,7 +242,7 @@ export function SceneFields({
               </div>
             )}
             {field('scriptDay', 'Hari cerita', 'Hari 1')}
-            {field('intExt', 'INT / EXT', 'Pilih atau ketik')}
+            {field('intExt', 'INT / EXT', 'INT')}
             {field('dayNight', 'Waktu cerita', 'Siang / Malam')}
           </div>
         </div>

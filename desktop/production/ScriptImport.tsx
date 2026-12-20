@@ -70,7 +70,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
     [rows, setRows] = useState<Draft[]>([]),
     [error, say] = useState('');
   const [episode, ep] = useState(''),
-    [mins, duration] = useState(60),
+    [estimate, duration] = useState('60'),
     [parking, park] = useState(() => sheets(p).length > 0);
   function read(text: string, fdx = false) {
     say('');
@@ -86,13 +86,18 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
       .filter((s) => name(p, s.sequence).trim().toLowerCase() === episode.trim().toLowerCase())
       .map((s) => s.scenes.toLowerCase()),
   );
-  const bad = new Set<number>();
+  const bad = new Map<number, string>();
   rows.forEach((r, i) => {
     if (!r.selected) return;
     const key = r.no.trim().toLowerCase();
-    if (!key || !r.set.trim() || keys.has(key)) bad.add(i);
+    if (!key) bad.set(i, 'Isi nomor adegan sesuai naskah.');
+    else if (keys.has(key))
+      bad.set(i, 'Nomor sudah digunakan di episode ini. Ubah nomor atau hilangkan centang.');
+    else if (!r.set.trim()) bad.set(i, 'Isi tempat adegan pada kolom Set.');
     keys.add(key);
   });
+  const mins = Number(estimate);
+  const validMinutes = Number.isInteger(mins) && mins >= 1 && mins <= 1440;
   const count = rows.filter((r) => r.selected).length;
   return (
     <div className="hs-import">
@@ -103,6 +108,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           <small>Final Draft (.fdx), Fountain atau TXT · Maks. 8 MB</small>
         </span>
         <input
+          data-example="Senja.fdx"
           aria-description="Pilih naskah FDX, Fountain atau TXT untuk diperiksa sebelum masuk ke proyek."
           type="file"
           aria-label="Berkas naskah"
@@ -130,7 +136,9 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           <label>
             Atau tempel judul adegan
             <textarea
-              aria-description="Tempel teks dengan kepala adegan, misalnya 12 INT. KEDAI RATIH - SIANG."
+              data-example="12 INT. KEDAI RATIH - SIANG"
+              data-field-kind="Teks atau berkas"
+              aria-description="Tempel satu judul adegan per baris. Gunakan nomor, INT atau EXT, tempat dan waktu."
               rows={5}
               value={source}
               placeholder={'12 INT. KEDAI RATIH - SIANG\n13 EXT. HALAMAN - MALAM'}
@@ -152,6 +160,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
             <label>
               Episode
               <input
+                data-example="Episode 2"
                 aria-description="Isi nama episode untuk membedakan nomor adegan yang berulang dalam serial."
                 placeholder="Opsional"
                 value={episode}
@@ -161,17 +170,20 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
             <label>
               Estimasi awal (menit)
               <input
+                data-example="45 untuk 45 menit per adegan"
+                required
                 aria-description="Atur perkiraan waktu syuting tiap adegan impor. Koreksi kemudian di Breakdown."
                 type="number"
                 min={1}
                 max={1440}
-                value={mins}
-                onChange={(e) => duration(+e.target.value)}
+                value={estimate}
+                onChange={(e) => duration(e.target.value)}
               />
             </label>
             <label>
               Tujuan
               <select
+                data-example="Belum terjadwal untuk proyek baru"
                 aria-label="Tujuan"
                 aria-description="Pilih Belum terjadwal untuk segera menyusun jadwal, atau Cadangan untuk menyisihkan adegan."
                 value={Number(parking)}
@@ -187,6 +199,9 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
               ? 'Cadangan menyisihkan adegan. Pilih Belum terjadwal jika adegan ini siap masuk jadwal.'
               : 'Adegan akan masuk Papan tanpa tanggal. Setelah memeriksa Breakdown, tentukan hari syuting di Papan.'}
           </p>
+          {!validMinutes && (
+            <p role="alert">Isi estimasi awal dengan angka bulat dari 1 sampai 1440 menit.</p>
+          )}
           <p role="status" className={bad.size ? 'hs-import-issue' : undefined}>
             {count} dari {rows.length} adegan dipilih.{' '}
             {bad.size
@@ -196,6 +211,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           {rows.map((r, i) => (
             <div className="hs-import-row" data-invalid={bad.has(i) || undefined} key={i}>
               <input
+                data-example="Hilangkan centang pada adegan yang sudah ada."
                 aria-description="Centang hanya adegan yang akan ditambahkan ke proyek."
                 data-help-group="Pilih baris naskah"
                 aria-label={'Ambil baris ' + (i + 1)}
@@ -209,6 +225,8 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
                 <label key={key}>
                   {['Nomor', 'Ruang', 'Set', 'Waktu', 'Pemain'][k]}
                   <input
+                    data-example={['12A', 'INT', 'Kedai Ratih', 'Pagi', 'Nara, Bima'][k]}
+                    required={r.selected && (key === 'no' || key === 'set')}
                     aria-description={
                       {
                         no: 'Perbaiki nomor kosong atau ganda sebelum menambahkan adegan.',
@@ -229,7 +247,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
                   />
                 </label>
               ))}
-              {bad.has(i) && <p role="alert">Nomor ganda atau isian belum lengkap.</p>}
+              {bad.has(i) && <p role="alert">{bad.get(i)}</p>}
             </div>
           ))}
           <div className="actions hs-import-actions">
@@ -242,7 +260,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
             <button
               aria-description="Masukkan baris yang dicentang. Perbaiki semua baris merah agar tombol aktif."
               className="solid"
-              disabled={!!bad.size || !count || !Number.isInteger(mins) || mins < 1 || mins > 1440}
+              disabled={!!bad.size || !count || !validMinutes}
               onClick={() =>
                 apply((doc) => {
                   for (const r of rows)

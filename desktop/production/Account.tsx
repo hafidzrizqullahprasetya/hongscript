@@ -265,6 +265,7 @@ export function AccountMenu({
               <>
                 <label>
                   <input
+                    data-example="Centang hanya jika salinan lengkap boleh dikirim."
                     aria-description="Izinkan pengiriman salinan proyek ke penyimpanan akun setelah memeriksa isinya."
                     type="checkbox"
                     checked={confirmed}

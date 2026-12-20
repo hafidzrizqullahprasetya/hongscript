@@ -58,6 +58,7 @@ export function Split({ p, id, change }: EditorProps) {
             <label>
               Nomor
               <input
+                data-example={['12', '12A', '12B'][i]}
                 aria-description="Gunakan nomor unik untuk tiap bagian agar kru dapat membedakannya di papan."
                 required
                 value={r.no}
@@ -67,6 +68,7 @@ export function Split({ p, id, change }: EditorProps) {
             <label>
               Halaman dalam 1/8
               <input
+                data-example="4 untuk setengah halaman"
                 aria-description="Tulis panjang bagian dalam satuan seperdelapan halaman. Angka 8 berarti satu halaman."
                 type="number"
                 min={0}
@@ -78,6 +80,7 @@ export function Split({ p, id, change }: EditorProps) {
             <label>
               Menit
               <input
+                data-example="30 untuk setengah jam"
                 aria-description="Masukkan perkiraan waktu syuting bagian ini, termasuk persiapan."
                 type="number"
                 min={1}
@@ -91,6 +94,7 @@ export function Split({ p, id, change }: EditorProps) {
           <label>
             Set
             <select
+              data-example="Dapur"
               aria-description="Pilih tempat cerita untuk bagian adegan ini."
               value={r.set}
               onChange={(e) => patch(i, { set: e.target.value })}
@@ -108,6 +112,7 @@ export function Split({ p, id, change }: EditorProps) {
             {cast.map((k) => (
               <label className="inline" key={k}>
                 <input
+                  data-example="Kosongkan jika pemain baru muncul di bagian berikutnya."
                   aria-description="Centang pemain yang muncul pada bagian ini."
                   type="checkbox"
                   checked={r.cast.includes(k)}
@@ -128,7 +133,7 @@ export function Split({ p, id, change }: EditorProps) {
         {rows.reduce((n, r) => n + r.minutes, 0) - minutes(s)} menit
       </p>
       <button
-        aria-description="Bagi adegan menjadi dua bagian. Periksa total durasi, halaman dan pemain terlebih dahulu."
+        aria-description="Bagi adegan menjadi tiga bagian. Periksa total durasi, halaman dan pemain terlebih dahulu."
         className="solid next"
       >
         Terapkan pemecahan
@@ -182,6 +187,7 @@ export function Details({ p, id, change }: EditorProps) {
         <label>
           Elemen bersama
           <select
+            data-example="Kamera"
             aria-description="Pilih kebutuhan yang ingin dirinci untuk adegan ini."
             value={key}
             onChange={(e) => choose(e.target.value)}
@@ -200,6 +206,7 @@ export function Details({ p, id, change }: EditorProps) {
           <section key={key}>
             <label className="inline">
               <input
+                data-example="Centang bila barang dibawa ke set."
                 aria-description="Centang jika kebutuhan ini dipakai di adegan yang sedang dibuka."
                 type="checkbox"
                 name="include"
@@ -209,6 +216,7 @@ export function Details({ p, id, change }: EditorProps) {
             </label>
             <label className="inline">
               <input
+                data-example="Dua adegan memakai mobil yang sama, hitung sekali."
                 aria-description="Matikan bila orang atau barang yang sama sudah dihitung di adegan lain pada hari itu."
                 type="checkbox"
                 name="daily"
@@ -224,6 +232,7 @@ export function Details({ p, id, change }: EditorProps) {
               <label>
                 Jumlah
                 <input
+                  data-example="3 untuk tiga kursi"
                   aria-description="Catat berapa orang atau barang yang diperlukan."
                   type="number"
                   name="qty"
@@ -235,6 +244,7 @@ export function Details({ p, id, change }: EditorProps) {
               <label>
                 Durasi (menit)
                 <input
+                  data-example="45 untuk 45 menit"
                   aria-description="Catat waktu pemakaian kebutuhan ini dalam menit."
                   type="number"
                   min={0}
@@ -247,6 +257,7 @@ export function Details({ p, id, change }: EditorProps) {
               <label>
                 Pemakai
                 <select
+                  data-example="Bersama untuk barang yang dipakai bergantian"
                   aria-description="Tentukan pemain yang menggunakan barang, atau pilih Bersama."
                   name="user"
                   defaultValue={u.user}
@@ -264,6 +275,7 @@ export function Details({ p, id, change }: EditorProps) {
               <label>
                 Divisi
                 <input
+                  data-example="Tata artistik"
                   aria-description="Catat divisi yang harus menyiapkan kebutuhan ini."
                   name="department"
                   required
@@ -284,6 +296,7 @@ export function Details({ p, id, change }: EditorProps) {
               <label>
                 Kondisi
                 <input
+                  data-example="Baju basah setelah hujan"
                   aria-description="Misalnya, tulis “basah” agar kondisi properti konsisten antaradegan."
                   name="condition"
                   defaultValue={u.condition}
@@ -294,6 +307,7 @@ export function Details({ p, id, change }: EditorProps) {
               <label>
                 ID figuran, pisahkan dengan koma
                 <input
+                  data-example="F01, F02 untuk dua figuran"
                   aria-description="Pisahkan identitas figuran dengan koma agar orang yang sama bisa dikenali."
                   name="people"
                   defaultValue={u.people?.join(', ')}
