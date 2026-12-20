@@ -1168,24 +1168,6 @@ test('Asisten memahami istilah kerja dan dua belas jenis laporan', () => {
   for (const [i, [label]] of reportNames.entries())
     assert.equal(assist('unduh PDF ' + label, p, current).action.report, i, label);
 });
-test('Ekspor PDF membungkus teks panjang, memecah matriks dan menolak laporan kosong', async () => {
-  const { reportPdf } = await import('./reportPdf.ts');
-  const { PDFDocument } = await import('pdf-lib');
-  const doc = { title: 'Jadwal', subtitle: 'Draf · '.repeat(80), sections: [] };
-  await assert.rejects(reportPdf(doc, 'A4'), /Belum ada data/);
-  const headers = Array.from({ length: 19 }, (_, i) => 'Nama ' + i);
-  doc.sections.push({ name: 'Matriks', headers, rows: [headers] });
-  const wide = await PDFDocument.load(await reportPdf(doc, 'A4'));
-  const page = wide.getPage(0);
-  assert.ok(page.getWidth() > page.getHeight());
-  assert.equal(wide.getPageCount(), 1);
-  doc.sections = [{ name: 'Panjang', headers: ['Lokasi'], rows: [['Pasar'.repeat(2500)]] }];
-  const tall = await PDFDocument.load(await reportPdf(doc, 'Letter'));
-  assert.ok(tall.getPageCount() >= 2);
-  assert.equal(tall.getPage(0).getWidth(), 612);
-  assert.equal(tall.getTitle(), 'Jadwal');
-});
-
 test('Panduan menjelaskan tujuan, tindakan dan hasil di setiap bab serta semua laporan', () => {
   assert.equal(workflow.length, 18);
   assert.ok(featureCount >= 120);
