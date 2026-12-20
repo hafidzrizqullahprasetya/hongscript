@@ -106,9 +106,9 @@ Gunakan **Menu proyek → Cari perintah atau adegan** untuk mencari alat atau ad
 
 ## Pengujian panduan
 
-Gunakan Node.js 24. Dari folder desktop jalankan `npm run dev` dan catat alamat lokalnya. Dengan Playwright dan Chromium tersedia di lingkungan uji, dari akar repo jalankan `node scripts/check-guide.cjs http://localhost:5188`. Sesuaikan port dengan server lokal. Skrip membuka profil sementara dan memakai salinan latihan.
+Gunakan Node.js 24. Dari akar repo pasang dependensi dengan `npm --prefix desktop ci` agar uji berkas PDF dapat memuat pdf-lib. Dari folder desktop jalankan `npm run dev` dan catat alamat lokalnya. Dengan Playwright dan Chromium tersedia di lingkungan uji, dari akar repo jalankan `node scripts/check-guide.cjs http://localhost:5188`. Sesuaikan port dengan server lokal. Skrip membuka profil sementara dan memakai salinan latihan.
 
-Uji melakukan 19 langkah lewat tombol yang disorot, menguji unduhan Excel di desktop dan pilihan Lewati di ponsel, lalu memeriksa kendala, jumlah hari kerja Bima dan pencarian, seluruh 18 bab dan penelusuran petunjuk di proyek. Ukuran uji 1280 × 720, 390 × 844 dan 320 × 640. Jalankan juga `node --test desktop/production/test.mjs` untuk memeriksa perhitungan jadwal dan perlindungan data lama.
+Uji melakukan 19 langkah lewat tombol yang disorot, menguji unduhan Excel di desktop dan pilihan Lewati di ponsel, lalu memeriksa kendala, jumlah hari kerja Bima dan pencarian, seluruh 18 bab dan penelusuran petunjuk di proyek. Ukuran uji 1280 × 720, 390 × 844 dan 320 × 640. Jalankan juga `node --test desktop/production/test.mjs` untuk memeriksa perhitungan jadwal, perlindungan data lama, kelengkapan tiap bab dan kecocokan urutan laporan dengan menu aplikasi.
 
 Uji `node scripts/check-assistant.cjs http://localhost:5188` memeriksa isian, pertanyaan, pembatalan usulan, jadwal dan 12 jenis unduhan PDF dengan Playwright. Ganti alamat dengan URL file HTML mandiri untuk uji tanpa jaringan. Gunakan `CHECK_WEBKIT=1` untuk WebKit. Data [alur kerja](../desktop/production/workflow.ts) menjadi sumber tampilan per bab, petunjuk dalam proyek dan pencarian asisten.
 

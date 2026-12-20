@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { workflow, featureCount } from './workflow.ts';
 import raw from './zona.json' with { type: 'json' };
 import {
   initialize,
@@ -1183,6 +1184,27 @@ test('Ekspor PDF membungkus teks panjang, memecah matriks dan menolak laporan ko
   assert.ok(tall.getPageCount() >= 2);
   assert.equal(tall.getPage(0).getWidth(), 612);
   assert.equal(tall.getTitle(), 'Jadwal');
+});
+
+test('Panduan menjelaskan tujuan, tindakan dan hasil di setiap bab serta semua laporan', () => {
+  assert.equal(workflow.length, 18);
+  assert.ok(featureCount >= 120);
+  assert.equal(new Set(workflow.map((c) => c.title)).size, workflow.length);
+  const reports = [];
+  for (const { title, why, steps, check, screen } of workflow) {
+    assert.ok(title.trim() && why.trim() && check.trim() && steps.length, title);
+    for (const [path, explanation] of steps) {
+      assert.ok(path.trim() && explanation.trim(), title);
+      if (/^\d\d · /.test(path)) {
+        assert.equal(screen, 'Laporan');
+        reports.push(path);
+      }
+    }
+  }
+  assert.deepEqual(
+    reports,
+    reportNames.map(([name], i) => String(i + 1).padStart(2, '0') + ' · ' + name),
+  );
 });
 
 test('Penjelasan fitur merujuk ke bab yang sesuai tanpa data proyek', () => {
