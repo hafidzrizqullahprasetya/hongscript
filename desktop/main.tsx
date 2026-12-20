@@ -1,6 +1,6 @@
 import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
 import { findInstructions, workflow } from './production/workflow';
-import { toolInfo } from './production/Tools';
+import { toolHelp, toolInfo } from './production/Tools';
 import { NewScene, NewProject, Bank } from './production/Workspace';
 import { addScene } from './production/projects';
 import { AccountMenu, served, useAccount } from './production/Account';
@@ -67,7 +67,7 @@ const commands = [
   ['Edit scene', 'Ubah rincian adegan'],
   ['Element Manager', 'Pilih pemain, properti atau kebutuhan untuk adegan aktif'],
   ['Cadangkan proyek', 'Unduh salinan JSON'],
-  ['Ruang kerja', 'Cadangan akun'],
+  ...(served ? [['Ruang kerja', 'Akun dan salinan daring']] : []),
 ];
 const preferred = (view: View) =>
   view.scenes.find((s) => s.id === read('scene-' + view.key)) ??
@@ -613,7 +613,7 @@ function App() {
                   <button
                     aria-description={
                       'cmd' in row
-                        ? row.description
+                        ? toolHelp(row.name, row.description)
                         : 'topic' in row
                           ? 'Buka petunjuk untuk fitur ini tanpa mengubah proyek.'
                           : 'Buka rincian adegan ini di Breakdown dan kosongkan filter sebelumnya.'

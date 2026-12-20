@@ -632,8 +632,8 @@ export const workflow: Chapter[] = [
         'Simpan di tempat yang aksesnya terbatas. Cadangan membawa seluruh data termasuk foto dan catatan pribadi. Untuk kru yang hanya membaca jadwal, gunakan laporan yang sesuai.',
       ],
       [
-        'Menu proyek → Ruang kerja',
-        'Pada layanan daring yang terhubung, pilih akun yang tersedia, lalu simpan atau perbarui cadangan. Muat ulang untuk melihat daftar, Buka salinan untuk melanjutkan dan Keluar saat selesai. Berkas HTML mandiri tetap lokal.',
+        'Versi web dengan akun → Menu proyek → Ruang kerja',
+        'Pada layanan daring yang terhubung, pilih akun yang tersedia, lalu simpan atau perbarui cadangan. Muat ulang untuk melihat daftar, Buka salinan untuk melanjutkan dan Keluar saat selesai. Di versi lokal, gunakan Cadangkan proyek untuk menyimpan berkas JSON.',
       ],
       [
         'Simpan dan tutup → Tutup proyek',

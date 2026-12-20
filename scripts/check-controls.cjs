@@ -126,6 +126,11 @@ async function check(browser, width) {
           await click(act);
           await modal.waitFor();
           await inspect(act);
+          if (act === 'Tambah adegan' || act === 'Edit') {
+            const detail = button('Detail produksi', modal);
+            if ((await detail.getAttribute('aria-expanded')) === 'false') await detail.click();
+            await inspect(act + ' · Detail produksi', 'Lokasi syuting');
+          }
           await dismiss();
         }
         await page
@@ -265,15 +270,20 @@ async function check(browser, width) {
     await click('HongFilms AI');
     await inspect('Asisten');
     await dismiss();
+    const url = new URL(page.url());
+    const hasAccount = /^https?:$/.test(url.protocol) && url.pathname === '/';
     for (const action of [
       'Gunakan sebagai templat',
       'Kelola papan',
-      'Ruang kerja',
+      ...(hasAccount ? ['Ruang kerja'] : []),
       'Cadangkan proyek',
       'Simpan dan tutup',
     ]) {
       await click('Menu proyek');
-      if (action === 'Kelola papan') await inspect('Menu');
+      if (action === 'Kelola papan') {
+        assert.equal(await button('Ruang kerja', modal).count(), Number(hasAccount));
+        await inspect('Menu');
+      }
       await click(action, modal);
       await page.locator('.popup:not([data-tool="Menu proyek"])').waitFor();
       await inspect(action);
@@ -283,6 +293,11 @@ async function check(browser, width) {
     await modal.locator('.hs-command-search').click();
     await page.locator('.choices button').first().waitFor();
     await inspect('Pencarian');
+    if (!hasAccount)
+      assert.equal(
+        await modal.locator('.choices').getByText('Ruang kerja', { exact: true }).count(),
+        0,
+      );
     await modal.getByRole('searchbox').fill('29B');
     await page.keyboard.press('Enter');
     await modal.waitFor({ state: 'detached' });

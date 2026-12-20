@@ -100,7 +100,7 @@ Klik tanggal di **Kalender**, pilih **Agenda**, lalu pilih jenis, warna dan tang
 
 ## Menemukan dan menyimpan proyek
 
-Gunakan **Menu proyek → Cari perintah atau adegan** untuk mencari alat atau adegan. Tekan panah atas atau bawah untuk mengubah pilihan dan Enter untuk membuka hasil. Untuk mencari judul proyek di perangkat, pilih **Proyek lokal**. Dalam berkas HTML mandiri, **Ruang kerja** menampilkan penyimpanan lokal. Pilih **Cadangkan proyek → Unduh cadangan JSON** sebelum berpindah perangkat.
+Gunakan **Menu proyek → Cari perintah atau adegan** untuk mencari alat atau adegan. Tekan panah atas atau bawah untuk mengubah pilihan dan Enter untuk membuka hasil. Untuk mencari judul proyek di perangkat, pilih **Proyek lokal**. Di versi web, **Ruang kerja** mengelola akun dan salinan daring. Di versi lokal, langsung gunakan **Cadangkan proyek**. Pilih **Cadangkan proyek → Unduh cadangan JSON** sebelum berpindah perangkat.
 
 ## Jenis laporan
 
