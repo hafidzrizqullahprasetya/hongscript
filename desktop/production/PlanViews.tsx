@@ -60,6 +60,8 @@ import {
   castGroup,
   shortDate,
 } from './planReports';
+import { native } from '../data';
+import { reportPdf } from './reportPdf';
 import { output, Preview } from './Documents';
 import { Modal } from './Modal';
 import type { PlannerProps } from './Planner';
@@ -780,7 +782,8 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
         </button>
       </div>
       <p className="hs-hint">
-        Pilih nama untuk mengatur hari tunggu. Klik kode kerja untuk membuka adegan terkait.
+        DOOD menunjukkan hari kerja tiap pemain atau kebutuhan. Klik kode untuk melihat adegannya. X
+        berarti tidak tersedia.
       </p>
       <div className="hs-matrix" tabIndex={0} role="region" aria-label="Tabel hari kerja">
         <table>
@@ -1350,10 +1353,33 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
     </div>
   );
 }
-export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProps) {
+const reportHints = [
+  'Jadwal singkat untuk kru, berisi urutan adegan per hari syuting.',
+  'Bandingkan rincian adegan dalam bentuk tabel.',
+  'Ikuti urutan kerja kru dan kebutuhan tiap adegan.',
+  'Lihat isi adegan beserta pemain, properti dan kebutuhan lainnya.',
+  'Lihat hari syuting dan kegiatan produksi menurut tanggal.',
+  'Cek kapan pemain atau barang dibutuhkan. DOOD adalah tabel hari kerja.',
+  'Hitung jumlah hari kerja per pemain atau barang.',
+  'Periksa daftar nama dalam satu kategori, misalnya pemain.',
+  'Temukan adegan yang memakai setiap elemen produksi.',
+  'Perkirakan jumlah kebutuhan tiap departemen per hari.',
+  'Cari kendala yang perlu diselesaikan sebelum membagikan jadwal.',
+  'Bandingkan jadwal dengan tanggal saat pemain atau barang tidak tersedia.',
+];
+export function ReportView({
+  v,
+  guide,
+  takeStep,
+  unit,
+  unitChoice,
+  schedule,
+  initial = 0,
+  selectReport,
+}: PlannerProps & { schedule: () => void; initial?: number; selectReport: (n: number) => void }) {
   const p = v.source;
-  const [which, set] = useState(0),
-    [cid, group] = useState(castGroup(p)),
+  const which = initial;
+  const [cid, group] = useState(castGroup(p)),
     [from, start] = useState(''),
     [to, end] = useState(''),
     [msg, say] = useState(''),
@@ -1372,6 +1398,47 @@ export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProp
   const docs = which === 5 && summary ? [report, planReport(p, 6, cid, unit, from, to)] : [report];
   const doc = { ...report, sections: docs.flatMap((d) => d.sections) };
   const invalid = !!(from && to && from > to);
+  const [working, busy] = useState(false),
+    [receipt, confirm] = useState(''),
+    [failed, fail] = useState(false);
+  const pending = days(p).unscheduled.length;
+  const hasData = doc.sections.some((s) => s.rows.length);
+  async function download() {
+    busy(true);
+    fail(false);
+    confirm('');
+    try {
+      const paper = prod(p).template.paper;
+      if (native) {
+        confirm(await output(doc, paper, 'pdf'));
+        return;
+      }
+      const bytes = await reportPdf(doc, paper);
+      const href = URL.createObjectURL(
+        new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
+      );
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = ('HongScript - ' + doc.title).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 60000);
+      }
+      confirm('PDF siap. Periksa folder unduhan untuk ' + link.download);
+    } catch {
+      fail(true);
+      confirm(
+        native
+          ? 'PDF belum tersimpan. Periksa folder unduhan dan coba lagi.'
+          : 'PDF belum berhasil dibuat. Coba lagi atau gunakan pilihan cetak.',
+      );
+    } finally {
+      busy(false);
+    }
+  }
   const save = (kind: string) =>
     output(doc, prod(p).template.paper, kind)
       .then(say)
@@ -1388,7 +1455,7 @@ export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProp
           className="hs-report-picker"
           value={which}
           onChange={(e) => {
-            set(+e.target.value);
+            selectReport(+e.target.value);
             if (+e.target.value === 5) takeStep('working');
             say('');
           }}
@@ -1405,7 +1472,7 @@ export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProp
               key={label}
               data-learn={i === 5 ? 'working' : undefined}
               onClick={() => {
-                set(i);
+                selectReport(i);
                 if (i === 5) takeStep('working');
                 say('');
               }}
@@ -1494,7 +1561,7 @@ export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProp
             <button
               className="lined"
               data-learn="excel"
-              disabled={invalid || !doc.sections.length}
+              disabled={invalid || !hasData}
               onClick={() => {
                 downloadExcel(docs);
                 takeStep('excel');
@@ -1503,44 +1570,74 @@ export function ReportView({ v, guide, takeStep, unit, unitChoice }: PlannerProp
             >
               <DownloadSimple /> Excel
             </button>
-            <button
-              className="lined"
-              disabled={invalid || !doc.sections.length}
-              onClick={() => save('csv')}
-            >
+            <button className="lined" disabled={invalid || !hasData} onClick={() => save('csv')}>
               <DownloadSimple /> CSV
             </button>
             <button
               className="primary"
-              disabled={invalid || !doc.sections.length}
-              onClick={() => view(true)}
+              disabled={invalid || !hasData}
+              onClick={() => {
+                confirm('');
+                view(true);
+              }}
             >
               <Printer /> Cetak / PDF
             </button>
           </div>
         </div>
-        <p className="hs-hint">Periksa periode dan isi laporan sebelum membagikan draf ini.</p>
+        <div className="hs-report-help">
+          <p>
+            {reportHints[which]}{' '}
+            {hasData && !invalid && (
+              <>
+                Pilih <b>Cetak / PDF</b> lalu <b>Unduh PDF</b> untuk menyimpan berkas.
+              </>
+            )}
+          </p>
+          {pending > 0 && !guide && (
+            <div>
+              <span>
+                {pending} adegan belum terjadwal di papan aktif. Jadwal per hari hanya memuat adegan
+                yang sudah masuk hari syuting.
+              </span>
+              <button className="lined" onClick={schedule}>
+                Jadwalkan adegan
+              </button>
+            </div>
+          )}
+        </div>
         {msg && <p role="status">{msg}</p>}
         {invalid ? (
           <p role="alert">Periksa rentang tanggal.</p>
-        ) : doc.sections.length ? (
+        ) : hasData ? (
           <div className="hs-preview">
             <Preview doc={doc} />
           </div>
         ) : (
           <p className="hs-empty">
-            {which === 10
-              ? 'Tidak ada kendala pada rentang ini.'
-              : 'Tidak ada baris pada pilihan ini. Periksa jadwal, kategori dan tanggal.'}
+            {pending && !from && !to && [0, 1, 2, 4, 5, 6, 9].includes(which)
+              ? 'Setelah jadwal diterapkan, kembali ke Laporan untuk mengunduh PDF.'
+              : which === 10
+                ? 'Tidak ada kendala pada rentang ini.'
+                : 'Tidak ada baris pada pilihan ini. Periksa jadwal, kategori dan tanggal.'}
           </p>
         )}
       </div>
       {preview && (
         <Modal name="Pratinjau laporan" close={() => view(false)}>
-          <button className="solid" onClick={() => save('pdf')}>
-            <Printer />
-            Cetak / simpan PDF
-          </button>
+          <div className="hs-pdf-actions">
+            <button className="solid" onClick={download} disabled={working}>
+              <DownloadSimple />
+              {working ? 'Menyiapkan…' : 'Unduh PDF'}
+            </button>
+            {!native && (
+              <button className="lined" onClick={() => save('pdf')}>
+                <Printer />
+                Cetak / simpan PDF
+              </button>
+            )}
+            {receipt && <p role={failed ? 'alert' : 'status'}>{receipt}</p>}
+          </div>
           <Preview doc={doc} />
         </Modal>
       )}

@@ -80,7 +80,15 @@ export function Directory({ open, library }: { open: (x: string) => void; librar
     </div>
   );
 }
-export function NewProject({ create, busy }: { create: (p: Doc) => void; busy: boolean }) {
+export function NewProject({
+  create,
+  busy,
+  title,
+}: {
+  title?: string;
+  create: (p: Doc) => void;
+  busy: boolean;
+}) {
   const [error, say] = useState('');
   return (
     <form
@@ -108,6 +116,7 @@ export function NewProject({ create, busy }: { create: (p: Doc) => void; busy: b
           Judul proyek
           <input
             name="title"
+            defaultValue={title}
             required
             maxLength={120}
             autoFocus
@@ -143,6 +152,7 @@ export function NewProject({ create, busy }: { create: (p: Doc) => void; busy: b
 }
 
 export function NewScene({
+  seed,
   busy,
   v,
   s,
@@ -151,6 +161,7 @@ export function NewScene({
   busy: boolean;
   v: PanelProps['v'];
   s?: PanelProps['s'];
+  seed?: Partial<SceneSpec>;
   add: (spec: SceneSpec, day: number, after: string) => void;
 }) {
   const p = v.source;
@@ -187,7 +198,13 @@ export function NewScene({
       }}
     >
       <div className="hs-form-body">
-        <SceneFields p={p} current={active} first={first} />
+        {seed && (
+          <p className="hs-form-note">
+            Isian dari Asisten HongFilms. Periksa nomor, tempat, durasi dan karakter sebelum
+            menambahkan adegan.
+          </p>
+        )}
+        <SceneFields seed={seed} p={p} current={active} first={first} />
         {!first && (
           <div className="hs-field-grid">
             <label>

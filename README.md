@@ -1,5 +1,7 @@
 # HongScript
 
+Untuk memakai antarmuka penjadwalan HongScript, baca [alur kerja proyek](docs/ruang-jadwal.md) atau klik **Alur kerja lengkap** di beranda. Panduan dalam aplikasi menjelaskan fungsi setiap menu dan cara menelusurinya dari naskah sampai laporan.
+
 HongScript membantu astrada membedah naskah, menyusun jadwal syuting dan memeriksa ketersediaan pemain.
 
 ## Mulai menyusun jadwal

@@ -1044,3 +1044,170 @@ test('Kode cetak mengikuti proyek tanpa mengubah hitungan dan catatan pribadi', 
   assert.match(data, /MK/);
   assert.doesNotMatch(data, /KETERANGAN RAHASIA|berhalangan/);
 });
+
+import { assist } from './hongAgent.ts';
+const agentFields = {
+  no: '1',
+  set: 'Kedai Ratih',
+  minutes: 45,
+  players: 'Nara, Bima',
+  pages: 8,
+  intExt: 'INT',
+  dayNight: 'Pagi',
+  location: 'Jakarta',
+  sequence: '',
+  unit: '',
+  scriptDay: '',
+  synopsis: 'Menanti kabar',
+};
+test('Asisten lokal menyiapkan judul dan isian tanpa menulis ke proyek', () => {
+  assert.deepEqual(assist('Tolong buatkan proyek Senja di Glodok').action, {
+    kind: 'project',
+    title: 'Senja di Glodok',
+  });
+  const q = newProject(raw, 'Latihan', '');
+  const { action } = assist(
+    'Tambah adegan 3A di Stasiun, EXT, sore, 1 jam 15 menit, pemain Nara dan Bima, Diah, lokasi Gambir, sinopsis Nara mengejar kereta',
+    q,
+  );
+  assert.deepEqual(action.fields, {
+    no: '3A',
+    set: 'Stasiun',
+    dayNight: 'Sore',
+    intExt: 'EXT',
+    minutes: 75,
+    players: 'Nara, Bima, Diah',
+    location: 'Gambir',
+    synopsis: 'Nara mengejar kereta',
+  });
+  assert.equal(sheets(q).length, 0);
+  addScene(q, agentFields, 0);
+  assert.equal(assist('Tambah adegan di Rumah', q).action.fields.no, '2');
+  assert.match(assist('Tambah adegan 1 di Rumah', q).text, /sudah dipakai/);
+  assert.equal(assist('tambah scene 4 di halte, 0 menit', q).action, undefined);
+});
+test('Asisten membedakan pertanyaan dan usulan, memeriksa episode dan mengabaikan data pribadi', () => {
+  const q = newProject(raw, 'Latihan', '2027-01-12', agentFields);
+  const id = sheets(q)[0].id;
+  prod(q).details[id].private = 'INTERNAL-031';
+  const before = JSON.stringify(q);
+  for (const ask of [
+    'Siapa pemain adegan 1?',
+    'berapa durasi adegan ini?',
+    'kapan syuting adegan 1?',
+    'lihat detail adegan 1',
+  ]) {
+    const r = assist(ask, q, id);
+    assert.equal(r.action.kind, 'page');
+    assert.doesNotMatch(JSON.stringify(r), /INTERNAL-031/);
+  }
+  assert.match(assist('Siapa pemain adegan 1?', q, id).text, /Nara, Bima/);
+  assert.match(assist('berapa durasi adegan 1?', q, id).text, /45 menit/);
+  assert.match(assist('kapan syuting adegan 1?', q, id).text, /2027-01-12/);
+  assert.deepEqual(assist('ubah durasi adegan 1 jadi 90 menit', q, id).action, {
+    kind: 'duration',
+    value: 90,
+    sid: id,
+  });
+  for (const ask of [
+    'hapus semua',
+    'jangan ganti durasi adegan 1 jadi 10 menit',
+    'ubah durasi adegan 1 dan 2 jadi 30 menit',
+    'ubah durasi adegan 999 jadi 60 menit',
+    'apa catatan pribadi adegan 1',
+    'ubah durasi jadi 25 jam',
+    'zzzzzzz',
+    'kirim laporan',
+  ]) {
+    assert.equal(assist(ask, q, id).action, undefined, ask);
+  }
+  assert.equal(JSON.stringify(q), before);
+  addScene(q, { ...agentFields, sequence: 'Episode 2' }, 0);
+  assert.match(assist('ubah durasi adegan 1 jadi 90 menit', q, id).text, /beberapa episode/);
+  assert.equal(assist('ubah durasi adegan 1 jadi 90 menit', q, id).action, undefined);
+});
+test('Usulan jadwal asisten memakai pratinjau, menolak tanggal tidak valid dan menjaga batas hari', () => {
+  const q = newProject(raw, 'Latihan', '');
+  const sid = addScene(q, agentFields, 0);
+  assert.equal(assist('jadwalkan mulai 31 Februari 2027', q, sid).action, undefined);
+  assert.equal(assist('jadwalkan semua mulai besok', q, sid).action.kind, 'auto');
+  assert.equal(assist('cetak jadwal ringkas', q, sid).action.kind, 'auto');
+  assert.equal(planReport(q, 6, castGroup(q)).sections.length, 0);
+  for (const date of ['12 Januari 2027', '2027-01-12', '12/01/2027']) {
+    const r = assist('Jadwalkan mulai ' + date + ', 7,5 jam per hari', q, sid);
+    assert.deepEqual(r.action.op, {
+      kind: 'auto',
+      start: '2027-01-12',
+      minutes: 450,
+      by: 'minutes',
+      reset: false,
+    });
+    const next = preview(q, propose(q, r.action.op)).next;
+    assert.equal(days(next).list[0].date, '2027-01-12');
+    assert.equal(days(q).list.length, 0);
+    assert.equal(assist('unduh PDF hari kerja', next, sid).action.report, 5);
+    assert.equal(assist('cek bentrok jadwal', next, sid).action.report, 10);
+    const second = addScene(next, { ...agentFields, no: '2' }, 0);
+    const move = assist('pindahkan adegan 2 ke hari 1', next, sid).action;
+    assert.equal(move.kind, 'review');
+    assert.equal(move.op.sid, second);
+    assert.deepEqual(days(preview(next, propose(next, move.op)).next).list[0].ids, [sid, second]);
+  }
+});
+test('Asisten memahami istilah kerja dan dua belas jenis laporan', () => {
+  const current = sheets(p)[0].id;
+  for (const [question, page] of [
+    ['apa itu DOOD?', 'DOOD'],
+    ['apa itu strip?', 'Papan'],
+    ['tandai pemain berhalangan', 'Elemen'],
+    ['atur hari libur', 'Kalender'],
+    ['buka breakdown', 'Breakdown'],
+  ])
+    assert.equal(assist(question, p, current).action.page, page);
+  for (const [i, [label]] of reportNames.entries())
+    assert.equal(assist('unduh PDF ' + label, p, current).action.report, i, label);
+});
+test('Ekspor PDF membungkus teks panjang, memecah matriks dan menolak laporan kosong', async () => {
+  const { reportPdf } = await import('./reportPdf.ts');
+  const { PDFDocument } = await import('pdf-lib');
+  const doc = { title: 'Jadwal', subtitle: 'Draf · '.repeat(80), sections: [] };
+  await assert.rejects(reportPdf(doc, 'A4'), /Belum ada data/);
+  const headers = Array.from({ length: 19 }, (_, i) => 'Nama ' + i);
+  doc.sections.push({ name: 'Matriks', headers, rows: [headers] });
+  const wide = await PDFDocument.load(await reportPdf(doc, 'A4'));
+  const page = wide.getPage(0);
+  assert.ok(page.getWidth() > page.getHeight());
+  assert.equal(wide.getPageCount(), 1);
+  doc.sections = [{ name: 'Panjang', headers: ['Lokasi'], rows: [['Pasar'.repeat(2500)]] }];
+  const tall = await PDFDocument.load(await reportPdf(doc, 'Letter'));
+  assert.ok(tall.getPageCount() >= 2);
+  assert.equal(tall.getPage(0).getWidth(), 612);
+  assert.equal(tall.getTitle(), 'Jadwal');
+});
+
+test('Penjelasan fitur merujuk ke bab yang sesuai tanpa data proyek', () => {
+  for (const [question, chapter] of [
+    ['kenapa ada fitur banner?', 7],
+    ['apa itu banner?', 7],
+    ['kenapa ada fitur pecah?', 3],
+    ['apa itu Boneyard?', 1],
+    ['apa itu Subpapan?', 8],
+    ['apa gunanya subpapan?', 8],
+    ['jelaskan matriks adegan', 14],
+    ['apa fungsi hitung dalam total harian?', 4],
+    ['untuk apa unduh cadangan JSON?', 17],
+  ]) {
+    const { action } = assist(question);
+    assert.equal(action.kind, 'topic', question);
+    assert.equal(action.chapter, chapter, question);
+  }
+});
+
+test('Pertanyaan tentang halaman ini mengikuti tab yang terbuka', () => {
+  for (const [screen, chapter] of Object.entries({
+    Papan: 6, Breakdown: 3, Kalender: 9, DOOD: 13, Elemen: 5, Laporan: 14,
+  })) {
+    const reply = assist('Apa fungsi halaman ini?', p, sheets(p)[0].id, screen);
+    assert.equal(reply.action.chapter, chapter, screen);
+  }
+});

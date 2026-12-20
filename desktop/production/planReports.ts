@@ -154,7 +154,9 @@ export function planReport(
       pr.zone || 'Zona belum dikonfirmasi',
       laneTitle(board(p).main),
       name(p, unit) || 'Semua unit',
-      from || to ? (from || 'Awal') + ' — ' + (to || 'akhir') : '',
+      from || to
+        ? (from || 'Awal') + ' — ' + (to || 'akhir')
+        : [...new Set(list.map((d) => d.date.slice(0, 4)))].join(', '),
     ]
       .filter(Boolean)
       .join(' · '),
@@ -339,6 +341,13 @@ export function planReport(
   if (which === 5 || which === 6) {
     const g = grid(p, cid, unit),
       cols = g.columns.map((c, i) => ({ ...c, i })).filter((c) => inRange(c.date));
+    if (!cols.length) return doc;
+    if (which === 5 && g.rows.length)
+      doc.subtitle +=
+        ' · ' +
+        Object.entries(symbols)
+          .map(([k, v]) => displayCode(p, k) + ' = ' + v)
+          .join(', ');
     if (which === 5)
       for (let i = 0; i < cols.length; i += 7) {
         const chunk = cols.slice(i, i + 7);
@@ -351,7 +360,7 @@ export function planReport(
     else
       section(
         cat,
-        ['Elemen', 'Kerja', 'Hold', 'Perjalanan', 'Fitting', 'Latihan'],
+        ['Elemen', 'Kerja', 'Tunggu', 'Perjalanan', 'Fitting', 'Latihan'],
         g.rows.map((r) => [
           r.name,
           ...['W', 'H', 'TR', 'FT', 'R'].map((code) =>

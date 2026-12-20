@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { HongAgent } from './AgentPanel';
+import { WorkflowReader } from './WorkflowReader';
+import { Modal } from './Modal';
+import type { Fill } from './hongAgent';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -20,6 +25,7 @@ import logo from '../../assets/app-icon.png';
 import { read, type Copy, type View } from '../data';
 
 type HomeProps = {
+  prepare: (fill: Fill) => void;
   project?: View;
   copies: Copy[];
   busy: boolean;
@@ -68,7 +74,52 @@ function SampleBoard() {
   );
 }
 
-export function Home({ project, copies, busy, open, practice, library, start, leave }: HomeProps) {
+export function Home({
+  project,
+  copies,
+  busy,
+  open,
+  practice,
+  library,
+  start,
+  leave,
+  prepare,
+}: HomeProps) {
+  const [steps, show] = useState(false);
+  const [topic, setTopic] = useState<{ chapter: number; step: number }>();
+  const dismiss = () => {
+    show(false);
+    setTopic(undefined);
+  };
+  const agent = (
+    <HongAgent
+      p={project?.source}
+      busy={busy}
+      run={(action) => {
+        if (action.kind === 'topic') {
+          setTopic(action);
+          show(true);
+          return;
+        }
+        if (action.kind === 'project' || action.kind === 'scene') prepare(action);
+      }}
+    />
+  );
+  const book = steps && (
+    <Modal name="Alur kerja HongScript" close={dismiss}>
+      <WorkflowReader
+        start={topic?.chapter ?? (project ? 1 : 0)}
+        step={topic?.step ?? 0}
+        action={{
+          label: project ? 'Ketik adegan' : 'Buat proyek',
+          open: () => {
+            dismiss();
+            open(project ? 'Tambah scene' : 'Proyek baru');
+          },
+        }}
+      />
+    </Modal>
+  );
   if (project)
     return (
       <main className="hs-home hs-setup">
@@ -78,12 +129,14 @@ export function Home({ project, copies, busy, open, practice, library, start, le
               <img src={logo} alt="" />
               HongScript
             </div>
+            {agent}
             <button className="hs-back" onClick={leave} disabled={busy}>
               <ArrowLeft />
               Simpan dan tutup
             </button>
           </div>
         </header>
+        {book}
         <div className="hs-setup-inner">
           <div className="hs-steps" aria-label="Tahap proyek">
             <span>
@@ -109,7 +162,10 @@ export function Home({ project, copies, busy, open, practice, library, start, le
             </div>
             <div className="hs-source-body">
               <h2>Masukkan adegan pertama</h2>
-              <p>Pilih salah satu cara untuk mulai menyusun papan jadwal.</p>
+              <p>
+                Pilih Ketik adegan untuk mulai dari nol, atau impor naskah yang sudah ada. Setelah
+                ini ikuti petunjuk di papan sampai PDF siap.
+              </p>
               <div className="hs-source-actions">
                 <button
                   aria-label="Ketik adegan"
@@ -143,6 +199,9 @@ export function Home({ project, copies, busy, open, practice, library, start, le
           <div className="hs-home-tip">
             <CheckCircle weight="fill" />
             Proyek tersimpan di perangkat ini.
+            <button className="hf-setup-help" onClick={() => show(true)}>
+              Alur kerja lengkap
+            </button>
           </div>
         </div>
       </main>
@@ -157,11 +216,13 @@ export function Home({ project, copies, busy, open, practice, library, start, le
             <img src={logo} alt="" />
             HongScript
           </div>
+          {agent}
           <span className="hs-local">
             <FloppyDisk /> Penyimpanan lokal
           </span>
         </div>
       </header>
+      {book}
       <div className="hs-desk">
         <section className="hs-cover">
           <div className="hs-cover-body">
@@ -172,7 +233,7 @@ export function Home({ project, copies, busy, open, practice, library, start, le
             <h1>
               Jadwal syuting<span>.</span>
             </h1>
-            <p>Susun adegan, atur hari kerja, dan periksa jadwal pemain dalam satu proyek.</p>
+            <p>Mulai dari adegan pertama, atur hari syuting, lalu unduh jadwal kru dalam PDF.</p>
             <div className="hs-home-actions">
               <button className="hs-hot" onClick={() => open('Proyek baru')} disabled={busy}>
                 <Plus weight="bold" />
@@ -183,6 +244,9 @@ export function Home({ project, copies, busy, open, practice, library, start, le
                 Buka proyek
               </button>
             </div>
+            <button className="hs-route" onClick={() => show(true)}>
+              <CursorClick weight="duotone" /> Alur kerja lengkap <CaretRight />
+            </button>
           </div>
           <SampleBoard />
         </section>

@@ -10,7 +10,7 @@ import {
   NotePencil,
 } from '@phosphor-icons/react';
 import { category, minutes, name, type Doc, type Sheet } from './model';
-import type { dimensions } from './projects';
+import type { dimensions, SceneSpec } from './projects';
 
 type Dimension = (typeof dimensions)[number];
 const suggestions: Partial<Record<Dimension, string[]>> = {
@@ -24,15 +24,19 @@ export function SceneFields({
   current,
   editing = false,
   first = false,
+  seed,
 }: {
   p: Doc;
   current?: Sheet;
   editing?: boolean;
   first?: boolean;
+  seed?: Partial<SceneSpec>;
 }) {
   const scene = editing ? current : undefined;
   const groupId = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(
+    Boolean(seed?.dayNight || seed?.intExt || seed?.location || seed?.unit || seed?.sequence),
+  );
   const eighths = scene?.eigths ?? 8;
   function field(k: Dimension, title: string, example: string) {
     const options = new Set(
@@ -56,7 +60,7 @@ export function SceneFields({
             aria-label={title}
             required={k === 'set'}
             pattern={k === 'set' ? '.*\\S.*' : undefined}
-            defaultValue={initial}
+            defaultValue={seed?.[k] ?? initial}
             placeholder={example}
             list={options.size ? groupId + k : undefined}
           />
@@ -83,7 +87,7 @@ export function SceneFields({
               aria-label="Nomor adegan"
               required
               pattern=".*\S.*"
-              defaultValue={scene?.scenes ?? (first ? '1' : '')}
+              defaultValue={seed?.no ?? scene?.scenes ?? (first ? '1' : '')}
               placeholder="3A"
             />
           </span>
@@ -97,7 +101,7 @@ export function SceneFields({
         <textarea
           name="synopsis"
           rows={2}
-          defaultValue={scene?.synopsis}
+          defaultValue={seed?.synopsis ?? scene?.synopsis}
           placeholder="Apa yang terjadi dalam adegan ini?"
         />
       </label>
@@ -113,7 +117,7 @@ export function SceneFields({
               required
               min={1}
               max={1440}
-              defaultValue={scene ? minutes(scene) : 60}
+              defaultValue={scene ? minutes(scene) : (seed?.minutes ?? 60)}
             />
             <span>menit</span>
           </span>
@@ -158,7 +162,7 @@ export function SceneFields({
           </span>
           <span className="hs-control">
             <Users />
-            <input name="players" placeholder="Nara, Bima" />
+            <input name="players" defaultValue={seed?.players} placeholder="Nara, Bima" />
           </span>
         </label>
       )}

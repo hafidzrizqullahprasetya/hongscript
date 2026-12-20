@@ -1364,7 +1364,8 @@ main.hs-home {
   [data-task='3'] [data-hint='calendar'],
   [data-task='4'] [data-hint='end'],
   [data-task='5'] .hs-matrix td.working button,
-  [data-task='6'] [data-learn='excel'] {
+  [data-task='6'] .hs-exports .primary:enabled,
+  [data-task='6'] .hs-report-help button {
     outline: 2px solid #e22944;
     outline-offset: 2px;
     box-shadow: 0 0 0 5px #ffedf0;

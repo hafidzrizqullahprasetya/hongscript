@@ -96,44 +96,6 @@ export const walk = [
   ],
 ] as const;
 
-export const help = [
-  [
-    'Papan',
-    'Masukkan adegan',
-    'Klik + Adegan untuk menambah adegan. Jika semua sudah masuk, klik Berikutnya untuk mengisi rinciannya.',
-  ],
-  [
-    'Breakdown',
-    'Lengkapi tiap adegan',
-    'Pilih nomor adegan. Klik Edit untuk mengisi set, waktu dan estimasi, lalu Tambah elemen untuk memasukkan pemain dan properti.',
-  ],
-  [
-    'Elemen',
-    'Periksa kebutuhan',
-    'Pilih kategori dan nama. Gunakan Red Flag untuk menandai tanggal ketika pemain atau barang tidak tersedia.',
-  ],
-  [
-    'Kalender',
-    'Atur hari kerja',
-    'Pilih tanggal, buka Hari kerja, isi tanggal mulai dan hari libur, lalu tinjau kalender.',
-  ],
-  [
-    'Papan',
-    'Susun urutan syuting',
-    'Pilih strip dan klik Pindah untuk menentukan urutannya. Pilih adegan terakhir tiap hari, lalu klik Tutup hari. Di ponsel buka menu tiga titik di samping pencarian.',
-  ],
-  [
-    'DOOD',
-    'Periksa hari pemain',
-    'Pilih kategori Pemain. Klik kode kerja untuk menemukan adegan terkait. Periksa tanda X sebelum menetapkan tanggal.',
-  ],
-  [
-    'Laporan',
-    'Bagikan jadwal',
-    'Pilih jenis laporan dan rentang tanggal. Periksa isi lalu klik Excel, CSV atau Cetak / PDF. Simpan proyek sebelum menutupnya.',
-  ],
-] as const;
-
 export function WalkBar({
   step,
   quit,

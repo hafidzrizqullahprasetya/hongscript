@@ -2,7 +2,11 @@
 
 ![Halaman awal HongScript](penjadwalan/awal.png)
 
+Baru pertama kali di sini? Buka **Alur kerja lengkap** di beranda. Panduan berisi 18 bab dengan 120 petunjuk dari penyiapan proyek sampai revisi. Cari nama tombol atau pilih bab di daftar, baca tujuan dan bagian **Periksa sebelum lanjut**, lalu klik **Buat proyek**.
+
 Pilih **Mulai panduan** untuk menyelesaikan [latihan Kunci Terakhir](latihan-kunci-terakhir.md) dalam 19 langkah. Untuk memakai naskah sendiri, pilih **Buat proyek**, isi judul dan zona waktu produksi. Tanggal mulai boleh menyusul. Gunakan **Buka proyek** untuk membuka salinan lokal, cadangan atau contoh serial.
+
+![Daftar bab dan petunjuk per tombol](penjadwalan/alur.png)
 
 ## Menambahkan adegan pertama
 
@@ -12,11 +16,43 @@ Pilih **Ketik adegan**. Isi nomor dan **Tempat dalam cerita**. Estimasi syuting 
 
 Buka **Detail produksi** untuk mengisi lokasi syuting, unit dan waktu cerita. Menutup bagian itu tetap mempertahankan isian. Klik **Tambahkan adegan**. Untuk memperbaiki data, pilih adegannya di **Breakdown**, klik **Edit**, lalu **Terapkan**. Bila terlanjur menekan **Batal** setelah mengubah isian, pilih **Lanjutkan mengedit** untuk kembali ke formulir atau **Buang perubahan** untuk menutupnya.
 
+## Bagaimana satu adegan masuk laporan
+
+1. Setelah menambahkan adegan, lihat status **Belum terjadwal**. Ini berarti adegan sudah ada di naskah dan masih memerlukan hari syuting.
+2. Setelah meninjau Breakdown, Elemen dan Kalender, pilih strip terakhir hari itu di Papan dan klik **Tutup hari**. Untuk membagi beberapa hari berdasarkan kapasitas, buka **Lainnya → Bagi hari otomatis** atau **Laporan → Jadwalkan adegan**. Isi tanggal pertama dan target menit syuting per hari. Gunakan 360 untuk enam jam adegan. Waktu persiapan dan pindah tempat bisa membuat hari kerja lebih panjang.
+3. Biarkan opsi susun ulang kosong agar batas hari yang sudah ada tetap dipakai. Pilih **Tinjau jadwal**, periksa jam mulai dan selesai, lalu pilih **Terapkan ke draf**. Buka **DOOD** untuk memeriksa pemain. Klik **Simpan** di bagian atas.
+4. Buka **Laporan** dan pilih **Jadwal ringkas**. Kosongkan kedua tanggal untuk melihat semua hari. Periksa setiap baris. Jika ada adegan yang belum terjadwal, masukkan dulu ke hari yang sesuai agar ikut muncul di laporan.
+5. Pilih **Cetak / PDF → Unduh PDF**. Lihat berkas di folder unduhan. Di browser, gunakan **Cetak / simpan PDF** jika ingin memilih printer. PDF adalah salinan untuk dibaca. Simpan cadangan JSON secara terpisah bila perlu melanjutkan pekerjaan di perangkat lain.
+
+![Pratinjau unduhan PDF dari dua adegan contoh](penjadwalan/unduh.png)
+
+## Asisten HongFilms
+
+Pilih ikon bintang di bagian atas. Ketik satu pertanyaan atau perintah, lalu tekan Enter atau klik panah kirim. Coba kalimat berikut sesuai tahap pekerjaan.
+
+| Tahap | Contoh perintah | Hasil yang perlu diperiksa |
+|---|---|---|
+| Beranda | Buat proyek Senja di Glodok | Judul, zona waktu dan tanggal produksi |
+| Proyek baru atau papan | Tambah adegan 1 di Kedai Ratih, INT, pagi, 45 menit, pemain Nara dan Bima | Klik **Periksa isian**, koreksi bila perlu, lalu **Tambahkan adegan** |
+| Rincian | Siapa pemain adegan 1? | Nama karakter yang tercatat di adegan |
+| Waktu | Berapa durasi adegan 1? | Estimasi serta tanggal di papan aktif jika sudah ada |
+| Koreksi | Ubah durasi adegan 1 jadi 90 menit | Bandingkan angka awal dan usulan. Klik **Ubah durasi di draf** bila sesuai |
+| Hari syuting | Jadwalkan semua mulai 12 Januari 2027, 8 jam per hari | Tinjau hari dan jam sebelum menerapkan |
+| Urutan | Pindahkan adegan 2 ke hari 1 | Pastikan hari tujuan sudah ada dan lihat dampaknya di pratinjau |
+| Kendala | Cek bentrok jadwal | Jumlah kendala dan tombol menuju laporan |
+| Ekspor | Unduh PDF hari kerja | Buka laporan yang dipilih dan periksa isinya sebelum mengunduh |
+
+![Usulan isian yang belum diterapkan](penjadwalan/asisten.png)
+
+Saat proyek aktif, tanyakan “Apa fungsi halaman ini?” untuk memperoleh tujuan tab yang sedang dibuka. Pertanyaan seperti “apa itu Boneyard?” menampilkan penjelasan dan tombol ke bab yang relevan.
+
+Asisten memakai pengenal perintah berbahasa Indonesia yang berjalan di perangkat. Tidak perlu akun, token, layanan model atau internet untuk memakainya di berkas mandiri. Asisten tidak menyimpan percakapan setelah ditutup. Isian yang disetujui masuk ke data proyek. Jika nomor adegan dipakai di beberapa episode, pilih satu adegan di papan, lalu gunakan frasa “adegan ini”. Ketik perintah lengkap setiap kali bertanya. Periksa hasilnya karena ejaan dan kalimat di luar contoh dapat salah dikenali. Tombol **Urungkan** membatalkan perubahan draf terakhir.
+
 ## Dari naskah sampai laporan
 
 Pada layar selebar 1150 piksel atau lebih, enam tab ada di sisi kiri. Di layar yang lebih sempit, cari tab di bagian atas. Di ponsel, setiap baris laporan tampil sebagai kartu dengan label kolom. Hasil cetak tetap berupa tabel.
 
-Petunjuk proyek muncul saat adegan pertama masuk. Buka kembali lewat ikon buku **Panduan**. Pilih salah satu dari tujuh tugas di bawah. **Berikutnya** membuka tab untuk tugas selanjutnya. Panah kiri kembali satu langkah. Tombol **×** menutup petunjuk tanpa mengubah isi proyek.
+Petunjuk proyek muncul saat adegan pertama masuk. Buka kembali lewat ikon buku **Panduan**. Gunakan pencarian fitur atau pilih bab. Klik **Ikuti di proyek** untuk membuka tab dan menampilkan langkah yang dipilih. **Berikutnya** dan panah kiri menelusuri isi setiap bab. Tombol buku bernomor membuka bab aktif. **×** menutup petunjuk tanpa mengubah isi proyek. Dari asisten, coba “kenapa ada fitur banner?” untuk membaca penjelasan dan langsung membuka bab terkait.
 
 1. **Papan** — Pilih **Ketik adegan** atau **Impor naskah** saat proyek kosong. Periksa nomor ganda sebelum menyelesaikan impor. Untuk menambah adegan, klik **+ Adegan**.
 2. **Breakdown** — Pilih nomor adegan dan klik **Edit**. Lengkapi set, waktu, halaman dan durasi. Pilih **Tambah elemen** untuk pemain dan properti. Pakai nama yang sama untuk setiap kemunculan.
@@ -24,7 +60,7 @@ Petunjuk proyek muncul saat adegan pertama masuk. Buka kembali lewat ikon buku *
 4. **Kalender** — Pilih tanggal, lalu **Hari kerja** untuk meninjau tanggal mulai dan hari libur. Gunakan **Agenda** untuk kegiatan seperti fitting.
 5. **Papan** — Pilih strip, lalu **Pindah**. Pilih strip terakhir untuk setiap hari dan klik **Tutup hari**. Tinjau sebelum menerapkan. Pilih **Lainnya → Bagi hari otomatis** bila diperlukan.
 6. **DOOD** — Periksa hari kerja pemain. Klik kode kerja untuk melihat adegan terkait. X menunjukkan ketidaktersediaan. Periksa kendala di Papan.
-7. **Laporan** — Pilih jenis, tanggal dan unit. Periksa pratinjau, lalu pilih **Excel**, **CSV** atau **Cetak / PDF**. Pilih **Simpan**. Buka menu proyek untuk menyimpan cadangan JSON.
+7. **Laporan** — Pilih jenis, tanggal dan unit. Periksa pratinjau, lalu pilih **Excel**, **CSV** atau **Cetak / PDF → Unduh PDF**. Pilih **Simpan**. Buka menu proyek untuk menyimpan cadangan JSON.
 
 ![Papan jadwal dan breakdown yang terhubung](penjadwalan/papan.png)
 
@@ -72,7 +108,9 @@ Gunakan **Menu proyek → Cari perintah atau adegan** untuk mencari alat atau ad
 
 Gunakan Node.js 24. Dari folder desktop jalankan `npm run dev` dan catat alamat lokalnya. Dengan Playwright dan Chromium tersedia di lingkungan uji, dari akar repo jalankan `node scripts/check-guide.cjs http://localhost:5188`. Sesuaikan port dengan server lokal. Skrip membuka profil sementara dan memakai salinan latihan.
 
-Uji melakukan 19 langkah lewat tombol yang disorot, menguji unduhan Excel di desktop dan pilihan Lewati di ponsel, lalu memeriksa kendala, jumlah hari kerja Bima dan navigasi tujuh petunjuk proyek. Ukuran uji 1280 × 720, 390 × 844 dan 320 × 640. Jalankan juga `node --test desktop/production/test.mjs` untuk memeriksa perhitungan jadwal dan perlindungan data lama.
+Uji melakukan 19 langkah lewat tombol yang disorot, menguji unduhan Excel di desktop dan pilihan Lewati di ponsel, lalu memeriksa kendala, jumlah hari kerja Bima dan pencarian, seluruh 18 bab dan penelusuran petunjuk di proyek. Ukuran uji 1280 × 720, 390 × 844 dan 320 × 640. Jalankan juga `node --test desktop/production/test.mjs` untuk memeriksa perhitungan jadwal dan perlindungan data lama.
+
+Uji `node scripts/check-assistant.cjs http://localhost:5188` memeriksa isian, pertanyaan, pembatalan usulan, jadwal dan 12 jenis unduhan PDF dengan Playwright. Ganti alamat dengan URL file HTML mandiri untuk uji tanpa jaringan. Gunakan `CHECK_WEBKIT=1` untuk WebKit. Data [alur kerja](../desktop/production/workflow.ts) menjadi sumber tampilan per bab, petunjuk dalam proyek dan pencarian asisten.
 
 Jalankan `node scripts/check-frontend.cjs http://localhost:5188` untuk menguji formulir di tujuh ukuran layar, termasuk ponsel mendatar. Uji ini memeriksa jangkauan tombol, navigasi papan ketik, perubahan estimasi dan halaman, koreksi nomor ganda, serta konfirmasi saat membatalkan perubahan.
 

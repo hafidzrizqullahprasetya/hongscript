@@ -47,6 +47,8 @@ import { Home } from './production/Home';
 import './production/finish.css';
 import './production/interface.css';
 import './production/tools.css';
+import './production/journey.css';
+import type { Fill } from './production/hongAgent';
 
 if (native) configureDesktop();
 else configureWeb();
@@ -106,7 +108,13 @@ function App() {
   const pendingDraft = useRef<string | null>(null);
   const s = v?.scenes.find((sh) => sh.id === id) ?? v?.scenes[0];
   const dirty = v !== base;
+  const [seed, setSeed] = useState<Fill>();
+  function prepare(fill: Fill) {
+    setSeed(fill);
+    open(fill.kind === 'project' ? 'Proyek baru' : 'Tambah scene');
+  }
   function close() {
+    setSeed(undefined);
     open('');
     setProjectSearch('');
     warn('');
@@ -232,6 +240,7 @@ function App() {
     select(target?.id || '');
 
     setView(next);
+    notify(forward?'Perubahan diterapkan kembali.':'Perubahan terakhir diurungkan.');
   }
   // Serialize draft and explicit writes. An older draft must never win over Save.
   function persist(view: View, draft: boolean) {
@@ -388,6 +397,7 @@ function App() {
       )}
       {dialog === 'Proyek baru' && (
         <NewProject
+          title={seed?.kind === 'project' ? seed.title : undefined}
           busy={busy}
           create={(p) => run(async () => activate(await load(await create(JSON.stringify(p)))))}
         />
@@ -585,6 +595,7 @@ function App() {
       )}
       {v && dialog === 'Tambah scene' && (
         <NewScene
+          seed={seed?.kind === 'scene' ? seed.fields : undefined}
           busy={busy}
           v={v}
           s={s}
@@ -684,6 +695,7 @@ function App() {
     return (
       <>
         <Home
+          prepare={prepare}
           busy={busy}
           copies={copies}
           project={v}
@@ -704,6 +716,7 @@ function App() {
   return (
     <>
       <Planner
+        prepare={prepare}
         key={v.key}
         v={v}
         s={s}

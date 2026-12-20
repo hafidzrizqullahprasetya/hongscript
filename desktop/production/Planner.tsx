@@ -87,12 +87,17 @@ import { ScriptImport } from './ScriptImport';
 import { ReviewPanel } from './Board';
 import type { Action } from './Documents';
 import './planner.css';
+import { HongAgent } from './AgentPanel';
+import type { Fill, Intent } from './hongAgent';
 
 const pages = ['Papan', 'Breakdown', 'Kalender', 'DOOD', 'Elemen', 'Laporan'] as const;
 type Page = (typeof pages)[number];
 const icons = [Rows, FilmSlate, CalendarBlank, UsersThree, Stack, Files];
-import { WalkBar, walk, help } from './Guide';
+import { WalkBar, walk } from './Guide';
+import { workflow } from './workflow';
+import { WorkflowReader } from './WorkflowReader';
 type Props = {
+  prepare: (seed: Fill) => void;
   v: View;
   s: Scene;
   pick: (id: string) => void;
@@ -187,7 +192,8 @@ export function Planner(props: Props) {
     [selected, select] = useState<string[]>([]),
     [op, preview] = useState<Proposal>(),
     [step, jump] = useState(0),
-    [tip, setTip] = useState(props.firstScenes ? 0 : -1),
+    [tip, setTip] = useState(props.firstScenes ? 3 : -1),
+    [lesson, part] = useState(0),
     [plan, compare] = useState(''),
     [compactRows, density] = useState(read('planCompact') === 'yes'),
     [color, palette] = useState(read('planColor') || 'Warna lembut'),
@@ -214,6 +220,7 @@ export function Planner(props: Props) {
   };
   const dialog = (key: string) => {
     say('');
+    if (!key) setTopic(undefined);
     setModal(key);
   };
   const close = () => {
@@ -322,10 +329,41 @@ export function Planner(props: Props) {
   const takeStep = (key: string) => {
     if (target === key) jump(step + 1);
   };
-  const nextTip = (n: number) => {
+  const chapter = workflow[tip];
+  const currentStep = chapter?.steps[lesson];
+  const nextTip = (n: number, index = 0) => {
     close();
+    const next = workflow[n];
+    if (!next) {
+      setTip(-1);
+      part(0);
+      return;
+    }
     setTip(n);
-    if (help[n]) show(help[n][0]);
+    part(index);
+    show(next.screen);
+    if (n === 14 || n === 15)
+      requestReport((prev) => ({ ...prev, number: n === 14 ? index : 5 + index }));
+  };
+  const follow = (tab: Page) => {
+    if (tip < 0 || tab === chapter?.screen) return;
+    if (tab === 'Laporan') {
+      setTip(reportRequest.number < 5 ? 14 : 15);
+      part(reportRequest.number < 5 ? reportRequest.number : reportRequest.number - 5);
+      return;
+    }
+    setTip(
+      tab === 'Papan' && tip >= 9 && tip <= 11
+        ? 10
+        : workflow.findIndex((c, i) => i >= 3 && c.screen === tab),
+    );
+    part(0);
+  };
+  const advance = (delta: number) => {
+    const i = lesson + delta;
+    if (i < 0) nextTip(tip - 1, workflow[tip - 1].steps.length - 1);
+    else if (i >= chapter.steps.length) nextTip(tip + 1);
+    else nextTip(tip, i);
   };
   // Constrain only the disposable, guided practice copy. The project remains freely editable on exit.
   const practiceClick = (event: React.MouseEvent) => {
@@ -868,6 +906,77 @@ export function Planner(props: Props) {
       <ArrowRight />
     </button>
   );
+  const [topic, setTopic] = useState<{ chapter: number; step: number }>();
+  const [reportRequest, requestReport] = useState({ number: 0, request: 0 });
+  function schedule() {
+    show('Papan');
+    if (tip >= 0) {
+      setTip(10);
+      part(3);
+    }
+    setBasis('minutes');
+    request('Bagi hari otomatis');
+  }
+  function runAgent(action: Intent) {
+    switch (action.kind) {
+      case 'topic':
+        setTopic(action);
+        dialog('Panduan penjadwalan');
+        return;
+      case 'project':
+        return;
+      case 'scene':
+        props.prepare(action);
+        return;
+      case 'guide':
+        dialog('Panduan penjadwalan');
+        return;
+      case 'auto':
+        schedule();
+        return;
+      case 'review':
+        show('Papan');
+        if (tip >= 0) {
+          setTip(10);
+          part(3);
+        }
+        review(action.op);
+        return;
+      case 'duration':
+        saveChange((q) => {
+          const row = sheet(q, action.sid);
+          row.estHours = Math.floor(action.value / 60);
+          row.estMinutes = action.value % 60;
+        }, 'Durasi diubah di draf. Periksa jadwal lalu klik Simpan.');
+        return;
+      case 'page':
+        if (action.sid) choose(action.sid);
+        if (action.page === 'Laporan') {
+          filter('');
+          requestReport((prev) => ({ number: action.report ?? 0, request: prev.request + 1 }));
+        }
+        if (tip >= 0 && action.report !== undefined) {
+          setTip(action.report >= 5 ? 15 : 14);
+          part(action.report >= 5 ? action.report - 5 : action.report);
+        } else follow(action.page);
+        show(action.page);
+        return;
+    }
+  }
+  // Only point at the actual control for this step.
+  const hint: Record<string, number> = {
+    '2.0': 0,
+    '3.1': 1,
+    '5.8': 2,
+    '9.1': 3,
+    '9.2': 3,
+    '9.3': 3,
+    '10.1': 4,
+    '13.2': 5,
+    '16.1': 6,
+    '16.3': 6,
+  };
+  const suggestedReport = tip === 14 ? lesson : tip === 15 ? lesson + 5 : undefined;
   const viewProps = { ...props, takeStep, show, review, unit, unitChoice, change: saveChange };
   return (
     <div
@@ -924,6 +1033,7 @@ export function Planner(props: Props) {
         )}
         {pr.example && <small className="hp-sample">Contoh</small>}
         <span className="hs-grow" />
+        {!guide && <HongAgent screen={page} p={p} sid={s.id} run={runAgent} busy={busy} />}
         <small className="hp-state" data-unsaved={dirty}>
           Draf {pr.revision} ·{' '}
           {v.key === 'volatile' ? 'Sementara' : dirty ? 'Belum disimpan' : 'Tersimpan lokal'}
@@ -968,10 +1078,13 @@ export function Planner(props: Props) {
           return (
             <button
               data-learn={tab}
-              data-next={(!guide && help[tip]?.[0] === tab && page !== tab) || undefined}
+              data-next={(!guide && chapter?.screen === tab && page !== tab) || undefined}
               key={tab}
               aria-current={tab === page ? 'page' : undefined}
-              onClick={() => show(tab)}
+              onClick={() => {
+                show(tab);
+                follow(tab);
+              }}
             >
               <Icon weight={tab === page ? 'fill' : 'regular'} />
               {tab}
@@ -993,22 +1106,34 @@ export function Planner(props: Props) {
         </button>
       </div>
       {!modal && coach}
-      {!guide && !modal && help[tip] && (
-        <div className="hs-task">
-          <span>
-            {tip + 1} / {help.length}
-          </span>
-          <div>
-            <strong>{page !== help[tip][0] ? 'Buka ' + help[tip][0] : help[tip][1]}</strong>
-            <p>{help[tip][2]}</p>
+      {!guide && !modal && currentStep && (
+        <div className="hs-task hf-task">
+          <button
+            className="hf-chapter"
+            onClick={() => dialog('Panduan penjadwalan')}
+            aria-label="Baca alur kerja"
+          >
+            <BookOpen weight="duotone" />
+            Bab {tip + 1} · {lesson + 1}/{chapter.steps.length}
+          </button>
+          <div aria-live="polite">
+            <strong>{currentStep[0]}</strong>
+            <p>{currentStep[1]}</p>
           </div>
-          {tip > 0 && (
-            <button onClick={() => nextTip(tip - 1)} aria-label="Sebelumnya">
+          {tip === 10 && calendar.unscheduled.length > 0 && lesson === 3 && (
+            <button className="hs-schedule" onClick={schedule}>
+              Bagi hari otomatis
+            </button>
+          )}
+          {(tip > 2 || lesson > 0) && (
+            <button onClick={() => advance(-1)} aria-label="Sebelumnya">
               <CaretLeft />
             </button>
           )}
-          <button onClick={() => nextTip(tip + 1)}>
-            {tip === help.length - 1 ? 'Selesai' : 'Berikutnya'}
+          <button onClick={() => advance(1)}>
+            {tip === workflow.length - 1 && lesson === chapter.steps.length - 1
+              ? 'Selesai'
+              : 'Berikutnya'}
             <ArrowRight />
           </button>
           <button onClick={() => setTip(-1)} aria-label="Tutup petunjuk">
@@ -1018,7 +1143,7 @@ export function Planner(props: Props) {
       )}
       <div
         className="hp-space"
-        data-task={!guide && page === help[tip]?.[0] ? tip : undefined}
+        data-task={!guide && page === chapter?.screen ? hint[tip + '.' + lesson] : undefined}
         key={laneKey(main)}
       >
         {page === 'Papan' && (
@@ -1355,7 +1480,21 @@ export function Planner(props: Props) {
         {page === 'Kalender' && <CalendarPanel {...viewProps} />}
         {page === 'DOOD' && <WorkView {...viewProps} />}
         {page === 'Elemen' && <ElementsView {...viewProps} />}
-        {page === 'Laporan' && <ReportView {...viewProps} />}
+        {page === 'Laporan' && (
+          <ReportView
+            key={reportRequest.request}
+            initial={suggestedReport ?? reportRequest.number}
+            selectReport={(n) => {
+              if (!guide && tip >= 0 && tip !== 16) {
+                setTip(n < 5 ? 14 : 15);
+                part(n < 5 ? n : n - 5);
+              }
+              requestReport((prev) => ({ ...prev, number: n }));
+            }}
+            schedule={schedule}
+            {...viewProps}
+          />
+        )}
       </div>
       <div className="hp-status">
         <span className={props.notice ? 'hs-feedback' : undefined} role="status">
@@ -1527,6 +1666,10 @@ export function Planner(props: Props) {
               proposal={op}
               apply={(doc) => {
                 props.apply(doc);
+                if (!guide && tip >= 0 && ['auto', 'break'].includes(op.op.kind)) {
+                  setTip(10);
+                  part(7);
+                }
                 takeStep('apply');
                 close();
                 clear();
@@ -1576,42 +1719,24 @@ export function Planner(props: Props) {
             </>
           )}
           {modal === 'Panduan penjadwalan' && (
-            <>
-              <div className="hs-launch">
-                <div>
-                  <strong>Latihan Kunci Terakhir</strong>
-                  <p>
-                    {dirty
-                      ? 'Simpan draf ini sebelum membuka salinan latihan.'
-                      : 'Ikuti sorotan tombol untuk menyelesaikan satu bentrok dan membuat laporan pemain.'}
-                  </p>
-                </div>
+            <WorkflowReader
+              start={topic?.chapter ?? Math.max(0, tip)}
+              step={topic?.step ?? (tip >= 0 ? lesson : 0)}
+              practice={
                 <button
-                  className="solid"
+                  className="hf-practice"
                   disabled={busy || dirty}
+                  title={dirty ? 'Simpan draf dahulu' : 'Latihan Kunci Terakhir'}
                   onClick={() => {
                     close();
                     props.practice();
                   }}
                 >
-                  Mulai panduan <ArrowRight />
+                  Mulai panduan
                 </button>
-              </div>
-              <h3>Petunjuk untuk proyek ini</h3>
-              <div className="hp-lessons">
-                {help.map(([tab, title, text], i) => (
-                  <button key={title} onClick={() => nextTip(i)}>
-                    <small>0{i + 1}</small>
-                    <span>
-                      <b>{title}</b>
-                      <small>{text}</small>
-                    </span>
-                    <em>{tab}</em>
-                    <CaretRight />
-                  </button>
-                ))}
-              </div>
-            </>
+              }
+              action={{ label: 'Ikuti di proyek', open: nextTip }}
+            />
           )}
           {modal === 'Aksi strip' && (
             <>
@@ -2136,8 +2261,8 @@ export function Planner(props: Props) {
                         Susun ulang seluruh batas hari di subpapan aktif
                       </label>
                       <p className="desc">
-                        Tanpa centang, hanya {calendar.unscheduled.length} strip belum terjadwal
-                        yang dibagi. Periksa kembali waktu selesai di pratinjau.
+                        Biarkan kosong untuk hanya menjadwalkan {calendar.unscheduled.length} adegan
+                        yang belum masuk hari syuting. Periksa jam selesai di pratinjau.
                       </p>
                     </>
                   ) : (

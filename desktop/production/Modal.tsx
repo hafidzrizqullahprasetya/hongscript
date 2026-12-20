@@ -73,15 +73,18 @@ export function Modal({
               'Impor naskah',
               'Tinjau jadwal',
               'Panduan penjadwalan',
+              'Alur kerja HongScript',
               'Pratinjau laporan',
             ].includes(name)
               ? ' wide'
               : '')
           }
           initialFocus={() =>
+            formRef.current?.querySelector<HTMLElement>('.hf-reader-body') ??
             document.querySelector<HTMLElement>(
               '.popup [data-initial],.popup input[name=title],.popup input[name=no],.popup input[type=search],.popup textarea',
-            ) ?? true
+            ) ??
+            true
           }
         >
           <div className="line">

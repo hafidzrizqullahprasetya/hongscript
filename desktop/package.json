@@ -16,11 +16,12 @@
     "test": "node --test production/test.mjs"
   },
   "dependencies": {
-    "react": "19",
-    "react-dom": "19",
-    "@tauri-apps/api": "2",
     "@base-ui/react": "^1.0.0",
-    "@phosphor-icons/react": "^2.1.0"
+    "@phosphor-icons/react": "^2.1.0",
+    "@tauri-apps/api": "2",
+    "pdf-lib": "1.17.1",
+    "react": "19",
+    "react-dom": "19"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2",

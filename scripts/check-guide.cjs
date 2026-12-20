@@ -63,16 +63,54 @@ async function check(browser, width, height) {
     const bima = page.locator('.hs-matrix tbody tr').filter({ hasText: 'Bima' });
     assert.equal(await bima.locator('td').nth(1).innerText(), '1');
     await button('Panduan penjadwalan').click();
-    const tips = page.locator('.hp-lessons button');
-    assert.equal(await tips.count(), 7);
-    await tips.first().click();
-    for (const label of ['Papan', 'Breakdown', 'Elemen', 'Kalender', 'Papan', 'DOOD', 'Laporan']) {
-      assert.equal(await page.locator('.hp-nav [aria-current]').textContent(), label);
-      await button(
-        label === 'Laporan' ? 'Selesai' : 'Berikutnya',
-        page.locator('.hs-task'),
-      ).click();
+    const index = page.locator('.hf-index button');
+    const body = page.locator('.hf-reader-body');
+    assert.equal(await index.count(), 18);
+    let count = 0;
+    for (let i = 0; i < 18; i++) {
+      assert.match(await body.innerText(), new RegExp('Bab ' + (i + 1) + ' dari 18', 'i'));
+      count += await body.locator('.hf-item').count();
+      assert.ok(await body.locator('.hf-check').isVisible());
+      if (i < 17) await button('Bab berikutnya').click();
     }
+    assert.equal(count, 120);
+    await page.getByRole('searchbox', { name: 'Cari fitur di panduan' }).fill('dua papan');
+    await index.first().click();
+    assert.match(await body.innerText(), /Dua papan/i);
+    await button('Ikuti di proyek').click();
+    assert.equal(await page.locator('.hp-nav [aria-current]').textContent(), 'Papan');
+    const task = page.locator('.hs-task');
+    await button('Baca alur kerja').click();
+    if (width < 800) await page.getByLabel('Pilih bab', { exact: true }).selectOption('3');
+    else await index.nth(3).click();
+    await button('Ikuti di proyek').click();
+    for (const [label, n] of [
+      ['Breakdown', 6],
+      ['Breakdown', 6],
+      ['Elemen', 9],
+      ['Papan', 7],
+      ['Papan', 7],
+      ['Papan', 6],
+      ['Kalender', 5],
+      ['Papan', 8],
+      ['Kalender', 6],
+      ['Papan', 5],
+      ['DOOD', 7],
+      ['Laporan', 5],
+      ['Laporan', 7],
+      ['Laporan', 7],
+      ['Papan', 6],
+    ]) {
+      assert.equal(await page.locator('.hp-nav [aria-current]').textContent(), label);
+      for (let i = 0; i < n; i++) {
+        assert.ok(await task.locator('strong').innerText());
+        await button(
+          (await button('Selesai', task).count()) ? 'Selesai' : 'Berikutnya',
+          task,
+        ).click();
+      }
+    }
+    assert.equal(await task.count(), 0);
     assert.deepEqual(errors, []);
     console.log('Panduan selesai pada ' + width + ' × ' + height);
   } finally {
