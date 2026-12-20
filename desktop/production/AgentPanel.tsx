@@ -228,9 +228,9 @@ export function HongAgent({
   return (
     <>
       <button
+        aria-description="Minta bantuan dengan bahasa sehari-hari. Misalnya, “Cek bentrok jadwal dan siapkan PDF”."
         type="button"
         className="hs-agent"
-        title="HongFilms AI"
         aria-label="HongFilms AI"
         onClick={() => setVisible(true)}
         disabled={busy}
@@ -245,7 +245,11 @@ export function HongAgent({
               <div className="hai-wait" role="status">
                 <Sparkle weight="fill" />
                 <strong>{progressMessage(progress)}</strong>
-                <button onClick={stop} type="button">
+                <button
+                  aria-description="Hentikan permintaan yang sedang diproses."
+                  onClick={stop}
+                  type="button"
+                >
                   <Stop weight="fill" /> Hentikan
                 </button>
               </div>
@@ -253,7 +257,9 @@ export function HongAgent({
               <div className="hs-chat-thread" aria-live="polite">
                 {message.question.length > 125 ? (
                   <details className="hai-question">
-                    <summary>Lihat perintah</summary>
+                    <summary aria-description="Baca kembali teks yang dipakai untuk membuat usulan ini.">
+                      Lihat perintah
+                    </summary>
                     <p>{message.question}</p>
                   </details>
                 ) : (
@@ -265,6 +271,11 @@ export function HongAgent({
                     <p>{message.outcome.reply.text}</p>
                     {action && (
                       <button
+                        aria-description={
+                          'Lanjutkan ke ' +
+                          message.outcome.reply.label +
+                          ' untuk memeriksa saran ini.'
+                        }
                         className="solid"
                         onClick={() => {
                           close();
@@ -317,7 +328,13 @@ export function HongAgent({
                       </div>
                     )}
                     {message.files.map((f) => (
-                      <button key={f.name} className="hai-file" onClick={() => saveFile(f)}>
+                      <button
+                        aria-description="Unduh laporan dari usulan ini. Menyimpan laporan dan menerapkan usulan adalah dua tindakan berbeda."
+                        data-help-group="Berkas hasil"
+                        key={f.name}
+                        className="hai-file"
+                        onClick={() => saveFile(f)}
+                      >
                         <DownloadSimple />
                         {f.name}
                       </button>
@@ -327,6 +344,13 @@ export function HongAgent({
                       <>
                         {p && <small>Perubahan berlaku setelah kamu menyetujuinya.</small>}
                         <button
+                          aria-description={
+                            p
+                              ? result.save
+                                ? 'Terapkan hasil yang sudah diperiksa lalu simpan perubahan proyek.'
+                                : 'Masukkan usulan ke draf. Gunakan Urungkan jika ingin membatalkannya.'
+                              : 'Simpan usulan ini sebagai proyek baru dan buka papannya.'
+                          }
                           disabled={busy || p !== result.original}
                           className="solid"
                           onClick={() => {
@@ -348,7 +372,11 @@ export function HongAgent({
                     )}
                   </section>
                 )}
-                <button className="hs-more-examples" onClick={reset}>
+                <button
+                  aria-description="Bersihkan percakapan dan usulan yang belum diterapkan untuk menulis permintaan baru."
+                  className="hs-more-examples"
+                  onClick={reset}
+                >
                   <ArrowCounterClockwise />
                   {result?.changed ? 'Buang usulan dan mulai lagi' : 'Lihat contoh lain'}
                 </button>
@@ -367,6 +395,8 @@ export function HongAgent({
                   <b>Coba satu alur</b>
                   {examples.map(([Icon, label, value]) => (
                     <button
+                      aria-description="Salin contoh ke kotak perintah, sesuaikan dengan produksi, lalu kirim."
+                      data-help-group="Contoh perintah"
                       key={label}
                       onClick={() => {
                         type(value);
@@ -391,6 +421,7 @@ export function HongAgent({
               (loggedIn ? (
                 <label className="hai-consent">
                   <input
+                    aria-description="Izinkan pengolahan teks ide cerita pada layanan penulisan. Perintah terstruktur tetap bisa dipakai tanpa izin ini."
                     type="checkbox"
                     checked={consent}
                     disabled={!!progress}
@@ -409,6 +440,7 @@ export function HongAgent({
               }}
             >
               <textarea
+                aria-description="Tulis tujuan, nomor adegan, durasi dan tanggal yang diperlukan. Shift + Enter membuat baris baru."
                 ref={field}
                 rows={3}
                 maxLength={2400}
@@ -429,6 +461,7 @@ export function HongAgent({
                 }}
               />
               <button
+                aria-description="Jalankan perintah setelah teks terisi. Periksa hasil sebelum menerapkan perubahan proyek."
                 type="submit"
                 disabled={!query.trim() || !!progress}
                 aria-label="Kirim perintah"

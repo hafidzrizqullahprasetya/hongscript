@@ -32,7 +32,12 @@ export function ReviewPanel({
     return (
       <div className="summary">
         <p role="alert">{err instanceof Error ? err.message : String(err)}</p>
-        <button onClick={cancel}>Kembali</button>
+        <button
+          aria-description="Kembali ke papan untuk mengoreksi usulan yang belum bisa diterapkan."
+          onClick={cancel}
+        >
+          Kembali
+        </button>
       </div>
     );
   }
@@ -67,7 +72,9 @@ export function ReviewPanel({
             </p>
           ))}
           <details>
-            <summary>Lihat perbandingan lengkap</summary>
+            <summary aria-description="Buka atau lipat perbandingan jadwal saat ini dengan usulan.">
+              Lihat perbandingan lengkap
+            </summary>
             <div className="grid2">
               <div className="summary">
                 <small>Saat ini</small>
@@ -93,8 +100,11 @@ export function ReviewPanel({
         </div>
       ))}
       <div className="actions end">
-        <button onClick={cancel}>Batal</button>
+        <button aria-description="Tutup pratinjau dan pertahankan jadwal semula." onClick={cancel}>
+          Batal
+        </button>
         <button
+          aria-description="Masukkan usulan ke draf aktif. Periksa kembali kendala sebelum menekan Simpan."
           className="solid"
           onClick={() => apply(preview(p, proposal, true, 'schedule').next)}
         >

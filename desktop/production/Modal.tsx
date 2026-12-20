@@ -1,5 +1,6 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
+import { ControlHelp } from './ControlHelp';
 import { toolInfo } from './Tools';
 import { X, Plus, Check, WarningCircle } from '@phosphor-icons/react';
 export function FormActions({
@@ -13,10 +14,25 @@ export function FormActions({
 }) {
   return (
     <div className="hs-form-actions">
-      <Dialog.Close type="button" disabled={busy}>
+      <Dialog.Close
+        aria-description="Batalkan isian. Jika ada perubahan, tentukan apakah akan disimpan atau dibuang."
+        type="button"
+        disabled={busy}
+      >
         Batal
       </Dialog.Close>
-      <button type="submit" className="solid" disabled={busy}>
+      <button
+        aria-description={
+          edit
+            ? 'Perbarui rincian adegan di draf. Periksa hasilnya sebelum menyimpan proyek.'
+            : label === 'Buat proyek'
+              ? 'Buat proyek lokal lalu pilih cara memasukkan naskah.'
+              : 'Tambahkan adegan ke posisi yang dipilih lalu periksa rincian dan kebutuhannya.'
+        }
+        type="submit"
+        className="solid"
+        disabled={busy}
+      >
         {edit ? <Check weight="bold" /> : <Plus weight="bold" />}
         {label}
       </button>
@@ -97,7 +113,11 @@ export function Modal({
                 {name === 'Cari perintah atau scene' ? 'Cari perintah atau adegan' : name}
               </Dialog.Title>
             </div>
-            <Dialog.Close aria-label="Tutup">
+            <ControlHelp compact context={name} />
+            <Dialog.Close
+              aria-description="Tutup jendela ini dan kembali ke layar sebelumnya."
+              aria-label="Tutup"
+            >
               <X size={18} />
             </Dialog.Close>
           </div>
@@ -109,6 +129,7 @@ export function Modal({
               </p>
               <div className="actions">
                 <button
+                  aria-description="Kirim isian sekarang. Lengkapi kolom yang ditandai jika belum bisa disimpan."
                   className="solid"
                   onClick={() => {
                     confirmLeave(false);
@@ -117,10 +138,19 @@ export function Modal({
                 >
                   Simpan
                 </button>
-                <button autoFocus onClick={() => confirmLeave(false)}>
+                <button
+                  aria-description="Kembali ke formulir dengan semua isian yang sudah diketik."
+                  autoFocus
+                  onClick={() => confirmLeave(false)}
+                >
                   Lanjutkan mengedit
                 </button>
-                <button onClick={close}>Buang perubahan</button>
+                <button
+                  aria-description="Tutup formulir dan abaikan perubahan yang belum disimpan."
+                  onClick={close}
+                >
+                  Buang perubahan
+                </button>
               </div>
             </div>
           )}

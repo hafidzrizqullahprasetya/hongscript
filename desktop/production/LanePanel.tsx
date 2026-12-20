@@ -44,6 +44,8 @@ export function LanePanel({
               </b>
             ) : (
               <button
+                aria-description="Jadikan jadwal tim ini aktif untuk diedit dan diperiksa."
+                data-help-group="Buka subpapan"
                 onClick={() => {
                   change((q) => activateLane(q, laneKey(g)), 'Subpapan aktif · ' + laneTitle(g));
                   const next = [...g.strips, ...reserve.strips].find((st) => st.sheet)?.sheet;
@@ -63,6 +65,7 @@ export function LanePanel({
           <label>
             Tujuan
             <select
+              aria-description="Pilih jadwal tim yang akan menerima adegan terpilih."
               value={target}
               onChange={(e) => {
                 set(e.target.value);
@@ -83,7 +86,11 @@ export function LanePanel({
           {dest && (
             <label>
               Jadwal tujuan
-              <select value={to} onChange={(e) => place(e.target.value)}>
+              <select
+                aria-description="Tentukan posisi adegan di subpapan tujuan."
+                value={to}
+                onChange={(e) => place(e.target.value)}
+              >
                 <option value="new">Tutup hari baru bersama strip yang belum terjadwal</option>
                 <option value="">Belum terjadwal</option>
                 {days(p, dest).list.map((d) => (
@@ -96,6 +103,7 @@ export function LanePanel({
           )}
           {target && (
             <button
+              aria-description="Pindahkan adegan terpilih dari subpapan asal. Periksa jadwal kedua tim setelahnya."
               className="solid"
               onClick={() => {
                 change((q) => {
@@ -125,14 +133,29 @@ export function LanePanel({
         <div className="grid2">
           <label>
             Nama unit atau blok
-            <input name="title" required maxLength={38} placeholder="Unit kedua" />
+            <input
+              aria-description="Beri nama yang mudah dibedakan, misalnya Unit kedua."
+              name="title"
+              required
+              maxLength={38}
+              placeholder="Unit kedua"
+            />
           </label>
           <label>
             Tanggal mulai
-            <input name="date" type="date" required defaultValue={iso(main.calendar.prodStart)} />
+            <input
+              aria-description="Tentukan tanggal mulai syuting tim ini."
+              name="date"
+              type="date"
+              required
+              defaultValue={iso(main.calendar.prodStart)}
+            />
           </label>
         </div>
-        <button className="solid">
+        <button
+          aria-description="Tambahkan jadwal terpisah untuk tim yang bekerja paralel."
+          className="solid"
+        >
           <Plus /> Buat subpapan
         </button>
       </form>

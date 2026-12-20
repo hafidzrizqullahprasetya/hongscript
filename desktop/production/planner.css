@@ -1175,7 +1175,7 @@
   .hp-nav button:nth-last-child(-n + 2),
   .hp-nav .hs-grow,
   .hp-board-head .hp-layout,
-  .hp-status > *:not(.hp-mobile):not(:first-child):not(.hs-grow) {
+  .hp-status > *:not(.hp-mobile,.hc-help,:first-child,.hs-grow) {
     display: none;
   }
   .hp-status {
@@ -1478,7 +1478,7 @@
     font-size: 13px;
   }
 }
-@media screen and (max-width: 690px) {
+@media screen and (max-width: 779px) {
   .hp-toolbar .hp-more-tools {
     display: none;
   }
@@ -1489,6 +1489,8 @@
   .hp-app .hp-toolbar .hs-grow {
     display: none;
   }
+}
+@media screen and (max-width: 690px) {
   .hp-app .hp-board-head > .hs-line {
     justify-content: space-between;
   }

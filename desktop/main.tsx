@@ -1,4 +1,5 @@
 import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
+import { findInstructions, workflow } from './production/workflow';
 import { toolInfo } from './production/Tools';
 import { NewScene, NewProject, Bank } from './production/Workspace';
 import { addScene } from './production/projects';
@@ -45,6 +46,8 @@ import './production/finish.css';
 import './production/interface.css';
 import './production/tools.css';
 import './production/journey.css';
+import './production/controls.css';
+import { useControlTips } from './production/ControlHelp';
 import { AgentAccess } from './production/AgentPanel';
 import type { Result } from './production/agentPlan';
 import type { Fill } from './production/hongAgent';
@@ -62,7 +65,7 @@ const commands = [
   ['Proyek baru', 'Buat jadwal kosong'],
   ['Tambah scene', 'Tambahkan adegan pada papan'],
   ['Edit scene', 'Ubah rincian adegan'],
-  ['Element Manager', 'Tambah elemen'],
+  ['Element Manager', 'Pilih pemain, properti atau kebutuhan untuk adegan aktif'],
   ['Cadangkan proyek', 'Unduh salinan JSON'],
   ['Ruang kerja', 'Cadangan akun'],
 ];
@@ -77,6 +80,8 @@ const errors = (e: unknown) =>
       ? e.message
       : String(e);
 function App() {
+  useControlTips();
+  const [reveal, revealResult] = useState<{ scene: string } | { chapter: number; step: number }>();
   const [firstScenes, introduce] = useState(false);
   const [ready, setReady] = useState(false);
   const [v, setView] = useState<View>(),
@@ -231,7 +236,7 @@ function App() {
     select(target?.id || '');
 
     setView(next);
-    notify(forward?'Perubahan diterapkan kembali.':'Perubahan terakhir diurungkan.');
+    notify(forward ? 'Perubahan diterapkan kembali.' : 'Perubahan terakhir diurungkan.');
   }
   // Serialize draft and explicit writes. An older draft must never win over Save.
   function persist(view: View, draft: boolean) {
@@ -280,7 +285,7 @@ function App() {
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
-      if (!e.metaKey && !e.ctrlKey) return;
+      if ((!e.metaKey && !e.ctrlKey) || document.querySelector('.hc-sheet')) return;
       const key = e.key.toLowerCase();
       if (dialog || !v || !s || document.querySelector('.popup')) return;
       if (key === 'k') {
@@ -337,8 +342,21 @@ function App() {
         name: 'Adegan ' + sh.no + ' · ' + label(sh),
         description: [sh.ep, sh.place || sh.synopsis].filter(Boolean).join(' · '),
         Icon: FilmSlate,
-        action: () => go(sh),
+        action: () => {
+          go(sh);
+          revealResult({ scene: sh.id });
+        },
       })),
+    ...findInstructions(search).map(({ i, j, path }) => ({
+      name: 'Baca · ' + path,
+      description: 'Bab ' + (i + 1) + ' · ' + workflow[i].title,
+      Icon: toolInfo('Panduan penjadwalan')[0],
+      topic: true,
+      action: () => {
+        close();
+        revealResult({ chapter: i, step: j });
+      },
+    })),
   ];
   const filteredCopies = copies.filter((c) =>
     c.name.toLowerCase().includes(projectSearch.trim().toLowerCase()),
@@ -400,16 +418,25 @@ function App() {
           </p>
           <fieldset className="hs-open-project" disabled={busy || (dirty && !!v)}>
             <div className="actions">
-              <button className="solid" onClick={() => open('Proyek baru')}>
+              <button
+                aria-description="Mulai proyek kosong dengan judul dan zona waktu sendiri."
+                className="solid"
+                onClick={() => open('Proyek baru')}
+              >
                 <Plus />
                 Proyek baru
               </button>
-              <button className="outline" onClick={() => run(example)}>
+              <button
+                aria-description="Buka salinan Zona Merah untuk mencoba fitur tanpa mengubah proyek lain."
+                className="outline"
+                onClick={() => run(example)}
+              >
                 <FilmSlate /> Contoh serial
               </button>
               <label className="file">
                 <FileArrowUp /> Buka cadangan (.json / .mmsj)
                 <input
+                  aria-description="Pilih berkas .json atau .mmsj. Periksa isinya sebelum membuat salinan lokal."
                   type="file"
                   accept=".json,.mmsj"
                   onChange={(e) => {
@@ -437,8 +464,14 @@ function App() {
                   </p>
                 ))}
                 <div className="actions">
-                  <button onClick={() => review(undefined)}>Batal</button>
                   <button
+                    aria-description="Batalkan pembacaan berkas. Proyek di perangkat tetap utuh."
+                    onClick={() => review(undefined)}
+                  >
+                    Batal
+                  </button>
+                  <button
+                    aria-description="Simpan hasil pemeriksaan berkas sebagai proyek terpisah dan buka salinannya."
                     disabled={!!incoming.issues.length}
                     className="solid"
                     onClick={() =>
@@ -457,6 +490,7 @@ function App() {
                       Proyek di perangkat ini <small>{filteredCopies.length}</small>
                     </label>
                     <input
+                      aria-description="Ketik sebagian judul untuk menyaring proyek di perangkat ini."
                       type="search"
                       id="hs-find-file"
                       aria-label="Cari proyek lokal"
@@ -476,6 +510,8 @@ function App() {
                 {filteredCopies.map((c) => (
                   <div className="line project" key={c.key}>
                     <button
+                      aria-description="Buka salinan yang dipilih. Cocokkan judul dan kode jika ada nama yang sama."
+                      data-help-group="Proyek lokal"
                       className="hs-file"
                       title={c.name}
                       onClick={() => run(async () => activate(await load(c.key)))}
@@ -490,13 +526,19 @@ function App() {
                       <ArrowUpRight />
                     </button>
                     {c.draft && (
-                      <button onClick={() => run(async () => activate(await load(c.key, 'draft')))}>
+                      <button
+                        aria-description="Buka perubahan terakhir yang belum sempat disimpan. Periksa dahulu sebelum menyimpan."
+                        onClick={() => run(async () => activate(await load(c.key, 'draft')))}
+                      >
                         Pulihkan draf
                       </button>
                     )}
                     {c.backup && (
-                      <button onClick={() => run(async () => activate(await load(c.key, 'bak')))}>
-                        Buka cadangan
+                      <button
+                        aria-description="Buka versi cadangan yang tersimpan di perangkat ini."
+                        onClick={() => run(async () => activate(await load(c.key, 'bak')))}
+                      >
+                        Pulihkan versi sebelumnya
                       </button>
                     )}
                   </div>
@@ -520,8 +562,14 @@ function App() {
             Ada draf lokal yang belum disimpan. Pemulihan membuat salinan terpisah.
           </p>
           <div className="actions">
-            <button onClick={close}>Nanti</button>
             <button
+              aria-description="Tetap gunakan versi tersimpan untuk saat ini."
+              onClick={close}
+            >
+              Nanti
+            </button>
+            <button
+              aria-description="Tampilkan perubahan yang belum tersimpan agar bisa diperiksa kembali."
               className="solid"
               onClick={() => run(async () => activate(await load(v.key, 'draft')))}
             >
@@ -533,9 +581,10 @@ function App() {
       {dialog === 'Cari perintah atau scene' && (
         <>
           <input
+            aria-description="Cari tindakan, nomor adegan, pemain atau lokasi. Gunakan panah lalu Enter untuk membuka."
             type="search"
-            aria-label="Cari perintah atau scene"
-            placeholder="Nomor adegan, lokasi, pemain, perintah…"
+            aria-label="Cari perintah atau adegan"
+            placeholder="Adegan, pemain, tombol atau istilah…"
             value={search}
             onChange={(e) => {
               query(e.target.value);
@@ -562,8 +611,22 @@ function App() {
             {choices.length
               ? choices.map((row, i) => (
                   <button
+                    aria-description={
+                      'cmd' in row
+                        ? row.description
+                        : 'topic' in row
+                          ? 'Buka petunjuk untuk fitur ini tanpa mengubah proyek.'
+                          : 'Buka rincian adegan ini di Breakdown dan kosongkan filter sebelumnya.'
+                    }
                     id={'opt' + i}
                     key={i}
+                    data-help-group={
+                      'cmd' in row
+                        ? undefined
+                        : 'topic' in row
+                          ? 'Baca petunjuk'
+                          : 'Hasil pencarian adegan'
+                    }
                     onClick={row.action}
                     data-highlighted={i === index || undefined}
                   >
@@ -624,6 +687,7 @@ function App() {
                 aman.
               </p>
               <button
+                aria-description="Simpan seluruh proyek sebagai berkas pribadi yang bisa dibuka kembali melalui Buka proyek."
                 className="solid next"
                 onClick={() =>
                   run(async () => {
@@ -723,7 +787,12 @@ function App() {
         />
         {popup}
         {!dialog && error && (
-          <button className="toast" role="alert" onClick={() => warn('')}>
+          <button
+            aria-description="Tutup pesan ini setelah membaca penyebabnya. Perubahan yang gagal belum diterapkan."
+            className="toast"
+            role="alert"
+            onClick={() => warn('')}
+          >
             {error}
           </button>
         )}
@@ -745,6 +814,7 @@ function App() {
         undo={() => revert(false)}
         redo={() => revert(true)}
         firstScenes={firstScenes}
+        reveal={reveal}
         notice={info}
         open={(key) => {
           if (key === 'Proyek lokal') void run(library);
@@ -764,7 +834,12 @@ function App() {
       />
       {popup}
       {!dialog && error && (
-        <button className="toast" role="alert" onClick={() => warn('')}>
+        <button
+          aria-description="Tutup pesan ini setelah membaca penyebabnya. Perubahan yang gagal belum diterapkan."
+          className="toast"
+          role="alert"
+          onClick={() => warn('')}
+        >
           {error}
         </button>
       )}

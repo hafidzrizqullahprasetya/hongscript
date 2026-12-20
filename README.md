@@ -1,6 +1,6 @@
 # HongScript
 
-Untuk memakai antarmuka penjadwalan HongScript, baca [alur kerja proyek](docs/ruang-jadwal.md) atau klik **Alur kerja lengkap** di beranda. Panduan dalam aplikasi menjelaskan fungsi setiap menu dan cara menelusurinya dari naskah sampai laporan.
+Di beranda, pilih tahap di **Urutan kerja kru** atau baca [alur kerja lengkap](docs/ruang-jadwal.md). Selama bekerja, pilih **Fungsi tombol** atau ikon **?** untuk mencari kegunaan tombol dan kolom pada layar saat ini. Pilih hasilnya untuk menyorot letaknya tanpa menjalankan tindakan.
 
 HongScript membantu astrada membedah naskah, menyusun jadwal syuting dan memeriksa ketersediaan pemain.
 
@@ -14,7 +14,7 @@ Pilih **HongFilms AI** untuk membuat beberapa adegan, menjadwalkan syuting, meme
 
 Di `desktop/`, jalankan `npm ci`, lalu `npm run web` untuk web atau `npm run build` diikuti `npm run linux` untuk Linux. Pakai `~/.local/bin/npm-real` di mesin hub. Perintah `npm run preview:offline` sesudah `npm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.
 
-Gunakan **Ctrl+K** atau **Cmd+K** untuk mencari adegan. Gunakan **Menu proyek → Cadangkan proyek** untuk menyimpan JSON privat.
+Gunakan **Ctrl+K** atau **Cmd+K** untuk mencari adegan, perintah atau petunjuk. Gunakan **Menu proyek → Cadangkan proyek** untuk menyimpan JSON privat.
 
 ## Arsip pengembangan
 

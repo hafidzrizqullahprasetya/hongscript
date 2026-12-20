@@ -65,7 +65,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Tujuan → Cadangan atau Belum terjadwal',
-        'Cadangan (Boneyard) menampung adegan yang belum tentu direkam. Belum terjadwal memasukkannya ke papan aktif tanpa tanggal. Pilih sesuai keputusan produksi, lalu klik Tambahkan sejumlah adegan.',
+        'Pada impor pertama, Belum terjadwal memasukkan adegan ke papan tanpa tanggal. Jika proyek sudah berisi adegan, pilihan awalnya Cadangan untuk menyisihkan adegan baru. Periksa tujuan, lalu klik Tambahkan.',
       ],
       [
         'Papan → Cadangan → Pindah',
@@ -126,7 +126,7 @@ export const workflow: Chapter[] = [
       ],
     ],
     check:
-      'Kedua adegan muncul sekali. Klik nomor 1 di Papan lalu buka Breakdown untuk memeriksa rincian sebelum mengatur hari.',
+      'Setiap nomor muncul sekali. Buka Breakdown lalu pilih nomor adegan untuk memeriksa rinciannya sebelum mengatur hari.',
   },
   {
     title: 'Periksa lembar Breakdown',
@@ -266,11 +266,11 @@ export const workflow: Chapter[] = [
       ],
       [
         'Lainnya atau klik kanan strip → Aksi strip',
-        'Temukan tindakan kelompok Jadwal, Adegan dan Papan. Periksa baris aktif atau jumlah terpilih. Di ponsel gunakan ikon tiga titik di sebelah pencarian untuk tombol yang tidak muat.',
+        'Lainnya berisi tindakan yang belum tampil di bilah Papan. Klik kanan baris untuk menu lengkap. Periksa nomor adegan atau jumlah terpilih. Di ponsel gunakan ikon tiga titik di sebelah pencarian. Pilih Fungsi tombol untuk menemukan letak dan kegunaan setiap kontrol di layar.',
       ],
       [
         'Cari atau Ctrl/Cmd + K',
-        'Cari perintah atau nomor dari papan. Gunakan panah lalu Enter untuk memilih hasil, Esc untuk kembali. Ikon tiga titik paling atas membuka Menu proyek untuk berkas dan penyimpanan.',
+        'Cari perintah, nomor adegan atau istilah. Hasil adegan membuka Breakdown. Hasil bertanda Baca membuka petunjuk terkait. Gunakan panah lalu Enter untuk memilih hasil, Esc untuk kembali. Ikon tiga titik paling atas membuka Menu proyek untuk berkas dan penyimpanan.',
       ],
     ],
     check:
@@ -600,7 +600,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Cetak / PDF → Unduh PDF',
-        'Untuk dokumen yang siap dibaca, pilih Unduh PDF di pratinjau. Periksa folder unduhan lalu buka berkasnya. Cek halaman terakhir dan judul kolom pada tabel lebar. Di browser, Cetak / simpan PDF membuka pilihan printer.',
+        'Untuk dokumen yang siap dibaca, pilih Unduh PDF di pratinjau. Periksa folder unduhan lalu buka berkasnya. Cek halaman terakhir dan judul kolom pada tabel lebar. Di browser, Pengaturan cetak membuka pilihan printer.',
       ],
       [
         'Excel',
@@ -645,10 +645,20 @@ export const workflow: Chapter[] = [
       ],
       [
         'Panduan dan HongFilms AI',
-        'Buka kembali bab yang diperlukan. Asisten memahami perintah lokal seperti “kapan syuting adegan 1?”, “ubah durasi adegan 1 jadi 90 menit”, “pindahkan adegan 2 ke hari 1”, “cek bentrok” dan “unduh PDF hari kerja”. Periksa usulan sebelum menerapkannya.',
+        'Buka Fungsi tombol untuk melihat kegunaan dan letak tombol. Asisten memahami perintah lokal seperti “kapan syuting adegan 1?”, “ubah durasi adegan 1 jadi 90 menit”, “pindahkan adegan 2 ke hari 1”, “cek bentrok” dan “unduh PDF hari kerja”. Periksa usulan sebelum menerapkannya.',
       ],
     ],
     check: 'Proyek dapat dibuka kembali, cadangan aman, dan tim menggunakan revisi yang sama.',
   },
 ];
 export const featureCount = workflow.reduce((sum, c) => sum + c.steps.length, 0);
+
+export function findInstructions(query: string) {
+  const term = query.trim().toLowerCase();
+  if (!term) return [];
+  return workflow.flatMap((c, i) =>
+    c.steps.flatMap(([path, text], j) =>
+      (c.title + ' ' + path + ' ' + text).toLowerCase().includes(term) ? [{ i, j, path }] : [],
+    ),
+  );
+}

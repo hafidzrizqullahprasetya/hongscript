@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ControlHelp, screens, workspaceTabs } from './ControlHelp';
 import { HongAgent } from './AgentPanel';
 import { WorkflowReader } from './WorkflowReader';
 import { Modal } from './Modal';
@@ -118,7 +119,12 @@ export function Home({ project, copies, busy, open, library, start, leave, prepa
               HongScript
             </div>
             {agent}
-            <button className="hs-back" onClick={leave} disabled={busy}>
+            <button
+              aria-description="Simpan proyek di perangkat ini lalu kembali ke beranda."
+              className="hs-back"
+              onClick={leave}
+              disabled={busy}
+            >
               <ArrowLeft />
               Simpan dan tutup
             </button>
@@ -151,11 +157,12 @@ export function Home({ project, copies, busy, open, library, start, leave, prepa
             <div className="hs-source-body">
               <h2>Masukkan adegan pertama</h2>
               <p>
-                Pilih Ketik adegan untuk mulai dari nol, atau impor naskah yang sudah ada. Setelah
-                ini ikuti petunjuk di papan sampai PDF siap.
+                Pilih Ketik adegan untuk mulai dari nol, atau impor naskah yang sudah ada. Sesudah
+                itu, periksa rincian di Breakdown lalu ikuti petunjuk hingga laporan siap.
               </p>
               <div className="hs-source-actions">
                 <button
+                  aria-description="Catat satu adegan dari naskah. Mulai dengan nomor, tempat cerita dan durasi syuting."
                   aria-label="Ketik adegan"
                   onClick={() => open('Tambah scene')}
                   disabled={busy}
@@ -169,6 +176,7 @@ export function Home({ project, copies, busy, open, library, start, leave, prepa
                   <small>Masukkan nomor, tempat dan estimasi waktu syuting.</small>
                 </button>
                 <button
+                  aria-description="Tinjau naskah dari FDX, Fountain atau TXT, atau tempel teks untuk memilih adegan."
                   aria-label="Impor naskah"
                   onClick={() => open('Impor naskah')}
                   disabled={busy}
@@ -187,9 +195,14 @@ export function Home({ project, copies, busy, open, library, start, leave, prepa
           <div className="hs-home-tip">
             <CheckCircle weight="fill" />
             Proyek tersimpan di perangkat ini.
-            <button className="hf-setup-help" onClick={() => show(true)}>
+            <button
+              aria-description="Baca urutan kerja dari pengisian naskah sampai ekspor dan pencadangan."
+              className="hf-setup-help"
+              onClick={() => show(true)}
+            >
               Alur kerja lengkap
             </button>
+            <ControlHelp context="Isi naskah" />
           </div>
         </div>
       </main>
@@ -205,6 +218,7 @@ export function Home({ project, copies, busy, open, library, start, leave, prepa
             HongScript
           </div>
           {agent}
+          <ControlHelp context="Beranda" />
           <span className="hs-local">
             <FloppyDisk /> Penyimpanan lokal
           </span>
@@ -221,28 +235,78 @@ export function Home({ project, copies, busy, open, library, start, leave, prepa
             <h1>
               Jadwal syuting<span>.</span>
             </h1>
-            <p>Mulai dari adegan pertama, atur hari syuting, lalu unduh jadwal kru dalam PDF.</p>
+            <p>
+              Buat proyek untuk mengetik atau mengimpor naskah. Untuk melanjutkan jadwal, pilih Buka
+              proyek.
+            </p>
             <div className="hs-home-actions">
-              <button className="hs-hot" onClick={() => open('Proyek baru')} disabled={busy}>
+              <button
+                aria-description="Buat jadwal kosong. Siapkan judul dan zona waktu lokasi syuting."
+                className="hs-hot"
+                onClick={() => open('Proyek baru')}
+                disabled={busy}
+              >
                 <Plus weight="bold" />
                 Buat proyek
               </button>
-              <button onClick={library} disabled={busy}>
+              <button
+                aria-description="Lanjutkan proyek di perangkat ini, pulihkan berkas cadangan atau buka contoh serial."
+                onClick={library}
+                disabled={busy}
+              >
                 <FolderOpen />
                 Buka proyek
               </button>
             </div>
-            <button className="hs-route" onClick={() => show(true)}>
+            <button
+              aria-description="Cari nama fitur atau telusuri setiap tahap, dari proyek baru sampai laporan kru."
+              className="hs-route"
+              onClick={() => show(true)}
+            >
               <CursorClick weight="duotone" /> Alur kerja lengkap <CaretRight />
             </button>
           </div>
           <SampleBoard />
         </section>
+        <nav className="hc-route" aria-label="Urutan kerja kru">
+          <div>
+            <h2>Urutan kerja kru</h2>
+            <p>Setelah mengisi naskah, pilih tahap untuk membaca caranya.</p>
+          </div>
+          <ol>
+            {workspaceTabs.map((name) => {
+              const Icon = screens[name].Icon;
+              const screen = screens[name];
+              return (
+                <li key={name}>
+                  <button
+                    type="button"
+                    aria-label={name}
+                    aria-description={'Baca cara memakai ' + name + '. ' + screen.purpose}
+                    onClick={() => {
+                      setTopic({ chapter: screen.chapter, step: 0 });
+                      show(true);
+                    }}
+                  >
+                    <Icon weight="duotone" />
+                    <span>
+                      <b>{name}</b>
+                      <small>{screen.title}</small>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
         <section className="hs-library">
           <div className="hs-titlebar">
             <h2>Proyek di perangkat ini{!!local.length && <small>{local.length}</small>}</h2>
-            {!!local.length && (
-              <button onClick={library}>
+            {local.length > 4 && (
+              <button
+                aria-description="Lihat dan cari semua salinan yang tersimpan di perangkat ini."
+                onClick={library}
+              >
                 Lihat semua
                 <CaretRight />
               </button>
@@ -250,7 +314,14 @@ export function Home({ project, copies, busy, open, library, start, leave, prepa
           </div>
           {local.length ? (
             local.slice(0, 4).map((x, i) => (
-              <button className="hs-file" key={x.key} onClick={() => start(x.key)} disabled={busy}>
+              <button
+                aria-description="Lanjutkan pekerjaan dari salinan ini. Periksa kode di bawah judul jika namanya sama."
+                data-help-group="Proyek tersimpan"
+                className="hs-file"
+                key={x.key}
+                onClick={() => start(x.key)}
+                disabled={busy}
+              >
                 <span className="hs-file-icon">
                   <FilmSlate weight="duotone" />
                 </span>
@@ -274,10 +345,10 @@ export function Home({ project, copies, busy, open, library, start, leave, prepa
                 <FolderOpen weight="duotone" />
               </div>
               <h3>Belum ada proyek lokal</h3>
-              <p>Proyek yang kamu buat akan muncul di sini.</p>
-              <button onClick={library} disabled={busy}>
-                <FileArrowUp /> Buka cadangan
-              </button>
+              <p>
+                Proyek baru akan muncul di sini. Untuk memulihkan berkas, pilih Buka proyek lalu
+                Buka cadangan.
+              </p>
             </div>
           )}
         </section>

@@ -51,7 +51,7 @@ const tools: Record<string, [typeof Rows, string, string?]> = {
   'Kelola papan': [Rows, 'Jadwal', 'Simpan dan bandingkan alternatif'],
   'Ruang kerja': [Cloud, 'Akun', 'Akun dan salinan daring'],
   'Cadangkan proyek': [DownloadSimple, 'Proyek', 'Unduh salinan JSON'],
-  'Panduan penjadwalan': [BookOpen, 'HongScript', 'Latihan dan petunjuk klik'],
+  'Panduan penjadwalan': [BookOpen, 'HongScript', 'Petunjuk dari naskah sampai ekspor'],
   'Simpan dan tutup': [SignOut, 'Proyek', 'Kembali ke halaman awal'],
   'Cari perintah atau scene': [MagnifyingGlass, 'Pencarian'],
   'Aksi strip': [Wrench, 'Papan'],
@@ -97,36 +97,38 @@ export const toolInfo = (title: string) =>
 
 const project = [
   ['File proyek', 'Proyek lokal', 'Impor naskah', 'Gunakan sebagai templat', 'Kelola papan'],
-  [
-    'Penyimpanan dan bantuan',
-    'Ruang kerja',
-    'Cadangkan proyek',
-    'Panduan penjadwalan',
-    'Simpan dan tutup',
-  ],
+  ['Penyimpanan dan akun', 'Ruang kerja', 'Cadangkan proyek', 'Simpan dan tutup'],
 ];
 const strip = [
   ['Jadwal', 'Pindahkan strip', 'Tutup hari', 'Bagi hari otomatis', 'Urutkan strip'],
   ['Adegan', 'Atur unit', 'Duplikat adegan', 'Informasi tambahan', 'Cari dan ganti'],
-  ['Papan', 'Tambah banner', 'Tampilan strip', 'Subpapan', 'Kelola papan', 'Impor naskah'],
+  ['Papan', 'Tambah banner', 'Subpapan'],
 ];
 export function ToolMenu({
   board = false,
+  contextMenu = false,
   request,
 }: {
   board?: boolean;
+  contextMenu?: boolean;
   request: (name: string) => void;
 }) {
   return (
-    <div className="hs-tools">
+    <div className="hs-tools" data-more={(board && !contextMenu) || undefined}>
       {(board ? strip : project).map(([section, ...entries]) => (
-        <section key={section}>
+        <section key={section} data-section={section}>
           <h3>{section}</h3>
           <div>
             {entries.map((name) => {
               const [Icon, , detail] = toolInfo(name);
               return (
-                <button key={name} aria-label={name} onClick={() => request(name)}>
+                <button
+                  data-command={name}
+                  aria-description={detail}
+                  key={name}
+                  aria-label={name}
+                  onClick={() => request(name)}
+                >
                   <Icon weight="duotone" />
                   <span>
                     {name}

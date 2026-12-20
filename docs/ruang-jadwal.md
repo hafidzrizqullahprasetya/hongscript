@@ -2,7 +2,17 @@
 
 ![Halaman awal HongScript](penjadwalan/awal.png)
 
-Baru pertama kali di sini? Buka **Alur kerja lengkap** di beranda. Panduan berisi 18 bab dengan 120 petunjuk dari penyiapan proyek sampai revisi. Cari nama tombol atau pilih bab di daftar, baca tujuan dan bagian **Periksa sebelum lanjut**, lalu klik **Buat proyek**.
+Di beranda, **Buat proyek** memulai produksi baru. **Buka proyek** menampilkan berkas lokal, pilihan memulihkan berkas dan contoh serial. Setelah naskah dimasukkan, enam tahap di **Urutan kerja kru** membantu memilih pekerjaan berikutnya. Klik nama tahap untuk membaca caranya.
+
+### Saat belum tahu fungsi sebuah tombol
+
+- Di komputer, arahkan kursor ke tombol atau gunakan Tab. Tekan Esc untuk menyembunyikan petunjuk.
+- Di beranda atau proyek, pilih **Fungsi tombol**. Di jendela formulir dan beranda ponsel, ketuk ikon **?**. Ketik kata seperti “durasi” atau “cetak”. Pilih hasil agar HongScript menunjukkan letaknya tanpa menjalankan tindakan. Tombol redup diberi tanda **Belum aktif**.
+- Untuk mencari di luar layar saat ini, pilih **Menu proyek → Cari perintah atau adegan** atau tekan **Ctrl+K** atau **Cmd+K**. Pilih nomor adegan untuk membuka Breakdown. Pilih **Baca** untuk melihat petunjuk fitur.
+
+<img width="285" alt="Mencari fungsi dan letak tombol di Papan" src="penjadwalan/bantuan.png">
+
+Buka **Alur kerja lengkap** di beranda untuk membaca seluruh proses. Panduan berisi 18 bab dengan 120 petunjuk dari penyiapan proyek sampai revisi. Cari nama tombol atau pilih bab di daftar, baca tujuan dan bagian **Periksa sebelum lanjut**, lalu klik **Buat proyek**.
 
 Untuk memakai naskah sendiri, pilih **Buat proyek**, isi judul dan zona waktu produksi. Tanggal mulai boleh menyusul. Gunakan **Buka proyek** untuk membuka salinan lokal, cadangan atau contoh serial.
 
@@ -10,7 +20,9 @@ Untuk memakai naskah sendiri, pilih **Buat proyek**, isi judul dan zona waktu pr
 
 ## Menambahkan adegan pertama
 
-Pilih **Ketik adegan**. Isi nomor dan **Tempat dalam cerita**. Estimasi syuting dimulai dari 60 menit. Ubah langsung di kolom menit dan atur panjang naskah dalam halaman utuh dan pecahan seperdelapan. Pisahkan nama karakter dengan koma.
+Jika sudah memiliki berkas, pilih **Impor naskah**. Tinjau nomor dan nama pemain. Untuk proyek kosong, tujuan awal **Belum terjadwal** langsung memasukkan baris ke Papan tanpa tanggal. Jika proyek sudah berisi adegan, tujuan awal **Cadangan** menyisihkan tambahan sampai kamu siap menjadwalkannya. Periksa tujuan sebelum menekan **Tambahkan**.
+
+Untuk memasukkan satu adegan, pilih **Ketik adegan**. Isi nomor dan **Tempat dalam cerita**. Estimasi syuting dimulai dari 60 menit. Ubah langsung di kolom menit dan atur panjang naskah dalam halaman utuh dan pecahan seperdelapan. Pisahkan nama karakter dengan koma.
 
 ![Formulir tambah adegan](penjadwalan/adegan.png)
 
@@ -22,7 +34,7 @@ Buka **Detail produksi** untuk mengisi lokasi syuting, unit dan waktu cerita. Me
 2. Setelah meninjau Breakdown, Elemen dan Kalender, pilih strip terakhir hari itu di Papan dan klik **Tutup hari**. Untuk membagi beberapa hari berdasarkan kapasitas, buka **Lainnya → Bagi hari otomatis** atau **Laporan → Jadwalkan adegan**. Isi tanggal pertama dan target menit syuting per hari. Gunakan 360 untuk enam jam adegan. Waktu persiapan dan pindah tempat bisa membuat hari kerja lebih panjang.
 3. Biarkan opsi susun ulang kosong agar batas hari yang sudah ada tetap dipakai. Pilih **Tinjau jadwal**, periksa jam mulai dan selesai, lalu pilih **Terapkan ke draf**. Buka **DOOD** untuk memeriksa pemain. Klik **Simpan** di bagian atas.
 4. Buka **Laporan** dan pilih **Jadwal ringkas**. Kosongkan kedua tanggal untuk melihat semua hari. Periksa setiap baris. Jika ada adegan yang belum terjadwal, masukkan dulu ke hari yang sesuai agar ikut muncul di laporan.
-5. Pilih **Cetak / PDF → Unduh PDF**. Lihat berkas di folder unduhan. Di browser, gunakan **Cetak / simpan PDF** jika ingin memilih printer. PDF adalah salinan untuk dibaca. Simpan cadangan JSON secara terpisah bila perlu melanjutkan pekerjaan di perangkat lain.
+5. Pilih **Cetak / PDF → Unduh PDF**. Lihat berkas di folder unduhan. Di browser, gunakan **Pengaturan cetak** jika ingin memilih printer. PDF adalah salinan untuk dibaca. Simpan cadangan JSON secara terpisah bila perlu melanjutkan pekerjaan di perangkat lain.
 
 ![Pratinjau unduhan PDF dari dua adegan contoh](penjadwalan/unduh.png)
 
@@ -52,9 +64,9 @@ Perintah terstruktur berjalan di perangkat. Penulisan cerita dari ide bebas pada
 
 Pada layar selebar 1150 piksel atau lebih, enam tab ada di sisi kiri. Di layar yang lebih sempit, cari tab di bagian atas. Di ponsel, setiap baris laporan tampil sebagai kartu dengan label kolom. Hasil cetak tetap berupa tabel.
 
-Petunjuk proyek muncul saat adegan pertama masuk. Buka kembali lewat ikon buku **Panduan**. Gunakan pencarian fitur atau pilih bab. Klik **Ikuti di proyek** untuk membuka tab dan menampilkan langkah yang dipilih. **Berikutnya** dan panah kiri menelusuri isi setiap bab. Tombol buku bernomor membuka bab aktif. **×** menutup petunjuk tanpa mengubah isi proyek. Dari asisten, coba “kenapa ada fitur banner?” untuk membaca penjelasan dan langsung membuka bab terkait.
+Breakdown terbuka bersama petunjuk saat adegan pertama masuk. Buka kembali lewat ikon buku **Panduan**. Gunakan pencarian fitur atau pilih bab. Klik **Ikuti di proyek** untuk membuka tab dan menampilkan langkah yang dipilih. **Berikutnya** dan panah kiri menelusuri isi setiap bab. Tombol buku bernomor membuka bab aktif. **×** menutup petunjuk tanpa mengubah isi proyek. Dari asisten, coba “kenapa ada fitur banner?” untuk membaca penjelasan dan langsung membuka bab terkait.
 
-1. **Papan** — Pilih **Ketik adegan** atau **Impor naskah** saat proyek kosong. Periksa nomor ganda sebelum menyelesaikan impor. Untuk menambah adegan, klik **+ Adegan**.
+1. **Masukkan naskah** — Pilih **Ketik adegan** atau **Impor naskah** saat proyek kosong. Periksa nomor ganda sebelum menyelesaikan impor. Untuk menambah adegan, klik **+ Adegan**.
 2. **Breakdown** — Pilih nomor adegan dan klik **Edit**. Lengkapi set, waktu, halaman dan durasi. Pilih **Tambah elemen** untuk pemain dan properti. Pakai nama yang sama untuk setiap kemunculan.
 3. **Elemen** — Pilih kategori dan nama. Catat ketidaktersediaan lewat **Red Flag**.
 4. **Kalender** — Pilih tanggal, lalu **Hari kerja** untuk meninjau tanggal mulai dan hari libur. Gunakan **Agenda** untuk kegiatan seperti fitting.
@@ -76,7 +88,7 @@ Pilih **Lainnya** atau klik kanan sebuah strip untuk membuka **Aksi strip**. Per
 
 Di ponsel, gunakan **Breakdown → Cari di naskah** dan pilih adegan dari hasil di bawah kolom pencarian. Hasil bisa mencakup kata yang ada di sinopsis. Di komputer, buka **Dua papan** dan klik baris pembanding untuk menandai adegan yang sama di kedua sisi.
 
-Di ponsel tekan nomor strip untuk membuka rincian. Tombol tiga titik di dekat pencarian membuka Aksi strip. Di desktop, gunakan klik kanan atau Alt + panah pada nomor strip. Pilih beberapa kotak untuk memindahkan satu kelompok. Gunakan Cadangan untuk mengeluarkan adegan dari jadwal tanpa membuang breakdown. Pengurutan biasa mempertahankan posisi banner dan batas hari. Opsi Susun dari awal menghapus batas dan penanda unit. Tinjau kembali pengaturan berbasis nomor hari sesudahnya.
+Di ponsel tekan nomor strip untuk membuka rincian. Tombol tiga titik di dekat pencarian membuka Aksi strip. Menu Lainnya berisi tindakan yang belum terlihat pada bilah tombol. Pindah tersedia di bilah bawah pada layar sempit. Di desktop, gunakan klik kanan atau Alt + panah pada nomor strip. Pilih beberapa kotak untuk memindahkan satu kelompok. Gunakan Cadangan untuk mengeluarkan adegan dari jadwal tanpa membuang breakdown. Pengurutan biasa mempertahankan posisi banner dan batas hari. Opsi Susun dari awal menghapus batas dan penanda unit. Tinjau kembali pengaturan berbasis nomor hari sesudahnya.
 
 Dua papan bisa menampilkan naskah atau alternatif untuk perbandingan, serta Cadangan dan subpapan lain sebagai tujuan perpindahan strip. Alternatif merekam urutan, subpapan, kalender dan agenda. Rincian adegan tetap dipakai bersama. Adegan baru masuk cadangan pada alternatif lama. Gunakan Subpapan untuk tim dengan kalender mandiri. Atur unit adalah label pada lembar adegan dan tidak memindahkan strip antarjadwal.
 
@@ -107,6 +119,18 @@ Untuk mengecek hari kerja pemain, buka **Panduan → Bab 16 → 06 · Hari kerja
 - Gunakan sebagai templat membuat proyek baru dengan kategori, unit, zona, pola hari libur dan tata letak laporan. Foto elemen, relasi elemen, aturan hari kerja, papan alternatif dan rincian matahari bersifat opsional di dalam data produksi. Cadangan JSON tetap privat. Periksa juga sinopsis dan instruksi bebas pada laporan pengelola sebelum distribusi.
 - Laporan baru memakai draf aktif. Pastikan versi dan cakupan benar sebelum distribusi. Cadangan akun dan akses tim menggunakan layanan HongScript. Tidak ada integrasi EP Cloud, penyuntingan bersama langsung atau penghitungan biaya.
 - Acuan fungsi tambahan tersedia di [manual MMS](https://mms-docs.ep.com/), [papan](https://mms-docs.ep.com/Board/Board.html) dan [tampilan dua panel](https://mms-docs.ep.com/SplitScreen/SplitScreen.html).
+
+## Pengujian bantuan dan alur kru
+
+Jalankan dari akar repositori setelah memasang dependensi desktop. Gunakan lingkungan Playwright dengan Chromium atau awali perintah Playwright dengan `CHECK_WEBKIT=1` untuk WebKit. Alamat dapat diganti dengan URL HTML mandiri.
+
+| Pemeriksaan | Cara mengulang | Yang diperiksa |
+|---|---|---|
+| Kontrol aktif | `npm --prefix desktop test` | Tes TypeScript mengikuti komponen dari main.tsx. Setiap tombol, kolom, pilihan dan pembuka rincian yang dirujuk harus memiliki penjelasan. |
+| Bantuan | `node scripts/check-controls.cjs http://localhost:5188` | Tautan dari beranda, pencarian, sorotan aman, formulir, enam tab, menu kontekstual, 12 laporan dan perubahan ukuran layar. |
+| Satu produksi | `node scripts/check-crew-flow.cjs http://localhost:5188` | Impor teks dan FDX, koreksi nomor, pembatalan, pemain berhalangan, penjadwalan, koreksi tanggal, DOOD, PDF, Excel, CSV serta pemulihan dari JSON. |
+
+Kedua skrip Playwright memakai profil sementara. Verifikasi akun daring nyata dan pengalaman kru di lokasi memerlukan sesi terpisah.
 
 ## Pengujian panduan
 

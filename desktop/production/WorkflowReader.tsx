@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { ArrowRight, CaretLeft, CaretRight, CheckCircle, BookOpen } from '@phosphor-icons/react';
-import { workflow, featureCount } from './workflow';
+import { workflow, featureCount, findInstructions } from './workflow';
 
 export function WorkflowReader({
   start = 0,
@@ -35,11 +35,7 @@ export function WorkflowReader({
       else if (pane.current) pane.current.scrollTop = 0;
     }
   }, [chapter, focus, term]);
-  const matches = workflow.flatMap((c, i) =>
-    c.steps.flatMap(([path, text], j) =>
-      (c.title + ' ' + path + ' ' + text).toLowerCase().includes(term) ? [{ i, j, path }] : [],
-    ),
-  );
+  const matches = findInstructions(term);
   return (
     <div className="hf-reader">
       <aside>
@@ -48,13 +44,19 @@ export function WorkflowReader({
           {workflow.length} bab · {featureCount} petunjuk
         </label>
         <input
+          aria-description="Cari fungsi dengan nama menu, tombol atau istilah seperti Red Flag."
           type="search"
           aria-label="Cari fitur di panduan"
           placeholder="Cari fitur, misalnya Red Flag"
           value={query}
           onChange={(e) => search(e.target.value)}
         />
-        <select aria-label="Pilih bab" value={chapter} onChange={(e) => go(+e.target.value)}>
+        <select
+          aria-description="Pilih bab yang ingin dibaca. Nomornya mengikuti urutan kerja produksi."
+          aria-label="Pilih bab"
+          value={chapter}
+          onChange={(e) => go(+e.target.value)}
+        >
           {workflow.map((c, i) => (
             <option key={c.title} value={i}>
               {i + 1}. {c.title}
@@ -67,7 +69,12 @@ export function WorkflowReader({
               <p>Tidak ditemukan. Coba nama tombol atau menu lain.</p>
             ) : (
               matches.map(({ i, j, path }) => (
-                <button key={i + '-' + j} onClick={() => go(i, j)}>
+                <button
+                  aria-description="Buka petunjuk yang cocok di bab terkait."
+                  data-help-group="Hasil pencarian"
+                  key={i + '-' + j}
+                  onClick={() => go(i, j)}
+                >
                   <small>
                     {i + 1}.{j + 1}
                   </small>
@@ -78,6 +85,8 @@ export function WorkflowReader({
           ) : (
             workflow.map((c, i) => (
               <button
+                aria-description="Buka tujuan, langkah dan hasil yang perlu diperiksa pada bab pilihan."
+                data-help-group="Daftar bab"
                 key={c.title}
                 aria-current={chapter === i ? 'step' : undefined}
                 onClick={() => go(i)}
@@ -108,7 +117,11 @@ export function WorkflowReader({
                 <h4>{path}</h4>
                 <p>{body}</p>
                 {inProject && action && chapter >= 2 && (
-                  <button onClick={() => action.open(chapter, j)}>
+                  <button
+                    aria-description="Pindah ke layar terkait sambil membawa petunjuk ini. Kamu tetap memutuskan setiap perubahan."
+                    data-help-group="Ikuti langkah"
+                    onClick={() => action.open(chapter, j)}
+                  >
                     Ikuti di {here.screen}
                     <CaretRight />
                   </button>
@@ -125,18 +138,41 @@ export function WorkflowReader({
           </div>
         </div>
         <footer>
-          <button disabled={!chapter} onClick={() => go(chapter - 1)} aria-label="Bab sebelumnya">
+          <button
+            aria-description="Kembali satu bab. Tombol aktif mulai bab kedua."
+            disabled={!chapter}
+            onClick={() => go(chapter - 1)}
+            aria-label="Bab sebelumnya"
+          >
             <CaretLeft />
           </button>
           <span>
             {chapter + 1} / {workflow.length}
           </span>
           {action && (!inProject || chapter >= 2) && (
-            <button className="hf-apply" onClick={() => action.open(chapter, focus)}>
+            <button
+              aria-description={
+                inProject
+                  ? 'Lanjutkan dari petunjuk yang disorot di proyek aktif.'
+                  : action.label === 'Ketik adegan'
+                    ? 'Buka formulir adegan pertama untuk proyek ini.'
+                    : 'Buka formulir untuk memulai proyek sendiri.'
+              }
+              className="hf-apply"
+              onClick={() => action.open(chapter, focus)}
+            >
               {action.label}
             </button>
           )}
-          <button className="solid" onClick={() => go((chapter + 1) % workflow.length)}>
+          <button
+            aria-description={
+              chapter === workflow.length - 1
+                ? 'Baca kembali bab pertama tanpa mengubah data proyek.'
+                : 'Baca tujuan dan langkah bab selanjutnya.'
+            }
+            className="solid"
+            onClick={() => go((chapter + 1) % workflow.length)}
+          >
             {chapter === workflow.length - 1 ? 'Kembali ke awal' : 'Bab berikutnya'}
             <ArrowRight />
           </button>

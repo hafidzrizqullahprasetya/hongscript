@@ -74,7 +74,12 @@ const now = () => {
 const weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 function Categories({ p, value, set }: { p: Doc; value: string; set: (id: string) => void }) {
   return (
-    <select aria-label="Kategori" value={value} onChange={(e) => set(e.target.value)}>
+    <select
+      aria-description="Pilih kelompok yang akan diperiksa, misalnya Pemain atau Properti."
+      aria-label="Kategori"
+      value={value}
+      onChange={(e) => set(e.target.value)}
+    >
       {categoryIds(p).map((id) => (
         <option value={id} key={id}>
           {p.contents.category[id].name} ({values(p, id).length})
@@ -122,7 +127,11 @@ export function CalendarPanel({
     <div className={'hs-calendar' + (compactView ? ' small' : '')}>
       <div className="hs-month">
         <div className="hs-line">
-          <button aria-label="Bulan sebelumnya" onClick={() => shift(-1)}>
+          <button
+            aria-description="Lihat jadwal satu bulan sebelumnya."
+            aria-label="Bulan sebelumnya"
+            onClick={() => shift(-1)}
+          >
             <CaretLeft />
           </button>
           <h2>
@@ -132,11 +141,16 @@ export function CalendarPanel({
               timeZone: 'UTC',
             })}
           </h2>
-          <button aria-label="Bulan berikutnya" onClick={() => shift(1)}>
+          <button
+            aria-description="Lihat jadwal satu bulan sesudahnya."
+            aria-label="Bulan berikutnya"
+            onClick={() => shift(1)}
+          >
             <CaretRight />
           </button>
           <div className="hs-grow" />
           <button
+            aria-description="Kembali ke tanggal adegan terpilih atau hari syuting pertama jika adegan belum dijadwalkan."
             className="hs-today"
             onClick={() => select(s.slot?.date || list[0]?.date || now())}
           >
@@ -145,6 +159,7 @@ export function CalendarPanel({
           </button>
           {!compactView && (
             <select
+              aria-description="Tampilkan kegiatan untuk satu pemain atau kebutuhan tertentu."
               aria-label="Filter elemen kalender"
               style={{ maxWidth: 165 }}
               value={person}
@@ -164,6 +179,7 @@ export function CalendarPanel({
           )}
           {!compactView && (
             <select
+              aria-description="Saring isi kalender menurut jenis kegiatan."
               aria-label="Filter kalender"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
@@ -193,6 +209,8 @@ export function CalendarPanel({
             const clashes = day ? planningIssues(p, day.day).length : 0;
             return (
               <button
+                aria-description="Periksa syuting, agenda dan kendala pada tanggal pilihan."
+                data-help-group="Tanggal kalender"
                 key={key}
                 aria-label={calendarDate(key)}
                 onContextMenu={(e) => {
@@ -269,15 +287,26 @@ export function CalendarPanel({
           </small>
         </div>
         <div className="hs-line wrap">
-          <button className="primary" onClick={() => setModal('Tambah agenda')}>
+          <button
+            aria-description="Catat fitting, perjalanan, rapat atau waktu ketika pemain dan kebutuhan tidak tersedia."
+            className="primary"
+            onClick={() => setModal('Tambah agenda')}
+          >
             <Plus /> Agenda
           </button>
-          <button data-hint="calendar" className="lined" onClick={() => setModal('Atur kalender')}>
+          <button
+            aria-description="Tentukan awal produksi, hari libur rutin dan pengecualian tanggal."
+            data-hint="calendar"
+            className="lined"
+            onClick={() => setModal('Atur kalender')}
+          >
             <SlidersHorizontal /> Hari kerja
           </button>
         </div>
         {issues.map((x) => (
           <button
+            aria-description="Telusuri adegan atau kebutuhan yang menyebabkan bentrok."
+            data-help-group="Peringatan di kalender"
             className="hs-problem"
             key={x.key}
             onClick={() => {
@@ -304,6 +333,7 @@ export function CalendarPanel({
               {f.note}
             </span>
             <button
+              aria-description="Cabut larangan pada tanggal terkait. Periksa lagi kendala di Papan."
               aria-label="Hapus batas"
               onClick={() =>
                 change((q) => {
@@ -323,6 +353,7 @@ export function CalendarPanel({
               {e.elements.map((id) => name(p, id)).join(', ')}
             </span>
             <button
+              aria-description="Keluarkan kegiatan ini dari kalender. Gunakan Urungkan jika salah."
               aria-label="Hapus agenda"
               onClick={() =>
                 change((q) => {
@@ -339,6 +370,8 @@ export function CalendarPanel({
             .timed.filter((x) => hit(x.s.id))
             .map((t) => (
               <button
+                aria-description="Buka adegan yang dipilih di Papan untuk memeriksa atau mengubah urutannya."
+                data-help-group="Jadwal pada tanggal ini"
                 className="hs-row"
                 key={t.s.id}
                 onClick={() => {
@@ -354,7 +387,10 @@ export function CalendarPanel({
               </button>
             ))}
         {!d && (
-          <button onClick={() => show('Papan')}>
+          <button
+            aria-description="Buka Papan untuk menentukan adegan dan batas hari syuting."
+            onClick={() => show('Papan')}
+          >
             Susun dari papan <ArrowRight />
           </button>
         )}
@@ -379,6 +415,7 @@ export function CalendarPanel({
               <label>
                 Mulai produksi
                 <input
+                  aria-description="Pilih tanggal yang menjadi acuan hari syuting pertama."
                   type="date"
                   name="start"
                   required
@@ -387,7 +424,11 @@ export function CalendarPanel({
               </label>
               <label>
                 {calendarDate(date)}
-                <select name="kind" defaultValue={cal.specialDays[compact(date)] || ''}>
+                <select
+                  aria-description="Tetapkan pengecualian pada tanggal ini atau ikuti jadwal mingguan."
+                  name="kind"
+                  defaultValue={cal.specialDays[compact(date)] || ''}
+                >
                   <option value="">Ikuti minggu kerja</option>
                   {Object.entries(calendarTypes).map(([key, title]) => (
                     <option key={key} value={key}>
@@ -401,6 +442,7 @@ export function CalendarPanel({
                 {weekdays.map((day, i) => (
                   <label className="inline" key={day}>
                     <input
+                      aria-description="Centang hari tanpa syuting yang berulang setiap minggu."
                       name="off"
                       type="checkbox"
                       value={i}
@@ -410,7 +452,12 @@ export function CalendarPanel({
                   </label>
                 ))}
               </div>
-              <button className="solid next">Tinjau kalender</button>
+              <button
+                aria-description="Periksa pengaruh hari libur dan tanggal mulai terhadap jadwal sebelum menerapkan."
+                className="solid next"
+              >
+                Tinjau kalender
+              </button>
             </form>
           ) : (
             <EventForm
@@ -444,6 +491,8 @@ function AgendaColor() {
       <div>
         {colors.map(([title, value]) => (
           <button
+            aria-description="Tandai kegiatan dengan warna agar mudah dikenali di kalender."
+            data-help-group="Warna agenda"
             key={value}
             type="button"
             style={{ backgroundColor: value }}
@@ -458,6 +507,7 @@ function AgendaColor() {
         <label title="Pilih warna lain" style={{ borderColor: color }}>
           <Palette />
           <input
+            aria-description="Tentukan warna khusus jika pilihan yang tersedia kurang sesuai."
             type="color"
             aria-label="Pilih warna lain"
             name="color"
@@ -495,6 +545,8 @@ function EventElements({ p, id }: { p: Doc; id?: string }) {
         <div className="hs-picked">
           {choice.map((key) => (
             <button
+              aria-description="Batalkan pilihan nama ini untuk kegiatan yang sedang disusun."
+              data-help-group="Keluarkan dari agenda"
               key={key}
               type="button"
               onClick={() => remove(key)}
@@ -510,6 +562,7 @@ function EventElements({ p, id }: { p: Doc; id?: string }) {
         <input key={key} type="hidden" name="element" value={key} />
       ))}
       <input
+        aria-description="Cari pemain, barang atau kategori yang terkait dengan agenda."
         type="search"
         autoComplete="off"
         aria-label="Cari elemen terkait"
@@ -521,6 +574,8 @@ function EventElements({ p, id }: { p: Doc; id?: string }) {
         {entries.map((x) => (
           <label key={x.id}>
             <input
+              aria-description="Pilih nama yang terlibat agar kegiatan muncul di jadwalnya."
+              data-help-group="Peserta dan kebutuhan"
               type="checkbox"
               aria-label={x.title}
               checked={choice.includes(x.id)}
@@ -573,7 +628,12 @@ function EventForm({
     >
       <label>
         Jenis
-        <select data-initial="" value={kind} onChange={(e) => set(e.target.value)}>
+        <select
+          aria-description="Pilih jenis kegiatan. Gunakan Red Flag saat pemain atau barang tidak tersedia."
+          data-initial=""
+          value={kind}
+          onChange={(e) => set(e.target.value)}
+        >
           <option value="flag">Batas ketersediaan · Red Flag</option>
           {Object.entries(eventNames).map(([k, n]) => (
             <option value={k} key={k}>
@@ -586,20 +646,39 @@ function EventForm({
       <div className="grid2">
         <label>
           Tanggal
-          <input name="start" type="date" required defaultValue={date} />
+          <input
+            aria-description="Tentukan hari pertama kegiatan atau batas ketersediaan."
+            name="start"
+            type="date"
+            required
+            defaultValue={date}
+          />
         </label>
         <label>
           Sampai (opsional)
-          <input name="end" type="date" />
+          <input
+            aria-description="Isi tanggal terakhir bila kegiatan berlangsung beberapa hari."
+            name="end"
+            type="date"
+          />
         </label>
       </div>
       <EventElements p={p} id={id} />
       <label>
         Catatan internal
-        <input name="note" maxLength={300} />
+        <input
+          aria-description="Jelaskan keperluan atau alasan batas waktu agar kru dapat menindaklanjuti."
+          name="note"
+          maxLength={300}
+        />
       </label>
       {err && <p role="alert">{err}</p>}
-      <button className="solid">Simpan agenda</button>
+      <button
+        aria-description="Masukkan kegiatan ke kalender dan periksa apakah ada jadwal yang bentrok."
+        className="solid"
+      >
+        Simpan agenda
+      </button>
     </form>
   );
 }
@@ -666,6 +745,8 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
       >
         {sid ? (
           <button
+            aria-description="Buka adegan yang memakai nama ini pada tanggal tersebut. Tanda peringatan menunjukkan bentrok antarunit."
+            data-help-group="Kode hari kerja"
             title={
               r.name +
               ' · ' +
@@ -690,7 +771,12 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
     );
   };
   const who = (r: (typeof rows)[number]) => (
-    <button title={'Atur hari kerja ' + r.name} onClick={() => edit(r.id)}>
+    <button
+      aria-description="Atur cara menghitung waktu tunggu, pelepasan dan pemanggilan kembali."
+      data-help-group="Nama di tabel hari kerja"
+      title={'Atur hari kerja ' + r.name}
+      onClick={() => edit(r.id)}
+    >
       {r.name} <PencilSimple />
     </button>
   );
@@ -702,7 +788,12 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
         </h2>
         {unitChoice}
         <Categories p={p} value={cid} set={set} />
-        <select aria-label="Urutan DOOD" value={order} onChange={(e) => sort(e.target.value)}>
+        <select
+          aria-description="Urutkan daftar nama untuk membaca tabel sesuai keperluan divisi."
+          aria-label="Urutan DOOD"
+          value={order}
+          onChange={(e) => sort(e.target.value)}
+        >
           {options.map(([k, title]) => (
             <option key={k} value={k}>
               {title}
@@ -710,6 +801,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           ))}
         </select>
         <button
+          aria-description="Tentukan arti singkatan yang dipakai kru dan urutan tambahan bila nilainya sama."
           className="lined"
           onClick={() => {
             explain('');
@@ -746,7 +838,11 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
               {extra.map((key, i) => (
                 <label key={i}>
                   Urutan {i + 2}
-                  <select name={'sort' + (i + 1)} defaultValue={key}>
+                  <select
+                    aria-description="Pilih pembanding tambahan bila aturan urutan sebelumnya menghasilkan nilai sama."
+                    name={'sort' + (i + 1)}
+                    defaultValue={key}
+                  >
                     <option value="">Lewati</option>
                     {options.map(([k, title]) => (
                       <option key={k} value={k}>
@@ -762,6 +858,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
                   <label key={k}>
                     {v}
                     <input
+                      aria-description="Gunakan satu sampai empat huruf atau angka yang dikenali kru untuk status ini."
                       name={k}
                       required
                       pattern="[a-zA-Z0-9]{1,4}"
@@ -772,11 +869,20 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
                 ))}
               </div>
               {invalid && <p role="alert">{invalid}</p>}
-              <button className="solid">Simpan pengaturan</button>
+              <button
+                aria-description="Terapkan singkatan dan urutan ke tabel hari kerja."
+                className="solid"
+              >
+                Simpan pengaturan
+              </button>
             </form>
           </Modal>
         )}
-        <button className="lined" onClick={() => flip(!vertical)}>
+        <button
+          aria-description="Tukar posisi nama dan tanggal tanpa mengubah jadwal."
+          className="lined"
+          onClick={() => flip(!vertical)}
+        >
           <ArrowsCounterClockwise /> {vertical ? 'Tanggal di atas' : 'Tanggal di kiri'}
         </button>
       </div>
@@ -844,7 +950,12 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
       {!rows.length && (
         <p>
           Belum ada elemen di kategori ini.{' '}
-          <button onClick={() => show('Elemen')}>Buka Elemen</button>
+          <button
+            aria-description="Periksa nama yang terdaftar dan hubungkan kebutuhan dengan adegan."
+            onClick={() => show('Elemen')}
+          >
+            Buka Elemen
+          </button>
         </p>
       )}
       <div className="hs-legend" aria-label="Arti kode hari kerja">
@@ -873,6 +984,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           >
             <label className="inline">
               <input
+                aria-description="Hitung hari di antara dua panggilan sebagai hari tunggu."
                 type="checkbox"
                 name="hold"
                 defaultChecked={rule?.hold ?? (el.allowHoldDays || cat.allowHoldDays)}
@@ -881,6 +993,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
             </label>
             <label className="inline">
               <input
+                aria-description="Tandai waktu ketika pemain boleh dilepas dan dipanggil kembali setelah jeda."
                 type="checkbox"
                 name="drop"
                 defaultChecked={rule?.drop ?? (el.allowDrop || cat.allowDrop)}
@@ -890,6 +1003,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
             <label>
               Minimal jeda hari kerja
               <input
+                aria-description="Masukkan batas jumlah hari kerja agar jeda bisa dianggap pelepasan."
                 type="number"
                 min="1"
                 name="gap"
@@ -897,7 +1011,12 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
                 defaultValue={rule?.gap || el.minDropDays || cat.minDropDays || 1}
               />
             </label>
-            <button className="solid">Simpan aturan</button>
+            <button
+              aria-description="Simpan aturan per nama lalu periksa perubahan kode pada tabel."
+              className="solid"
+            >
+              Simpan aturan
+            </button>
           </form>
         </Modal>
       )}
@@ -943,25 +1062,42 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               search('');
             }}
           />
-          <button className="lined" onClick={() => popup('Kategori baru')}>
+          <button
+            aria-label="Kategori baru"
+            aria-description="Buat kelompok kebutuhan baru untuk divisi yang belum tersedia."
+            className="lined"
+            onClick={() => popup('Kategori baru')}
+          >
             <Plus /> Kategori
           </button>
         </div>
         <div className="hs-line">
           <input
+            aria-description="Temukan karakter, pemeran atau kebutuhan yang sudah ada."
             type="search"
             placeholder="Cari elemen atau pemeran"
             aria-label="Cari elemen atau pemeran"
             value={query}
             onChange={(e) => search(e.target.value)}
           />
-          <button className="primary" onClick={() => popup('Elemen baru')}>
+          <button
+            aria-label="Elemen baru"
+            aria-description="Buat nama baru di kategori terpilih. Hubungkan ke adegan yang memerlukannya."
+            className="primary"
+            onClick={() => popup('Elemen baru')}
+          >
             <Plus /> Elemen
           </button>
         </div>
         <div className="hs-list">
           {list.map((e) => (
-            <button key={e.id} aria-pressed={e.id === id} onClick={() => choose(e.id)}>
+            <button
+              aria-description="Lihat rincian, ketersediaan dan adegan yang memakai nama ini."
+              data-help-group="Daftar elemen"
+              key={e.id}
+              aria-pressed={e.id === id}
+              onClick={() => choose(e.id)}
+            >
               <small>{e.boardId}</small>
               <span>
                 <b>{e.name}</b>
@@ -991,6 +1127,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
           <div className="hs-line wrap hs-item-tools">
             {canAttach && (
               <button
+                aria-description="Tambahkan kebutuhan ke adegan aktif. Tanda centang berarti sudah terhubung."
                 className="primary"
                 disabled={!!sheet(p, s.id).elements[id]}
                 onClick={() => change((q) => attach(q, s.id, id))}
@@ -1000,25 +1137,50 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 {s.no}
               </button>
             )}
-            <button className="lined" onClick={() => popup('Edit elemen')}>
+            <button
+              aria-description="Ubah nama, pemeran atau sifat elemen pada semua adegan yang memakainya."
+              className="lined"
+              onClick={() => popup('Edit elemen')}
+            >
               <PencilSimple /> Edit
             </button>
-            <button data-hint="flag" className="lined" onClick={() => popup('Batas ketersediaan')}>
+            <button
+              aria-description="Tandai kapan elemen tidak tersedia agar bentrok bisa ditemukan di Papan."
+              data-hint="flag"
+              className="lined"
+              onClick={() => popup('Batas ketersediaan')}
+            >
               <Warning /> Red Flag
             </button>
             {canAttach && (
-              <button className="lined" onClick={() => popup('Tautkan kebutuhan')}>
+              <button
+                aria-description="Sertakan kebutuhan lain setiap kali elemen ini dipakai, misalnya kostum karakter."
+                className="lined"
+                onClick={() => popup('Tautkan kebutuhan')}
+              >
                 <LinkSimple /> Tautkan
               </button>
             )}
-            <button className="lined" onClick={() => popup('Foto acuan')}>
+            <button
+              aria-description="Tambahkan atau periksa foto rujukan untuk menjaga kesesuaian antaradegan."
+              className="lined"
+              onClick={() => popup('Foto acuan')}
+            >
               <ImageSquare /> Acuan
             </button>
-            <button className="lined" onClick={() => popup('Kelola ID')}>
+            <button
+              aria-description="Atur atau kunci nomor identitas yang muncul pada strip dan laporan."
+              className="lined"
+              onClick={() => popup('Kelola ID')}
+            >
               <Hash /> {pr.lockedIds?.includes(id) ? 'ID terkunci' : 'Kelola ID'}
             </button>
             {canAttach && values(p, cid).length > 1 && (
-              <button className="lined" onClick={() => popup('Gabungkan elemen')}>
+              <button
+                aria-description="Satukan dua entri yang mewakili orang atau barang yang sama agar tidak dihitung ganda."
+                className="lined"
+                onClick={() => popup('Gabungkan elemen')}
+              >
                 <ArrowsLeftRight /> Gabungkan
               </button>
             )}
@@ -1027,6 +1189,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             <div className="hs-row" key={x}>
               {name(p, x)}
               <button
+                aria-description="Putuskan hubungan otomatis antara kedua kebutuhan ini."
                 aria-label="Lepas tautan"
                 onClick={() =>
                   change((q) => {
@@ -1048,6 +1211,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <div className="hs-row" key={k}>
                 <Warning /> {iso(f.startDate)} – {iso(f.endDate)} · {f.note}
                 <button
+                  aria-description="Cabut batas ketersediaan ini lalu cek kembali kendala jadwal."
                   aria-label="Hapus batas"
                   onClick={() =>
                     change((q) => {
@@ -1070,6 +1234,8 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             .filter((x) => assigned(sheet(p, x.id), id))
             .map((x) => (
               <button
+                aria-description="Lihat posisi adegan yang menggunakan elemen ini di Papan."
+                data-help-group="Adegan terkait"
                 className="hs-row"
                 key={x.id}
                 onClick={() => {
@@ -1095,14 +1261,15 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
           <Stack size={36} />
           <h3>{query ? 'Tidak ada hasil' : 'Kategori masih kosong'}</h3>
           {query ? (
-            <button className="lined" onClick={() => search('')}>
+            <button
+              aria-description="Kosongkan kata pencarian agar seluruh daftar kembali terlihat."
+              className="lined"
+              onClick={() => search('')}
+            >
               Hapus pencarian
             </button>
           ) : (
-            <button className="primary" onClick={() => popup('Elemen baru')}>
-              <Plus />
-              Tambah elemen
-            </button>
+            <p>Pilih + Elemen di samping pencarian untuk mencatat kebutuhan pertama.</p>
           )}
         </div>
       )}
@@ -1130,6 +1297,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <label>
                 ID papan untuk {item.name}
                 <input
+                  aria-description="Nomor ini mewakili nama di papan dan laporan. Pilih nomor yang belum digunakan."
                   name="boardId"
                   readOnly={pr.lockedIds?.includes(id)}
                   required
@@ -1138,14 +1306,28 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 />
               </label>
               <label className="inline">
-                <input name="lock" type="checkbox" defaultChecked={pr.lockedIds?.includes(id)} />
+                <input
+                  aria-description="Pertahankan nomor ini bila kategori dinomori ulang."
+                  name="lock"
+                  type="checkbox"
+                  defaultChecked={pr.lockedIds?.includes(id)}
+                />
                 Kunci ID ini
               </label>
               <label className="inline">
-                <input name="renumber" type="checkbox" />
+                <input
+                  aria-description="Atur kembali nomor dalam satu kategori. Nomor yang dikunci tetap sama."
+                  name="renumber"
+                  type="checkbox"
+                />
                 Nomori ulang semua ID yang tidak terkunci di {group.name}
               </label>
-              <button className="solid">Simpan ID</button>
+              <button
+                aria-description="Terapkan perubahan nomor. Cocokkan daftar ID dengan laporan sebelum dibagikan."
+                className="solid"
+              >
+                Simpan ID
+              </button>
             </form>
           ) : modal === 'Gabungkan elemen' ? (
             <form
@@ -1169,7 +1351,12 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               </p>
               <label>
                 Gabungkan {item.name} ke
-                <select name="target" required defaultValue="">
+                <select
+                  aria-description="Pilih nama yang dipertahankan. Periksa ejaan dan kategori keduanya sebelum melanjutkan."
+                  name="target"
+                  required
+                  defaultValue=""
+                >
                   <option value="">Pilih elemen yang dipertahankan</option>
                   {values(p, cid)
                     .filter((x) => x.id !== id)
@@ -1180,7 +1367,12 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                     ))}
                 </select>
               </label>
-              <button className="solid">Gabungkan elemen</button>
+              <button
+                aria-description="Alihkan pemakaian ke nama tujuan dan satukan entri ganda di draf."
+                className="solid"
+              >
+                Gabungkan elemen
+              </button>
             </form>
           ) : modal === 'Batas ketersediaan' ? (
             <EventForm p={p} date={s.slot?.date || now()} id={id} apply={apply} />
@@ -1190,6 +1382,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 <UploadSimple /> Pilih foto acuan
                 <small>JPG, PNG atau WebP hingga 1 MB. Hanya untuk proyek ini.</small>
                 <input
+                  aria-description="Pilih gambar untuk dijadikan rujukan elemen ini."
                   aria-label="Foto acuan"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -1212,6 +1405,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               </label>
               {pr.references?.[id] && (
                 <button
+                  aria-description="Lepaskan gambar rujukan ini dari elemen di proyek."
                   onClick={() =>
                     apply((q) => {
                       delete prod(q).references![id];
@@ -1240,7 +1434,11 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               </p>
               <label>
                 Elemen pendamping
-                <select name="target" required>
+                <select
+                  aria-description="Pilih barang atau orang yang harus disertakan bersama kebutuhan utama."
+                  name="target"
+                  required
+                >
                   {Object.values(p.contents.element)
                     .filter((e) => e.id !== id && !category(p, e.id).code)
                     .map((e) => (
@@ -1250,7 +1448,12 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                     ))}
                 </select>
               </label>
-              <button className="solid">Tautkan ke adegan</button>
+              <button
+                aria-description="Hubungkan kebutuhan dan tambahkan ke adegan yang memakai elemen utama."
+                className="solid"
+              >
+                Tautkan ke adegan
+              </button>
             </form>
           ) : (
             <form
@@ -1301,6 +1504,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <label>
                 Nama
                 <input
+                  aria-description="Gunakan nama yang mudah dikenali oleh seluruh divisi."
                   name="name"
                   required
                   maxLength={100}
@@ -1311,6 +1515,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 <label>
                   Pemeran
                   <input
+                    aria-description="Tulis nama orang yang memerankan karakter ini."
                     name="actor"
                     defaultValue={modal === 'Edit elemen' ? item.properties.actor : ''}
                   />
@@ -1322,6 +1527,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                     <label>
                       Properti tambahan
                       <input
+                        aria-description="Masukkan jenis informasi tambahan, misalnya ukuran kostum."
                         name="property"
                         list="hs-props"
                         maxLength={45}
@@ -1337,13 +1543,23 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                     </label>
                     <label>
                       Nilai
-                      <input name="value" maxLength={180} placeholder="Kosongkan untuk hapus" />
+                      <input
+                        aria-description="Isi informasi tambahan. Kosongkan untuk menghapus nilai yang dipilih."
+                        name="value"
+                        maxLength={180}
+                        placeholder="Kosongkan untuk hapus"
+                      />
                     </label>
                   </div>
                   <p>Nama akan berubah di semua adegan yang memakai ID ini.</p>
                 </>
               )}
-              <button className="solid">Simpan</button>
+              <button
+                aria-description="Simpan rincian yang diisi. Perubahan nama berlaku pada semua adegan pemakai."
+                className="solid"
+              >
+                Simpan
+              </button>
             </form>
           )}
           {err && <p role="alert">{err}</p>}
@@ -1447,6 +1663,7 @@ export function ReportView({
           <FileText /> Laporan produksi <small>{reportNames.length}</small>
         </h2>
         <select
+          aria-description={reportHints[which]}
           aria-label="Jenis laporan"
           className="hs-report-picker"
           value={which}
@@ -1464,6 +1681,7 @@ export function ReportView({
         <div className="hs-list">
           {reportNames.map(([label, en], i) => (
             <button
+              aria-description={reportHints[i]}
               key={label}
               onClick={() => {
                 selectReport(i);
@@ -1484,21 +1702,37 @@ export function ReportView({
         <div className="hs-line wrap">
           <label>
             Mulai
-            <input type="date" value={from} onChange={(e) => start(e.target.value)} />
+            <input
+              aria-description="Batasi laporan mulai tanggal ini. Kosongkan untuk menyertakan hari sebelumnya."
+              type="date"
+              value={from}
+              onChange={(e) => start(e.target.value)}
+            />
           </label>
           <label>
             Sampai
-            <input type="date" value={to} onChange={(e) => end(e.target.value)} />
+            <input
+              aria-description="Batasi laporan hingga tanggal ini. Kosongkan untuk menyertakan hari berikutnya."
+              type="date"
+              value={to}
+              onChange={(e) => end(e.target.value)}
+            />
           </label>
           {which !== 10 && unitChoice}
           {which === 0 && board(p).lanes.length > 1 && (
             <label className="hs-switch">
-              <input type="checkbox" checked={combine} onChange={(e) => join(e.target.checked)} />
+              <input
+                aria-description="Tampilkan jadwal beberapa tim dalam satu laporan ringkas."
+                type="checkbox"
+                checked={combine}
+                onChange={(e) => join(e.target.checked)}
+              />
               Gabungkan subpapan
             </label>
           )}
           {(which === 2 || which === 3) && (
             <select
+              aria-description="Pilih kategori kebutuhan untuk laporan divisi tertentu."
               aria-label="Filter kebutuhan"
               value={department}
               onChange={(e) => limit(e.target.value)}
@@ -1514,6 +1748,7 @@ export function ReportView({
           {which === 3 && (
             <label className="hs-switch">
               <input
+                aria-description="Gabungkan rincian berdasarkan hari syuting."
                 type="checkbox"
                 checked={groupDay}
                 onChange={(e) => grouped(e.target.checked)}
@@ -1523,13 +1758,19 @@ export function ReportView({
           )}
           {which === 5 && (
             <label className="hs-switch">
-              <input type="checkbox" checked={summary} onChange={(e) => append(e.target.checked)} />
+              <input
+                aria-description="Tambahkan rekap per nama setelah tabel hari kerja."
+                type="checkbox"
+                checked={summary}
+                onChange={(e) => append(e.target.checked)}
+              />
               Sertakan ringkasan
             </label>
           )}
           {which === 11 && (
             <label className="hs-switch">
               <input
+                aria-description="Batasi laporan pada kebutuhan yang dijadwalkan saat tidak tersedia."
                 type="checkbox"
                 checked={clashes}
                 onChange={(e) => onlyClashes(e.target.checked)}
@@ -1540,6 +1781,7 @@ export function ReportView({
           {which >= 5 && which <= 8 && <Categories p={p} value={cid} set={group} />}
           {(from || to) && (
             <button
+              aria-description="Kembalikan rentang laporan ke seluruh tanggal."
               className="lined hs-date-reset"
               onClick={() => {
                 start('');
@@ -1552,6 +1794,7 @@ export function ReportView({
           )}
           <div className="hs-exports">
             <button
+              aria-description="Unduh tabel yang bisa diolah di Excel. Periksa rentang tanggal dan data bila tombol redup."
               className="lined"
               disabled={invalid || !hasData}
               onClick={() => {
@@ -1561,10 +1804,16 @@ export function ReportView({
             >
               <DownloadSimple /> Excel
             </button>
-            <button className="lined" disabled={invalid || !hasData} onClick={() => save('csv')}>
+            <button
+              aria-description="Unduh data untuk diimpor ke aplikasi lain. Periksa rentang tanggal dan data bila tombol redup."
+              className="lined"
+              disabled={invalid || !hasData}
+              onClick={() => save('csv')}
+            >
               <DownloadSimple /> CSV
             </button>
             <button
+              aria-description="Periksa isi laporan sebelum mengunduh atau mencetaknya. Ubah filter jika hasil kosong."
               className="primary"
               disabled={invalid || !hasData}
               onClick={() => {
@@ -1591,7 +1840,11 @@ export function ReportView({
                 {pending} adegan belum terjadwal di papan aktif. Jadwal per hari hanya memuat adegan
                 yang sudah masuk hari syuting.
               </span>
-              <button className="lined" onClick={schedule}>
+              <button
+                aria-description="Kembali ke Papan untuk membagi adegan yang belum mendapat hari syuting."
+                className="lined"
+                onClick={schedule}
+              >
                 Jadwalkan adegan
               </button>
             </div>
@@ -1617,14 +1870,23 @@ export function ReportView({
       {preview && (
         <Modal name="Pratinjau laporan" close={() => view(false)}>
           <div className="hs-pdf-actions">
-            <button className="solid" onClick={download} disabled={working}>
+            <button
+              aria-description="Buat dan unduh berkas PDF langsung. Periksa folder unduhan setelah selesai."
+              className="solid"
+              onClick={download}
+              disabled={working}
+            >
               <DownloadSimple />
               {working ? 'Menyiapkan…' : 'Unduh PDF'}
             </button>
             {!native && (
-              <button className="lined" onClick={() => save('pdf')}>
+              <button
+                aria-description="Buka pengaturan cetak perangkat untuk memilih printer atau menyimpan ke PDF."
+                className="lined"
+                onClick={() => save('pdf')}
+              >
                 <Printer />
-                Cetak / simpan PDF
+                Pengaturan cetak
               </button>
             )}
             {receipt && <p role={failed ? 'alert' : 'status'}>{receipt}</p>}

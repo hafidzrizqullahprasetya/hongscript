@@ -169,10 +169,18 @@ export function AccountMenu({
           perangkat lain.
         </p>
         <div className="actions">
-          <button className="solid" onClick={() => open('Cadangkan proyek')}>
+          <button
+            aria-description="Unduh salinan proyek sebelum berpindah perangkat atau menghapus data browser."
+            className="solid"
+            onClick={() => open('Cadangkan proyek')}
+          >
             Cadangkan proyek <ArrowRight />
           </button>
-          <button className="outline" onClick={() => open('')}>
+          <button
+            aria-description="Kembali bekerja dengan proyek yang sedang dibuka."
+            className="outline"
+            onClick={() => open('')}
+          >
             Kembali ke proyek
           </button>
         </div>
@@ -189,6 +197,7 @@ export function AccountMenu({
           {account?.providers.length ? (
             account.providers.map((provider) => (
               <button
+                aria-description="Buka halaman masuk penyedia akun agar bisa menggunakan cadangan daring."
                 key={provider}
                 className="outline provider"
                 disabled={!!pending || dirty}
@@ -207,12 +216,20 @@ export function AccountMenu({
                 : account
                   ? 'Login belum tersedia.'
                   : 'Memeriksa koneksi…'}
-              <button className="text" onClick={refresh}>
+              <button
+                aria-description="Periksa kembali koneksi dan status akun."
+                className="text"
+                onClick={refresh}
+              >
                 Coba lagi
               </button>
             </div>
           )}
-          <button className="local-choice" onClick={() => open('')}>
+          <button
+            aria-description="Gunakan salinan lokal meskipun layanan daring belum tersedia."
+            className="local-choice"
+            onClick={() => open('')}
+          >
             Lanjutkan di perangkat ini <ArrowRight />
           </button>
         </>
@@ -225,6 +242,7 @@ export function AccountMenu({
               <small>{account?.email}</small>
             </div>
             <button
+              aria-description="Akhiri sesi akun di perangkat ini. Simpan perubahan lokal terlebih dahulu."
               aria-label="Keluar"
               title="Keluar"
               disabled={!!pending || dirty}
@@ -247,6 +265,7 @@ export function AccountMenu({
               <>
                 <label>
                   <input
+                    aria-description="Izinkan pengiriman salinan proyek ke penyimpanan akun setelah memeriksa isinya."
                     type="checkbox"
                     checked={confirmed}
                     onChange={(e) => consent(e.target.checked)}
@@ -257,6 +276,7 @@ export function AccountMenu({
                   </span>
                 </label>
                 <button
+                  aria-description="Kirim versi proyek ini ke akun. Periksa isi proyek dan persetujuan sebelum melanjutkan."
                   className="solid"
                   disabled={!confirmed || !!pending || !projects}
                   onClick={() => run('save', save)}
@@ -273,7 +293,12 @@ export function AccountMenu({
           </div>
           <div className="line">
             <h3>Proyek di akun</h3>
-            <button className="text" disabled={!!pending} onClick={() => run('refresh', load)}>
+            <button
+              aria-description="Periksa daftar cadangan terbaru di akun."
+              className="text"
+              disabled={!!pending}
+              onClick={() => run('refresh', load)}
+            >
               Muat ulang
             </button>
           </div>
@@ -282,6 +307,8 @@ export function AccountMenu({
           {projects?.length === 0 && <p>Belum ada cadangan di akun ini.</p>}
           {projects?.map((row) => (
             <button
+              aria-description="Unduh cadangan yang dipilih ke perangkat. Cocokkan judul, tanggal dan revisi."
+              data-help-group="Cadangan daring"
               className="cloud-project"
               key={row.key}
               disabled={dirty || !!pending}

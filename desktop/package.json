@@ -13,7 +13,7 @@
     "ipad:init": "tauri ios init",
     "ipad": "tauri ios build",
     "linux": "tauri build --bundles deb",
-    "test": "node --test production/test.mjs production/testPdf.mjs"
+    "test": "node --test production/test.mjs production/testPdf.mjs production/testControls.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.0.0",

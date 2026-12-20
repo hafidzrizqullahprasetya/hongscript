@@ -71,7 +71,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
     [error, say] = useState('');
   const [episode, ep] = useState(''),
     [mins, duration] = useState(60),
-    [parking, park] = useState(true);
+    [parking, park] = useState(() => sheets(p).length > 0);
   function read(text: string, fdx = false) {
     say('');
     try {
@@ -103,6 +103,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           <small>Final Draft (.fdx), Fountain atau TXT · Maks. 8 MB</small>
         </span>
         <input
+          aria-description="Pilih naskah FDX, Fountain atau TXT untuk diperiksa sebelum masuk ke proyek."
           type="file"
           aria-label="Berkas naskah"
           accept=".fdx,.txt,.fountain"
@@ -129,13 +130,19 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           <label>
             Atau tempel judul adegan
             <textarea
+              aria-description="Tempel teks dengan kepala adegan, misalnya 12 INT. KEDAI RATIH - SIANG."
               rows={5}
               value={source}
               placeholder={'12 INT. KEDAI RATIH - SIANG\n13 EXT. HALAMAN - MALAM'}
               onChange={(e) => setSource(e.target.value)}
             />
           </label>
-          <button className="solid" disabled={!source.trim()} onClick={() => read(source)}>
+          <button
+            aria-description="Pisahkan teks menjadi daftar adegan. Isi teks dulu agar tombol aktif."
+            className="solid"
+            disabled={!source.trim()}
+            onClick={() => read(source)}
+          >
             Tinjau naskah <ArrowRight />
           </button>
         </>
@@ -144,11 +151,17 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           <div className="grid3">
             <label>
               Episode
-              <input placeholder="Opsional" value={episode} onChange={(e) => ep(e.target.value)} />
+              <input
+                aria-description="Isi nama episode untuk membedakan nomor adegan yang berulang dalam serial."
+                placeholder="Opsional"
+                value={episode}
+                onChange={(e) => ep(e.target.value)}
+              />
             </label>
             <label>
               Estimasi awal (menit)
               <input
+                aria-description="Atur perkiraan waktu syuting tiap adegan impor. Koreksi kemudian di Breakdown."
                 type="number"
                 min={1}
                 max={1440}
@@ -158,12 +171,22 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
             </label>
             <label>
               Tujuan
-              <select value={Number(parking)} onChange={(e) => park(!!+e.target.value)}>
+              <select
+                aria-label="Tujuan"
+                aria-description="Pilih Belum terjadwal untuk segera menyusun jadwal, atau Cadangan untuk menyisihkan adegan."
+                value={Number(parking)}
+                onChange={(e) => park(!!+e.target.value)}
+              >
                 <option value={1}>Cadangan</option>
                 <option value={0}>Belum terjadwal</option>
               </select>
             </label>
           </div>
+          <p className="desc">
+            {parking
+              ? 'Cadangan menyisihkan adegan. Pilih Belum terjadwal jika adegan ini siap masuk jadwal.'
+              : 'Adegan akan masuk Papan tanpa tanggal. Setelah memeriksa Breakdown, tentukan hari syuting di Papan.'}
+          </p>
           <p role="status" className={bad.size ? 'hs-import-issue' : undefined}>
             {count} dari {rows.length} adegan dipilih.{' '}
             {bad.size
@@ -173,6 +196,8 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           {rows.map((r, i) => (
             <div className="hs-import-row" data-invalid={bad.has(i) || undefined} key={i}>
               <input
+                aria-description="Centang hanya adegan yang akan ditambahkan ke proyek."
+                data-help-group="Pilih baris naskah"
                 aria-label={'Ambil baris ' + (i + 1)}
                 type="checkbox"
                 checked={r.selected}
@@ -184,6 +209,19 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
                 <label key={key}>
                   {['Nomor', 'Ruang', 'Set', 'Waktu', 'Pemain'][k]}
                   <input
+                    aria-description={
+                      {
+                        no: 'Perbaiki nomor kosong atau ganda sebelum menambahkan adegan.',
+                        ie: 'Periksa INT untuk adegan dalam ruangan atau EXT untuk luar ruangan.',
+                        set: 'Cocokkan tempat dalam cerita dengan kepala adegan di naskah.',
+                        time: 'Periksa kapan peristiwa terjadi dalam cerita, misalnya pagi atau malam.',
+                        players:
+                          'Periksa daftar karakter dan pisahkan namanya dengan koma. Tambahkan juga tokoh tanpa dialog.',
+                      }[key]
+                    }
+                    data-help-group={
+                      ['Nomor', 'Ruang', 'Set', 'Waktu', 'Pemain'][k] + ' hasil impor'
+                    }
                     value={r[key]}
                     onChange={(e) =>
                       setRows(rows.map((x, j) => (i === j ? { ...x, [key]: e.target.value } : x)))
@@ -195,8 +233,14 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
             </div>
           ))}
           <div className="actions hs-import-actions">
-            <button onClick={() => setRows([])}>Kembali</button>
             <button
+              aria-description="Kembali memeriksa sumber naskah sebelum mengimpor."
+              onClick={() => setRows([])}
+            >
+              Kembali
+            </button>
+            <button
+              aria-description="Masukkan baris yang dicentang. Perbaiki semua baris merah agar tombol aktif."
               className="solid"
               disabled={!!bad.size || !count || !Number.isInteger(mins) || mins < 1 || mins > 1440}
               onClick={() =>

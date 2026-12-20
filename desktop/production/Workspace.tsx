@@ -115,6 +115,7 @@ export function NewProject({
         <label>
           Judul proyek
           <input
+            aria-description="Beri nama film atau serial agar mudah ditemukan di daftar proyek."
             name="title"
             defaultValue={title}
             required
@@ -127,7 +128,10 @@ export function NewProject({
         <div className="hs-field-grid">
           <label>
             Zona waktu produksi
-            <select name="zone">
+            <select
+              aria-description="Gunakan zona waktu lokasi syuting untuk membaca jam kerja kru."
+              name="zone"
+            >
               <option value="WIB">WIB (UTC+7)</option>
               <option value="WITA">WITA (UTC+8)</option>
               <option value="WIT">WIT (UTC+9)</option>
@@ -137,7 +141,12 @@ export function NewProject({
             <span>
               Hari pertama <small>Opsional</small>
             </span>
-            <input type="date" name="start" aria-label="Syuting pertama (opsional)" />
+            <input
+              aria-description="Pilih tanggal mulai produksi jika sudah disepakati. Kamu bisa mengaturnya di Kalender nanti."
+              type="date"
+              name="start"
+              aria-label="Syuting pertama (opsional)"
+            />
           </label>
         </div>
         <p className="hs-form-note">
@@ -200,8 +209,8 @@ export function NewScene({
       <div className="hs-form-body">
         {seed && (
           <p className="hs-form-note">
-            Isian dari HongFilms AI. Periksa nomor, tempat, durasi dan karakter sebelum
-            menambahkan adegan.
+            Isian dari HongFilms AI. Periksa nomor, tempat, durasi dan karakter sebelum menambahkan
+            adegan.
           </p>
         )}
         <SceneFields seed={seed} p={p} current={active} first={first} />
@@ -209,7 +218,11 @@ export function NewScene({
           <div className="hs-field-grid">
             <label>
               Urutan cerita
-              <select name="after" defaultValue={s?.id}>
+              <select
+                aria-description="Tentukan posisi di naskah, misalnya sesudah adegan yang sedang dibuka."
+                name="after"
+                defaultValue={s?.id}
+              >
                 <option value="">Akhir naskah</option>
                 {sheets(p).map((x) => (
                   <option key={x.id} value={x.id}>
@@ -220,7 +233,10 @@ export function NewScene({
             </label>
             <label>
               Jadwal syuting
-              <select name="day">
+              <select
+                aria-description="Masukkan ke hari syuting tertentu atau biarkan di Belum terjadwal sampai jadwal siap."
+                name="day"
+              >
                 <option value="0">Belum terjadwal</option>
                 {days(p).list.map((d) => (
                   <option key={d.day} value={d.day}>
@@ -261,6 +277,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
         <label>
           <MagnifyingGlass />
           <input
+            aria-description="Cari kebutuhan yang sudah ada sebelum membuat nama baru."
             type="search"
             aria-label="Cari elemen atau pemeran"
             value={q}
@@ -268,7 +285,12 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
             onChange={(e) => find(e.target.value)}
           />
         </label>
-        <select aria-label="Kategori" value={group} onChange={(e) => filter(e.target.value)}>
+        <select
+          aria-description="Batasi pencarian ke satu kelompok, misalnya Pemain."
+          aria-label="Kategori"
+          value={group}
+          onChange={(e) => filter(e.target.value)}
+        >
           <option value="">Semua kategori</option>
           {cats.map(([k, c]) => (
             <option key={k} value={k}>
@@ -278,7 +300,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
         </select>
       </div>
       <details className="hs-bank-new" open={!items.length || undefined}>
-        <summary>
+        <summary aria-description="Buka formulir jika kebutuhan belum ditemukan di daftar.">
           <Plus />
           Tambah elemen ke adegan {s.no}
         </summary>
@@ -301,6 +323,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           <label>
             Nama elemen atau karakter
             <input
+              aria-description="Pakai nama karakter untuk pemain atau nama barang yang dikenal kru."
               name="label"
               required
               value={newName ?? q}
@@ -311,6 +334,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           <label>
             Kategori
             <select
+              aria-description="Kelompokkan kebutuhan agar muncul di laporan divisi yang sesuai."
               name="group"
               onChange={(e) => editGroup(e.target.value)}
               required
@@ -331,9 +355,17 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           </label>
           <label>
             Nama pemeran bila ada
-            <input name="actor" />
+            <input
+              aria-description="Bedakan nama orang yang berperan dari nama karakter dalam cerita."
+              name="actor"
+            />
           </label>
-          <button className="solid">Tambah ke adegan</button>
+          <button
+            aria-description="Buat kebutuhan dan langsung hubungkan ke adegan ini."
+            className="solid"
+          >
+            Tambah ke adegan
+          </button>
         </form>
       </details>
       <div className="hs-bank-info">
@@ -350,7 +382,10 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
           const rows = v.scenes.filter((y) => sheet(p, y.id).elements[x.id]);
           return (
             <details key={x.id}>
-              <summary>
+              <summary
+                aria-description="Buka rincian untuk melihat adegan pemakai dan pilihan menautkan kebutuhan."
+                data-help-group="Daftar kebutuhan"
+              >
                 <span>
                   {x.name}
                   <small>
@@ -364,6 +399,8 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
               {x.properties.actor && <p>{x.properties.actor}</p>}
               {!rows.some((y) => y.id === s.id) && (
                 <button
+                  aria-description="Gunakan kebutuhan ini di adegan aktif agar jumlah dan jadwalnya ikut dihitung."
+                  data-help-group="Tautkan ke adegan"
                   className="text"
                   onClick={() => change((next) => setUse(next, s.id, x.id, defaultUse(next, x.id)))}
                 >
@@ -371,7 +408,13 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
                 </button>
               )}
               {rows.map((y) => (
-                <button className="linkrow" key={y.id} onClick={() => go(y)}>
+                <button
+                  aria-description="Buka adegan lain yang menggunakan kebutuhan ini."
+                  data-help-group="Adegan pemakai"
+                  className="linkrow"
+                  key={y.id}
+                  onClick={() => go(y)}
+                >
                   <span>
                     {y.ep && y.ep + ' / '}
                     {y.no} · {label(y)}

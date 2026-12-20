@@ -13,6 +13,17 @@ import { category, minutes, name, type Doc, type Sheet } from './model';
 import type { dimensions, SceneSpec } from './projects';
 
 type Dimension = (typeof dimensions)[number];
+const dimensionHelp: Record<Dimension, string> = {
+  set: 'Tulis tempat sesuai cerita, misalnya Kedai Ratih. Lokasi syuting diisi terpisah.',
+  location:
+    'Tulis tempat kru benar-benar syuting, misalnya Ruko Tebet. Gunakan ejaan yang sama untuk satu lokasi.',
+  unit: 'Pilih tim yang merekam adegan ini agar jadwal bisa disaring per unit.',
+  sequence: 'Kelompokkan nomor adegan menurut episode film atau serial.',
+  scriptDay: 'Tentukan hari dalam cerita untuk menjaga kesinambungan kostum dan properti.',
+  intExt:
+    'INT berarti di dalam ruangan, EXT di luar. Gunakan INT/EXT bila adegan meliputi keduanya.',
+  dayNight: 'Pilih kondisi waktu dalam cerita, misalnya malam, meski syuting dilakukan siang hari.',
+};
 const suggestions: Partial<Record<Dimension, string[]>> = {
   intExt: ['INT', 'EXT', 'INT/EXT'],
   dayNight: ['Siang', 'Malam', 'Pagi', 'Sore'],
@@ -56,6 +67,7 @@ export function SceneFields({
           {k === 'set' && <FilmStrip />}
           {k === 'location' && <MapPin />}
           <input
+            aria-description={dimensionHelp[k]}
             name={k}
             aria-label={title}
             required={k === 'set'}
@@ -83,6 +95,7 @@ export function SceneFields({
           <span className="hs-control">
             <Hash />
             <input
+              aria-description="Ikuti nomor di naskah. Dalam satu episode setiap nomor harus unik, misalnya 12 atau 12A."
               name="no"
               aria-label="Nomor adegan"
               required
@@ -99,6 +112,7 @@ export function SceneFields({
           Ringkasan <small>Opsional</small>
         </span>
         <textarea
+          aria-description="Rangkum tindakan utama agar kru mengenali adegan saat membaca jadwal."
           name="synopsis"
           rows={2}
           defaultValue={seed?.synopsis ?? scene?.synopsis}
@@ -111,6 +125,7 @@ export function SceneFields({
           <span className="hs-control hs-time">
             <Clock />
             <input
+              aria-description="Perkirakan lama syuting di lokasi dalam menit. Ubah angka awal sesuai kebutuhan kru."
               type="number"
               aria-label="Estimasi (menit)"
               name="minutes"
@@ -126,6 +141,7 @@ export function SceneFields({
           <span>Halaman naskah</span>
           <div className="hs-control">
             <input
+              aria-description="Isi jumlah halaman penuh. Untuk 2⅜ halaman, masukkan 2 di sini."
               aria-label="Halaman utuh"
               name="pages"
               type="number"
@@ -133,7 +149,12 @@ export function SceneFields({
               required
               defaultValue={Math.floor(eighths / 8)}
             />
-            <select aria-label="Pecahan halaman" name="part" defaultValue={eighths % 8}>
+            <select
+              aria-description="Pilih sisa halaman dalam kelipatan seperdelapan. Untuk 2⅜ halaman, pilih 3/8."
+              aria-label="Pecahan halaman"
+              name="part"
+              defaultValue={eighths % 8}
+            >
               {Array.from({ length: 8 }, (_, i) => (
                 <option key={i} value={i}>
                   {i}/8
@@ -149,6 +170,7 @@ export function SceneFields({
             Catatan adegan <small>Opsional</small>
           </span>
           <textarea
+            aria-description="Tambahkan instruksi untuk adegan ini. Periksa isinya sebelum membagikan laporan."
             rows={2}
             name="comments"
             defaultValue={scene?.comments}
@@ -162,12 +184,18 @@ export function SceneFields({
           </span>
           <span className="hs-control">
             <Users />
-            <input name="players" defaultValue={seed?.players} placeholder="Nara, Bima" />
+            <input
+              aria-description="Pisahkan nama karakter dengan koma. Pakai ejaan yang sama agar hari kerja terhitung benar."
+              name="players"
+              defaultValue={seed?.players}
+              placeholder="Nara, Bima"
+            />
           </span>
         </label>
       )}
       <div className="hs-production">
         <button
+          aria-description="Buka atau lipat isian lokasi, unit, waktu cerita dan INT/EXT. Isian tetap ada saat dilipat."
           type="button"
           aria-label="Detail produksi"
           aria-expanded={open}

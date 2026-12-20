@@ -57,11 +57,17 @@ export function Split({ p, id, change }: EditorProps) {
           <div className="grid3">
             <label>
               Nomor
-              <input required value={r.no} onChange={(e) => patch(i, { no: e.target.value })} />
+              <input
+                aria-description="Gunakan nomor unik untuk tiap bagian agar kru dapat membedakannya di papan."
+                required
+                value={r.no}
+                onChange={(e) => patch(i, { no: e.target.value })}
+              />
             </label>
             <label>
               Halaman dalam 1/8
               <input
+                aria-description="Tulis panjang bagian dalam satuan seperdelapan halaman. Angka 8 berarti satu halaman."
                 type="number"
                 min={0}
                 required
@@ -72,6 +78,7 @@ export function Split({ p, id, change }: EditorProps) {
             <label>
               Menit
               <input
+                aria-description="Masukkan perkiraan waktu syuting bagian ini, termasuk persiapan."
                 type="number"
                 min={1}
                 max={1440}
@@ -83,7 +90,11 @@ export function Split({ p, id, change }: EditorProps) {
           </div>
           <label>
             Set
-            <select value={r.set} onChange={(e) => patch(i, { set: e.target.value })}>
+            <select
+              aria-description="Pilih tempat cerita untuk bagian adegan ini."
+              value={r.set}
+              onChange={(e) => patch(i, { set: e.target.value })}
+            >
               {Object.values(p.contents.element)
                 .filter((el) => category(p, el.id)?.code === 'set')
                 .map((el) => (
@@ -97,6 +108,7 @@ export function Split({ p, id, change }: EditorProps) {
             {cast.map((k) => (
               <label className="inline" key={k}>
                 <input
+                  aria-description="Centang pemain yang muncul pada bagian ini."
                   type="checkbox"
                   checked={r.cast.includes(k)}
                   onChange={(e) =>
@@ -115,7 +127,12 @@ export function Split({ p, id, change }: EditorProps) {
         Selisih total {rows.reduce((n, r) => n + r.eighths, 0) - s.eigths}/8 halaman ·{' '}
         {rows.reduce((n, r) => n + r.minutes, 0) - minutes(s)} menit
       </p>
-      <button className="solid next">Terapkan pemecahan</button>
+      <button
+        aria-description="Bagi adegan menjadi dua bagian. Periksa total durasi, halaman dan pemain terlebih dahulu."
+        className="solid next"
+      >
+        Terapkan pemecahan
+      </button>
     </form>
   );
 }
@@ -164,7 +181,11 @@ export function Details({ p, id, change }: EditorProps) {
       >
         <label>
           Elemen bersama
-          <select value={key} onChange={(e) => choose(e.target.value)}>
+          <select
+            aria-description="Pilih kebutuhan yang ingin dirinci untuk adegan ini."
+            value={key}
+            onChange={(e) => choose(e.target.value)}
+          >
             {options
               .sort((a, b) => Number(!!sh.elements[b.id]) - Number(!!sh.elements[a.id]))
               .map((el) => (
@@ -178,11 +199,21 @@ export function Details({ p, id, change }: EditorProps) {
         {key && u && (
           <section key={key}>
             <label className="inline">
-              <input type="checkbox" name="include" defaultChecked={!!sh.elements[key]} />
+              <input
+                aria-description="Centang jika kebutuhan ini dipakai di adegan yang sedang dibuka."
+                type="checkbox"
+                name="include"
+                defaultChecked={!!sh.elements[key]}
+              />
               Gunakan rincian ini di {sh.scenes}
             </label>
             <label className="inline">
-              <input type="checkbox" name="daily" defaultChecked={u.daily !== false} />
+              <input
+                aria-description="Matikan bila orang atau barang yang sama sudah dihitung di adegan lain pada hari itu."
+                type="checkbox"
+                name="daily"
+                defaultChecked={u.daily !== false}
+              />
               Hitung dalam total harian
             </label>
             <p className="desc">
@@ -192,11 +223,19 @@ export function Details({ p, id, change }: EditorProps) {
             <div className="grid3">
               <label>
                 Jumlah
-                <input type="number" name="qty" min={1} required defaultValue={u.quantity} />
+                <input
+                  aria-description="Catat berapa orang atau barang yang diperlukan."
+                  type="number"
+                  name="qty"
+                  min={1}
+                  required
+                  defaultValue={u.quantity}
+                />
               </label>
               <label>
                 Durasi (menit)
                 <input
+                  aria-description="Catat waktu pemakaian kebutuhan ini dalam menit."
                   type="number"
                   min={0}
                   max={1440}
@@ -207,7 +246,11 @@ export function Details({ p, id, change }: EditorProps) {
               </label>
               <label>
                 Pemakai
-                <select name="user" defaultValue={u.user}>
+                <select
+                  aria-description="Tentukan pemain yang menggunakan barang, atau pilih Bersama."
+                  name="user"
+                  defaultValue={u.user}
+                >
                   <option value="">Bersama</option>
                   {cast.map((k) => (
                     <option key={k} value={k}>
@@ -220,7 +263,13 @@ export function Details({ p, id, change }: EditorProps) {
             <div className="grid2">
               <label>
                 Divisi
-                <input name="department" required defaultValue={u.department} list="departments" />
+                <input
+                  aria-description="Catat divisi yang harus menyiapkan kebutuhan ini."
+                  name="department"
+                  required
+                  defaultValue={u.department}
+                  list="departments"
+                />
               </label>
               <datalist id="departments">
                 {checklist(p, sh)
@@ -234,18 +283,31 @@ export function Details({ p, id, change }: EditorProps) {
               </datalist>
               <label>
                 Kondisi
-                <input name="condition" defaultValue={u.condition} />
+                <input
+                  aria-description="Misalnya, tulis “basah” agar kondisi properti konsisten antaradegan."
+                  name="condition"
+                  defaultValue={u.condition}
+                />
               </label>
             </div>
             {u.department === 'Figuran' && (
               <label>
                 ID figuran, pisahkan dengan koma
-                <input name="people" defaultValue={u.people?.join(', ')} />
+                <input
+                  aria-description="Pisahkan identitas figuran dengan koma agar orang yang sama bisa dikenali."
+                  name="people"
+                  defaultValue={u.people?.join(', ')}
+                />
               </label>
             )}
           </section>
         )}
-        <button className="solid next">Simpan pemakaian</button>
+        <button
+          aria-description="Terapkan rincian kebutuhan ke adegan ini. Periksa jumlahnya di laporan."
+          className="solid next"
+        >
+          Simpan pemakaian
+        </button>
       </form>
     </>
   );
