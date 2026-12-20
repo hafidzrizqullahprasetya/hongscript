@@ -13,6 +13,7 @@ import './account.css';
 export const served =
   location.pathname === '/' && !native && ['http:', 'https:'].includes(location.protocol);
 export type Account = {
+  ai?: boolean;
   name: string | null;
   email: string | null;
   account: string | null;

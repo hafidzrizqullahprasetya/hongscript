@@ -18,7 +18,7 @@ import {
 import { board, days, slots, dot } from './schedule';
 import { blockers, propose, type Proposal } from './revisions';
 import { element, dimensions, newProject, type SceneSpec } from './projects';
-import template from './zona.json';
+import template from './zona.json' with { type: 'json' };
 import { date, label } from '../data';
 import {
   MagnifyingGlass,
@@ -200,7 +200,7 @@ export function NewScene({
       <div className="hs-form-body">
         {seed && (
           <p className="hs-form-note">
-            Isian dari Asisten HongFilms. Periksa nomor, tempat, durasi dan karakter sebelum
+            Isian dari HongFilms AI. Periksa nomor, tempat, durasi dan karakter sebelum
             menambahkan adegan.
           </p>
         )}

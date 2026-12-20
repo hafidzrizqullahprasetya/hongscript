@@ -69,7 +69,7 @@ const tools: Record<string, [typeof Rows, string, string?]> = {
   'Tampilan strip': [SlidersHorizontal, 'Papan', 'Panel, warna dan kolom'],
   'Pindah antarbagian': [ArrowsLeftRight, 'Papan'],
   'Kendala jadwal': [Warning, 'Papan'],
-  'Asisten HongFilms': [Sparkle, 'HongScript • AI lokal'],
+  'HongFilms AI': [Sparkle, 'HongScript • Produksi'],
   'Alur kerja HongScript': [BookOpen, 'Panduan proyek'],
   'Tinjau jadwal': [ListChecks, 'Papan'],
   'Tambah adegan': [FilmSlate, 'Naskah'],

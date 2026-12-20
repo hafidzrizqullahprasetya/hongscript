@@ -1,7 +1,7 @@
 import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
 import { toolInfo } from './production/Tools';
 import { practice } from './production/practice';
-import templateRaw from './production/zona.json';
+import templateRaw from './production/zona.json' with { type: 'json' };
 import type { Project } from './production/model';
 import { NewScene, NewProject, Bank } from './production/Workspace';
 import { addScene } from './production/projects';
@@ -48,6 +48,8 @@ import './production/finish.css';
 import './production/interface.css';
 import './production/tools.css';
 import './production/journey.css';
+import { AgentAccess } from './production/AgentPanel';
+import type { Result } from './production/agentPlan';
 import type { Fill } from './production/hongAgent';
 
 if (native) configureDesktop();
@@ -691,9 +693,37 @@ function App() {
     </Modal>
   );
   if (!ready) return <main>Membuka proyek…</main>;
+  const agent = {
+    hosted: !!account?.ai,
+    loggedIn: !!account?.account,
+    apply: (draft: Result) => {
+      if (draft.original !== v?.source || busy || !draft.changed) return;
+      if (!v) {
+        void run(async () => {
+          activate(await load(await create(JSON.stringify(draft.next))));
+          notify('Proyek dari HongFilms AI tersimpan di perangkat ini.');
+        });
+        return;
+      }
+      const next = reflect(v, draft.next);
+      commit(next);
+      if (!draft.save) {
+        notify('Draf HongFilms AI diterapkan. Pilih Simpan atau Urungkan.');
+      } else if (v.key === 'volatile') {
+        open('Cadangkan proyek');
+      } else {
+        void run(async () => {
+          await persist(next, false);
+          pendingDraft.current = null;
+          baseline(next);
+          notify('Perubahan HongFilms AI tersimpan di perangkat ini.');
+        });
+      }
+    },
+  };
   if (!v || !s)
     return (
-      <>
+      <AgentAccess.Provider value={agent}>
         <Home
           prepare={prepare}
           busy={busy}
@@ -711,10 +741,10 @@ function App() {
             {error}
           </button>
         )}
-      </>
+      </AgentAccess.Provider>
     );
   return (
-    <>
+    <AgentAccess.Provider value={agent}>
       <Planner
         prepare={prepare}
         key={v.key}
@@ -755,7 +785,7 @@ function App() {
           {error}
         </button>
       )}
-    </>
+    </AgentAccess.Provider>
   );
 }
 createRoot(document.getElementById('root')!).render(<App />);

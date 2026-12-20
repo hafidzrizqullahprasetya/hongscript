@@ -15,3 +15,5 @@ desktop/production/*
 !server/rag.mjs
 !server/team.mjs
 !server/workspace.mjs
+
+!server/hongAI.mjs

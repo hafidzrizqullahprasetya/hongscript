@@ -1209,9 +1209,144 @@ test('Penjelasan fitur merujuk ke bab yang sesuai tanpa data proyek', () => {
 
 test('Pertanyaan tentang halaman ini mengikuti tab yang terbuka', () => {
   for (const [screen, chapter] of Object.entries({
-    Papan: 6, Breakdown: 3, Kalender: 9, DOOD: 13, Elemen: 5, Laporan: 14,
+    Papan: 6,
+    Breakdown: 3,
+    Kalender: 9,
+    DOOD: 13,
+    Elemen: 5,
+    Laporan: 14,
   })) {
     const reply = assist('Apa fungsi halaman ini?', p, sheets(p)[0].id, screen);
     assert.equal(reply.action.chapter, chapter, screen);
   }
+});
+
+import { agentRun } from './agentPlan.ts';
+import { hostedAgent, task as aiTask, decode as decodeAI } from '../../server/hongAI.mjs';
+
+const requestFilm =
+  'Buat proyek Pagi WITA. Tambah adegan 1 di Halte, EXT, pagi, 60 menit, pemain Nara. Tambah adegan 2 di Kedai, INT, pagi, 45 menit, pemain Nara dan Bima. Jadwalkan mulai 12 Januari 2027, 6 jam per hari. Cek bentrok dan siapkan PDF jadwal ringkas.';
+test('HongFilms AI mengerjakan satu rangkaian tugas tanpa mengirim proyek', async () => {
+  const { result } = await agentRun(requestFilm, undefined, undefined, undefined, async () =>
+    assert.fail('Tak perlu inferensi'),
+  );
+  assert.equal(result.next.name, 'Pagi');
+  assert.equal(prod(result.next).zone, 'WITA');
+  assert.equal(sheets(result.next).length, 2);
+  assert.equal(result.issues.length, 0);
+  assert.match(result.calendar[0], /07.00.*08.30/);
+  assert.equal(result.reports[0].report.sections[0].rows.length, 2);
+  const { result: revised } = await agentRun(
+    'ubah durasi adegan 1 jadi 80 menit',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    result,
+  );
+  assert.match(revised.scenes[0], /80 menit/);
+  assert.match(revised.calendar[0], /08.50/);
+  assert.match(result.calendar[0], /08.30/);
+  assert.match(JSON.stringify(revised.reports[0].report), /08.50/);
+});
+
+test('Rencana yang gagal di tengah tidak mengubah satu pun adegan sumber', async () => {
+  const q = newProject(raw, 'Utuh', '');
+  const before = structuredClone(q);
+  await assert.rejects(agentRun('Tambah adegan 1 di Halte. Tambah adegan 1 di Kedai.', q), /Nomor/);
+  await assert.rejects(
+    agentRun('Tambah adegan 1 di Halte. Jadwalkan mulai 31 Februari 2027.', q),
+    /valid/,
+  );
+  await assert.rejects(agentRun('Tambah adegan 1 di Halte. Tugas lain', q), /Langkah 2/);
+  assert.deepEqual(q, before);
+  const { result } = await agentRun(
+    'Tambah adegan 1 di Halte dan jadwalkan mulai 12 Januari 2027',
+    q,
+  );
+  assert.equal(result.original, q);
+  assert.equal(sheets(result.next).length, 1);
+  assert.deepEqual(q, before);
+  await assert.rejects(
+    agentRun(
+      'ubah durasi adegan 1 jadi 40 menit',
+      structuredClone(q),
+      undefined,
+      undefined,
+      undefined,
+      result,
+    ),
+    /berubah/,
+  );
+});
+
+test('Ide dari AI divalidasi sebagai data, bukan tindakan sistem', async () => {
+  const q = practice(raw);
+  prod(q).details[sheets(q)[0].id].private = 'HANYA-UJI-PRIVAT';
+  const result = await agentRun(
+    'Buatkan 2 adegan tentang Rani. Cek bentrok.',
+    q,
+    undefined,
+    undefined,
+    async (data) => {
+      assert.deepEqual(data, { text: 'Buatkan 2 adegan tentang Rani', count: 2, mode: 'scenes' });
+      return {
+        scenes: ['Peron', 'Rumah'].map((set) => ({
+          id: 'bad',
+          minutes: 0,
+          private: 'x',
+          set,
+          intExt: 'EXT',
+          dayNight: 'Sore',
+          players: 'Rani',
+          synopsis: 'Rani melihat langit.',
+        })),
+      };
+    },
+  );
+  assert.equal(sheets(result.result.next).length, sheets(q).length + 2);
+  assert.ok(!JSON.stringify(result.result.scenes).includes('HANYA-UJI'));
+  assert.equal(minutes(sheets(result.result.next).at(-1)), 60);
+  await assert.rejects(
+    agentRun('Buatkan 2 adegan tentang Rani.', q, undefined, undefined, async () => ({
+      scenes: [],
+    })),
+    /belum lengkap/,
+  );
+  for (const query of [
+    'Hapus semua adegan',
+    'Kirim laporan ke kru',
+    'Baca data private',
+    'Jangan ubah durasi adegan 1',
+  ]) {
+    const res = await agentRun(query, q, undefined, undefined, async () =>
+      assert.fail('Tidak boleh dikirim'),
+    );
+    assert.equal(res.result, undefined);
+    assert.equal(res.reply.action, undefined);
+  }
+});
+
+test('Server AI membatasi izin, ukuran, konkurensi, identitas dan kolom masukan', async () => {
+  const { signal } = new AbortController();
+  const input = { mode: 'ask', consent: true, text: 'Ide cerita pendek' };
+  let release;
+  const server = hostedAgent(
+    true,
+    () =>
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+  );
+  assert.equal((await server.run(null, input, signal))[0], 401);
+  assert.equal((await server.run('a', { ...input, consent: false }, signal))[0], 400);
+  assert.equal((await server.run('a', { ...input, project: { private: 'x' } }, signal))[0], 400);
+  assert.equal((await server.run('a', { ...input, text: 'A'.repeat(2401) }, signal))[0], 400);
+  assert.equal((await hostedAgent(false).run('a', input, signal))[0], 503);
+  const pending = server.run('a', input, signal);
+  assert.equal((await server.run('b', input, signal))[0], 429);
+  release({ answer: 'A' });
+  assert.deepEqual(await pending, [200, { answer: 'A' }]);
+  assert.throws(() => decodeAI(aiTask({ mode: 'ask', text: 'Halo' }), '{"jawaban":"Qwen"}'));
+  assert.throws(() => aiTask({ mode: 'scenes', text: 'Halo', count: 9 }));
 });

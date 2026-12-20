@@ -10,6 +10,8 @@ Pilih **Mulai panduan** untuk mencoba [latihan Kunci Terakhir](docs/latihan-kunc
 
 Untuk produksi sendiri, pilih **Buat proyek → Ketik adegan** atau **Impor naskah**. Buka **Panduan** untuk memilih petunjuk saat bekerja. [Panduan penjadwalan](docs/ruang-jadwal.md) membahas keenam tab dan 12 laporan. **Buka proyek → Contoh serial** membuka salinan Zona Merah.
 
+Pilih **HongFilms AI** untuk membuat beberapa adegan, menjadwalkan syuting, memeriksa kendala dan mengunduh PDF dari satu perintah. Baca [contoh, privasi dan pemasangan server](docs/hongfilms-ai.md).
+
 ## Menjalankan aplikasi
 
 Di `desktop/`, jalankan `npm ci`, lalu `npm run web` untuk web atau `npm run build` diikuti `npm run linux` untuk Linux. Pakai `~/.local/bin/npm-real` di mesin hub. Perintah `npm run preview:offline` sesudah `npm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.

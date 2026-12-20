@@ -1,16 +1,81 @@
-import { useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   Sparkle,
   ArrowRight,
   PaperPlaneRight,
   ShieldCheck,
   CaretRight,
+  CheckCircle,
+  DownloadSimple,
+  Stop,
+  FilmSlate,
+  CalendarCheck,
+  BookOpen,
+  ArrowCounterClockwise,
 } from '@phosphor-icons/react';
-import { assist, nextNumber, type Intent, type Reply } from './hongAgent';
+import { nextNumber, type Intent } from './hongAgent';
+import { agentRun, type Outcome, type Result, type Think } from './agentPlan';
+import { prod, type Doc } from './model';
 import { days } from './schedule';
-import type { Doc } from './model';
 import { Modal } from './Modal';
 import type { Screen } from './workflow';
+import { reportPdf } from './reportPdf';
+import { csv } from './outputs';
+import { workbook } from './workbook';
+
+export const AgentAccess = createContext<{
+  hosted: boolean;
+  loggedIn: boolean;
+  apply: (draft: Result) => void;
+}>({
+  hosted: false,
+  loggedIn: false,
+  apply: () => {
+    throw Error('Proyek tidak tersedia.');
+  },
+});
+
+type Attachment = { blob: Blob; name: string };
+async function attachments(outcome: Outcome) {
+  const list: Attachment[] = [];
+  const result = outcome.result;
+  if (!result) return list;
+  for (const { report, format } of result.reports) {
+    const blob =
+      format === 'pdf'
+        ? new Blob([new Uint8Array(await reportPdf(report, prod(result.next).template.paper))], {
+            type: 'application/pdf',
+          })
+        : format === 'csv'
+          ? new Blob([csv(report)], { type: 'text/csv;charset=utf-8' })
+          : workbook([report]);
+    const name =
+      ('HongScript - ' + report.title).replace(/[\\/:*?"<>|]/g, '-') +
+      '.' +
+      (format === 'excel' ? 'xlsx' : format);
+    list.push({ blob, name });
+  }
+  return list;
+}
+function saveFile(file: Attachment) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file.blob);
+  a.download = file.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const local = !!document.querySelector('meta[name="hongfilms-ai"][content="local"]');
+function progressMessage(t: string) {
+  return t === 'writing'
+    ? 'Menulis adegan dan mengisi rincian…'
+    : t === 'thinking'
+      ? 'Menyusun jawaban…'
+      : t === 'reports'
+        ? 'Membuat laporan…'
+        : 'Memeriksa langkah dan jadwal…';
+}
 
 export function HongAgent({
   p,
@@ -25,61 +90,179 @@ export function HongAgent({
   run: (action: Intent) => void;
   busy: boolean;
 }) {
+  const { hosted, loggedIn, apply } = useContext(AgentAccess);
   const [visible, setVisible] = useState(false);
   const [query, type] = useState('');
-  const [conversation, set] = useState<{ question: string; reply: Reply }>();
-  function close() {
-    setVisible(false);
+  const [consent, allow] = useState(false);
+  const [message, set] = useState<{
+    question: string;
+    outcome: Outcome;
+    files: Attachment[];
+    downloaded: boolean;
+  }>();
+  const [progress, status] = useState('');
+  const [failure, fail] = useState('');
+  const controller = useRef<AbortController | null>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const result = message?.outcome.result,
+    action = message?.outcome.reply.action;
+  const enabled = local || (hosted && loggedIn && consent);
+  useEffect(() => () => controller.current?.abort(), []);
+  function stop() {
+    controller.current?.abort();
+    controller.current = null;
+    status('');
+  }
+  function reset() {
+    stop();
     type('');
     set(undefined);
+    fail('');
   }
-  const sceneExample =
+  function close() {
+    reset();
+    allow(false);
+    setVisible(false);
+  }
+  const n = p ? nextNumber(p) : '1';
+  const project = p ? '' : 'Buat proyek Senja di Glodok. ';
+  const plan =
+    p && days(p).list.length
+      ? 'Jadwalkan semua, 6 jam per hari'
+      : 'Jadwalkan mulai 12 Januari 2027, 6 jam per hari';
+  const ideas =
+    project +
+    'Buatkan 2 adegan tentang Nara mencari Bima di stasiun tua, 45 menit per adegan. ' +
+    plan +
+    '. Cek bentrok dan siapkan PDF jadwal ringkas.';
+  const manual =
+    project +
     'Tambah adegan ' +
-    (p ? nextNumber(p) : 1) +
-    ' di Kedai Ratih, pagi, 45 menit, pemain Nara dan Bima';
-  const examples = !p
-    ? ['Mulai dari mana?', 'Buat proyek Senja di Glodok']
-    : !sid
-      ? [sceneExample, 'Tambah adegan 3A di Halte, EXT, malam, 1 jam']
-      : [
-          sceneExample,
-          days(p).unscheduled.length
-            ? 'Jadwalkan semua mulai 12 Januari 2027, 8 jam per hari'
-            : 'Cek bentrok jadwal',
-          'Apa fungsi halaman ini?',
-          'Ubah durasi adegan ini jadi 90 menit',
-          'Unduh PDF jadwal ringkas',
-        ];
-  function send(value: string) {
+    n +
+    ' di Halte Glodok, EXT, pagi, 60 menit, pemain Nara. Tambah adegan di Kedai Ratih, INT, pagi, 45 menit, pemain Nara dan Bima. ' +
+    plan +
+    '. Cek bentrok dan siapkan PDF jadwal ringkas.';
+  const examples = [
+    ...(enabled ? [[FilmSlate, 'Tulis cerita dan susun jadwal', ideas] as const] : []),
+    [CalendarCheck, 'Susun dua adegan sampai PDF', manual] as const,
+    ...(sid
+      ? [
+          [
+            DownloadSimple,
+            'Periksa kendala dan hari kerja',
+            'Cek bentrok dan siapkan PDF hari kerja',
+          ] as const,
+        ]
+      : []),
+    [
+      BookOpen,
+      'Pelajari langkah berikutnya',
+      p ? 'Apa fungsi halaman ini?' : 'Mulai dari mana?',
+    ] as const,
+  ];
+  async function send(value: string) {
     const question = value.trim();
-    if (!question) return;
-    set({ question, reply: assist(question, p, sid, screen) });
-    type('');
+    if (!question || controller.current) return;
+    const handle = new AbortController();
+    controller.current = handle;
+    const { signal } = handle;
+    type(question);
+    fail('');
+    status('running');
+    field.current?.closest('.popup')?.scrollTo(0, 0);
+    const think: Think = async (data) => {
+      status(data.mode === 'scenes' ? 'writing' : 'thinking');
+      const response = await fetch(local ? '/local-ai' : '/api/hongfilms-ai', {
+        method: 'POST',
+        signal: AbortSignal.any([signal, AbortSignal.timeout(95000)]),
+        headers: { 'Content-Type': 'application/json', 'X-HongScript': 'local' },
+        credentials: 'same-origin',
+        redirect: 'error',
+        body: JSON.stringify(local ? data : { ...data, consent: true }),
+      });
+      if (!response.ok)
+        throw Error(
+          response.status === 429
+            ? 'Sedang sibuk. Coba lagi sebentar.'
+            : response.status === 401
+              ? 'Masuk ke akun HongScript lalu coba lagi.'
+              : 'Belum berhasil menyusun jawaban. Coba lagi atau isi rincian adegan secara langsung.',
+        );
+      return await response.json();
+    };
+    try {
+      const outcome = await agentRun(
+        question,
+        p,
+        sid,
+        screen,
+        enabled ? think : undefined,
+        result?.changed ? result : undefined,
+      );
+      if (signal.aborted) return;
+      if (outcome.result?.reports.length) status('reports');
+      const files = await attachments(outcome);
+      if (signal.aborted) return;
+      const downloaded =
+        !!outcome.result?.download &&
+        files.length === 1 &&
+        !outcome.result?.issues.length &&
+        outcome.result !== result;
+      if (downloaded) saveFile(files[0]);
+      type('');
+      set({ question, outcome, files, downloaded });
+    } catch (e) {
+      if (!signal.aborted)
+        fail(
+          e instanceof Error && !(e instanceof TypeError) && !(e instanceof DOMException)
+            ? e.message
+            : 'Layanan belum merespons. Ulangi perintah atau periksa koneksi.',
+        );
+    } finally {
+      if (controller.current === handle) {
+        controller.current = null;
+        status('');
+      }
+    }
   }
-  const action = conversation?.reply.action;
   return (
     <>
       <button
         type="button"
         className="hs-agent"
-        title="Asisten HongFilms"
-        aria-label="Asisten HongFilms"
+        title="HongFilms AI"
+        aria-label="HongFilms AI"
         onClick={() => setVisible(true)}
         disabled={busy}
       >
         <Sparkle weight="fill" />
-        <span>Asisten HongFilms</span>
+        <span>HongFilms AI</span>
       </button>
       {visible && (
-        <Modal name="Asisten HongFilms" close={close}>
+        <Modal name="HongFilms AI" close={close}>
           <div className="hs-chat">
-            {conversation ? (
-              <div className="hs-chat-thread" aria-live="polite" key={conversation.question}>
-                <p>{conversation.question}</p>
+            {progress ? (
+              <div className="hai-wait" role="status">
+                <Sparkle weight="fill" />
+                <strong>{progressMessage(progress)}</strong>
+                <button onClick={stop} type="button">
+                  <Stop weight="fill" /> Hentikan
+                </button>
+              </div>
+            ) : message ? (
+              <div className="hs-chat-thread" aria-live="polite">
+                {message.question.length > 125 ? (
+                  <details className="hai-question">
+                    <summary>Lihat perintah</summary>
+                    <p>{message.question}</p>
+                  </details>
+                ) : (
+                  <p>{message.question}</p>
+                )}
                 <div>
                   <Sparkle weight="fill" />
                   <div>
-                    <p>{conversation.reply.text}</p>
+                    <p>{message.outcome.reply.text}</p>
                     {action && (
                       <button
                         className="solid"
@@ -88,69 +271,178 @@ export function HongAgent({
                           run(action);
                         }}
                       >
-                        {conversation.reply.label} <ArrowRight />
+                        {message.outcome.reply.label}
+                        <ArrowRight />
                       </button>
                     )}
                   </div>
                 </div>
-                <button className="hs-more-examples" onClick={() => set(undefined)}>
-                  Lihat contoh lain
+                {result && (
+                  <section className="hai-result">
+                    <ol>
+                      {result.steps.map((x, i) => (
+                        <li key={i}>
+                          <CheckCircle weight="fill" />
+                          {x}
+                        </li>
+                      ))}
+                    </ol>
+                    {result.generated && (
+                      <p className="hai-note">
+                        Periksa kembali cerita, pemain dan estimasi usulan AI.
+                      </p>
+                    )}
+                    {!!result.scenes.length && (
+                      <div>
+                        <b>Rincian adegan</b>
+                        {result.scenes.map((x, i) => (
+                          <p key={i}>{x}</p>
+                        ))}
+                      </div>
+                    )}
+                    {!!result.calendar.length && (
+                      <div>
+                        <b>Jadwal syuting</b>
+                        {result.calendar.map((x, i) => (
+                          <p key={i}>{x}</p>
+                        ))}
+                      </div>
+                    )}
+                    {!!result.issues.length && (
+                      <div className="hai-warn">
+                        <b>Perlu ditinjau</b>
+                        {result.issues.map((x, i) => (
+                          <p key={i}>{x}</p>
+                        ))}
+                      </div>
+                    )}
+                    {message.files.map((f) => (
+                      <button key={f.name} className="hai-file" onClick={() => saveFile(f)}>
+                        <DownloadSimple />
+                        {f.name}
+                      </button>
+                    ))}
+                    {message.downloaded && <p>Unduhan dimulai. Periksa folder unduhan.</p>}
+                    {result.changed && (
+                      <>
+                        {p && <small>Perubahan berlaku setelah kamu menyetujuinya.</small>}
+                        <button
+                          disabled={busy || p !== result.original}
+                          className="solid"
+                          onClick={() => {
+                            apply(result);
+                            close();
+                          }}
+                        >
+                          {p
+                            ? result.save
+                              ? 'Terapkan dan simpan'
+                              : 'Terapkan ke draf'
+                            : 'Simpan dan buka proyek'}{' '}
+                          <ArrowRight />
+                        </button>
+                        {p !== result.original && (
+                          <p role="alert">Proyek berubah. Mulai ulang untuk menghitung ulang.</p>
+                        )}
+                      </>
+                    )}
+                  </section>
+                )}
+                <button className="hs-more-examples" onClick={reset}>
+                  <ArrowCounterClockwise />
+                  {result?.changed ? 'Buang usulan dan mulai lagi' : 'Lihat contoh lain'}
                 </button>
               </div>
             ) : (
               <>
                 <h3 data-initial tabIndex={-1}>
-                  {!p
-                    ? 'Mulai proyek pertamamu'
-                    : !sid
-                      ? 'Ceritakan adegan pertamamu'
-                      : 'Apa yang perlu dibantu?'}
+                  {p ? 'Apa yang perlu dikerjakan?' : 'Mulai dengan satu perintah'}
                 </h3>
                 <p>
-                  {!p
-                    ? 'Saya bisa memandu dari proyek kosong sampai jadwal siap dibagikan.'
-                    : !sid
-                      ? 'Sebutkan nomor, tempat, durasi dan karakter. Saya siapkan formulirnya untuk kamu periksa.'
-                      : 'Saya bisa membaca jadwal di papan aktif dan menyiapkan perubahan. Kamu yang memutuskan kapan menerapkannya.'}
+                  {enabled
+                    ? 'Ceritakan idemu atau tulis rincian adegan. Saya bisa menyusun draf, memeriksa bentrok dan membuat laporan sekaligus.'
+                    : 'Tuliskan rincian adegan, tanggal pertama dan laporan yang kamu perlukan. Saya akan mengerjakannya dalam satu draf.'}
                 </p>
-                <div className="hs-examples">
-                  <b>Coba satu perintah</b>
-                  {examples.map((x) => (
-                    <button key={x} onClick={() => send(x)}>
-                      {x}
+                <div className="hs-examples hai-examples">
+                  <b>Coba satu alur</b>
+                  {examples.map(([Icon, label, value]) => (
+                    <button
+                      key={label}
+                      onClick={() => {
+                        type(value);
+                        field.current?.focus();
+                      }}
+                    >
+                      <Icon weight="duotone" />
+                      <span>{label}</span>
                       <CaretRight />
                     </button>
                   ))}
                 </div>
               </>
             )}
+            {failure && (
+              <p role="alert" className="hai-error">
+                {failure}
+              </p>
+            )}
+            {hosted &&
+              !local &&
+              (loggedIn ? (
+                <label className="hai-consent">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    disabled={!!progress}
+                    onChange={(e) => allow(e.target.checked)}
+                  />
+                  Izinkan server HongFilms memproses teks perintah untuk menulis cerita dan menjawab
+                  pertanyaan kreatif.
+                </label>
+              ) : (
+                <p>Masuk lewat Ruang kerja untuk menulis cerita dengan AI.</p>
+              ))}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                send(query);
+                void send(query);
               }}
             >
               <textarea
-                rows={2}
-                maxLength={600}
-                placeholder="Tulis pertanyaan atau perintah…"
+                ref={field}
+                rows={3}
+                maxLength={2400}
+                disabled={!!progress}
+                placeholder={
+                  result?.changed
+                    ? 'Lanjutkan draf, misalnya ubah durasi adegan 1 menjadi 80 menit…'
+                    : 'Tulis perintah atau pilih contoh di atas…'
+                }
                 aria-label="Perintah untuk asisten"
                 value={query}
                 onChange={(e) => type(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    send(query);
+                    void send(query);
                   }
                 }}
               />
-              <button type="submit" disabled={!query.trim()} aria-label="Kirim perintah">
+              <button
+                type="submit"
+                disabled={!query.trim() || !!progress}
+                aria-label="Kirim perintah"
+              >
                 <PaperPlaneRight weight="fill" />
               </button>
             </form>
             <small>
-              <ShieldCheck /> AI lokal untuk penjadwalan · Gratis tanpa token · Pertanyaan tidak
-              dikirim ke server.
+              <ShieldCheck />
+              {local
+                ? 'AI di perangkat ini · Tanpa kredit API'
+                : enabled
+                  ? 'Hanya teks perintah yang dikirim. Hindari informasi pribadi.'
+                  : 'Mode perintah lokal · Proyek tetap di perangkat'}
             </small>
           </div>
         </Modal>

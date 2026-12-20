@@ -121,7 +121,7 @@ export const workflow: Chapter[] = [
         'Klik untuk menyimpan lembar. Pada proyek kosong, adegan pertama masuk Belum terjadwal. Tambahkan adegan 2 di Kedai Ratih. Jika salah klik Batal setelah mengetik, pilih Lanjutkan mengedit untuk menjaga isian.',
       ],
       [
-        'Asisten HongFilms → Periksa isian',
+        'HongFilms AI → Periksa isian',
         'Sebagai pilihan saat memasukkan data, ketik “Tambah adegan 2 di Kedai Ratih, pagi, 45 menit, pemain Nara dan Bima”. Cek isian, ubah yang keliru lalu klik Tambahkan adegan. Abaikan contoh ini jika adegan 2 sudah dicatat.',
       ],
     ],
@@ -644,7 +644,7 @@ export const workflow: Chapter[] = [
         'Buka salinan yang benar, buat cadangan dan beri nama alternatif. Koreksi Breakdown, Elemen, Papan atau Kalender sesuai perubahan. Ulangi pemeriksaan kendala dan DOOD, ekspor ulang lalu beri tahu tim versi mana yang berlaku.',
       ],
       [
-        'Panduan dan Asisten HongFilms',
+        'Panduan dan HongFilms AI',
         'Buka kembali bab yang diperlukan. Asisten memahami perintah lokal seperti “kapan syuting adegan 1?”, “ubah durasi adegan 1 jadi 90 menit”, “pindahkan adegan 2 ke hari 1”, “cek bentrok” dan “unduh PDF hari kerja”. Periksa usulan sebelum menerapkannya.',
       ],
     ],

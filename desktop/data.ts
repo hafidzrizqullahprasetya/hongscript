@@ -2,7 +2,7 @@ import { reviewImport } from './production/projects';
 import { getProject, projects, writeProject } from './src/web';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import demo from './zona.json';
-import raw from './production/zona.json';
+import raw from './production/zona.json' with { type: 'json' };
 import { prod, type Doc, type Project } from './production/model.ts';
 import { hydrate } from './production/view.ts';
 import { calls, dot, calendarDate } from './production/schedule.ts';

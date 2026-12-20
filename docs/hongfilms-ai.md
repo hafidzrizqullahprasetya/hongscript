@@ -1,0 +1,57 @@
+# HongFilms AI untuk pengguna HongScript
+
+Pilih **HongFilms AI** di beranda atau di proyek. Pada ponsel, cari ikon bintang. Pilih contoh untuk mengisi kotak perintah. Sesuaikan isinya dan klik panah kirim. Gunakan Shift + Enter untuk menulis baris berikutnya.
+
+## Coba satu produksi
+
+Dari beranda, ketik perintah berikut.
+
+> Buat proyek Senja di Glodok. Tambah adegan 1 di Halte Glodok, EXT, pagi, 60 menit, pemain Nara. Tambah adegan 2 di Kedai Ratih, INT, pagi, 45 menit, pemain Nara dan Bima. Jadwalkan mulai 12 Januari 2027, 6 jam per hari. Cek bentrok dan unduh PDF jadwal ringkas.
+
+Periksa jam pertama 07.00, perpindahan set 30 menit dan jam kedua 08.30. Laporan dibuat dari draf. Jika browser menahan unduhan, klik nama PDF. **Siapkan PDF** hanya membuat lampiran. **Unduh PDF** juga memicu unduhan untuk satu berkas jika tidak ada kendala terdeteksi. Untuk beberapa format, tulis **siapkan PDF, Excel dan CSV** lalu klik tiap berkas yang ingin disimpan.
+
+![Draf jadwal, pengecekan dan PDF](penjadwalan/hongfilms-ai.png)
+
+Untuk merevisi sebelum menyetujui, ketik **Ubah durasi adegan 1 menjadi 80 menit** di percakapan yang sama. Cek apakah adegan kedua bergeser ke 08.50 dan isi PDF ikut berubah. Pilih **Simpan dan buka proyek** untuk menyimpan proyek baru. Untuk proyek yang sedang terbuka, pilih **Terapkan ke draf** lalu **Simpan**. Seluruh rangkaian perubahan dapat diurungkan sekaligus. Menutup jendela membuang usulan yang belum diterapkan. Berkas yang sudah diunduh tetap ada di perangkat.
+
+## Mulai dari ide
+
+Jika penulisan cerita aktif di layanan web, masuk ke akun HongScript dan centang izin pemrosesan teks pada panel. Pengguna tidak perlu memasang model atau membeli kredit. Perintah terstruktur di atas dapat dijalankan sepenuhnya di browser.
+
+> Buat proyek Peron Terakhir. Buatkan 2 adegan tentang Nara mencari Bima di stasiun tua, 45 menit per adegan. Jadwalkan mulai 12 Januari 2027. Cek bentrok dan siapkan PDF jadwal ringkas.
+
+Periksa nama tokoh, tempat, tindakan dan kesinambungan adegan. Isi yang dihasilkan bersifat usulan. Jika ada rincian wajib, masukkan sendiri. Durasi awal 60 menit, panjang satu halaman, zona WIB dan target 360 menit per hari dipakai jika tidak ditentukan. Untuk zona lain, akhiri judul proyek dengan WITA atau WIT. Jam dihitung oleh mesin jadwal HongScript.
+
+- Gunakan satu sampai delapan adegan hasil penulisan per permintaan, maksimal 20 langkah dan enam lampiran. Gunakan titik, baris baru atau kata “lalu” untuk memisahkan perintah. Maksimal 2.400 karakter.
+- Saat proyek sudah terbuka, mulai langsung dengan adegan atau revisi. Penjadwalan menambahkan adegan yang belum terjadwal. Pakai Papan untuk menyusun ulang tanggal yang sudah ada.
+- Nama, nomor ganda, tanggal dan instruksi yang tidak didukung perlu dikoreksi. Draf aktif tidak diganti jika langkah gagal. Ekspor cepat memakai semua unit pada papan aktif dan kategori pemain untuk laporan terkait. Untuk pilihan lebih terperinci, buka Laporan.
+- AI tidak menghapus proyek, menerbitkan jadwal, atau mengirim berkas ke kru. Jangan sertakan informasi pribadi di perintah. Untuk bantuan, coba “Apa fungsi halaman ini?” atau “Kenapa ada fitur Banner?”.
+
+## Pengoperasian layanan web untuk pengelola
+
+Layanan inferensi bersifat opsional dan dimatikan pada instalasi standar. Profil Compose `hongfilms-ai` menjalankan llama.cpp di jaringan internal tanpa port publik. API memerlukan sesi Better Auth, origin aplikasi, JSON yang diizinkan dan persetujuan pemrosesan. Hanya teks pertanyaan atau gagasan yang diketik dan jumlah adegan yang diteruskan. Model tidak menerima objek proyek, data kontak, arsip atau kolom catatan pribadi dari aplikasi. Jawaban divalidasi dan diperlakukan sebagai data. Teks hasil generatif tidak pernah dijalankan sebagai instruksi sistem. Percakapan tidak disimpan di basis data aplikasi.
+
+1. Siapkan mesin Linux untuk inferensi. Batas awal layanan 3 CPU dan 3 GiB RAM. Sediakan ruang untuk aplikasi dan basis data secara terpisah. Jalankan pemasangan sebagai pengguna pemilik berkas di server. Paket dan SHA-256 sudah ditetapkan dalam [skrip pemasangan](../deploy/install-hongfilms-ai.sh).
+2. Atur variabel di layanan Compose yang sama seperti di bawah. Jika direktori model berbeda dari bawaan, gunakan path absolut yang sama pada pemasangan dan Compose. Variabel profil dan pengaktifan perlu diatur pada tingkat Compose, di luar berkas OAuth.
+3. Validasi kemudian jalankan melalui jalur rilis normal. Tidak perlu memasukkan kunci API AI atau membagikan port 8080. Login dan basis data tetap memakai rahasia layanan yang sudah ada.
+
+```sh
+export HONGFILMS_AI_DIR="$HOME/.local/share/hongscript/ai"
+export HONGFILMS_AI_ENGINE=qwen
+export HONGFILMS_AI_ENABLED=1
+export COMPOSE_PROFILES=hongfilms-ai
+bash deploy/install-hongfilms-ai.sh
+docker compose -f deploy/compose.yml config --quiet
+```
+
+Sesudah layanan aktif, uji lewat akun QA dan proyek fiktif. Periksa pembatalan, penolakan tanpa akun dan izin, kemampuan membuka PDF, serta waktu respons pada mesin tujuan. Pada satu instans, hanya satu generasi diproses dalam satu waktu. Batas awal per akun sepuluh permintaan per menit. Saat penuh, layanan memberi respons 429 agar pengguna bisa mencoba lagi. Batas waktu inferensi server 65 detik. Akses tersedia untuk akun yang masuk, belum ada pemeriksaan paket langganan. Pengelola membayar sumber daya komputasi dan penyimpanan. Ukur beban nyata sebelum menambah pengguna. Untuk mematikan inferensi, setel `HONGFILMS_AI_ENABLED=0`, keluarkan profil dari konfigurasi, lalu rilis ulang.
+
+## Mesin dan lisensi
+
+- Pilihan awal `qwen` memakai [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) dengan lisensi Apache 2.0 dan [kuantisasi Unsloth](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF).
+- Pilihan `deepseek` memakai [DeepSeek R1 Distill Qwen 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) beserta [kuantisasi Bartowski](https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF). Perhatikan lisensi MIT dan asal model Qwen2.5. Pada pengujian bahasa Indonesia, varian kecil ini kadang mengganti nama tokoh atau mengulang adegan. Uji kembali sebelum menawarkannya. Pilih mesin yang sama di skrip dan Compose.
+- Runtime [llama.cpp](https://github.com/ggml-org/llama.cpp) berlisensi MIT. Bobot dan runtime tidak dimasukkan ke berkas web atau Git. Pertahankan pemberitahuan lisensi yang berlaku jika mendistribusikan ulang komponen.
+
+## Uji pengembangan
+
+Dari akar repo, jalankan `npm --prefix desktop test`, `npm --prefix desktop run web`, lalu `npm --prefix desktop run preview:offline`. Untuk uji lokal, tempatkan model dan runtime di luar repo, gunakan `HS_INFERENCE_FILE` dan `HS_INFERENCE_BIN` untuk path GGUF dan llama-completion. Jalankan `node scripts/hongfilms-ai.mjs` dan buka [pratinjau lokal](http://127.0.0.1:5197/ai). Ini hanya untuk pengembang. Untuk uji peramban, sediakan Playwright kemudian jalankan `HS_INFER=1 node scripts/check-hongfilms-ai.cjs` atau berikan URL HTML mandiri tanpa variabel HS_INFER untuk mode tanpa model. Gunakan `CHECK_WEBKIT=1` untuk WebKit.

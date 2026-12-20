@@ -16,6 +16,12 @@ test('Better Auth session, unidentified workspace, consent and origin', async ()
   assert.equal(await session.json(), null);
   assert.equal((await post('project', { key: 'test', read: true })).status, 401);
   assert.equal((await post('ask', { question: 'test' })).status, 401);
+  assert.equal(
+    (await post('hongfilms-ai', { mode: 'ask', text: 'Tes', consent: true })).status,
+    401,
+  );
+  assert.equal((await post('hongfilms-ai', {}, 'https://invalid.example')).status, 403);
+  assert.equal('model' in (await (await fetch(base + '/api/account')).json()), false);
   assert.equal((await post('team', { action: 'list' })).status, 401);
   assert.equal((await post('example', { index: 0 }, 'https://invalid.example')).status, 403);
   assert.equal((await post('example', { index: 99 })).status, 400);
@@ -24,9 +30,9 @@ test('private Qwen4 transport returns a grounded quote on a fixed public example
   const r = await post('example', { index: 1 });
   assert.equal(r.status, 200);
   const body = await r.json();
-  assert.equal(body.model, 'qwen4-35b-a3b');
+  assert.equal('model' in body, false);
   assert.equal(body.scene, '29A');
-  assert.match(body.method, /BGE-M3/);
+  assert.equal('method' in body, false);
   assert.match(body.quote, /dua lilitan/i);
 });
 

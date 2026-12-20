@@ -284,7 +284,7 @@ export function assist(input: string, p?: Doc, sid?: string, screen?: Screen): R
     .replace(/[.!?]+$/, '');
   const q = raw.toLowerCase();
   const fallback = {
-    text: 'Saya belum paham. Coba satu perintah, misalnya “mulai dari mana”, “tambah adegan 1 di Kedai Ratih” atau “unduh PDF”.',
+    text: 'Saya belum paham. Coba tulis tujuanmu, misalnya “mulai dari mana”, “tambah adegan 1 di Kedai Ratih” atau “unduh PDF”.',
   };
   if (
     /\b(hapus\w*|reset|kirim\w*|pribadi|private|rahasia|batalkan|jangan|tidak|nggak|gak|jgn|delete)\b/.test(

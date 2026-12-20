@@ -52,7 +52,7 @@
   .hs-home .hs-route:hover {
     text-decoration: underline;
   }
-  .popup[data-tool='Asisten HongFilms'] {
+  .popup[data-tool='HongFilms AI'] {
     width: min(520px, calc(100vw - 24px));
     padding: 22px;
     background: #fff;
@@ -282,7 +282,7 @@
     align-items: start;
     flex-direction: column;
   }
-  .popup[data-tool='Asisten HongFilms'] {
+  .popup[data-tool='HongFilms AI'] {
     padding: 16px;
   }
   .hs-pdf-actions {
@@ -321,14 +321,14 @@
 }
 
 @media screen {
-  .popup[data-tool='Asisten HongFilms'] .hs-chat h3:focus {
+  .popup[data-tool='HongFilms AI'] .hs-chat h3:focus {
     outline: none;
   }
-  .popup[data-tool='Asisten HongFilms'] .hs-chat textarea:focus-visible {
+  .popup[data-tool='HongFilms AI'] .hs-chat textarea:focus-visible {
     outline: none;
     box-shadow: none;
   }
-  .popup[data-tool='Asisten HongFilms'] {
+  .popup[data-tool='HongFilms AI'] {
     --form-pad: 22px;
     padding: 0 var(--form-pad) var(--form-pad);
   }
@@ -338,7 +338,7 @@
   }
 }
 @media screen and (max-width: 700px) {
-  .popup[data-tool='Asisten HongFilms'] {
+  .popup[data-tool='HongFilms AI'] {
     --form-pad: 16px;
   }
   .hs-chat {
@@ -792,5 +792,181 @@
     width: auto;
     flex: none;
     min-width: 144px;
+  }
+}
+
+@media screen {
+  .popup[data-tool='HongFilms AI'] {
+    width: min(580px, calc(100vw - 24px));
+    max-height: min(860px, 94dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .hs-chat .hai-examples button > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .hs-chat .hai-examples button > svg:first-child {
+    color: var(--hs-crimson);
+    width: 20px;
+    height: 20px;
+  }
+  .hs-chat .hai-examples button {
+    min-height: 46px;
+  }
+  .hs-chat .hai-result {
+    display: grid;
+    min-width: 0;
+    gap: 12px;
+    color: var(--hs-ink);
+  }
+  .hai-result ol {
+    display: grid;
+    gap: 7px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    font-size: 14px;
+  }
+  .hai-result li {
+    display: flex;
+    align-items: flex-start;
+    line-height: 1.48;
+    gap: 9px;
+    min-width: 0;
+  }
+  .hai-result li svg {
+    color: #137752;
+    margin-top: 1px;
+  }
+  .hai-result > div {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    padding: 13px 15px;
+    background: #f6f6f8;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  .hai-result > div p + p {
+    border-top: 1px solid #dfdfe5;
+    padding-top: 6px;
+  }
+  .hs-chat .hai-error,
+  .hs-chat .hai-warn {
+    background: #fff2f1;
+    border-radius: 10px;
+    padding: 10px;
+    color: #97192d;
+  }
+  .hs-chat .hai-note,
+  .hs-chat .hai-result small {
+    font-size: 13px;
+    line-height: 1.45;
+    color: #5a5b67;
+  }
+  .hs-chat-thread {
+    gap: 13px;
+    min-width: 0;
+  }
+  .hs-chat-thread > div p {
+    white-space: pre-line;
+  }
+  .popup .hs-chat .hai-file {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: flex;
+    gap: 9px;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 12px;
+    background: #fff;
+    color: #b61530;
+    border: 1px solid #efcbd1;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .popup .hs-chat .hai-file:hover {
+    background: #fff6f6;
+  }
+  .hs-chat .hai-result button.solid {
+    margin: 0;
+    justify-self: start;
+    min-height: 42px;
+  }
+  .hs-chat .hai-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #4f5059;
+    cursor: pointer;
+  }
+  .popup .hs-chat .hai-consent input {
+    flex: none;
+    margin: 2px 0 0;
+    accent-color: var(--hs-crimson);
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+  }
+  .hai-wait {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-height: 108px;
+    font-size: 14px;
+  }
+  .hai-wait > svg {
+    color: var(--hs-crimson);
+    width: 22px;
+    height: 22px;
+  }
+  .hai-wait button {
+    margin-left: auto;
+  }
+  .popup .hs-chat form textarea {
+    font-size: 16px;
+    max-height: 35dvh;
+  }
+  .hs-chat form button {
+    flex: none;
+  }
+}
+@media screen {
+  .hs-chat .hai-question {
+    background: #f6f6f8;
+    border-radius: 12px;
+    padding: 10px 13px;
+  }
+  .hs-chat .hai-question summary {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #40414a;
+  }
+  .hs-chat .hai-question p {
+    margin-top: 8px;
+    white-space: pre-wrap;
+  }
+  .hs-chat .hai-question summary::marker {
+    color: var(--hs-crimson);
+  }
+  .hs-chat-thread:has(.hai-result) {
+    gap: 10px;
+  }
+  .hs-chat .hai-result > div p {
+    line-height: 1.42;
+  }
+  .hs-chat .hai-result {
+    gap: 10px;
+  }
+  .hs-chat .hai-result .solid {
+    white-space: normal;
   }
 }

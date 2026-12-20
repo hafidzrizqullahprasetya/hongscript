@@ -1,6 +1,7 @@
 export function configureWeb() {
   document.documentElement.dataset.surface = 'web';
   if (
+    document.querySelector('meta[name="hongfilms-ai"]') ||
     import.meta.env.DEV ||
     !['http:', 'https:'].includes(location.protocol) ||
     !('serviceWorker' in navigator)

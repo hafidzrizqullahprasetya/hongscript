@@ -26,9 +26,9 @@ Buka **Detail produksi** untuk mengisi lokasi syuting, unit dan waktu cerita. Me
 
 ![Pratinjau unduhan PDF dari dua adegan contoh](penjadwalan/unduh.png)
 
-## Asisten HongFilms
+## HongFilms AI
 
-Pilih ikon bintang di bagian atas. Ketik satu pertanyaan atau perintah, lalu tekan Enter atau klik panah kirim. Coba kalimat berikut sesuai tahap pekerjaan.
+Pilih ikon bintang di bagian atas. Buka [panduan HongFilms AI](hongfilms-ai.md) untuk menyusun draf dan laporan dari satu perintah. Ketik perintah lalu tekan Enter atau klik panah kirim. Coba kalimat berikut sesuai tahap pekerjaan.
 
 | Tahap | Contoh perintah | Hasil yang perlu diperiksa |
 |---|---|---|
@@ -40,13 +40,13 @@ Pilih ikon bintang di bagian atas. Ketik satu pertanyaan atau perintah, lalu tek
 | Hari syuting | Jadwalkan semua mulai 12 Januari 2027, 8 jam per hari | Tinjau hari dan jam sebelum menerapkan |
 | Urutan | Pindahkan adegan 2 ke hari 1 | Pastikan hari tujuan sudah ada dan lihat dampaknya di pratinjau |
 | Kendala | Cek bentrok jadwal | Jumlah kendala dan tombol menuju laporan |
-| Ekspor | Unduh PDF hari kerja | Buka laporan yang dipilih dan periksa isinya sebelum mengunduh |
+| Ekspor | Unduh PDF hari kerja | Periksa hasil unduhan atau klik nama berkas untuk mengunduh ulang |
 
 ![Usulan isian yang belum diterapkan](penjadwalan/asisten.png)
 
 Saat proyek aktif, tanyakan “Apa fungsi halaman ini?” untuk memperoleh tujuan tab yang sedang dibuka. Pertanyaan seperti “apa itu Boneyard?” menampilkan penjelasan dan tombol ke bab yang relevan.
 
-Asisten memakai pengenal perintah berbahasa Indonesia yang berjalan di perangkat. Tidak perlu akun, token, layanan model atau internet untuk memakainya di berkas mandiri. Asisten tidak menyimpan percakapan setelah ditutup. Isian yang disetujui masuk ke data proyek. Jika nomor adegan dipakai di beberapa episode, pilih satu adegan di papan, lalu gunakan frasa “adegan ini”. Ketik perintah lengkap setiap kali bertanya. Periksa hasilnya karena ejaan dan kalimat di luar contoh dapat salah dikenali. Tombol **Urungkan** membatalkan perubahan draf terakhir.
+Perintah terstruktur berjalan di perangkat. Penulisan cerita dari ide bebas pada layanan web memerlukan layanan aktif, akun dan izin mengolah teks. Percakapan berakhir saat panel ditutup. Jika nomor adegan dipakai di beberapa episode, pilih satu adegan di papan, lalu gunakan frasa “adegan ini”. Ketik perintah lengkap setiap kali bertanya. Periksa hasilnya karena ejaan dan kalimat di luar contoh dapat salah dikenali. Tombol **Urungkan** membatalkan perubahan draf terakhir.
 
 ## Dari naskah sampai laporan
 

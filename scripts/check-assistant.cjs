@@ -38,7 +38,7 @@ async function check(browser, width, examples) {
     assert.deepEqual(over, [], key + ' ' + width + ' overflow ' + over);
   };
   async function ask(text) {
-    await tap('Asisten HongFilms');
+    await tap('HongFilms AI');
     await snap('chat');
     const q = modal.getByLabel('Perintah untuk asisten');
     await q.fill(text);
