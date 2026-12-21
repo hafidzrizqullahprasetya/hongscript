@@ -40,6 +40,16 @@ async function test() {
     await switchUnit();
     await saved();
     await reopen('Unit utama');
+    await click('Papan', page.locator('.hp-nav'));
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 740 });
+      const status = page.locator('.hs-mobile-storage');
+      await status.waitFor();
+      assert.equal(await status.evaluate((el) => el.getClientRects().length), 1);
+      assert.ok(await status.evaluate((el) => el.getBoundingClientRect().right <=
+        document.querySelector('.hp-status .hp-mobile').getBoundingClientRect().left));
+    }
+    await page.setViewportSize({ width: 1440, height: 860 });
 
     await page.evaluate(() => {
       const original = IDBDatabase.prototype.transaction;

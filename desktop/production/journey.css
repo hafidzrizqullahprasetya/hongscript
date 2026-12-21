@@ -1197,3 +1197,7 @@
   .hp-status .hs-scene-count { display: none; }
   .hp-status .hs-mobile-storage { display: inline; }
 }
+@media screen and (max-width: 430px) {
+  .hp-app .hp-status button.hc-help[aria-label] span { display: none; }
+  .hp-app .hp-status .hs-mobile-storage { white-space: nowrap; }
+}
