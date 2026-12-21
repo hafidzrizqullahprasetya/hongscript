@@ -6,6 +6,10 @@
 
 Gunakan Node.js 24 dan pnpm 12.21.0. Direktori `desktop/`, `server/` dan `spikes/m0/` masing-masing memakai `pnpm-lock.yaml`. Jalankan `pnpm install --frozen-lockfile` di paket yang diperlukan. Skrip `scripts/check-team.sh` dan `deploy/landing/build.sh` masih menggunakan npm untuk arsip eksternal monorepo lama yang memiliki `package-lock.json`.
 
+## Font web
+
+Build Docker menyertakan `assets/fonts/Cousine-Regular.ttf` agar Vite dapat menyematkan font ke CSS. Lisensinya tersedia di `/assets/fonts/OFL.txt`. Untuk memeriksa rilis, buka Breakdown di browser dengan cache kosong dan pastikan Cousine dimuat tanpa respons 404.
+
 ## Titik awal
 
 | Lingkungan | Yang ditemukan | Yang belum terbukti |
