@@ -151,8 +151,8 @@ async function check(browser, width) {
           'Salin',
           'Pecah',
           'Tambah elemen',
-          'Jumlah harian & tambah cepat',
-          'Durasi layar & matahari',
+          'Jumlah & hitung harian',
+          'Info layar & cahaya',
           'Impor naskah',
         ]) {
           await click(act);

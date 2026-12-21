@@ -623,21 +623,21 @@ export function Planner(props: Props) {
               className="hp-link"
               onClick={() => dialog('Jumlah harian')}
             >
-              Jumlah harian & tambah cepat <ArrowRight />
+              Jumlah & hitung harian <ArrowRight />
             </button>
             <button
               aria-description="Catat lama adegan di layar serta jam terbit dan terbenam matahari."
               className="hp-link"
               onClick={() => dialog('Informasi tambahan')}
             >
-              Durasi layar & matahari <ArrowRight />
+              Info layar & cahaya <ArrowRight />
             </button>
             <button
               aria-description="Catat siapa yang memakai kebutuhan, divisi penanggung jawab, durasi dan kondisinya."
               className="hp-link"
               onClick={() => open('Pemakaian elemen')}
             >
-              Rincian pemakaian elemen <ArrowRight />
+              Detail pemakaian elemen <ArrowRight />
             </button>
           </div>
           <div className="hs-line wrap">
@@ -1984,7 +1984,7 @@ export function Planner(props: Props) {
                   className="lined"
                   onClick={() => dialog('Jumlah harian')}
                 >
-                  <Hash /> Jumlah harian & tambah cepat
+                  <Hash /> Jumlah & hitung harian
                 </button>
               </div>
               <div className="hs-groups">
@@ -2012,7 +2012,7 @@ export function Planner(props: Props) {
                   onClick={() => open('Pemakaian elemen')}
                 >
                   <ListChecks />
-                  Pemakaian elemen
+                  Detail pemakaian elemen
                   <CaretRight />
                 </button>
                 <button
@@ -2020,7 +2020,7 @@ export function Planner(props: Props) {
                   onClick={() => dialog('Informasi tambahan')}
                 >
                   <Clock />
-                  Durasi layar & matahari
+                  Info layar & cahaya
                   <CaretRight />
                 </button>
               </div>
@@ -2164,9 +2164,9 @@ export function Planner(props: Props) {
               }}
             >
               <p className="desc">
-                Adegan {s.no} · Jumlah dan centang ini juga tampil di Pemakaian elemen. Hitung
-                barang yang dipakai ulang sekali per hari. Cek hasilnya di Laporan → Total per
-                kategori.
+                Adegan {s.no} · Ubah jumlah dan centang hitung harian di sini. Untuk mengubah
+                beberapa elemen sekaligus, gunakan daftar ini; untuk rincian satu elemen, buka
+                Detail pemakaian elemen. Total harian tersedia di Laporan → Total per kategori.
               </p>
               <div className="hs-quantity">
                 {elementGroups(p, members(sheet(p, s.id))).map((g, index) => (
@@ -2894,6 +2894,13 @@ export function Planner(props: Props) {
                 </button>
               )}
               {modal === 'Informasi tambahan' && (
+                <p className="desc">
+                  Durasi layar adalah perkiraan panjang adegan setelah diedit. Durasi syuting tetap
+                  dipakai untuk jam di Papan. Waktu terbit dan terbenam hanya acuan cahaya dan tidak
+                  menggeser jadwal.
+                </p>
+              )}
+              {modal === 'Informasi tambahan' && (
                 <label>
                   Halaman naskah
                   <input
@@ -2910,7 +2917,7 @@ export function Planner(props: Props) {
                 <>
                   {['screen', 'sunrise', 'sunset'].map((key, i) => (
                     <label key={key}>
-                      {['Durasi layar (menit:detik)', 'Matahari terbit', 'Matahari terbenam'][i]}
+                      {['Durasi hasil (menit:detik)', 'Matahari terbit', 'Matahari terbenam'][i]}
                       <input
                         data-example={
                           ['01:30 untuk satu menit tiga puluh detik', '05.45', '17.50'][i]

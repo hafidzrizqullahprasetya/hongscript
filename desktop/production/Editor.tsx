@@ -166,7 +166,9 @@ export function Details({ p, id, change }: EditorProps) {
   return (
     <>
       <p className="desc">
-        Adegan {sh.scenes} · {name(p, sh.set)}
+        Adegan {sh.scenes} · {name(p, sh.set)}. Jumlah dan hitung harian tersinkron dengan
+        daftar Jumlah & hitung harian. Gunakan daftar itu untuk mengubah beberapa elemen sekaligus;
+        rincian pemakai, divisi, durasi persiapan dan kondisi diatur di sini.
       </p>
       <form
         ref={form}

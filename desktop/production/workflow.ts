@@ -142,8 +142,8 @@ export const workflow: Chapter[] = [
         'Perbaiki sinopsis, durasi, halaman dan kebutuhan. Klik tanda silang pada nama untuk melepasnya dari adegan ini saja. Buka Detail produksi untuk memperbaiki episode, lokasi dan waktu cerita.',
       ],
       [
-        'Durasi layar & matahari → Terapkan ke draf',
-        'Isi rentang halaman sumber, misalnya 15–17, serta durasi hasil akhir dalam menit dan detik seperti 01:10. Untuk eksterior isi terbit dan terbenam setempat sebagai acuan cahaya.',
+        'Info layar & cahaya → Terapkan ke draf',
+        'Isi rentang halaman sumber, misalnya 15–17, serta durasi hasil akhir dalam menit dan detik seperti 01:10. Untuk eksterior isi terbit dan terbenam setempat sebagai acuan cahaya. Data ini tidak mengubah jam syuting.',
       ],
       [
         'Salin atau Lainnya → Duplikat adegan',
@@ -175,11 +175,11 @@ export const workflow: Chapter[] = [
         'Untuk barang baru isi nama dan kategori. Misalnya Kunci kuningan di Properti. Untuk karakter, isi nama pemeran jika sudah diketahui. Ulangi untuk kostum, kendaraan, alat khusus dan kebutuhan lain.',
       ],
       [
-        'Jumlah harian & tambah cepat → Tambah cepat',
+        'Jumlah & hitung harian → Tambah cepat',
         'Masukkan nama, kategori dan jumlah, misalnya 12 Pengunjung pada Figuran. Klik Simpan kebutuhan. Pilih nama lama bila tersedia supaya total dapat dibandingkan antaradegan.',
       ],
       [
-        'Pemakaian elemen → pilih elemen',
+        'Detail pemakaian elemen → pilih elemen',
         'Tandai apakah elemen dipakai pada adegan ini. Isi jumlah dan waktu persiapan yang relevan. Untuk sebuah kunci, pilih pemakai Nara atau Bersama. Isi divisi dan kondisi barang untuk menjaga kesinambungan.',
       ],
       [

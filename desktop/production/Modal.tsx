@@ -123,7 +123,13 @@ export function Modal({
                   ? 'Cari perintah atau adegan'
                   : name === 'Tutup hari'
                     ? 'Akhiri hari syuting'
-                    : name}
+                    : name === 'Jumlah harian'
+                      ? 'Jumlah & hitung harian'
+                      : name === 'Informasi tambahan'
+                        ? 'Info layar & cahaya'
+                        : name === 'Pemakaian elemen'
+                          ? 'Detail pemakaian elemen'
+                          : name}
               </Dialog.Title>
             </div>
             <ControlHelp compact context={name} />

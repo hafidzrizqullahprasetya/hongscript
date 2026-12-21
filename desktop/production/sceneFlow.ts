@@ -59,8 +59,8 @@ export const sceneFlow = [
         'Element Manager',
       ],
       [
-        'Durasi layar & matahari',
-        'Isi bila diperlukan. Halaman naskah 15–17 menunjukkan letaknya. Panjang 2 4/8 halaman di Edit mengukur beban. Durasi layar 01:30 berarti 90 detik film dan bisa dipakai untuk Bagi hari otomatis. Jam terbit dan terbenam menjadi acuan cahaya. Periksa sendiri apakah jam syuting sesuai.',
+        'Info layar & cahaya',
+        'Isi bila diperlukan. Halaman naskah 15–17 menunjukkan letaknya. Panjang 2 4/8 halaman di Edit mengukur beban. Durasi hasil 01:30 berarti 90 detik film dan bisa dipakai untuk Bagi hari otomatis. Jam terbit dan terbenam menjadi acuan cahaya; keduanya tidak mengubah jam syuting.',
         'Informasi tambahan',
       ],
     ],
@@ -76,17 +76,17 @@ export const sceneFlow = [
     task: 'Tentukan siapa yang memakai barang dan berapa lama persiapannya.',
     steps: [
       [
-        'Pemakaian elemen → Elemen bersama',
+        'Detail pemakaian elemen → Elemen bersama',
         'Pilih satu nama. Tanda • berarti sudah dipakai, + berarti tersedia untuk ditambahkan. Centang Gunakan rincian ini di adegan tersebut. Melepas centang lalu menyimpan akan mengeluarkan elemen dari adegan ini.',
         'Pemakaian elemen',
       ],
       [
         'Jumlah, Durasi, Pemakai, Divisi, Kondisi',
-        'Isi kebutuhan untuk adegan ini. Pilih karakter jika persiapan khusus baginya, atau Bersama untuk kebutuhan umum. Tambahkan kondisi seperti “baju basah” agar tim menjaga kesinambungan. Klik Simpan pemakaian sebelum berpindah elemen.',
+        'Isi rincian satu elemen. Pilih karakter jika persiapan khusus baginya, atau Bersama untuk kebutuhan umum. Tambahkan kondisi seperti “baju basah” agar tim menjaga kesinambungan. Jumlah dan centang hari tersinkron dengan daftar jumlah harian. Klik Simpan pemakaian sebelum berpindah elemen.',
       ],
       [
-        'Jumlah harian & tambah cepat',
-        'Gunakan bila hanya perlu mengubah jumlah beberapa baris atau memasukkan satu kebutuhan baru. Angka dan centang harian sama dengan yang ada di Pemakaian elemen. Isi sekali saja. Cek ulang setelah hari syuting terbentuk.',
+        'Jumlah & hitung harian',
+        'Gunakan daftar ini untuk mengubah beberapa elemen sekaligus atau menambah nama baru. Jumlah dan centang harian tersinkron dengan Detail pemakaian elemen. Cek ulang setelah hari syuting terbentuk.',
         'Jumlah harian',
       ],
     ],
@@ -252,7 +252,7 @@ export const sceneFlow = [
         8,
       ],
       [
-        'Breakdown → Jumlah harian & tambah cepat',
+        'Breakdown → Jumlah & hitung harian',
         'Biarkan jumlah yang benar di tiap adegan. Jika barang yang sama dipakai ulang, matikan centang di pemakaian berikutnya yang sudah terhitung. Klik Simpan kebutuhan. Barang tetap ada di adegan. Jika pindah hari, periksa centang di kedua hari.',
         'Jumlah harian',
       ],
