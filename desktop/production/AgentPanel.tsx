@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   Sparkle,
+  X,
+  NotePencil,
   ArrowRight,
   PaperPlaneRight,
   ShieldCheck,
@@ -15,9 +17,10 @@ import {
 } from '@phosphor-icons/react';
 import { nextNumber, type Intent } from './hongAgent';
 import { agentRun, type Outcome, type Result, type Think } from './agentPlan';
-import { prod, type Doc } from './model';
+import { prod, sheet, type Doc } from './model';
 import { days } from './schedule';
-import { Modal } from './Modal';
+import { ControlHelp } from './ControlHelp';
+import { createPortal } from 'react-dom';
 import type { Screen } from './workflow';
 import { reportPdf } from './reportPdf';
 import { csv } from './outputs';
@@ -66,6 +69,8 @@ function saveFile(file: Attachment) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+const qwen =
+  import.meta.env.DEV && !!document.querySelector('meta[name="hongfilms-ai"][content="qwen-dev"]');
 const local = !!document.querySelector('meta[name="hongfilms-ai"][content="local"]');
 function progressMessage(t: string) {
   return t === 'writing'
@@ -92,10 +97,15 @@ export function HongAgent({
 }) {
   const { hosted, loggedIn, apply } = useContext(AgentAccess);
   const [visible, setVisible] = useState(false);
+  const panel = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const latest = useRef<HTMLDivElement>(null);
+  const [history, remember] = useState<{ question: string; answer: string }[]>([]);
   const [query, type] = useState('');
   const [consent, allow] = useState(false);
   const [message, set] = useState<{
     question: string;
+    source?: Doc;
     outcome: Outcome;
     files: Attachment[];
     downloaded: boolean;
@@ -106,8 +116,33 @@ export function HongAgent({
   const field = useRef<HTMLTextAreaElement>(null);
   const result = message?.outcome.result,
     action = message?.outcome.reply.action;
-  const enabled = local || (hosted && loggedIn && consent);
+  const enabled = local || ((qwen || (hosted && loggedIn)) && consent);
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    const node = panel.current;
+    if (!visible || !node) return;
+    const narrow = window.matchMedia('(max-width: 1099px)');
+    function position() {
+      if (!node) return;
+      node.close();
+      if (narrow.matches) node.showModal();
+      else {
+        node.show();
+        field.current?.focus({ preventScroll: true });
+      }
+    }
+    position();
+    narrow.addEventListener('change', position);
+    return () => {
+      narrow.removeEventListener('change', position);
+      node.close();
+    };
+  }, [visible]);
+  useEffect(() => {
+    if (!visible) return;
+    const alert = panel.current?.querySelector('.hai-error');
+    (alert ?? latest.current)?.scrollIntoView({ block: 'start' });
+  }, [message, progress, visible, failure]);
   function stop() {
     controller.current?.abort();
     controller.current = null;
@@ -116,14 +151,17 @@ export function HongAgent({
   function reset() {
     stop();
     type('');
+    remember([]);
     set(undefined);
     fail('');
   }
   function close() {
-    reset();
+    stop();
     allow(false);
     setVisible(false);
+    trigger.current?.focus();
   }
+  const active = p && sid ? sheet(p, sid).scenes : '';
   const n = p ? nextNumber(p) : '1';
   const project = p ? '' : 'Buat proyek Senja di Glodok. ';
   const plan =
@@ -143,6 +181,22 @@ export function HongAgent({
     plan +
     '. Cek bentrok dan siapkan PDF jadwal ringkas.';
   const examples = [
+    ...(sid ? [[BookOpen, 'Daftar fitur', 'Daftar fitur'] as const] : []),
+    ...(p ? [[BookOpen, 'Ringkas proyek', 'Ringkas proyek ini'] as const] : []),
+    ...(active
+      ? [
+          [
+            NotePencil,
+            'Ubah lokasi adegan ' + active,
+            'Ubah lokasi adegan ' + active + ' jadi Bandung',
+          ] as const,
+          [
+            FilmSlate,
+            'Ubah durasi adegan ' + active,
+            'Ubah durasi adegan ' + active + ' jadi 45 menit',
+          ] as const,
+        ]
+      : []),
     ...(enabled ? [[FilmSlate, 'Tulis cerita dan susun jadwal', ideas] as const] : []),
     [CalendarCheck, 'Susun dua adegan sampai PDF', manual] as const,
     ...(sid
@@ -169,7 +223,7 @@ export function HongAgent({
     type(question);
     fail('');
     status('running');
-    field.current?.closest('.popup')?.scrollTo(0, 0);
+
     const think: Think = async (data) => {
       status(data.mode === 'scenes' ? 'writing' : 'thinking');
       const response = await fetch(local ? '/local-ai' : '/api/hongfilms-ai', {
@@ -210,7 +264,12 @@ export function HongAgent({
         outcome.result !== result;
       if (downloaded) saveFile(files[0]);
       type('');
-      set({ question, outcome, files, downloaded });
+      if (message)
+        remember((items) => [
+          ...items.slice(-19),
+          { question: message.question, answer: message.outcome.reply.text },
+        ]);
+      set({ source: p, question, outcome, files, downloaded });
     } catch (e) {
       if (!signal.aborted)
         fail(
@@ -231,254 +290,315 @@ export function HongAgent({
         aria-description="Minta bantuan dengan bahasa sehari-hari. Misalnya, “Cek bentrok jadwal dan siapkan PDF”."
         type="button"
         className="hs-agent"
-        aria-label="HongFilms AI"
-        onClick={() => setVisible(true)}
+        ref={trigger}
+        aria-expanded={visible}
+        aria-controls={visible ? 'tanya-hongfilms' : undefined}
+        aria-label="Tanya HongFilms"
+        onClick={() => (visible ? close() : setVisible(true))}
         disabled={busy}
       >
         <Sparkle weight="fill" />
-        <span>HongFilms AI</span>
+        <span>Tanya HongFilms</span>
       </button>
-      {visible && (
-        <Modal name="HongFilms AI" close={close}>
-          <div className="hs-chat">
-            {progress ? (
-              <div className="hai-wait" role="status">
-                <Sparkle weight="fill" />
-                <strong>{progressMessage(progress)}</strong>
-                <button
-                  aria-description="Hentikan permintaan yang sedang diproses."
-                  onClick={stop}
-                  type="button"
-                >
-                  <Stop weight="fill" /> Hentikan
-                </button>
-              </div>
-            ) : message ? (
-              <div className="hs-chat-thread" aria-live="polite">
-                {message.question.length > 125 ? (
-                  <details className="hai-question">
-                    <summary aria-description="Baca kembali teks yang dipakai untuk membuat usulan ini.">
-                      Lihat perintah
-                    </summary>
-                    <p>{message.question}</p>
-                  </details>
-                ) : (
-                  <p>{message.question}</p>
-                )}
-                <div>
-                  <Sparkle weight="fill" />
-                  <div>
-                    <p>{message.outcome.reply.text}</p>
-                    {action && (
-                      <button
-                        aria-description={
-                          'Lanjutkan ke ' +
-                          message.outcome.reply.label +
-                          ' untuk memeriksa saran ini.'
-                        }
-                        className="solid"
-                        onClick={() => {
-                          close();
-                          run(action);
-                        }}
-                      >
-                        {message.outcome.reply.label}
-                        <ArrowRight />
-                      </button>
-                    )}
-                  </div>
-                </div>
-                {result && (
-                  <section className="hai-result">
-                    <ol>
-                      {result.steps.map((x, i) => (
-                        <li key={i}>
-                          <CheckCircle weight="fill" />
-                          {x}
-                        </li>
-                      ))}
-                    </ol>
-                    {result.generated && (
-                      <p className="hai-note">
-                        Periksa kembali cerita, pemain dan estimasi usulan AI.
-                      </p>
-                    )}
-                    {!!result.scenes.length && (
-                      <div>
-                        <b>Rincian adegan</b>
-                        {result.scenes.map((x, i) => (
-                          <p key={i}>{x}</p>
-                        ))}
-                      </div>
-                    )}
-                    {!!result.calendar.length && (
-                      <div>
-                        <b>Jadwal syuting</b>
-                        {result.calendar.map((x, i) => (
-                          <p key={i}>{x}</p>
-                        ))}
-                      </div>
-                    )}
-                    {!!result.issues.length && (
-                      <div className="hai-warn">
-                        <b>Perlu ditinjau</b>
-                        {result.issues.map((x, i) => (
-                          <p key={i}>{x}</p>
-                        ))}
-                      </div>
-                    )}
-                    {message.files.map((f) => (
-                      <button
-                        aria-description="Unduh laporan dari usulan ini. Menyimpan laporan dan menerapkan usulan adalah dua tindakan berbeda."
-                        data-help-group="Berkas hasil"
-                        key={f.name}
-                        className="hai-file"
-                        onClick={() => saveFile(f)}
-                      >
-                        <DownloadSimple />
-                        {f.name}
-                      </button>
-                    ))}
-                    {message.downloaded && <p>Unduhan dimulai. Periksa folder unduhan.</p>}
-                    {result.changed && (
-                      <>
-                        {p && <small>Perubahan berlaku setelah kamu menyetujuinya.</small>}
-                        <button
-                          aria-description={
-                            p
-                              ? 'Terapkan usulan ke draf. Proyek tersimpan otomatis. Gunakan Urungkan untuk membatalkan.'
-                              : 'Simpan usulan ini sebagai proyek baru dan buka papannya.'
-                          }
-                          disabled={busy || p !== result.original}
-                          className="solid"
-                          onClick={() => {
-                            apply(result);
-                            close();
-                          }}
-                        >
-                          {p
-                            ? 'Terapkan ke draf'
-                            : 'Simpan dan buka proyek'}{' '}
-                          <ArrowRight />
-                        </button>
-                        {p !== result.original && (
-                          <p role="alert">Proyek berubah. Mulai ulang untuk menghitung ulang.</p>
-                        )}
-                      </>
-                    )}
-                  </section>
-                )}
-                <button
-                  aria-description="Bersihkan percakapan dan usulan yang belum diterapkan untuk menulis permintaan baru."
-                  className="hs-more-examples"
-                  onClick={reset}
-                >
-                  <ArrowCounterClockwise />
-                  {result?.changed ? 'Buang usulan dan mulai lagi' : 'Lihat contoh lain'}
-                </button>
-              </div>
-            ) : (
-              <>
-                <h3 data-initial tabIndex={-1}>
-                  {p ? 'Apa yang perlu dikerjakan?' : 'Mulai dengan satu perintah'}
-                </h3>
-                <p>
-                  {enabled
-                    ? 'Ceritakan idemu atau tulis rincian adegan. Saya bisa menyusun draf, memeriksa bentrok dan membuat laporan sekaligus.'
-                    : 'Tuliskan rincian adegan, tanggal pertama dan laporan yang kamu perlukan. Saya akan mengerjakannya dalam satu draf.'}
-                </p>
-                <div className="hs-examples hai-examples">
-                  <b>Coba satu alur</b>
-                  {examples.map(([Icon, label, value]) => (
-                    <button
-                      aria-description="Salin contoh ke kotak perintah, sesuaikan dengan produksi, lalu kirim."
-                      data-help-group="Contoh perintah"
-                      key={label}
-                      onClick={() => {
-                        type(value);
-                        field.current?.focus();
-                      }}
-                    >
-                      <Icon weight="duotone" />
-                      <span>{label}</span>
-                      <CaretRight />
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {failure && (
-              <p role="alert" className="hai-error">
-                {failure}
-              </p>
-            )}
-            {hosted &&
-              !local &&
-              (loggedIn ? (
-                <label className="hai-consent">
-                  <input
-                    data-example="Biarkan kosong untuk perintah lokal."
-                    aria-description="Izinkan pengolahan teks ide cerita pada layanan penulisan. Perintah terstruktur tetap bisa dipakai tanpa izin ini."
-                    type="checkbox"
-                    checked={consent}
-                    disabled={!!progress}
-                    onChange={(e) => allow(e.target.checked)}
-                  />
-                  Izinkan server HongFilms memproses teks perintah untuk menulis cerita dan menjawab
-                  pertanyaan kreatif.
-                </label>
-              ) : (
-                <p>Masuk lewat Ruang kerja untuk menulis cerita dengan AI.</p>
-              ))}
-            <form
-              onSubmit={(e) => {
+      {visible &&
+        createPortal(
+          <dialog
+            ref={panel}
+            id="tanya-hongfilms"
+            className="hai-panel"
+            aria-labelledby="hai-title"
+            onCancel={(e) => {
+              e.preventDefault();
+              close();
+            }}
+            onKeyDown={(e) => {
+              if ((e.target as HTMLElement).closest('.hc-sheet')) return;
+              e.stopPropagation();
+              if (e.key === 'Escape') {
                 e.preventDefault();
-                void send(query);
-              }}
-            >
-              <textarea
-                data-example="Ubah durasi adegan 1 menjadi 45 menit."
-                data-field-kind="Perintah"
-                aria-description="Tulis tujuan, nomor adegan, durasi dan tanggal yang diperlukan. Shift + Enter membuat baris baru."
-                ref={field}
-                rows={3}
-                maxLength={2400}
-                disabled={!!progress}
-                placeholder={
-                  result?.changed
-                    ? 'Lanjutkan draf, misalnya ubah durasi adegan 1 menjadi 1 jam 20 menit…'
-                    : 'Tulis perintah atau pilih contoh di atas…'
-                }
-                aria-label="Perintah untuk asisten"
-                value={query}
-                onChange={(e) => type(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    void send(query);
-                  }
-                }}
-              />
+                close();
+              }
+            }}
+          >
+            <div className="hai-heading">
+              <Sparkle weight="fill" />
+              <div>
+                <h2 id="hai-title">Tanya HongFilms</h2>
+                <p>
+                  {p
+                    ? [p.name, screen, active && 'Adegan ' + active].filter(Boolean).join(' · ')
+                    : 'Beranda HongScript'}
+                </p>
+              </div>
+              <ControlHelp context="Tanya HongFilms" compact />
               <button
-                aria-description="Jalankan perintah setelah teks terisi. Periksa hasil sebelum menerapkan perubahan proyek."
-                type="submit"
-                disabled={!query.trim() || !!progress}
-                aria-label="Kirim perintah"
+                type="button"
+                aria-label="Tutup panel"
+                aria-description="Sembunyikan percakapan dan kembali ke proyek."
+                onClick={close}
               >
-                <PaperPlaneRight weight="fill" />
+                <X />
               </button>
-            </form>
-            <small>
-              <ShieldCheck />
-              {local
-                ? 'AI di perangkat ini · Tanpa kredit API'
-                : enabled
-                  ? 'Hanya teks perintah yang dikirim. Hindari informasi pribadi.'
-                  : 'Mode perintah lokal · Proyek tetap di perangkat'}
-            </small>
-          </div>
-        </Modal>
-      )}
+            </div>
+            <div className="hs-chat">
+              <div className="hai-scroll">
+                {history.map((item, index) => (
+                  <div className="hs-chat-thread hai-past" key={index}>
+                    <p>{item.question}</p>
+                    <div>
+                      <Sparkle weight="fill" />
+                      <p>{item.answer}</p>
+                    </div>
+                  </div>
+                ))}
+                <div className="hai-latest" ref={latest}>
+                  {progress ? (
+                    <div className="hai-wait" role="status">
+                      <Sparkle weight="fill" />
+                      <strong>{progressMessage(progress)}</strong>
+                      <button
+                        aria-description="Hentikan permintaan yang sedang diproses."
+                        onClick={stop}
+                        type="button"
+                      >
+                        <Stop weight="fill" /> Hentikan
+                      </button>
+                    </div>
+                  ) : message ? (
+                    <div className="hs-chat-thread" aria-live="polite">
+                      {message.question.length > 125 ? (
+                        <details className="hai-question">
+                          <summary aria-description="Baca kembali teks yang dipakai untuk membuat usulan ini.">
+                            Lihat perintah
+                          </summary>
+                          <p>{message.question}</p>
+                        </details>
+                      ) : (
+                        <p>{message.question}</p>
+                      )}
+                      <div>
+                        <Sparkle weight="fill" />
+                        <div>
+                          <p>{message.outcome.reply.text}</p>
+                          {action && (
+                            <button
+                              aria-description={
+                                'Lanjutkan ke ' +
+                                message.outcome.reply.label +
+                                ' untuk memeriksa saran ini.'
+                              }
+                              className="solid"
+                              disabled={busy || message.source !== p}
+                              onClick={() => {
+                                reset();
+                                close();
+                                run(action);
+                              }}
+                            >
+                              {message.outcome.reply.label}
+                              <ArrowRight />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {result && (
+                        <section className="hai-result">
+                          {result.changed && <b>Pratinjau perubahan</b>}
+                          <ol>
+                            {result.steps.map((x, i) => (
+                              <li key={i}>
+                                <CheckCircle weight="fill" />
+                                {x}
+                              </li>
+                            ))}
+                          </ol>
+                          {result.generated && (
+                            <p className="hai-note">
+                              Periksa kembali cerita, pemain dan estimasi usulan AI.
+                            </p>
+                          )}
+                          {!!result.scenes.length && (
+                            <div>
+                              <b>Rincian adegan</b>
+                              {result.scenes.map((x, i) => (
+                                <p key={i}>{x}</p>
+                              ))}
+                            </div>
+                          )}
+                          {!!result.calendar.length && (
+                            <details open={result.calendar.length <= 4} className="hai-calendar">
+                              <summary aria-description="Periksa jam syuting setiap hari dari draf ini.">
+                                Jadwal syuting · {result.calendar.length} hari
+                              </summary>
+                              {result.calendar.map((x, i) => (
+                                <p key={i}>{x}</p>
+                              ))}
+                            </details>
+                          )}
+                          {!!result.issues.length && (
+                            <div className="hai-warn">
+                              <b>Perlu ditinjau</b>
+                              {result.issues.map((x, i) => (
+                                <p key={i}>{x}</p>
+                              ))}
+                            </div>
+                          )}
+                          {message.files.map((f) => (
+                            <button
+                              aria-description="Unduh laporan dari usulan ini. Menyimpan laporan dan menerapkan usulan adalah dua tindakan berbeda."
+                              data-help-group="Berkas hasil"
+                              key={f.name}
+                              className="hai-file"
+                              onClick={() => saveFile(f)}
+                            >
+                              <DownloadSimple />
+                              {f.name}
+                            </button>
+                          ))}
+                          {message.downloaded && <p>Unduhan dimulai. Periksa folder unduhan.</p>}
+                          {result.changed && (
+                            <>
+                              {p && <small>Perubahan berlaku setelah kamu menyetujuinya.</small>}
+                              <button
+                                aria-description={
+                                  p
+                                    ? 'Terapkan usulan ke draf. Proyek tersimpan otomatis. Gunakan Urungkan untuk membatalkan.'
+                                    : 'Simpan usulan ini sebagai proyek baru dan buka papannya.'
+                                }
+                                disabled={busy || p !== result.original}
+                                className="solid"
+                                onClick={() => {
+                                  apply(result);
+                                  reset();
+                                  close();
+                                }}
+                              >
+                                {p ? 'Terapkan ke draf' : 'Simpan dan buka proyek'} <ArrowRight />
+                              </button>
+                              {p !== result.original && (
+                                <p role="alert">
+                                  Proyek berubah. Mulai ulang untuk menghitung ulang.
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </section>
+                      )}
+                      <button
+                        aria-description="Bersihkan percakapan dan usulan yang belum diterapkan untuk menulis permintaan baru."
+                        className="hs-more-examples"
+                        onClick={reset}
+                      >
+                        <ArrowCounterClockwise />
+                        {result?.changed ? 'Buang usulan dan mulai lagi' : 'Lihat contoh lain'}
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <h3>{p ? 'Mau mengubah apa?' : 'Mau mulai dari mana?'}</h3>
+                      <p>
+                        {enabled
+                          ? 'Ceritakan idemu atau tulis rincian adegan. Saya bisa menyusun draf, memeriksa bentrok dan membuat laporan sekaligus.'
+                          : p
+                            ? 'Ubah judul, lokasi, pemain atau jadwal. Kamu bisa memeriksa dan merevisi usulan sebelum menerapkannya.'
+                            : 'Sebutkan judul proyek dan rincian adegan. Saya akan siapkan draf jadwal untuk kamu periksa.'}
+                      </p>
+                      <div className="hs-examples hai-examples">
+                        <b>Contoh perintah</b>
+                        {examples.map(([Icon, label, value]) => (
+                          <button
+                            aria-description="Salin contoh ke kotak perintah, sesuaikan dengan produksi, lalu kirim."
+                            data-help-group="Contoh perintah"
+                            key={label}
+                            onClick={() => {
+                              type(value);
+                              field.current?.focus();
+                            }}
+                          >
+                            <Icon weight="duotone" />
+                            <span>{label}</span>
+                            <CaretRight />
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {failure && (
+                    <p role="alert" className="hai-error">
+                      {failure}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {(qwen || hosted) &&
+                !local &&
+                (qwen || loggedIn ? (
+                  <label className="hai-consent">
+                    <input
+                      data-example="Biarkan kosong untuk perintah lokal."
+                      aria-description="Izinkan pengolahan teks perintah oleh layanan AI. Perintah terstruktur tetap bisa dipakai tanpa izin ini."
+                      type="checkbox"
+                      checked={consent}
+                      disabled={!!progress}
+                      onChange={(e) => allow(e.target.checked)}
+                    />
+                    {qwen
+                      ? 'Izinkan Qwen memproses teks perintah untuk ide cerita dan usulan revisi.'
+                      : 'Izinkan HongFilms memproses teks perintah untuk ide cerita dan usulan revisi.'}
+                  </label>
+                ) : (
+                  <p>Masuk lewat Ruang kerja untuk menulis cerita dengan AI.</p>
+                ))}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void send(query);
+                }}
+              >
+                <textarea
+                  data-example="Ubah durasi adegan 1 menjadi 45 menit."
+                  data-field-kind="Perintah"
+                  aria-description="Tulis tujuan, nomor adegan, durasi dan tanggal yang diperlukan. Shift + Enter membuat baris baru."
+                  ref={field}
+                  rows={2}
+                  maxLength={2400}
+                  disabled={!!progress}
+                  placeholder={
+                    result?.changed
+                      ? 'Lanjutkan draf, misalnya ubah durasi adegan 1 menjadi 1 jam 20 menit…'
+                      : 'Tanya atau tulis perubahan…'
+                  }
+                  aria-label="Perintah untuk asisten"
+                  value={query}
+                  onChange={(e) => type(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      void send(query);
+                    }
+                  }}
+                />
+                <button
+                  aria-description="Jalankan perintah setelah teks terisi. Periksa hasil sebelum menerapkan perubahan proyek."
+                  type="submit"
+                  disabled={!query.trim() || !!progress}
+                  aria-label="Kirim perintah"
+                >
+                  <PaperPlaneRight weight="fill" />
+                </button>
+              </form>
+              <small>
+                <ShieldCheck />
+                {local
+                  ? 'AI di perangkat ini · Tanpa kredit API'
+                  : enabled
+                    ? 'Hanya teks perintah yang dikirim. Hindari informasi pribadi.'
+                    : 'Mode perintah lokal · Proyek tetap di perangkat'}
+              </small>
+            </div>
+          </dialog>,
+          document.body,
+        )}
     </>
   );
 }

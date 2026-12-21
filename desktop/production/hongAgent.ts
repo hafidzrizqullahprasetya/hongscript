@@ -10,6 +10,7 @@ export type Fill =
   { kind: 'project'; title: string } | { kind: 'scene'; fields: Partial<SceneSpec> };
 export type Intent =
   | Fill
+  | { kind: 'tool'; name: string }
   | {
       kind: 'page';
       page: 'Papan' | 'Kalender' | 'Breakdown' | 'Elemen' | 'DOOD' | 'Laporan';

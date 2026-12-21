@@ -38,16 +38,16 @@ async function check(browser, width, examples) {
     assert.deepEqual(over, [], key + ' ' + width + ' overflow ' + over);
   };
   async function ask(text) {
-    await tap('HongFilms AI');
+    await tap('Tanya HongFilms');
     await snap('chat');
     const q = modal.getByLabel('Perintah untuk asisten');
     await q.fill(text);
     await q.press('Enter');
-    await modal.locator('.hs-chat-thread').waitFor();
+    await modal.locator('.hai-latest .hs-chat-thread').waitFor();
     await snap('answer');
   }
   const close = async () => {
-    await tap('Tutup', modal);
+    await tap((await modal.getAttribute('id')) === 'tanya-hongfilms' ? 'Tutup panel' : 'Tutup', modal);
     await modal.waitFor({ state: 'detached' });
   };
   async function pdf(key) {
@@ -112,10 +112,11 @@ async function check(browser, width, examples) {
       assert.match(await modal.innerText(), /Nara.*Bima|Bima.*Nara/);
       await close();
       await ask('ubah durasi adegan 1 menjadi 90 menit');
-      await tap('Ubah durasi di draf', modal);
+      await tap('Terapkan ke draf', modal);
       await tap('Urungkan');
       await ask('ubah durasi adegan 1 menjadi 65 menit');
-      assert.match(await modal.innerText(), /dari 45 menit menjadi 1 jam 5 menit/);
+      assert.match(await modal.innerText(), /45 menit → 1 jam 5 menit/);
+      await tap('Buang usulan dan mulai lagi', modal);
       await close();
       await nav('Laporan');
       assert.equal(await button('Cetak / PDF').isDisabled(), true);
@@ -124,9 +125,9 @@ async function check(browser, width, examples) {
       await input('start').waitFor();
       await close();
       await ask('jadwalkan semua mulai 12 Januari 2027, 8 jam per hari');
-      await tap('Tinjau jadwal', modal);
       await button('Terapkan ke draf', modal).waitFor();
       await snap('review');
+      await tap('Buang usulan dan mulai lagi', modal);
       await close();
       await nav('Laporan');
       assert.equal(await button('Cetak / PDF').isDisabled(), true);

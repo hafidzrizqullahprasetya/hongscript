@@ -212,3 +212,7 @@ Uji `node scripts/check-assistant.cjs http://localhost:5188` memeriksa isian, pe
 Jalankan `node scripts/check-frontend.cjs http://localhost:5188` untuk menguji formulir di tujuh ukuran layar, termasuk ponsel mendatar. Uji ini memeriksa jangkauan tombol, navigasi papan ketik, perubahan estimasi dan halaman, koreksi nomor ganda, serta konfirmasi saat membatalkan perubahan.
 
 Jalankan `node scripts/check-tools.cjs http://localhost:5188` untuk mengulang kasus di adegan 27 contoh serial. Uji mengambil sampel warna di setiap bingkai saat kursor melewati tombol tambah di Papan dan Breakdown, menguji dua papan dengan kolom lokasi, identitas adegan di Aksi strip, pencarian di ponsel, pemilihan beberapa pemain dan tata letak cetak. Gunakan `CHECK_WEBKIT=1` untuk menjalankan uji ini dengan WebKit. Alamat server dapat diganti dengan URL berkas HTML mandiri.
+
+### Membaca tabel PDF
+
+Setiap bagian menampilkan jumlah baris. Garis antarkolom memisahkan isian, angka jumlah rata kanan dan jam berada di tengah. Judul, nama bagian dan kepala kolom berulang ketika tabel bersambung. Jika satu baris sangat panjang, pengenal satu baris di kolom pertama diulang pada halaman sambungan. Laporan lebar memakai kertas mendatar. Ekspor dari panel asisten memakai penulis PDF yang sama.

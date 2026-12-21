@@ -1,3 +1,4 @@
+import { screensForTools } from './agentTools';
 import { RecordActions } from './RecordActions';
 import { removeScene, manageAlternative } from './manage';
 import { readDuration, ShootDuration } from './ShootDuration';
@@ -1032,8 +1033,34 @@ export function Planner(props: Props) {
     setBasis('minutes');
     request('Bagi hari otomatis');
   }
+  const [pendingTool, setPendingTool] = useState('');
+  useEffect(() => {
+    if (!pendingTool) return;
+    setPendingTool('');
+    const button = Array.from(document.querySelectorAll<HTMLButtonElement>('.hp-app button[data-agent-tool]'))
+      .find((el) => el.dataset.agentTool === pendingTool);
+    if (button && !button.disabled) button.click();
+    else say('Pilih elemen yang sesuai untuk membuka ' + pendingTool + '.');
+  }, [pendingTool]);
   function runAgent(action: Intent) {
     switch (action.kind) {
+      case 'tool': {
+        clear();
+        const key = action.name;
+        const editor = new Map([
+          ['Edit adegan', 'Edit scene'], ['Tambah adegan', 'Tambah scene'],
+          ['Pecah adegan', 'Pecah scene'], ['Tambah elemen', 'Element Manager'],
+          ['Pemakaian elemen', 'Pemakaian elemen'],
+        ]).get(key);
+        if (editor) { open(editor); return; }
+        if (Object.hasOwn(screensForTools, key)) {
+          navigate(screensForTools[key as keyof typeof screensForTools]);
+          setPendingTool(key);
+        } else if (key === 'Bagi hari otomatis') schedule();
+        else if (key === 'Alur adegan') readFlow();
+        else request(key);
+        return;
+      }
       case 'topic':
         setTopic(action);
         dialog('Panduan penjadwalan');
@@ -1128,7 +1155,7 @@ export function Planner(props: Props) {
         {pr.example && <small className="hp-sample">Contoh</small>}
         <span className="hs-grow" />
         <HongAgent screen={page} p={p} sid={s.id} run={runAgent} busy={busy} />
-        <small className="hp-state" role="status" data-unsaved={dirty} data-state={storageStatus}>
+        <small className="hp-state" title={storageStatus === 'Tersimpan lokal' ? 'Simpan otomatis aktif di perangkat ini' : storageStatus} role="status" data-unsaved={dirty} data-state={storageStatus}>
           <span>Draf {pr.revision} · </span>{storageStatus}
         </small>
         <button
@@ -1983,6 +2010,7 @@ export function Planner(props: Props) {
             <>
               <p className="desc">
                 {v.name} · Draf {pr.revision} · {storageStatus}
+                {storageStatus === 'Tersimpan lokal' && <><br />Simpan otomatis aktif di perangkat ini.</>}
               </p>
               <button
                 aria-description="Temukan adegan atau perintah dengan mengetik nama, lokasi atau nomor."

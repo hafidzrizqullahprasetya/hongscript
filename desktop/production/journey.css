@@ -52,12 +52,6 @@
   .hs-home .hs-route:hover {
     text-decoration: underline;
   }
-  .popup[data-tool='HongFilms AI'] {
-    width: min(520px, calc(100vw - 24px));
-    padding: 22px;
-    background: #fff;
-    color: var(--hs-ink);
-  }
   .hs-chat {
     display: grid;
     min-width: 0;
@@ -132,7 +126,7 @@
     border-color: #c92039;
     box-shadow: 0 0 0 3px #d3173410;
   }
-  .popup .hs-chat form textarea {
+  .hai-panel .hs-chat form textarea {
     flex: 1;
     min-width: 0;
     resize: vertical;
@@ -282,9 +276,6 @@
     align-items: start;
     flex-direction: column;
   }
-  .popup[data-tool='HongFilms AI'] {
-    padding: 16px;
-  }
   .hs-pdf-actions {
     gap: 6px;
   }
@@ -321,26 +312,12 @@
 }
 
 @media screen {
-  .popup[data-tool='HongFilms AI'] .hs-chat h3:focus {
-    outline: none;
-  }
-  .popup[data-tool='HongFilms AI'] .hs-chat textarea:focus-visible {
-    outline: none;
-    box-shadow: none;
-  }
-  .popup[data-tool='HongFilms AI'] {
-    --form-pad: 22px;
-    padding: 0 var(--form-pad) var(--form-pad);
-  }
   .popup .hs-pdf-actions p[role='alert'] {
     color: #9c1125;
     background: #fff1f3;
   }
 }
 @media screen and (max-width: 700px) {
-  .popup[data-tool='HongFilms AI'] {
-    --form-pad: 16px;
-  }
   .hs-chat {
     gap: 11px;
   }
@@ -785,12 +762,6 @@
 }
 
 @media screen {
-  .popup[data-tool='HongFilms AI'] {
-    width: min(580px, calc(100vw - 24px));
-    max-height: min(860px, 94dvh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
   .hs-chat .hai-examples button > span {
     flex: 1;
     min-width: 0;
@@ -861,7 +832,7 @@
   .hs-chat-thread > div p {
     white-space: pre-line;
   }
-  .popup .hs-chat .hai-file {
+  .hai-panel .hs-chat .hai-file {
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -877,7 +848,7 @@
     font-size: 14px;
     line-height: 1.4;
   }
-  .popup .hs-chat .hai-file:hover {
+  .hai-panel .hs-chat .hai-file:hover {
     background: #fff6f6;
   }
   .hs-chat .hai-result button.solid {
@@ -894,7 +865,7 @@
     color: #4f5059;
     cursor: pointer;
   }
-  .popup .hs-chat .hai-consent input {
+  .hai-panel .hs-chat .hai-consent input {
     flex: none;
     margin: 2px 0 0;
     accent-color: var(--hs-crimson);
@@ -918,7 +889,7 @@
   .hai-wait button {
     margin-left: auto;
   }
-  .popup .hs-chat form textarea {
+  .hai-panel .hs-chat form textarea {
     font-size: 16px;
     max-height: 35dvh;
   }
@@ -1016,7 +987,8 @@
     letter-spacing: -0.015em;
     color: #20202b;
   }
-  .hf-flow .hf-current, .hf-flow .hf-case {
+  .hf-flow .hf-current,
+  .hf-flow .hf-case {
     padding: 12px 16px;
     border-radius: 10px;
     background: #f5f6fa;
@@ -1031,7 +1003,7 @@
   .hf-flow .hf-case {
     margin: 15px 0 8px;
   }
-  .hf-flow :is(.hf-current,.hf-case) p {
+  .hf-flow :is(.hf-current, .hf-case) p {
     font-size: 13px;
     margin-top: 3px;
     color: #444451;
@@ -1151,8 +1123,8 @@
     color: #e0e1e7;
     margin-inline: 4px;
   }
-  .hp-top .hp-state[data-state="Gagal tersimpan"]::before,
-  .hp-top .hp-state[data-state="Sementara"]::before {
+  .hp-top .hp-state[data-state='Gagal tersimpan']::before,
+  .hp-top .hp-state[data-state='Sementara']::before {
     background: #ff8e97;
   }
   .hs-save-warning {
@@ -1189,15 +1161,206 @@
   }
 }
 @media screen and (max-width: 1200px) {
-  .hp-app .hp-top .hp-state[data-state] > span { display: none; }
+  .hp-app .hp-top .hp-state[data-state] > span {
+    display: none;
+  }
 }
-.hs-mobile-storage { display: none; }
+.hs-mobile-storage {
+  display: none;
+}
 @media screen and (max-width: 700px) {
   .hp-app .hp-top .hp-state[data-state],
-  .hp-status .hs-scene-count { display: none; }
-  .hp-status .hs-mobile-storage { display: inline; }
+  .hp-status .hs-scene-count {
+    display: none;
+  }
+  .hp-status .hs-mobile-storage {
+    display: inline;
+  }
 }
 @media screen and (max-width: 430px) {
-  .hp-app .hp-status button.hc-help[aria-label] span { display: none; }
-  .hp-app .hp-status .hs-mobile-storage { white-space: nowrap; }
+  .hp-app .hp-status button.hc-help[aria-label] span {
+    display: none;
+  }
+  .hp-app .hp-status .hs-mobile-storage {
+    white-space: nowrap;
+  }
+}
+
+@media screen {
+  :root {
+    --hai-width: clamp(370px, 30vw, 460px);
+  }
+  .hai-panel,
+  .hai-panel * {
+    box-sizing: border-box;
+  }
+  .hai-panel[open] {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    padding: 0;
+    width: var(--hai-width);
+    height: 100dvh;
+    max-width: 100%;
+    max-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: white;
+    color: var(--hs-ink);
+    font:
+      14px/1.45 -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      sans-serif;
+    border: 0;
+    border-left: 1px solid var(--hs-edge);
+    z-index: 35;
+    overflow: hidden;
+  }
+  .hai-heading {
+    display: flex;
+    align-items: center;
+    padding: 16px 18px;
+    gap: 12px;
+    border-bottom: 1px solid var(--hs-edge);
+  }
+  .hai-heading > svg {
+    color: var(--hs-crimson);
+    font-size: 24px;
+    flex: none;
+  }
+  .hai-heading div {
+    flex: 1;
+    min-width: 0;
+  }
+  .hai-heading h2 {
+    margin: 0;
+    font-size: 17px;
+    letter-spacing: -0.03em;
+  }
+  .hai-heading p {
+    color: #626370;
+    margin: 2px 0 0;
+    font-size: 13px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .hai-heading button {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--hs-ink);
+  }
+  .hai-heading button:hover {
+    background: var(--hs-soft);
+  }
+  .hai-panel .hs-chat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    padding: 0 18px max(14px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .hai-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 -18px;
+    padding: 22px 18px;
+    scroll-padding-top: 18px;
+  }
+  .hai-latest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .hai-past {
+    margin-bottom: 24px;
+  }
+  .hai-panel .hs-chat form {
+    margin: 0;
+    flex: none;
+  }
+  .hai-panel .hs-chat form textarea {
+    max-height: 24dvh;
+  }
+  .hai-panel .hs-chat button.solid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--hs-crimson);
+    color: white;
+    border-radius: 10px;
+    padding: 10px 14px;
+    border: 0;
+  }
+  .hai-panel .hs-chat button:disabled {
+    opacity: 0.58;
+    cursor: default;
+  }
+  .hai-panel .hs-chat > small {
+    justify-content: center;
+  }
+  .hai-panel .hs-chat > small svg {
+    width: 16px;
+    height: 16px;
+  }
+  .hai-panel .hs-chat .hai-result > b {
+    margin-top: 4px;
+  }
+}
+@media screen and (min-width: 1100px) {
+  body:has(.hai-panel[open]) #root {
+    width: calc(100% - var(--hai-width));
+  }
+}
+@media screen and (max-width: 1099px) {
+  .hai-panel[open] {
+    width: 100%;
+    border: 0;
+  }
+  .hai-panel .hs-chat {
+    width: min(100%, 660px);
+    margin-inline: auto;
+  }
+}
+@media print {
+  .hai-panel[open] {
+    display: none;
+  }
+}
+@media screen {
+  .hai-calendar {
+    background: var(--hs-soft);
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+  .hai-calendar summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .hai-calendar p {
+    margin-top: 6px;
+  }
+  .hai-heading .hc-help {
+    color: #575865;
+  }
+  body:has(.hai-panel[open]) .hp-app .hp-top button.hs-agent span {
+    display: none;
+  }
+}
+@media screen and (max-width: 365px) {
+  .hs-home-bar .hs-agent span {
+    display: none;
+  }
 }

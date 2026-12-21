@@ -1,3 +1,4 @@
+import { openTool } from './agentTools.ts';
 import { assist, nextNumber, duration, type Reply } from './hongAgent.ts';
 import {
   type Doc,
@@ -11,7 +12,7 @@ import {
   sheets,
   update,
 } from './model.ts';
-import { addScene, newProject, type SceneSpec } from './projects.ts';
+import { addScene, newProject, resolve, setSceneCast, type SceneSpec } from './projects.ts';
 import { preview, propose } from './revisions.ts';
 import { days, planningIssues, slots, datedTime } from './schedule.ts';
 import { castGroup, planReport, reportNames } from './planReports.ts';
@@ -22,7 +23,9 @@ import template from './zona.json' with { type: 'json' };
 type Idea = Pick<SceneSpec, 'set' | 'intExt' | 'dayNight' | 'players' | 'synopsis'>;
 type FileKind = 'pdf' | 'excel' | 'csv';
 export type Task = { mode: 'scenes'; text: string; count: number } | { mode: 'ask'; text: string };
-export type Think = (request: Task) => Promise<{ answer?: string; scenes?: Idea[] }>;
+export type Think = (
+  request: Task,
+) => Promise<{ answer?: string; scenes?: Idea[]; command?: string }>;
 export type Result = {
   original?: Doc;
   next: Doc;
@@ -50,7 +53,8 @@ const namedScene =
 const schedule =
   /^(?:jadwal(?:kan|in)|susun jadwal|bagi hari|atur jadwal|mulai syuting|syuting mulai|jadwal syuting|buat(?:kan)? jadwal)\b/i;
 const check = /^(?:cek|periksa|lihat)\s+(?:(?:semua|potensi)\s+)?(?:bentrok|kendala|konflik)/i;
-const reportCommand = /^(?:unduh|download|cetak|export|ekspor|siapkan|buat(?:kan)?|tampilkan|buka)\s+/i;
+const reportCommand =
+  /^(?:unduh|download|cetak|export|ekspor|siapkan|buat(?:kan)?|tampilkan|buka)\s+/i;
 const isReport = (part: string) =>
   /^(?:laporan|pdf|excel|csv|jadwal ringkas|dood)\b/i.test(part.replace(reportCommand, ''));
 const reportFormats = (part: string) =>
@@ -106,7 +110,13 @@ export function clauses(text: string) {
       groupReportFormats(
         sentence
           .split(boundary)
-          .map((x) => x.trim().replace(stopwords, '').replace(/[,!.]+$/, '').trim())
+          .map((x) =>
+            x
+              .trim()
+              .replace(stopwords, '')
+              .replace(/[,!.]+$/, '')
+              .trim(),
+          )
           .filter(Boolean),
       ),
     );
@@ -165,6 +175,57 @@ function evidence(doc: Doc) {
   }));
 }
 
+const projectEdit =
+  /^(?:ubah|ganti)\s+(?:judul|nama)\s+(?:proyek|projek|film)\s+(?:menjadi|jadi|ke)\s+(.+)$/i;
+const sceneEdit =
+  /^(?:ubah|ganti)\s+(set|lokasi|unit|sinopsis|pemain)\s+(?:adegan|scene)\s+#?([\w.-]+)\s+(?:menjadi|jadi|ke)\s+(.+)$/i;
+const editable = {
+  set: 'set',
+  lokasi: 'location',
+  unit: 'unit',
+  sinopsis: 'synopsis',
+  pemain: 'players',
+} as const;
+
+function editDetails(doc: Doc, match: RegExpMatchArray, steps: string[], sid?: string) {
+  const [, label, number, text] = match;
+  const field = editable[label.toLowerCase() as keyof typeof editable];
+  const rows = sheets(doc).filter((row) =>
+    number.toLowerCase() === 'ini'
+      ? row.id === sid
+      : row.scenes.toLowerCase() === number.toLowerCase(),
+  );
+  if (rows.length !== 1)
+    throw Error(
+      rows.length
+        ? 'Nomor adegan muncul di beberapa episode. Edit langsung di Breakdown.'
+        : 'Adegan ' + number + ' tidak ditemukan.',
+    );
+  const value = text.trim();
+  if (!value || value.length > (field === 'synopsis' ? 600 : field === 'players' ? 360 : 120))
+    throw Error('Periksa panjang isian ' + label + '.');
+  const row = rows[0];
+  const before =
+    field === 'synopsis'
+      ? row.synopsis
+      : field === 'players'
+        ? castIds(doc, row)
+            .map((id) => name(doc, id))
+            .join(', ')
+        : name(doc, row[field]);
+  const next = update(doc, (copy) => {
+    const target = sheet(copy, row.id);
+    if (field === 'synopsis') target.synopsis = value;
+    else if (field === 'players') {
+      const names = value.split(/,|\s+dan\s+/i).map((item) => item.trim());
+      if (names.some((item) => !item)) throw Error('Isi nama setiap pemain.');
+      setSceneCast(copy, target, names.join(', '));
+    } else target[field] = resolve(copy, field, value);
+  });
+  steps.push('Adegan ' + row.scenes + ' · ' + label + ' · ' + (before || 'kosong') + ' → ' + value);
+  return next;
+}
+
 export async function agentRun(
   text: string,
   source?: Doc,
@@ -199,22 +260,73 @@ export async function agentRun(
       },
       result: previous,
     };
+  const tool = openTool(raw, !!source, !!sid);
+  if (tool) {
+    if (previous && tool.action) return { result: previous, reply: { text: 'Terapkan atau buang usulan sebelum membuka fitur lain.' } };
+    return { reply: tool, result: previous };
+  }
   const parts = clauses(raw);
   const first = parts[0] || '';
   const single = parts.length === 1;
   if (parts.some((part) => part.length > 600 && !brainstorm.test(part)))
     throw Error('Batasi tiap langkah sampai 600 karakter. Pisahkan dengan titik.');
   const existing = previous?.next ?? source;
+  if (
+    single &&
+    /^(?:ringkas(?:an)?|status|rangkum|rekap)\s+(?:proyek|projek|project)(?: ini)?\??$/i.test(first)
+  ) {
+    if (!existing)
+      return { reply: { text: 'Buka proyek atau buat draf untuk melihat ringkasannya.' } };
+    const calendar = days(existing);
+    const issues = calendar.list.reduce(
+      (sum, day) => sum + planningIssues(existing, day.day).length,
+      0,
+    );
+    const total = sheets(existing).reduce((sum, scene) => sum + minutes(scene), 0);
+    const text = [
+      existing.name + ' · ' + sheets(existing).length + ' adegan',
+      'Total estimasi adegan ' + durationLabel(total) + '.',
+      calendar.list.length +
+        ' hari syuting, ' +
+        calendar.unscheduled.length +
+        ' adegan belum terjadwal, ' +
+        calendar.reserve.length +
+        ' di cadangan.',
+      issues
+        ? issues + ' kendala jadwal. Tulis “Cek bentrok” untuk melihat rinciannya.'
+        : 'Belum ada kendala terdeteksi pada hari yang terjadwal.',
+    ].join('\n');
+    return { reply: { text }, result: previous };
+  }
   const requestedFormats = reportFormats(first);
+  const edit =
+    !!existing &&
+    (projectEdit.test(first) ||
+      sceneEdit.test(first) ||
+      /^(?:ubah|ganti)\s+(?:durasi|estimasi)\b|^(?:pindah(?:kan)?|geser)\b/i.test(first) ||
+      (namedScene.test(first) && !!sheets(existing).length) ||
+      schedule.test(first) ||
+      check.test(first));
   const direct =
     !!existing &&
     isReport(first) &&
     requestedFormats.length > 0 &&
     (requestedFormats.length > 1 || /^(unduh|download|ekspor|export|siapkan)/i.test(first));
+  const freeEdit =
+    !!think &&
+    !!existing &&
+    single &&
+    !edit &&
+    !direct &&
+    !brainstorm.test(first) &&
+    /\b(?:ubah\w*|ganti\w*|diganti\w*|diubah\w*|pindah\w*|dipindah\w*|geser\w*|jadi\w*|revisi\w*)\b/i.test(
+      first,
+    );
   if (
+    freeEdit ||
     queryOnly.test(first) ||
     raw.endsWith('?') ||
-    (single && !brainstorm.test(first) && !direct && !previous)
+    (single && !brainstorm.test(first) && !direct && !edit && !previous)
   ) {
     const known = assist(raw, existing, sid, screen);
     const creative =
@@ -236,7 +348,8 @@ export async function agentRun(
       };
     if (
       think &&
-      (suggest ||
+      (freeEdit ||
+        suggest ||
         known.text.startsWith('Saya belum paham') ||
         (!existing &&
           known.action?.kind === 'project' &&
@@ -244,7 +357,33 @@ export async function agentRun(
           !namedScene.test(first) &&
           !queryOnly.test(first)))
     ) {
-      const { answer } = await think({ mode: 'ask', text: raw });
+      const { answer, command } = await think({ mode: 'ask', text: raw });
+      // Only local, previewable edits are accepted from a model. Never run an arbitrary reply.
+      if (command && !existing)
+        return { reply: { text: 'Buka proyek atau buat draf sebelum mengubahnya.' } };
+      if (existing && command && !queryOnly.test(first) && !raw.endsWith('?')) {
+        if (
+          typeof command !== 'string' ||
+          command.length > 600 ||
+          restricted.test(command) ||
+          clauses(command).length !== 1 ||
+          !(
+            projectEdit.test(command) ||
+            sceneEdit.test(command) ||
+            /^(?:Ubah durasi adegan (?:ini|\d+[a-z]?) jadi \d+ menit|Pindahkan adegan (?:ini|\d+[a-z]?) ke hari \d+)$/i.test(
+              command,
+            )
+          )
+        )
+          throw Error('Usulan model tidak sesuai format. Sebutkan perubahan secara langsung.');
+        const proposal = await agentRun(command, source, sid, screen, undefined, previous);
+        if (!proposal.result?.changed || proposal.result === previous)
+          throw Error('Belum ada usulan yang dapat diperiksa.');
+        return {
+          ...proposal,
+          reply: { text: 'Usulan dari Qwen. Periksa perubahan berikut sebelum menerapkan.' },
+        };
+      }
       if (!answer) throw Error('Belum mendapat jawaban. Coba ulangi dengan kalimat lebih pendek.');
       return { reply: { text: answer }, result: previous };
     }
@@ -296,7 +435,20 @@ export async function agentRun(
       if (!ideas) continue;
     }
     if (!doc) throw Error('Buka proyek lebih dahulu.');
-    if (ideas) {
+    const title = part.match(projectEdit);
+    const details = part.match(sceneEdit);
+    if (title) {
+      const value = title[1].trim();
+      if (!value || value.length > 120) throw Error('Isi judul proyek, maksimal 120 karakter.');
+      steps.push('Judul proyek · ' + doc.name + ' → ' + value);
+      doc = update(doc, (copy) => {
+        copy.name = value;
+      });
+      changed = true;
+    } else if (details) {
+      doc = editDetails(doc, details, steps, sid);
+      changed = true;
+    } else if (ideas) {
       if (!think)
         throw Error(
           'Penulisan cerita memerlukan AI aktif. Aktifkan pemrosesan instruksi bila tersedia, atau sebutkan tempat dan pemain untuk tiap adegan.',
