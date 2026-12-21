@@ -194,6 +194,12 @@ export function HongAgent({
     setVisible(false);
     trigger.current?.focus();
   }
+  function closeHelp() {
+    const button = panel.current?.querySelector<HTMLButtonElement>('.hc-sheet [aria-label="Tutup bantuan"]');
+    if (!button) return false;
+    button.click();
+    return true;
+  }
   const active = p && sid ? sheet(p, sid).scenes : '';
   const n = p ? nextNumber(p) : '1';
   const project = p ? '' : 'Buat proyek Senja di Glodok. ';
@@ -348,14 +354,14 @@ export function HongAgent({
             aria-labelledby="hai-title"
             onCancel={(e) => {
               e.preventDefault();
-              close();
+              if (!closeHelp()) close();
             }}
             onKeyDown={(e) => {
               if ((e.target as HTMLElement).closest('.hc-sheet')) return;
               e.stopPropagation();
               if (e.key === 'Escape') {
                 e.preventDefault();
-                close();
+                if (!closeHelp()) close();
               }
             }}
           >

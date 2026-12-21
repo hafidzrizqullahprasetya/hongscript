@@ -68,7 +68,7 @@ import './boardControls.css';
 import { LanePanel } from './LanePanel';
 import { laneOf, transfer } from './lanes';
 import { element } from './projects';
-import { days, board, calendarDate, dot, planningIssues, laneTitle, laneKey } from './schedule';
+import { days, board, boardRows, calendarDate, dot, planningIssues, laneTitle, laneKey } from './schedule';
 import { type Operation, type Proposal, propose } from './revisions';
 import {
   sortFields,
@@ -94,6 +94,7 @@ type Page = keyof typeof screens;
 import { workflow } from './workflow';
 import { ControlHelp, screens, workspaceTabs } from './ControlHelp';
 import { SceneFlow } from './SceneFlowReader';
+import { StripSortPreview } from './StripSortPreview';
 import { sceneFlow, type Destination } from './sceneFlow';
 import { WorkflowReader } from './WorkflowReader';
 type Props = {
@@ -197,6 +198,7 @@ export function Planner(props: Props) {
       (read('planColumns') ?? fields.slice(0, 5).join('|')).split('|').filter(Boolean),
     ),
     [sorts, rules] = useState<SortRule[]>([{ key: 'location', desc: false }]),
+    [sortRange, setSortRange] = useState('all'),
     [scope, scopeSet] = useState('Semua'),
     [banner, editBanner] = useState(''),
     [match, find] = useState(''),
@@ -225,6 +227,8 @@ export function Planner(props: Props) {
       setViewOpen(true);
       return;
     }
+    if (key === 'Urutkan strip')
+      setSortRange(s.slot ? 'day:' + s.slot.day : calendar.unscheduled.length ? 'free' : 'all');
     say('');
     if (!key) setTopic(undefined);
     setModal(key);
@@ -276,6 +280,12 @@ export function Planner(props: Props) {
       matches(sh, query) &&
       (scope === 'Semua' || dayKey(sh) === scope),
   );
+  const sortOperation = {
+    kind: 'sort' as const,
+    rules: sorts,
+    scope: sortRange.startsWith('day:') ? ('day' as const) : (sortRange as 'all' | 'free' | 'regroup'),
+    day: sortRange.startsWith('day:') ? Number(sortRange.slice(4)) : 1,
+  };
   const ids = new Set(filtered.map((x) => x.id));
   const matchesInScript =
     page === 'Breakdown'
@@ -433,32 +443,58 @@ export function Planner(props: Props) {
     }
     move(before, parking, multi.includes(drag) ? multi : [drag]);
   }
-  const side = (scene: Scene) => {
+  const side = (scene: Scene, onBoard = false) => {
+    const sequence = onBoard
+      ? [...main.strips, ...reserve.strips].flatMap((st) => (st.sheet ? [st.sheet] : []))
+      : sheets(p).map((sh) => sh.id);
     const sh = sheet(p, scene.id),
       data = pr.sceneInfo?.[scene.id],
-      index = sheets(p).findIndex((x) => x.id === scene.id);
+      index = sequence.indexOf(scene.id);
+    const group = !onBoard || index < 0
+      ? []
+      : scene.slot
+        ? calendar.list.find((d) => d.day === scene.slot?.day)?.ids ?? []
+        : scene.reserve ? calendar.reserve : calendar.unscheduled;
+    const groupIndex = group.indexOf(scene.id);
     return (
       <div className="hp-detail" key={scene.id}>
         <div className="hp-detail-bar">
           <FilmSlate weight="duotone" aria-hidden="true" />
-          <b>Breakdown</b>
+          <div className="hp-detail-heading">
+            <b>Breakdown</b>
+            {onBoard && (
+              <small className="hp-detail-day">
+                {scene.slot
+                  ? 'Hari ' + scene.slot.day
+                  : scene.reserve
+                    ? 'Cadangan'
+                    : index < 0 && laneOf(p, scene.id)
+                      ? laneTitle(laneOf(p, scene.id)!)
+                      : 'Belum terjadwal'}
+              </small>
+            )}
+          </div>
           <span className="hs-grow" />
           <button
-            aria-description="Periksa adegan sebelumnya sesuai urutan naskah. Aktif setelah adegan pertama."
+            aria-description={onBoard ? 'Buka strip sebelumnya di Papan.' : 'Buka adegan sebelumnya dalam urutan naskah.'}
             aria-label="Adegan sebelumnya"
-            disabled={!index}
-            onClick={() => choose(sheets(p)[index - 1].id)}
+            disabled={index <= 0}
+            onClick={() => choose(sequence[index - 1])}
           >
             <CaretLeft />
           </button>
-          <small>
-            {index + 1} / {v.scenes.length}
+          <small title={onBoard ? 'Posisi strip dalam kelompok ini' : 'Posisi adegan dalam naskah'}>
+            {index < 0
+              ? 'Di subpapan lain'
+              : onBoard
+                ? `Strip ${groupIndex + 1} / ${group.length}`
+                : `Naskah ${index + 1} / ${sequence.length}`}
           </small>
           <button
-            aria-description="Periksa adegan berikutnya sesuai urutan naskah. Aktif sampai adegan terakhir."
+            aria-description={onBoard ? 'Buka strip berikutnya di Papan.' : 'Buka adegan berikutnya dalam urutan naskah.'}
             aria-label="Adegan berikutnya"
-            disabled={!sheets(p)[index + 1]}
-            onClick={() => choose(sheets(p)[index + 1].id)}
+            disabled={index < 0 || index >= sequence.length - 1}
+            onClick={() => choose(sequence[index + 1])}
           >
             <CaretRight />
           </button>
@@ -668,12 +704,14 @@ export function Planner(props: Props) {
       const count = issueList.filter((x) => x.d.day === d.day).length;
       const sceneIds = d.ids.filter((id) => ids.has(id));
       const pieces = sceneIds.map((id) => sheet(p, id));
+      const start = d.day === 1 ? 0 : main.strips.findIndex((x) => x.id === calendar.list[d.day - 2].boundary) + 1;
+      const first = main.strips.slice(start, i).find((x) => x.sheet)?.id ?? st.id;
       return (
         <div
           key={st.id}
           className="hp-break"
           onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => onDrop(e, st.id)}
+          onDrop={(e) => onDrop(e, first)}
         >
           <button
             aria-description="Lihat kegiatan dan kendala hari ini di Kalender."
@@ -865,7 +903,7 @@ export function Planner(props: Props) {
             </button>
           </div>
         )}
-        {main.strips.map((st, i) => strip(st, i, false))}
+        {boardRows(main.strips).map(({ strip: st, index }) => strip(st, index, false))}
         {scope === 'Semua' && !query && (
           <button
             aria-description="Pindahkan pilihan ke daftar aktif tanpa menentukan hari syuting."
@@ -1660,7 +1698,7 @@ export function Planner(props: Props) {
                 }}
               />
             )}
-            {layout === 'Rincian' && side(s)}
+            {layout === 'Rincian' && side(s, true)}
             {layout === 'Kalender' && (
               <CalendarPanel {...viewProps} pick={choose} compactView boardFocus={boardFocus} />
             )}
@@ -2485,12 +2523,7 @@ export function Planner(props: Props) {
                     'Alternatif papan disimpan di draf.',
                   );
                 if (modal === 'Urutkan strip')
-                  review({
-                    kind: 'sort',
-                    rules: sorts,
-                    day: s.slot?.day || 1,
-                    scope: get('range') as 'day' | 'all' | 'free' | 'regroup',
-                  });
+                  review(sortOperation);
                 if (modal === 'Cari dan ganti')
                   saveChange((q) => {
                     for (const sh of sheets(q))
@@ -2568,21 +2601,41 @@ export function Planner(props: Props) {
               )}
               {modal === 'Urutkan strip' && (
                 <>
+                  <h3>1. Pilih bagian Papan</h3>
                   <label>
                     Cakupan
                     <select
                       data-example="Belum terjadwal untuk menjaga hari yang sudah ada"
                       aria-description="Pilih bagian yang akan diurutkan. Susun dari awal juga menghapus batas hari dan penanda unit."
                       name="range"
+                      value={sortRange}
+                      onChange={(e) => setSortRange(e.target.value)}
                     >
-                      {s.slot && <option value="day">Hari {s.slot.day}</option>}
+                      {calendar.list.map((d) => (
+                        <option key={d.day} value={'day:' + d.day}>
+                          Hari {d.day} · {calendarDate(d.date)}
+                        </option>
+                      ))}
                       <option value="all">Semua hari syuting</option>
                       <option value="free">Belum terjadwal</option>
                       <option value="regroup">Susun dari awal · hapus batas & banner unit</option>
                     </select>
                   </label>
+                  <h3>2. Pilih aturan urutan</h3>
+                  <p className="desc">Gunakan contoh cepat atau atur sendiri. Aturan berikutnya berlaku saat nilainya sama. Waktu cerita diurutkan dari Subuh hingga Malam.</p>
+                  <div className="hs-line wrap" aria-label="Contoh urutan">
+                    <button type="button" aria-description="Urutkan berdasarkan nomor adegan dari kecil ke besar." onClick={() => rules([{ key: 'scenes', desc: false }])}>
+                      Nomor adegan
+                    </button>
+                    <button type="button" aria-description="Kelompokkan lokasi lalu waktu cerita." onClick={() => rules([{ key: 'location', desc: false }, { key: 'dayNight', desc: false }])}>
+                      Lokasi lalu waktu
+                    </button>
+                    <button type="button" aria-description="Urutkan menurut episode lalu nomor adegan." onClick={() => rules([{ key: 'sequence', desc: false }, { key: 'scenes', desc: false }])}>
+                      Episode lalu nomor
+                    </button>
+                  </div>
                   {sorts.map((r, i) => (
-                    <div className="hs-line" key={i}>
+                    <div className="hs-line hs-sort-rule" key={i}>
                       <b>{i + 1}</b>
                       <select
                         data-example="Lokasi, lalu waktu cerita"
@@ -2599,7 +2652,7 @@ export function Planner(props: Props) {
                         }
                       >
                         {Object.entries(sortFields).map(([k, v]) => (
-                          <option key={k} value={k}>
+                          <option key={k} value={k} disabled={sorts.some((x, j) => j !== i && x.key === k)}>
                             {v}
                           </option>
                         ))}
@@ -2618,8 +2671,8 @@ export function Planner(props: Props) {
                           )
                         }
                       >
-                        <option value="0">Naik</option>
-                        <option value="1">Turun</option>
+                        <option value="0">{r.key === 'dayNight' ? 'Awal dulu' : 'Naik'}</option>
+                        <option value="1">{r.key === 'dayNight' ? 'Akhir dulu' : 'Turun'}</option>
                       </select>
                       {i > 0 && (
                         <button
@@ -2640,7 +2693,7 @@ export function Planner(props: Props) {
                       onClick={() =>
                         rules([
                           ...sorts,
-                          { key: sorts.length === 1 ? 'set' : 'dayNight', desc: false },
+                          { key: (Object.keys(sortFields) as SortRule['key'][]).find((key) => !sorts.some((r) => r.key === key))!, desc: false },
                         ])
                       }
                     >
@@ -2650,8 +2703,10 @@ export function Planner(props: Props) {
                   <p className="desc">
                     Semua strip dalam cakupan ikut diurutkan, termasuk yang tersembunyi. Hanya Susun
                     dari awal yang menghapus batas hari dan banner unit, lalu memindahkan banner
-                    jadwal ke atas. Simpan alternatif terlebih dahulu.
+                    jadwal ke atas. Simpan alternatif jika ingin menyimpan susunan lama. Naik berarti
+                    A–Z atau angka kecil dahulu.
                   </p>
+                  <StripSortPreview p={p} op={sortOperation} />
                 </>
               )}
               {['Tambah banner', 'Edit banner', 'Duplikat adegan'].includes(modal) && (
