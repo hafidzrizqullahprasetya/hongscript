@@ -3,7 +3,7 @@ import { findInstructions, workflow } from './production/workflow';
 import { toolHelp, toolInfo } from './production/Tools';
 import { NewScene, NewProject, Bank } from './production/Workspace';
 import { addScene } from './production/projects';
-import { AccountMenu, served, useAccount } from './production/Account';
+import { AccountMenu, requireGoogle, served, signIn, useAccount } from './production/Account';
 import { Split, Details, SceneEdit } from './production/Editor';
 import type { Action } from './production/Documents';
 import { update, prod } from './production/model';
@@ -43,7 +43,7 @@ import './modern.css';
 import './crew.css';
 import { Planner } from './production/Planner';
 import { ScriptImport } from './production/ScriptImport';
-import { Home } from './production/Home';
+import { GoogleGate, Home } from './production/Home';
 import './production/finish.css';
 import './production/interface.css';
 import './production/tools.css';
@@ -107,6 +107,11 @@ function App() {
     [busy, wait] = useState(false);
   const [error, warn] = useState('');
   const { account, offline, refresh } = useAccount();
+  const [loginFailed] = useState(() => new URL(location.href).searchParams.get('login') === 'failed');
+  const [admitted, setAdmitted] = useState(false);
+  useEffect(() => {
+    if (account) setAdmitted(!!account.googleAccount);
+  }, [account]);
   useEffect(() => {
     if (!served) return;
     const url = new URL(location.href);
@@ -201,6 +206,12 @@ function App() {
       try {
         const available = await list();
         setCopies(available);
+        if (served && new URL(location.href).searchParams.get('tanya') === '1') {
+          const key = sessionStorage.getItem('hongscript.chat-project');
+          sessionStorage.removeItem('hongscript.chat-project');
+          if (key && available.some((x) => x.key === key)) activate(await load(key));
+          return;
+        }
         const last = read(native ? 'last' : 'last-web');
         if (last && available.some((x) => x.key === last) && read('always') === 'yes')
           activate(await load(last));
@@ -838,10 +849,24 @@ function App() {
       {error && <p role="alert">{error}</p>}
     </Modal>
   );
+  if (requireGoogle && !account?.googleAccount && !(offline && admitted))
+    return <GoogleGate checking={!offline && !account} failed={loginFailed} blocked={dirty}
+      login={account?.providers.includes('google') ? () => signIn('google') : undefined}
+      retry={refresh} />;
   if (!ready) return <main>Membuka proyek…</main>;
   const agent = {
     hosted: !!account?.ai,
-    loggedIn: !!account?.account,
+    loggedIn: !!account?.googleAccount,
+    checking: served && !offline && !account,
+    retry: refresh,
+    login: account?.providers.includes('google')
+      ? async () => {
+          if (dirty || v?.key === 'volatile')
+            throw Error('Simpan proyek di perangkat sebelum masuk dengan Google.');
+          sessionStorage.setItem('hongscript.chat-project', v?.key ?? '');
+          await signIn('google', true);
+        }
+      : undefined,
     apply: (draft: Result) => {
       if (draft.original !== v?.source || busy || !draft.changed) return;
       if (!v) {

@@ -7,6 +7,7 @@ import { WorkflowReader } from './WorkflowReader';
 import { Modal } from './Modal';
 import type { Fill } from './hongAgent';
 import {
+  GoogleLogo,
   ArrowRight,
   ArrowUpRight,
   CalendarBlank,
@@ -396,6 +397,60 @@ export function Home({
           Proyek tersimpan di perangkat ini. Unduh cadangan sebelum berpindah perangkat.
         </div>
       </div>
+    </main>
+  );
+}
+
+
+export function GoogleGate({ checking, login, retry, blocked, failed }: {
+  checking: boolean;
+  login?: () => Promise<void>;
+  retry: () => Promise<void>;
+  blocked: boolean;
+  failed: boolean;
+}) {
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState('');
+  async function start() {
+    setOpening(true);
+    setError('');
+    try {
+      if (login) await login();
+      else await retry();
+    } catch {
+      setError('Gagal membuka Google. Coba lagi.');
+    } finally {
+      setOpening(false);
+    }
+  }
+  return (
+    <main className="hs-home hs-welcome">
+      <section className="hs-cover">
+        <div className="hs-cover-body">
+          <div className="hs-sign"><img src={logo} alt="" />HongScript</div>
+          <h1>Ruang produksi<span>.</span></h1>
+          <p>Masuk untuk membuka proyek, menyusun jadwal syuting dan mengobrol dengan Tanya HongFilms.</p>
+          {checking ? <p role="status">Memeriksa akun…</p> : (
+            <>
+              <div className="hs-home-actions">
+                <button type="button" className="hs-hot" disabled={opening || blocked}
+                  aria-description="Masuk dengan Google untuk mengakses proyek dan asisten HongFilms."
+                  onClick={start}>
+                  {login && <GoogleLogo weight="bold" />}
+                  {opening ? 'Tunggu sebentar…' : login ? 'Masuk dengan Google' : 'Coba lagi'}
+                </button>
+              </div>
+              <small role="status">
+                {error || (blocked ? 'Tunggu sampai perubahan tersimpan di perangkat.'
+                  : !login ? 'Koneksi ke layanan akun belum tersedia.'
+                  : failed ? 'Login dibatalkan atau gagal. Silakan coba lagi.'
+                  : 'Hanya pesan yang kamu kirim ke asisten yang diproses AI.')}
+              </small>
+            </>
+          )}
+        </div>
+        <SampleBoard />
+      </section>
     </main>
   );
 }

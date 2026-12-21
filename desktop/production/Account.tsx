@@ -11,9 +11,12 @@ import { native, read, remember, type View } from '../data';
 import './account.css';
 
 export const served =
-  location.pathname === '/' && !native && ['http:', 'https:'].includes(location.protocol);
+  !native && ['http:', 'https:'].includes(location.protocol);
+export const requireGoogle = served && import.meta.env.PROD &&
+  !document.querySelector('meta[name="hongfilms-ai"][content="local"]');
 export type Account = {
   ai?: boolean;
+  googleAccount?: boolean;
   name: string | null;
   email: string | null;
   account: string | null;
@@ -35,6 +38,16 @@ export async function post(path: string, body: unknown) {
       typeof data?.error === 'string' ? data.error : 'Layanan belum tersedia. Coba lagi.',
     );
   return data;
+}
+
+export async function signIn(provider: string, chat = false) {
+  const response = await post('auth/sign-in/social', {
+    provider,
+    callbackURL: location.origin + (chat ? '/?tanya=1' : '/'),
+    errorCallbackURL: location.origin + '/?login=failed',
+  });
+  if (!response.url) throw Error('Tidak dapat membuka halaman masuk.');
+  location.assign(response.url);
 }
 
 export function useAccount() {
@@ -127,15 +140,6 @@ export function AccountMenu({
     } finally {
       wait('');
     }
-  }
-  async function signIn(provider: string) {
-    const response = await post('auth/sign-in/social', {
-      provider,
-      callbackURL: location.origin + '/',
-      errorCallbackURL: location.origin + '/?login=failed',
-    });
-    if (!response.url) throw Error('Tidak dapat membuka halaman masuk.');
-    location.assign(response.url);
   }
   async function save() {
     const reply = await post('project', {
