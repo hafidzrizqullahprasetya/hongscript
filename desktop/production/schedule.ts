@@ -47,6 +47,22 @@ export function board(p: Doc) {
 }
 export const laneKey = (g: Segment) => g.laneId || 'main';
 export const laneTitle = (g: Segment) => g.title || 'Unit utama';
+// Day boundaries are stored after their scenes. Show each day before its scenes in the board.
+export function boardRows(strips: Segment['strips']) {
+  const rows: { strip: Segment['strips'][number]; index: number }[] = [];
+  let start = 0;
+  const add = (index: number) => rows.push({ strip: strips[index], index });
+  for (let i = 0; i < strips.length; i++) {
+    if (strips[i].type !== 'day') continue;
+    let first = start;
+    while (first < i && strips[first].type === 'banner') add(first++);
+    add(i);
+    for (let j = first; j < i; j++) add(j);
+    start = i + 1;
+  }
+  for (let i = start; i < strips.length; i++) add(i);
+  return rows;
+}
 export function laneClashes(p: Doc, date: string) {
   const { lanes, main } = board(p);
   if (lanes.length < 2) return [];

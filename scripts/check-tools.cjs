@@ -73,9 +73,10 @@ async function verify(engine) {
     assert.ok(await caption.evaluate((el) => el.clientWidth > 100), 'Judul tertutup oleh filter');
     await close();
     await button('Tampilan strip').click();
-    await dialog.getByLabel('Strip satu baris').check();
-    await dialog.getByLabel('Lokasi', { exact: true }).check();
-    await button('Selesai', dialog).click();
+    const view = page.locator('.hp-view-controls');
+    await view.getByLabel('Strip satu baris').check();
+    await view.getByLabel('Lokasi', { exact: true }).check();
+    await button('Tutup tampilan papan').click();
     assert.equal(
       await page.locator('.hp-table').evaluate((el) => el.scrollWidth - el.clientWidth),
       0,

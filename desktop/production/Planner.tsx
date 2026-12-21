@@ -67,10 +67,12 @@ import {
   update,
 } from './model';
 import { ToolMenu } from './Tools';
+import { elementGroups } from './ElementPicker';
+import './boardControls.css';
 import { LanePanel } from './LanePanel';
 import { laneOf, transfer } from './lanes';
 import { element } from './projects';
-import { days, board, calendarDate, dot, planningIssues, laneTitle, laneKey } from './schedule';
+import { days, board, boardRows, calendarDate, dot, planningIssues, laneTitle, laneKey } from './schedule';
 import { type Operation, type Proposal, propose } from './revisions';
 import {
   sortFields,
@@ -97,6 +99,7 @@ type Page = keyof typeof screens;
 import { workflow } from './workflow';
 import { ControlHelp, screens, workspaceTabs } from './ControlHelp';
 import { SceneFlow } from './SceneFlowReader';
+import { StripSortPreview } from './StripSortPreview';
 import { sceneFlow, type Destination } from './sceneFlow';
 import { WorkflowReader } from './WorkflowReader';
 type Props = {
@@ -195,11 +198,15 @@ export function Planner(props: Props) {
     [plan, compare] = useState(''),
     [compactRows, density] = useState(read('planCompact') === 'yes'),
     [color, palette] = useState(read('planColor') || 'Warna lembut'),
-    [span, resize] = useState(Number(read('planSize')) || 34),
+    [span, resize] = useState(Math.max(28, Math.min(52, Number(read('planSize')) || 34))),
+    [viewOpen, setViewOpen] = useState(false),
+    [mobilePanel, setMobilePanel] = useState(false),
+    [boardFocus, refocusBoard] = useState(0),
     [visible, columns] = useState(
       (read('planColumns') ?? fields.slice(0, 5).join('|')).split('|').filter(Boolean),
     ),
     [sorts, rules] = useState<SortRule[]>([{ key: 'location', desc: false }]),
+    [sortRange, setSortRange] = useState('all'),
     [scope, scopeSet] = useState('Semua'),
     [banner, editBanner] = useRouteState(r=>savedBanner(r)?.id??''),
     [match, find] = useState(''),
@@ -207,6 +214,13 @@ export function Planner(props: Props) {
   useAddress({page,modal:modal||undefined,banner:modal==='Edit banner'?banner:undefined});
   const selectionRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const spanRef = useRef(span);
+  const setPanelSize = (value: number, persist = true) => {
+    const next = Math.max(28, Math.min(52, Math.round(value)));
+    spanRef.current = next;
+    resize(next);
+    if (persist) remember('planSize', String(next));
+  };
   const proposals = pr.boards || [];
   const allIds = v.scenes.map((r) => r.id);
   const multi = allIds.filter((id) => selected.includes(id));
@@ -222,6 +236,12 @@ export function Planner(props: Props) {
     remember('page-' + v.key, tab);
   };
   const dialog = (key: string) => {
+    if (key === 'Tampilan strip') {
+      setViewOpen(true);
+      return;
+    }
+    if (key === 'Urutkan strip')
+      setSortRange(s.slot ? 'day:' + s.slot.day : calendar.unscheduled.length ? 'free' : 'all');
     say('');
     if (!key) setTopic(undefined);
     setModal(key);
@@ -248,14 +268,22 @@ export function Planner(props: Props) {
   };
   const go = (id: string) => {
     pick(id);
-    if (scope !== 'Semua' && !filtered.some((x) => x.id === id)) scopeSet('Semua');
+    const target = v.scenes.find((x) => x.id === id);
+    if (target && !filtered.some((x) => x.id === id)) {
+      if (scope !== 'Semua') scopeSet('Semua');
+      if (unit && target.unit !== unit) filter('');
+      if (query && !matches(target, query)) search('');
+    }
   };
   const choose = (id: string) => {
     go(id);
     select([]);
+    refocusBoard((n) => n + 1);
+    if (layout === 'Kalender' && window.innerWidth < 850) setMobilePanel(true);
   };
   const switchLayout = (key: string) => {
     layoutSet(key);
+    setMobilePanel(key !== 'Papan penuh');
     remember('planLayout', key);
   };
   const filtered = v.scenes.filter(
@@ -265,6 +293,12 @@ export function Planner(props: Props) {
       matches(sh, query) &&
       (scope === 'Semua' || dayKey(sh) === scope),
   );
+  const sortOperation = {
+    kind: 'sort' as const,
+    rules: sorts,
+    scope: sortRange.startsWith('day:') ? ('day' as const) : (sortRange as 'all' | 'free' | 'regroup'),
+    day: sortRange.startsWith('day:') ? Number(sortRange.slice(4)) : 1,
+  };
   const ids = new Set(filtered.map((x) => x.id));
   const matchesInScript =
     page === 'Breakdown'
@@ -408,7 +442,7 @@ export function Planner(props: Props) {
         ];
       if (anchor) wrap.scrollTop += anchor.getBoundingClientRect().top - w.top - 34;
     }
-  }, [s.id, page, layout, scope]);
+  }, [s.id, page, layout, scope, boardFocus]);
   useEffect(() => {
     select([]);
   }, [v.source]);
@@ -422,32 +456,58 @@ export function Planner(props: Props) {
     }
     move(before, parking, multi.includes(drag) ? multi : [drag]);
   }
-  const side = (scene: Scene) => {
+  const side = (scene: Scene, onBoard = false) => {
+    const sequence = onBoard
+      ? [...main.strips, ...reserve.strips].flatMap((st) => (st.sheet ? [st.sheet] : []))
+      : sheets(p).map((sh) => sh.id);
     const sh = sheet(p, scene.id),
       data = pr.sceneInfo?.[scene.id],
-      index = sheets(p).findIndex((x) => x.id === scene.id);
+      index = sequence.indexOf(scene.id);
+    const group = !onBoard || index < 0
+      ? []
+      : scene.slot
+        ? calendar.list.find((d) => d.day === scene.slot?.day)?.ids ?? []
+        : scene.reserve ? calendar.reserve : calendar.unscheduled;
+    const groupIndex = group.indexOf(scene.id);
     return (
       <div className="hp-detail" key={scene.id}>
         <div className="hp-detail-bar">
           <FilmSlate weight="duotone" aria-hidden="true" />
-          <b>Breakdown</b>
+          <div className="hp-detail-heading">
+            <b>Breakdown</b>
+            {onBoard && (
+              <small className="hp-detail-day">
+                {scene.slot
+                  ? 'Hari ' + scene.slot.day
+                  : scene.reserve
+                    ? 'Cadangan'
+                    : index < 0 && laneOf(p, scene.id)
+                      ? laneTitle(laneOf(p, scene.id)!)
+                      : 'Belum terjadwal'}
+              </small>
+            )}
+          </div>
           <span className="hs-grow" />
           <button
-            aria-description="Periksa adegan sebelumnya sesuai urutan naskah. Aktif setelah adegan pertama."
+            aria-description={onBoard ? 'Buka strip sebelumnya di Papan.' : 'Buka adegan sebelumnya dalam urutan naskah.'}
             aria-label="Adegan sebelumnya"
-            disabled={!index}
-            onClick={() => choose(sheets(p)[index - 1].id)}
+            disabled={index <= 0}
+            onClick={() => choose(sequence[index - 1])}
           >
             <CaretLeft />
           </button>
-          <small>
-            {index + 1} / {v.scenes.length}
+          <small title={onBoard ? 'Posisi strip dalam kelompok ini' : 'Posisi adegan dalam naskah'}>
+            {index < 0
+              ? 'Di subpapan lain'
+              : onBoard
+                ? `Strip ${groupIndex + 1} / ${group.length}`
+                : `Naskah ${index + 1} / ${sequence.length}`}
           </small>
           <button
-            aria-description="Periksa adegan berikutnya sesuai urutan naskah. Aktif sampai adegan terakhir."
+            aria-description={onBoard ? 'Buka strip berikutnya di Papan.' : 'Buka adegan berikutnya dalam urutan naskah.'}
             aria-label="Adegan berikutnya"
-            disabled={!sheets(p)[index + 1]}
-            onClick={() => choose(sheets(p)[index + 1].id)}
+            disabled={index < 0 || index >= sequence.length - 1}
+            onClick={() => choose(sequence[index + 1])}
           >
             <CaretRight />
           </button>
@@ -657,12 +717,14 @@ export function Planner(props: Props) {
       const count = issueList.filter((x) => x.d.day === d.day).length;
       const sceneIds = d.ids.filter((id) => ids.has(id));
       const pieces = sceneIds.map((id) => sheet(p, id));
+      const start = d.day === 1 ? 0 : main.strips.findIndex((x) => x.id === calendar.list[d.day - 2].boundary) + 1;
+      const first = main.strips.slice(start, i).find((x) => x.sheet)?.id ?? st.id;
       return (
         <div
           key={st.id}
           className="hp-break"
           onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => onDrop(e, st.id)}
+          onDrop={(e) => onDrop(e, first)}
         >
           <button
             aria-description="Lihat kegiatan dan kendala hari ini di Kalender."
@@ -780,7 +842,7 @@ export function Planner(props: Props) {
               return;
             }
             choose(scene.id);
-            if (window.innerWidth < 850) navigate('Breakdown');
+            if (window.innerWidth < 850 && layout !== 'Kalender') navigate('Breakdown');
           }}
           onKeyDown={(e) => {
             if (!e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
@@ -854,7 +916,7 @@ export function Planner(props: Props) {
             </button>
           </div>
         )}
-        {main.strips.map((st, i) => strip(st, i, false))}
+        {boardRows(main.strips).map(({ strip: st, index }) => strip(st, index, false))}
         {scope === 'Semua' && !query && (
           <button
             aria-description="Pindahkan pilihan ke daftar aktif tanpa menentukan hari syuting."
@@ -1466,12 +1528,28 @@ export function Planner(props: Props) {
               </button>
               <span className="hs-grow" />
               <button
-                aria-description="Sesuaikan susunan panel, warna, kepadatan baris dan kolom yang terlihat."
-                onClick={() => dialog('Tampilan strip')}
+                aria-description="Atur susunan panel, warna dan kolom langsung di papan."
+                onClick={() => setViewOpen(!viewOpen)}
+                aria-expanded={viewOpen}
+                aria-controls="board-view-controls"
                 aria-label="Tampilan strip"
               >
                 <SlidersHorizontal />
                 <span className="hp-label">Tampilan</span>
+              </button>
+              <button
+                type="button"
+                className="hp-mobile-panel-toggle"
+                aria-expanded={mobilePanel && layout !== 'Papan penuh'}
+                aria-description="Tampilkan atau sembunyikan panel kedua di bawah papan pada layar kecil."
+                onClick={() => {
+                  if (layout === 'Papan penuh') {
+                    switchLayout('Rincian');
+                    setMobilePanel(true);
+                  } else setMobilePanel(!mobilePanel);
+                }}
+              >
+                <Columns /> Panel
               </button>
               <button
                 aria-description="Atur adegan, jadwal dan tim. Klik kanan baris juga membuka menu ini."
@@ -1486,16 +1564,166 @@ export function Planner(props: Props) {
                 <span className="hp-label">Lainnya</span>
               </button>
             </div>
+            {viewOpen && (
+              <section
+                id="board-view-controls"
+                className="hp-view-controls"
+                aria-label="Tampilan papan"
+              >
+                <div className="hp-view-title">
+                  <strong>Tampilan papan</strong>
+                  <button
+                    type="button"
+                    aria-label="Tutup tampilan papan"
+                    aria-description="Sembunyikan pengaturan tampilan papan."
+                    onClick={() => setViewOpen(false)}
+                  >
+                    <X />
+                  </button>
+                </div>
+                <div className="hp-view-fields">
+                  <label>Panel{layoutChoice}</label>
+                  <label>
+                    <span className="hp-size-wide">Lebar panel kanan · {span}%</span>
+                    <span className="hp-size-small">Tinggi panel bawah · {span}%</span>
+                    <input
+                      data-example="40% untuk panel rincian"
+                      aria-description="Atur ruang panel kedua. Pada layar kecil ukuran berlaku untuk panel di bawah papan."
+                      type="range"
+                      min={28}
+                      max={52}
+                      value={span}
+                      onChange={(e) => {
+                        setPanelSize(+e.target.value);
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Warna
+                    <select
+                      data-example="Warna lembut"
+                      aria-description="Sesuaikan kontras dan warna baris untuk memudahkan pembacaan."
+                      value={color}
+                      onChange={(e) => {
+                        palette(e.target.value);
+                        remember('planColor', e.target.value);
+                      }}
+                    >
+                      {['Warna lembut', 'Kontras', 'Monokrom'].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="inline">
+                    <input
+                      data-example="Aktifkan untuk melihat lebih banyak adegan."
+                      aria-description="Ringkas tinggi baris agar lebih banyak adegan terlihat."
+                      type="checkbox"
+                      checked={compactRows}
+                      onChange={(e) => {
+                        density(e.target.checked);
+                        remember('planCompact', e.target.checked ? 'yes' : 'no');
+                      }}
+                    />
+                    Strip satu baris
+                  </label>
+                  <h3 className="hs-subhead">
+                    <Columns />
+                    Kolom strip
+                  </h3>
+                  <p className="hs-mobile-hint">
+                    Geser papan ke samping untuk melihat seluruh kolom pilihan.
+                  </p>
+                  <div className="grid2">
+                    {fields.map((k) => (
+                      <label key={k} className="inline">
+                        <input
+                          data-example="Centang lokasi untuk melihat tempat syuting."
+                          aria-description="Pilih informasi yang terlihat di tiap baris. Geser papan untuk membaca kolom tambahan."
+                          type="checkbox"
+                          checked={visible.includes(k)}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...visible, k]
+                              : visible.filter((x) => x !== k);
+                            columns(next);
+                            remember('planColumns', next.join('|'));
+                          }}
+                        />
+                        {k}
+                      </label>
+                    ))}
+                  </div>
+                  {color !== 'Monokrom' && (
+                    <ul className="hs-colors" aria-label="Warna strip">
+                      {[
+                        'INT · Siang',
+                        'EXT · Siang',
+                        'INT · Malam',
+                        'EXT · Malam',
+                        'Fajar',
+                        'Senja',
+                      ].map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </section>
+            )}
           </div>
         )}
         {page === 'Papan' && (
           <div
             className={'hp-split ' + (layout === 'Papan penuh' ? 'full' : '')}
+            data-mobile-panel={(mobilePanel && layout !== 'Papan penuh') || undefined}
             style={{ '--hp-detail-width': span + '%' } as CSSProperties}
           >
             {boardTable}
-            {layout === 'Rincian' && side(s)}
-            {layout === 'Kalender' && <CalendarPanel {...viewProps} compactView />}
+            {layout !== 'Papan penuh' && (
+              <div
+                className="hp-panel-resize"
+                role="separator"
+                aria-label="Lebar panel kanan"
+                aria-description="Seret untuk mengubah lebar panel. Gunakan tombol panah saat fokus berada di sini."
+                aria-orientation="vertical"
+                aria-valuemin={28}
+                aria-valuemax={52}
+                aria-valuenow={span}
+                tabIndex={0}
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  e.currentTarget.focus();
+                }}
+                onPointerMove={(e) => {
+                  if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                  const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+                  if (rect?.width)
+                    setPanelSize(((rect.right - e.clientX) * 100) / rect.width, false);
+                }}
+                onLostPointerCapture={() => remember('planSize', String(spanRef.current))}
+                onKeyDown={(e) => {
+                  const next =
+                    e.key === 'ArrowLeft'
+                      ? spanRef.current + 1
+                      : e.key === 'ArrowRight'
+                        ? spanRef.current - 1
+                        : e.key === 'Home'
+                          ? 28
+                          : e.key === 'End'
+                            ? 52
+                            : null;
+                  if (next === null) return;
+                  e.preventDefault();
+                  setPanelSize(next);
+                }}
+              />
+            )}
+            {layout === 'Rincian' && side(s, true)}
+            {layout === 'Kalender' && (
+              <CalendarPanel {...viewProps} pick={choose} compactView boardFocus={boardFocus} />
+            )}
             {layout === 'Dua papan' && (
               <div className="hp-compare" ref={selectionRef} aria-label="Papan pembanding">
                 <div className="hs-line">
@@ -1775,14 +2003,17 @@ export function Planner(props: Props) {
       </div>
       <div className="hp-status">
         <span className={props.notice ? 'hs-feedback' : undefined} role="status">
-          {props.notice || (marked ? group.length + ' strip dipilih' : (
-            <>
-              <span className="hs-scene-count">{activeIds.size} adegan</span>
-              <span className="hs-mobile-storage">
-                {storageStatus === 'Tersimpan lokal' ? 'Tersimpan' : storageStatus}
-              </span>
-            </>
-          ))}
+          {props.notice ||
+            (marked ? (
+              group.length + ' strip dipilih'
+            ) : (
+              <>
+                <span className="hs-scene-count">{activeIds.size} adegan</span>
+                <span className="hs-mobile-storage">
+                  {storageStatus === 'Tersimpan lokal' ? 'Tersimpan' : storageStatus}
+                </span>
+              </>
+            ))}
         </span>
         <span>{calendar.list.length} hari</span>
         <span>{calendar.unscheduled.length} belum terjadwal</span>
@@ -1893,72 +2124,44 @@ export function Planner(props: Props) {
                 kategori.
               </p>
               <div className="hs-quantity">
-                {members(sheet(p, s.id)).map((id) => (
-                  <label key={id}>
-                    <input
-                      data-example="Hitung mobil yang dipakai bersama sekali per hari."
-                      aria-description="Centang jika orang atau barang ini perlu dihitung dalam total hari tersebut."
-                      data-help-group="Hitung harian"
-                      type="checkbox"
-                      name={'daily-' + id}
-                      aria-label={'Hitung ' + name(p, id)}
-                      defaultChecked={pr.details[s.id].uses[id].daily !== false}
-                    />
-                    <span className="hs-grow">{name(p, id)}</span>
-                    <input
-                      data-example="2 untuk dua unit barang"
-                      aria-description="Masukkan banyaknya kebutuhan yang dipakai di adegan ini."
-                      data-help-group="Jumlah per adegan"
-                      type="number"
-                      min={1}
-                      required
-                      name={'count-' + id}
-                      aria-label={'Jumlah ' + name(p, id)}
-                      defaultValue={pr.details[s.id].uses[id].quantity}
-                    />
-                  </label>
+                {elementGroups(p, members(sheet(p, s.id))).map((g, index) => (
+                  <details key={g.id} className="hp-quantity-group" open={index === 0 || undefined}>
+                    <summary aria-description="Buka atau lipat rincian jumlah harian untuk kategori ini.">
+                      {g.title} · {g.elements.length}
+                    </summary>
+                    {g.elements.map(({ id }) => (
+                      <label key={id}>
+                        <input
+                          data-example="Hitung mobil yang dipakai bersama sekali per hari."
+                          aria-description="Centang jika orang atau barang ini perlu dihitung dalam total hari tersebut."
+                          data-help-group="Hitung harian"
+                          type="checkbox"
+                          name={'daily-' + id}
+                          aria-label={'Hitung ' + name(p, id)}
+                          defaultChecked={pr.details[s.id].uses[id].daily !== false}
+                        />
+                        <span className="hs-grow">{name(p, id)}</span>
+                        <input
+                          data-example="2 untuk dua unit barang"
+                          aria-description="Masukkan banyaknya kebutuhan yang dipakai di adegan ini."
+                          data-help-group="Jumlah per adegan"
+                          type="number"
+                          min={1}
+                          required
+                          name={'count-' + id}
+                          aria-label={'Jumlah ' + name(p, id)}
+                          defaultValue={pr.details[s.id].uses[id].quantity}
+                        />
+                      </label>
+                    ))}
+                  </details>
                 ))}
               </div>
               <h3 className="hs-subhead">
                 <Plus /> Tambah cepat
               </h3>
-              <label>
-                Nama elemen
-                <input
-                  data-example="Sepeda merah"
-                  aria-description="Cari nama yang ada atau ketik nama baru untuk dicatat bersama jumlahnya."
-                  name="name"
-                  list="quick-elements"
-                  placeholder="Pilih atau ketik nama baru"
-                />
-                <datalist id="quick-elements">
-                  {Object.values(p.contents.element).map((el) => (
-                    <option key={el.id} value={el.name}>
-                      {p.contents.category[el.category_id].name}
-                    </option>
-                  ))}
-                </datalist>
-              </label>
+              <QuickElement p={p} />
               <div className="grid2">
-                <label>
-                  Kategori
-                  <select
-                    data-example="Properti"
-                    aria-description="Tentukan kelompok kebutuhan untuk nama yang ditambahkan."
-                    name="category"
-                    defaultValue={Object.keys(p.contents.category).find(
-                      (k) => p.contents.category[k].code === 'castMember',
-                    )}
-                  >
-                    {Object.entries(p.contents.category)
-                      .filter(([, c]) => !c.code || c.code === 'castMember')
-                      .map(([key, c]) => (
-                        <option key={key} value={key}>
-                          {c.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
                 <label>
                   Jumlah
                   <input
@@ -2032,7 +2235,12 @@ export function Planner(props: Props) {
             <>
               <p className="desc">
                 {v.name} · Draf {pr.revision} · {storageStatus}
-                {storageStatus === 'Tersimpan lokal' && <><br />Simpan otomatis aktif di perangkat ini.</>}
+                {storageStatus === 'Tersimpan lokal' && (
+                  <>
+                    <br />
+                    Simpan otomatis aktif di perangkat ini.
+                  </>
+                )}
               </p>
               <button
                 aria-description="Temukan adegan atau perintah dengan mengetik nama, lokasi atau nomor."
@@ -2057,7 +2265,8 @@ export function Planner(props: Props) {
           {modal === 'Tutup proyek' && (
             <>
               <p className="desc">
-                Draf {pr.revision} · {storageStatus}. Perubahan yang diterapkan tersimpan otomatis di perangkat ini.
+                Draf {pr.revision} · {storageStatus}. Perubahan yang diterapkan tersimpan otomatis
+                di perangkat ini.
               </p>
               <button
                 aria-description="Kembali ke beranda setelah penyimpanan selesai."
@@ -2068,7 +2277,11 @@ export function Planner(props: Props) {
                   leave();
                 }}
               >
-                {storageStatus === 'Menyimpan…' ? storageStatus : dirty ? 'Unduh salinan' : 'Kembali ke beranda'}
+                {storageStatus === 'Menyimpan…'
+                  ? storageStatus
+                  : dirty
+                    ? 'Unduh salinan'
+                    : 'Kembali ke beranda'}
               </button>
             </>
           )}
@@ -2332,12 +2545,7 @@ export function Planner(props: Props) {
                     'Alternatif papan disimpan di draf.',
                   );
                 if (modal === 'Urutkan strip')
-                  review({
-                    kind: 'sort',
-                    rules: sorts,
-                    day: s.slot?.day || 1,
-                    scope: get('range') as 'day' | 'all' | 'free' | 'regroup',
-                  });
+                  review(sortOperation);
                 if (modal === 'Cari dan ganti')
                   saveChange((q) => {
                     for (const sh of sheets(q))
@@ -2415,21 +2623,41 @@ export function Planner(props: Props) {
               )}
               {modal === 'Urutkan strip' && (
                 <>
+                  <h3>1. Pilih bagian Papan</h3>
                   <label>
                     Cakupan
                     <select
                       data-example="Belum terjadwal untuk menjaga hari yang sudah ada"
                       aria-description="Pilih bagian yang akan diurutkan. Susun dari awal juga menghapus batas hari dan penanda unit."
                       name="range"
+                      value={sortRange}
+                      onChange={(e) => setSortRange(e.target.value)}
                     >
-                      {s.slot && <option value="day">Hari {s.slot.day}</option>}
+                      {calendar.list.map((d) => (
+                        <option key={d.day} value={'day:' + d.day}>
+                          Hari {d.day} · {calendarDate(d.date)}
+                        </option>
+                      ))}
                       <option value="all">Semua hari syuting</option>
                       <option value="free">Belum terjadwal</option>
                       <option value="regroup">Susun dari awal · hapus batas & banner unit</option>
                     </select>
                   </label>
+                  <h3>2. Pilih aturan urutan</h3>
+                  <p className="desc">Gunakan contoh cepat atau atur sendiri. Aturan berikutnya berlaku saat nilainya sama. Waktu cerita diurutkan dari Subuh hingga Malam.</p>
+                  <div className="hs-line wrap" aria-label="Contoh urutan">
+                    <button type="button" aria-description="Urutkan berdasarkan nomor adegan dari kecil ke besar." onClick={() => rules([{ key: 'scenes', desc: false }])}>
+                      Nomor adegan
+                    </button>
+                    <button type="button" aria-description="Kelompokkan lokasi lalu waktu cerita." onClick={() => rules([{ key: 'location', desc: false }, { key: 'dayNight', desc: false }])}>
+                      Lokasi lalu waktu
+                    </button>
+                    <button type="button" aria-description="Urutkan menurut episode lalu nomor adegan." onClick={() => rules([{ key: 'sequence', desc: false }, { key: 'scenes', desc: false }])}>
+                      Episode lalu nomor
+                    </button>
+                  </div>
                   {sorts.map((r, i) => (
-                    <div className="hs-line" key={i}>
+                    <div className="hs-line hs-sort-rule" key={i}>
                       <b>{i + 1}</b>
                       <select
                         data-example="Lokasi, lalu waktu cerita"
@@ -2446,7 +2674,7 @@ export function Planner(props: Props) {
                         }
                       >
                         {Object.entries(sortFields).map(([k, v]) => (
-                          <option key={k} value={k}>
+                          <option key={k} value={k} disabled={sorts.some((x, j) => j !== i && x.key === k)}>
                             {v}
                           </option>
                         ))}
@@ -2465,8 +2693,8 @@ export function Planner(props: Props) {
                           )
                         }
                       >
-                        <option value="0">Naik</option>
-                        <option value="1">Turun</option>
+                        <option value="0">{r.key === 'dayNight' ? 'Awal dulu' : 'Naik'}</option>
+                        <option value="1">{r.key === 'dayNight' ? 'Akhir dulu' : 'Turun'}</option>
                       </select>
                       {i > 0 && (
                         <button
@@ -2487,7 +2715,7 @@ export function Planner(props: Props) {
                       onClick={() =>
                         rules([
                           ...sorts,
-                          { key: sorts.length === 1 ? 'set' : 'dayNight', desc: false },
+                          { key: (Object.keys(sortFields) as SortRule['key'][]).find((key) => !sorts.some((r) => r.key === key))!, desc: false },
                         ])
                       }
                     >
@@ -2497,8 +2725,10 @@ export function Planner(props: Props) {
                   <p className="desc">
                     Semua strip dalam cakupan ikut diurutkan, termasuk yang tersembunyi. Hanya Susun
                     dari awal yang menghapus batas hari dan banner unit, lalu memindahkan banner
-                    jadwal ke atas. Simpan alternatif terlebih dahulu.
+                    jadwal ke atas. Simpan alternatif jika ingin menyimpan susunan lama. Naik berarti
+                    A–Z atau angka kecil dahulu.
                   </p>
+                  <StripSortPreview p={p} op={sortOperation} />
                 </>
               )}
               {['Tambah banner', 'Edit banner', 'Duplikat adegan'].includes(modal) && (
@@ -2798,106 +3028,56 @@ export function Planner(props: Props) {
               </button>
             </form>
           )}
-          {modal === 'Tampilan strip' && (
-            <>
-              <label>Panel{layoutChoice}</label>
-              <label>
-                Lebar panel kanan · {span}%
-                <input
-                  data-example="40% untuk panel rincian"
-                  aria-description="Atur ruang untuk rincian atau panel kedua di samping papan."
-                  type="range"
-                  min={28}
-                  max={52}
-                  value={span}
-                  onChange={(e) => {
-                    resize(+e.target.value);
-                    remember('planSize', e.target.value);
-                  }}
-                />
-              </label>
-              <label>
-                Warna
-                <select
-                  data-example="Warna lembut"
-                  aria-description="Sesuaikan kontras dan warna baris untuk memudahkan pembacaan."
-                  value={color}
-                  onChange={(e) => {
-                    palette(e.target.value);
-                    remember('planColor', e.target.value);
-                  }}
-                >
-                  {['Warna lembut', 'Kontras', 'Monokrom'].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="inline">
-                <input
-                  data-example="Aktifkan untuk melihat lebih banyak adegan."
-                  aria-description="Ringkas tinggi baris agar lebih banyak adegan terlihat."
-                  type="checkbox"
-                  checked={compactRows}
-                  onChange={(e) => {
-                    density(e.target.checked);
-                    remember('planCompact', e.target.checked ? 'yes' : 'no');
-                  }}
-                />
-                Strip satu baris
-              </label>
-              <h3 className="hs-subhead">
-                <Columns />
-                Kolom strip
-              </h3>
-              <p className="hs-mobile-hint">
-                Geser papan ke samping untuk melihat seluruh kolom pilihan.
-              </p>
-              <div className="grid2">
-                {fields.map((k) => (
-                  <label key={k} className="inline">
-                    <input
-                      data-example="Centang lokasi untuk melihat tempat syuting."
-                      aria-description="Pilih informasi yang terlihat di tiap baris. Geser papan untuk membaca kolom tambahan."
-                      type="checkbox"
-                      checked={visible.includes(k)}
-                      onChange={(e) => {
-                        const next = e.target.checked
-                          ? [...visible, k]
-                          : visible.filter((x) => x !== k);
-                        columns(next);
-                        remember('planColumns', next.join('|'));
-                      }}
-                    />
-                    {k}
-                  </label>
-                ))}
-              </div>
-              {color !== 'Monokrom' && (
-                <ul className="hs-colors" aria-label="Warna strip">
-                  {[
-                    'INT · Siang',
-                    'EXT · Siang',
-                    'INT · Malam',
-                    'EXT · Malam',
-                    'Fajar',
-                    'Senja',
-                  ].map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              )}
-              <button
-                aria-description="Tutup pengaturan. Perubahan tampilan langsung terlihat di papan."
-                className="solid"
-                onClick={close}
-              >
-                Selesai
-              </button>
-            </>
-          )}
           {error && <p role="alert">{error}</p>}
         </Modal>
       )}
     </div>
+  );
+}
+
+function QuickElement({ p }: { p: Doc }) {
+  const categories = Object.entries(p.contents.category)
+    .filter(([, c]) => !c.code || c.code === 'castMember')
+    .sort((a, b) => a[1].sortOrder - b[1].sortOrder);
+  const [group, select] = useState(
+    categories.find(([, c]) => c.code === 'castMember')?.[0] || categories[0]?.[0] || '',
+  );
+  return (
+    <>
+      <label>
+        Kategori / divisi
+        <select
+          name="category"
+          value={group}
+          required
+          data-example="Properti"
+          aria-description="Pilih kategori untuk mencari atau menambah elemen."
+          onChange={(e) => select(e.target.value)}
+        >
+          {categories.map(([id, c]) => (
+            <option key={id} value={id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Nama elemen
+        <input
+          data-example="Sepeda merah"
+          aria-description="Cari nama dalam kategori terpilih atau ketik nama baru."
+          name="name"
+          list="quick-elements"
+          placeholder="Pilih atau ketik nama baru"
+        />
+        <datalist id="quick-elements">
+          {Object.values(p.contents.element)
+            .filter((el) => el.category_id === group)
+            .map((el) => (
+              <option key={el.id} value={el.name} />
+            ))}
+        </datalist>
+      </label>
+    </>
   );
 }

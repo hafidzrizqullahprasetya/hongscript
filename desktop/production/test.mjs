@@ -78,6 +78,7 @@ import {
   calls,
   dailyWork,
   dot,
+  boardRows,
 } from './schedule.ts';
 test('04 strip order is separate, calendar skips travel and weekend, Adi is unavailable', () => {
   assert.equal(days(p).list[4].date, '2026-11-02');
@@ -903,7 +904,40 @@ import { activateLane, addLane, transfer } from './lanes.ts';
 import { laneClashes, planningIssues as planIssues } from './schedule.ts';
 import { mergeElements, renumber } from './catalog.ts';
 import { element as addElement } from './projects.ts';
-import { applyPlan, restoreBoard } from './planning.ts';
+import { applyPlan, restoreBoard, stripSortPreview, compareStripValues } from './planning.ts';
+test('Penanda hari tampil sebelum adegan tanpa mengubah urutan penyimpanan', () => {
+  const strips = [
+    { type: 'banner', id: 'banner' },
+    { type: 'sheet', id: 'a', sheet: 'a' },
+    { type: 'day', id: 'd1' },
+    { type: 'day', id: 'd2' },
+    { type: 'sheet', id: 'b', sheet: 'b' },
+    { type: 'day', id: 'd3' },
+    { type: 'sheet', id: 'free', sheet: 'free' },
+  ];
+  assert.deepEqual(boardRows(strips).map(({ strip }) => strip.id), ['banner', 'd1', 'a', 'd2', 'd3', 'b', 'free']);
+  assert.deepEqual(strips.map((s) => s.id), ['banner', 'a', 'd1', 'd2', 'b', 'd3', 'free']);
+});
+test('Pratinjau urutan strip cocok dengan hasil penerapan pada setiap cakupan', () => {
+  const original = structuredClone(p);
+  for (const scope of ['day', 'all', 'free', 'regroup']) {
+    const op = { kind: 'sort', scope, day: 3, rules: [{ key: 'scenes', desc: true }] };
+    const rows = stripSortPreview(p, op);
+    const next = structuredClone(p);
+    applyPlan(next, op);
+    const ids = new Set(rows.map((r) => r.id));
+    assert.deepEqual(rows.map((r) => r.id), board(next).main.strips.flatMap((st) => st.sheet && ids.has(st.sheet) ? [st.sheet] : []));
+    for (const row of rows) assert.equal(row.day, days(next).list.find((d) => d.ids.includes(row.id))?.day);
+  }
+  assert.deepEqual(p, original);
+});
+test('Waktu cerita mengikuti urutan waktu dan mengenali nama Indonesia serta Inggris', () => {
+  assert.ok(compareStripValues('dayNight', 'Subuh', 'Pagi') < 0);
+  assert.ok(compareStripValues('dayNight', 'Day', 'Evening') < 0);
+  assert.ok(compareStripValues('dayNight', 'Senja', 'Malam') < 0);
+  assert.equal(compareStripValues('dayNight', 'Night', 'Malam'), 0);
+  assert.ok(compareStripValues('scenes', '9', '10') < 0);
+});
 import { displayCode } from './planReports.ts';
 import { workbook } from './workbook.ts';
 

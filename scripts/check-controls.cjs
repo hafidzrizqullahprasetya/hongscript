@@ -214,7 +214,11 @@ async function check(browser, width) {
           await button('Pindahkan strip', modal).waitFor();
           await dismiss();
         }
-        for (const act of ['Tampilan strip', 'Papan utama', '1 kendala']) {
+        await click('Tampilan strip');
+        await page.locator('.hp-view-controls').waitFor();
+        await inspect('Tampilan papan');
+        await click('Tutup tampilan papan');
+        for (const act of ['Papan utama', '1 kendala']) {
           await click(act);
           await modal.waitFor();
           await inspect(act);

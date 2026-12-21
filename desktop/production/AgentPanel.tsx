@@ -387,6 +387,12 @@ function AgentSession({
     else if (result.destination && result.original)
       go({ kind: 'page', page: result.destination, date: result.date });
   }
+  function closeHelp() {
+    const button = panel.current?.querySelector<HTMLButtonElement>('.hc-sheet [aria-label="Tutup bantuan"]');
+    if (!button) return false;
+    button.click();
+    return true;
+  }
   const active = p && sid ? sheet(p, sid).scenes : '';
   const n = p ? nextNumber(p) : '1';
   const project = p ? '' : 'Buat proyek Senja di Glodok. ';
@@ -716,14 +722,14 @@ function AgentSession({
             aria-labelledby="hai-title"
             onCancel={(e) => {
               e.preventDefault();
-              close();
+              if (!closeHelp()) close();
             }}
             onKeyDown={(e) => {
               if ((e.target as HTMLElement).closest('.hc-sheet')) return;
               e.stopPropagation();
               if (e.key === 'Escape') {
                 e.preventDefault();
-                close();
+                if (!closeHelp()) close();
               }
             }}
           >

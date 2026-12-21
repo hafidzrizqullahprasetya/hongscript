@@ -1,6 +1,7 @@
 import { readDuration, ShootDuration } from './ShootDuration';
 import { detach, element, setSceneCast, setSceneEpisode } from './projects';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ElementPicker } from './ElementPicker';
 import { FormActions } from './Modal';
 import { SceneFields } from './SceneFields';
 import {
@@ -138,181 +139,85 @@ export function Split({ p, id, change }: EditorProps) {
 export function Details({ p, id, change }: EditorProps) {
   const sh = sheet(p, id),
     d = prod(p).details[id];
-  const options = Object.values(p.contents.element).filter(
-    (el) => !category(p, el.id)?.code || category(p, el.id)?.code === 'castMember',
-  );
-  const [key, choose] = useState(
-    members(sh).find((k) => d.uses[k].minutes) || members(sh)[0] || options[0]?.id,
-  );
+  const options = Object.values(p.contents.element)
+    .filter((el) => !category(p, el.id)?.code || category(p, el.id)?.code === 'castMember')
+    .map((el) => el.id);
+  const used = members(sh).filter((k) => options.includes(k));
+  const initial = used.find((k) => d.uses[k]?.minutes) || used[0] || options[0] || '';
+  const [key, choose] = useState(initial);
+  const form = useRef<HTMLFormElement>(null);
+  const drafts = useRef(new Map<string, FormData>());
+  const dirty = useRef(false);
   const u = key ? d.uses[key] || defaultUse(p, key) : undefined;
   const cast = castIds(p, sh);
+  function switchElement(next: string) {
+    const invalid = form.current?.querySelector<HTMLInputElement | HTMLSelectElement>(
+      'section :invalid',
+    );
+    if (invalid) {
+      invalid.reportValidity();
+      return false;
+    }
+    if (key && dirty.current && form.current) drafts.current.set(key, new FormData(form.current));
+    dirty.current = false;
+    choose(next);
+  }
   return (
     <>
       <p className="desc">
         Adegan {sh.scenes} · {name(p, sh.set)}
       </p>
       <form
+        ref={form}
         onSubmit={(e) => {
           e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          const field = (k: string) => String(data.get(k) || '').trim();
+          const pending = new Map(drafts.current);
+          if (key) pending.set(key, new FormData(e.currentTarget));
           change((q) => {
-            if (key && !field('include') && sh.elements[key]) detach(q, sheet(q, id), key);
-            if (key && field('include')) {
-              const people = field('people')
-                .split(',')
-                .map((x) => x.trim())
-                .filter(Boolean);
-              if (people.length && new Set(people).size !== +field('qty'))
-                throw Error('Jumlah ID figuran unik harus sama dengan jumlah orang.');
-              setUse(q, id, key, {
-                user: field('user'),
-                department: field('department'),
-                minutes: +field('minutes'),
-                condition: field('condition'),
-                daily: field('daily') === 'on',
-                quantity: +field('qty'),
-                people,
-              });
+            for (const [elementId, data] of pending) {
+              const field = (k: string) => String(data.get(k) || '').trim();
+              if (!field('include') && sh.elements[elementId]) detach(q, sheet(q, id), elementId);
+              if (field('include')) {
+                const people = field('people')
+                  .split(',')
+                  .map((x) => x.trim())
+                  .filter(Boolean);
+                if (people.length && new Set(people).size !== +field('qty'))
+                  throw Error('Jumlah ID figuran unik harus sama dengan jumlah orang.');
+                setUse(q, id, elementId, {
+                  user: field('user'),
+                  department: field('department'),
+                  minutes: +field('minutes'),
+                  condition: field('condition'),
+                  daily: field('daily') === 'on',
+                  quantity: +field('qty'),
+                  people,
+                });
+              }
             }
           }, 'Pemakaian elemen diperbarui.');
         }}
       >
-        <label>
-          Elemen bersama
-          <select
-            data-example="Kamera"
-            aria-description="Tanda • berarti sudah dipakai, + berarti bisa ditambahkan. Jumlah dan centang harian juga tampil di Jumlah harian."
-            value={key}
-            onChange={(e) => choose(e.target.value)}
-          >
-            {options
-              .sort((a, b) => Number(!!sh.elements[b.id]) - Number(!!sh.elements[a.id]))
-              .map((el) => (
-                <option key={el.id} value={el.id}>
-                  {sh.elements[el.id] ? '• ' : '+ '}
-                  {el.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <ElementPicker p={p} ids={options} initial={initial} used={used} onChange={switchElement} />
         {key && u && (
-          <section key={key}>
-            <label className="inline">
-              <input
-                data-example="Centang bila barang dibawa ke set."
-                aria-description="Centang agar kebutuhan terhubung ke adegan ini. Lepas centang lalu simpan untuk mengeluarkannya dari adegan."
-                type="checkbox"
-                name="include"
-                defaultChecked={!!sh.elements[key]}
-              />
-              Gunakan rincian ini di {sh.scenes}
-            </label>
-            <label className="inline">
-              <input
-                data-example="Dua adegan memakai mobil yang sama, hitung sekali."
-                aria-description="Matikan bila orang atau barang yang sama sudah dihitung di adegan lain pada hari itu."
-                type="checkbox"
-                name="daily"
-                defaultChecked={u.daily !== false}
-              />
-              Hitung dalam total harian
-            </label>
-            <p className="desc">
-              Matikan jika orang atau barang yang sama sudah dihitung di adegan lain hari ini.
-              Periksa lagi setelah pindah hari.
-            </p>
-            <div className="grid3">
-              <label>
-                Jumlah
-                <input
-                  data-example="3 untuk tiga kursi"
-                  aria-description="Catat berapa orang atau barang yang diperlukan."
-                  type="number"
-                  name="qty"
-                  min={1}
-                  required
-                  defaultValue={u.quantity}
-                />
-              </label>
-              <label>
-                Durasi (menit)
-                <input
-                  data-example="45 untuk 45 menit"
-                  aria-description="Pilih Pemakai. Durasi di adegan pertamanya hari itu dipakai untuk mengecek waktu persiapan. Jam panggilan tidak otomatis maju."
-                  type="number"
-                  min={0}
-                  max={1440}
-                  name="minutes"
-                  required
-                  defaultValue={u.minutes}
-                />
-              </label>
-              <label>
-                Pemakai
-                <select
-                  data-example="Bersama untuk barang yang dipakai bergantian"
-                  aria-description="Tentukan pemain yang menggunakan barang, atau pilih Bersama."
-                  name="user"
-                  defaultValue={u.user}
-                >
-                  <option value="">Bersama</option>
-                  {cast.map((k) => (
-                    <option key={k} value={k}>
-                      {name(p, k)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="grid2">
-              <label>
-                Divisi
-                <input
-                  data-example="Tata artistik"
-                  aria-description="Catat divisi yang harus menyiapkan kebutuhan ini."
-                  name="department"
-                  required
-                  defaultValue={u.department}
-                  list="departments"
-                />
-              </label>
-              <datalist id="departments">
-                {checklist(p, sh)
-                  .sort(
-                    (a, b) =>
-                      Number(b.status === 'Sudah diisi') - Number(a.status === 'Sudah diisi'),
-                  )
-                  .map((c) => (
-                    <option key={c.label}>{c.label}</option>
-                  ))}
-              </datalist>
-              <label>
-                Kondisi
-                <input
-                  data-example="Baju basah setelah hujan"
-                  aria-description="Misalnya, tulis “basah” agar kondisi properti konsisten antaradegan."
-                  name="condition"
-                  defaultValue={u.condition}
-                />
-              </label>
-            </div>
-            {u.department === 'Figuran' && (
-              <label>
-                ID figuran, pisahkan dengan koma
-                <input
-                  data-example="F01, F02 untuk dua figuran"
-                  aria-description="Pisahkan identitas figuran dengan koma agar orang yang sama bisa dikenali."
-                  name="people"
-                  defaultValue={u.people?.join(', ')}
-                />
-              </label>
-            )}
-          </section>
+          <UsageFields
+            key={key}
+            p={p}
+            use={u}
+            draft={drafts.current.get(key)}
+            included={!!sh.elements[key]}
+            scene={sh.scenes}
+            sceneId={id}
+            cast={cast}
+            changed={() => {
+              dirty.current = true;
+            }}
+          />
         )}
         <button
-          aria-description="Terapkan rincian kebutuhan ke adegan ini. Periksa jumlahnya di laporan."
+          aria-description="Simpan rincian semua elemen yang diubah dalam adegan ini."
           className="solid next"
+          disabled={!key}
         >
           Simpan pemakaian
         </button>
@@ -320,6 +225,141 @@ export function Details({ p, id, change }: EditorProps) {
     </>
   );
 }
+
+function UsageFields({
+  p,
+  use,
+  draft,
+  included,
+  scene,
+  sceneId,
+  cast,
+  changed,
+}: {
+  p: Doc;
+  use: import('./model').Use;
+  draft?: FormData;
+  included: boolean;
+  scene: string;
+  sceneId: string;
+  cast: string[];
+  changed: () => void;
+}) {
+  const value = (key: string, fallback: string | number) =>
+    draft?.has(key) ? String(draft.get(key)) : fallback;
+  const [department, setDepartment] = useState(String(value('department', use.department)));
+  return (
+    <section onChange={changed}>
+      <label className="inline">
+        <input
+          data-example="Centang bila barang dibawa ke set."
+          aria-description="Centang agar kebutuhan terhubung ke adegan ini. Lepas centang lalu simpan untuk mengeluarkannya."
+          type="checkbox"
+          name="include"
+          defaultChecked={draft ? draft.has('include') : included}
+        />
+        Gunakan rincian ini di {scene}
+      </label>
+      <label className="inline">
+        <input
+          data-example="Dua adegan memakai mobil yang sama, hitung sekali."
+          aria-description="Matikan bila orang atau barang yang sama sudah dihitung di adegan lain hari ini."
+          type="checkbox"
+          name="daily"
+          defaultChecked={draft ? draft.has('daily') : use.daily !== false}
+        />
+        Hitung dalam total harian
+      </label>
+      <p className="desc">
+        Matikan jika orang atau barang yang sama sudah dihitung di adegan lain hari ini.
+      </p>
+      <div className="grid3">
+        <label>
+          Jumlah
+          <input
+            data-example="3 untuk tiga kursi"
+            aria-description="Catat berapa orang atau barang yang diperlukan."
+            type="number"
+            name="qty"
+            min={1}
+            required
+            defaultValue={value('qty', use.quantity)}
+          />
+        </label>
+        <label>
+          Durasi (menit)
+          <input
+            data-example="45 untuk 45 menit"
+            aria-description="Durasi persiapan pada adegan pertama hari itu."
+            type="number"
+            min={0}
+            max={1440}
+            name="minutes"
+            required
+            defaultValue={value('minutes', use.minutes)}
+          />
+        </label>
+        <label>
+          Pemakai
+          <select
+            data-example="Bersama untuk barang bergantian"
+            aria-description="Tentukan pemain yang menggunakan barang, atau pilih Bersama."
+            name="user"
+            defaultValue={value('user', use.user)}
+          >
+            <option value="">Bersama</option>
+            {cast.map((k) => (
+              <option key={k} value={k}>
+                {name(p, k)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="grid2">
+        <label>
+          Divisi
+          <input
+            data-example="Tata artistik"
+            aria-description="Catat divisi yang harus menyiapkan kebutuhan ini."
+            name="department"
+            required
+            pattern={'.*\\S.*'}
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+            list="departments"
+          />
+        </label>
+        <datalist id="departments">
+          {checklist(p, sheet(p, sceneId)).map((c) => (
+            <option key={c.label}>{c.label}</option>
+          ))}
+        </datalist>
+        <label>
+          Kondisi
+          <input
+            data-example="Baju basah setelah hujan"
+            aria-description="Catat kondisi kebutuhan untuk menjaga kontinuitas."
+            name="condition"
+            defaultValue={value('condition', use.condition)}
+          />
+        </label>
+      </div>
+      {department.trim().toLowerCase() === 'figuran' && (
+        <label>
+          ID figuran, pisahkan dengan koma
+          <input
+            data-example="F01, F02 untuk dua figuran"
+            aria-description="Pisahkan identitas figuran dengan koma agar orang yang sama bisa dikenali."
+            name="people"
+            defaultValue={value('people', use.people?.join(', ') || '')}
+          />
+        </label>
+      )}
+    </section>
+  );
+}
+
 export function SceneEdit({ p, id, change }: EditorProps) {
   const sh = sheet(p, id);
   return (

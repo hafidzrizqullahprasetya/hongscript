@@ -172,7 +172,11 @@ async function verify(browser, width, height) {
     if (width > 1000) {
       await tab('Papan');
       await page.getByLabel('Susunan panel', { exact: true }).selectOption('Kalender');
-      await page.locator('.hs-calendar.small').waitFor();
+      const calendar = page.locator('.hs-calendar.small');
+      await calendar.waitFor();
+      assert.match(await calendar.locator('.hs-pane-title').innerText(), /Belum terjadwal/);
+      assert.equal(await calendar.locator('.hs-month-grid button[aria-pressed="true"]').count(), 0);
+      await click('Hari aktif', calendar);
       await month(2026, 10);
       await click('Bulan berikutnya');
       await month(2026, 11);

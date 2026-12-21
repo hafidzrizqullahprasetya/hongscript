@@ -192,7 +192,11 @@ export function ControlHelp({ context, compact = false }: { context: string; com
               finalFocus={() => target.current || opener.current}
               onInput={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
-                if (e.key !== 'Escape') e.stopPropagation();
+                e.stopPropagation();
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  list(null);
+                }
               }}
             >
               <header>
