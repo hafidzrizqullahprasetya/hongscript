@@ -126,6 +126,7 @@ export type Production = {
   activeLane?: string;
   lockedIds?: string[];
   codes?: Record<string, string>;
+  doodSort?: string[];
   boards?: { lanes?: Segment[]; id: string; title: string; main: Segment; reserve: Segment }[];
   references?: Record<string, string>;
   links?: Record<string, string[]>;

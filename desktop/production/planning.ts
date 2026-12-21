@@ -93,13 +93,22 @@ export function restoreBoard(p: Doc, id: string) {
   const chosen = prod(p).boards?.find((b) => b.id === id);
   if (!chosen) throw Error('Papan tersimpan tidak ditemukan.');
   const { main, reserve, lanes = [] } = structuredClone(chosen);
-  activateLane(p, laneKey(main));
-  const active = board(p);
   const all = new Set(sheets(p).map((s) => s.id));
   for (const st of [...main.strips, ...reserve.strips, ...lanes.flatMap((g) => g.strips)]) {
     if (st.sheet && !all.delete(st.sheet))
       throw Error('Papan memuat adegan yang hilang atau ganda.');
   }
+  const savedLanes = [main, ...lanes];
+  const savedKeys = savedLanes.map(laneKey);
+  if (new Set(savedKeys).size !== savedKeys.length)
+    throw Error('Papan tersimpan memuat subpapan ganda.');
+  const current = board(p);
+  // Alternatif dari proyek lama dapat merujuk subpapan yang sudah dihapus.
+  for (const saved of savedLanes)
+    if (!current.lanes.some((g) => laneKey(g) === laneKey(saved)))
+      current.container.segments.push({ ...saved, strips: [] });
+  activateLane(p, laneKey(main));
+  const active = board(p);
   // Later additions remain available without altering an older saved arrangement.
   for (const sid of all)
     reserve.strips.push({ id: crypto.randomUUID(), type: 'breakdown', sheet: sid });
@@ -119,13 +128,20 @@ export function applyPlan(q: Doc, op: PlanOp) {
     cal = main.calendar;
   switch (op.kind) {
     case 'many': {
+      const selected = new Set(op.ids);
+      const ordered = [...main.strips, ...board(q).reserve.strips].flatMap((st) =>
+        st.sheet && selected.has(st.sheet) ? [st.sheet] : [],
+      );
+      const target = op.reserve ? board(q).reserve : main;
       if (
         !op.ids.length ||
-        new Set(op.ids).size !== op.ids.length ||
-        main.strips.some((x) => x.id === op.before && op.ids.includes(x.sheet || ''))
+        selected.size !== op.ids.length ||
+        ordered.length !== op.ids.length ||
+        (op.before &&
+          !target.strips.some((st) => st.id === op.before && !selected.has(st.sheet || '')))
       )
         throw Error('Pilih tujuan di luar strip yang dipilih.');
-      for (const id of op.ids) move(q, id, op.before, op.reserve);
+      for (const id of ordered) move(q, id, op.before, op.reserve);
       break;
     }
     case 'sort': {
@@ -274,7 +290,8 @@ export function addEvent(
   if (end < start) throw Error('Akhir kegiatan mendahului tanggal mulai.');
   if (ids.some((id) => !p.contents.element[id])) throw Error('Elemen tidak ditemukan.');
   const range = { startDate: compact(start), endDate: compact(end) };
-  if (type === 'flag' && !ids.length) throw Error('Pilih elemen yang tidak tersedia.');
+  if ((type === 'flag' || type === 'unavailable') && !ids.length)
+    throw Error('Pilih elemen yang tidak tersedia.');
   const events = board(p).main.calendar.events,
     flags = p.contents.redflag;
   const oldFlag = editing && 'flag' in editing ? flags[editing.flag] : undefined;

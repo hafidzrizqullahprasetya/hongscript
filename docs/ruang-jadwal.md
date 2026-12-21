@@ -157,6 +157,8 @@ Tombol panah membuka tanggal 1 pada bulan sebelumnya atau berikutnya. Kotak koso
 
 Klik tanggal di **Kalender**, pilih **Agenda**, lalu pilih jenis, warna dan tanggal. Di **Elemen terkait**, cari nama pemain atau kategori dan centang hasilnya. Pilihan tetap terlihat di atas kolom pencarian saat mencari nama berikutnya. Tekan **×** di samping nama yang ingin dilepas. Klik **Simpan agenda**. Dari tab **Elemen**, tombol **Red Flag** membuka formulir yang sama dengan elemen aktif terpilih.
 
+Filter **Syuting**, **Agenda** dan **Kendala** juga membatasi isi panel tanggal yang dipilih. Filter elemen membatasi agenda, batas dan kendala yang ditampilkan untuk elemen tersebut. Pilih **Tidak tersedia** atau **Red Flag** lalu pilih elemen terkait agar batas diperiksa di jadwal.
+
 ![Pilihan pemain pada agenda](penjadwalan/agenda.png)
 
 ## Menemukan dan menyimpan proyek
@@ -173,6 +175,7 @@ Untuk mengecek hari kerja pemain, buka **Panduan → Bab 16 → 06 · Hari kerja
 
 - **Jadwal ringkas, matriks adegan, urutan syuting, rincian adegan dan kalender** menampilkan susunan produksi dari sudut yang berbeda.
 - **Hari kerja dan ringkasan kerja** menggunakan aturan DOOD per elemen. Periksa perbedaan jam kerja dengan status ketersediaan. Hari tunggu mengikuti urutan hari produksi.
+- Di **DOOD → Kode & urutan**, kode serta urutan utama dan tambahan tersimpan bersama proyek. Tanggal Red Flag dan agenda Tidak tersedia muncul pada tabel walaupun tidak ada syuting pada tanggal itu. Aturan lepas dan panggil kembali diterapkan pada setiap jeda yang memenuhi batas hari kerja.
 - **Daftar elemen, pemakaian elemen dan total per kategori** membedakan jumlah elemen unik, jumlah pemakaian dan jumlah puncak per elemen. Kolom Total harian mengikuti centang Jumlah harian di tiap adegan. Jumlah puncak merupakan petunjuk perencanaan, bukan jaminan stok fisik.
 - **Bentrok jadwal dan ketersediaan** menunjukkan kendala yang perlu diperiksa. Keterangan pribadi dari Red Flag tetap pada proyek. Periksa juga jadwal subpapan bila pemain digunakan dua unit pada tanggal yang sama.
 
@@ -216,3 +219,9 @@ Jalankan `node scripts/check-tools.cjs http://localhost:5188` untuk mengulang ka
 ### Membaca tabel PDF
 
 Setiap bagian menampilkan jumlah baris. Garis antarkolom memisahkan isian, angka jumlah rata kanan dan jam berada di tengah. Judul, nama bagian dan kepala kolom berulang ketika tabel bersambung. Jika satu baris sangat panjang, pengenal satu baris di kolom pertama diulang pada halaman sambungan. Laporan lebar memakai kertas mendatar. Ekspor dari panel asisten memakai penulis PDF yang sama.
+
+### QC menu produksi
+
+Jalankan `pnpm --dir desktop test` untuk menguji perhitungan dan laporan, termasuk aturan DOOD dengan beberapa jeda dan batas lintas tahun. Jalankan `node scripts/check-planning-qc.cjs http://localhost:5188` untuk memeriksa urutan DOOD setelah navigasi dan muat ulang, filter kalender serta laporan ketersediaan. Tambahkan `CHECK_EXPORTS=1` untuk mengunduh dan memeriksa CSV, Excel dan PDF pada seluruh 12 jenis laporan. Gunakan `CHECK_WEBKIT=1` untuk WebKit. Skrip memakai proyek contoh di profil sementara.
+
+Rincian cakupan tersedia di [QC menu produksi](qc-menu-produksi.md).
