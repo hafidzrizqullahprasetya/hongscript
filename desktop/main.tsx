@@ -49,11 +49,14 @@ import './production/interface.css';
 import './production/tools.css';
 import './production/journey.css';
 import './production/controls.css';
+import './production/choice.css';
+import { installChoices } from './production/choice';
 import { useControlTips } from './production/ControlHelp';
 import { AgentAccess } from './production/AgentPanel';
 import type { Result } from './production/agentPlan';
 import type { Fill } from './production/hongAgent';
 
+installChoices();
 if (native) configureDesktop();
 else configureWeb();
 if (

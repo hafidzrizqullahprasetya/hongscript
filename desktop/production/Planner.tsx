@@ -1155,7 +1155,7 @@ export function Planner(props: Props) {
         {pr.example && <small className="hp-sample">Contoh</small>}
         <span className="hs-grow" />
         <HongAgent screen={page} p={p} sid={s.id} run={runAgent} busy={busy} />
-        <small className="hp-state" role="status" data-unsaved={dirty} data-state={storageStatus}>
+        <small className="hp-state" title={storageStatus === 'Tersimpan lokal' ? 'Simpan otomatis aktif di perangkat ini' : storageStatus} role="status" data-unsaved={dirty} data-state={storageStatus}>
           <span>Draf {pr.revision} · </span>{storageStatus}
         </small>
         <button
@@ -2010,6 +2010,7 @@ export function Planner(props: Props) {
             <>
               <p className="desc">
                 {v.name} · Draf {pr.revision} · {storageStatus}
+                {storageStatus === 'Tersimpan lokal' && <><br />Simpan otomatis aktif di perangkat ini.</>}
               </p>
               <button
                 aria-description="Temukan adegan atau perintah dengan mengetik nama, lokasi atau nomor."
