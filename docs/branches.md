@@ -1,30 +1,26 @@
-# Alur pengembangan dan rilis
+# Alur Branch
 
-| Branch | Peran | Tujuan pull request |
-| --- | --- | --- |
-| `feat/<fitur>` | Satu fitur | `dev` |
-| `fix/<bug>` | Satu perbaikan | `dev` |
-| `docs/<topik>` | Dokumentasi | `dev` |
-| `chore/<tugas>` | Infrastruktur atau tooling | `dev` |
-| `dev` | Integrasi dan pengujian | `main` |
-| `main` | Produksi | — |
+Repo ini memakai dua branch utama (keduanya diproteksi dari penghapusan dan force-push):
 
-Gunakan nama ruang lingkup dengan huruf kecil, angka dan tanda hubung. Cantumkan penanggung jawab di assignee PR. Satu branch dapat dikerjakan beberapa orang. Jangan membuat branch atas nama orang.
+| Branch | Peran |
+| --- | --- |
+| `main` | Produksi (auto-deploy Dokploy) |
+| `dev` | Integrasi & pengembangan |
 
-## Memulai fitur
+## Kerja sehari-hari
+
+- Mulai branch kerja dari `origin/dev`.
+- Nama dan cakupan branch **bebas** — boleh satu branch besar untuk banyak fitur/perbaikan sekaligus (misalnya `rombak-fitur`, `v2`, `feat/rombak`, dll.).
+- Arahkan PR ke `dev`. Setelah di-merge, branch kerja otomatis terhapus di GitHub.
 
 ```sh
 git fetch origin
-git switch -c feat/contoh-fitur origin/dev
-# Setelah implementasi, pengujian dan pembaruan docs
-git push -u origin feat/contoh-fitur
-gh pr create --base dev --head feat/contoh-fitur
+git switch -c <nama-branch> origin/dev
+# kerja & commit
+git push -u origin <nama-branch>
+gh pr create --base dev
 ```
 
-Jika branch fitur sudah ada, gunakan `git switch --track origin/feat/contoh-fitur` saat pertama kali membukanya. Sinkronkan dengan `origin/dev` sebelum mulai. Gunakan Conventional Commits bahasa Indonesia tanpa atribusi AI.
+## Rilis ke produksi
 
-## Merilis
-
-Setelah integrasi lolos uji, buka PR dari `dev` ke `main` di repo yang sama. Gunakan merge commit agar kedua branch mempertahankan riwayat bersama. Jangan hapus `dev`. Hindari push langsung ke `main` dan `dev`. Jangan force-push ke `main`.
-
-Workflow Alur branch memeriksa nama branch dan tujuan PR. Pemeriksaan ini tidak memblokir push langsung tanpa aturan perlindungan GitHub. Deploy produksi hanya dari `main` setelah konfigurasi layanan disetujui pemilik.
+Buka PR dari `dev` ke `main` dengan **merge commit** agar riwayat tetap sinkron dan `dev` tetap ada. Hindari force-push ke `dev` maupun `main`.
