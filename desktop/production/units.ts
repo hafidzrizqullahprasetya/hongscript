@@ -1,4 +1,4 @@
-import { type Doc, sheet, prod, episode, name, members } from './model.ts';
+import { type Doc, sheet, prod, episode } from './model.ts';
 export type Booking = {
   id: string;
   scene: string;
@@ -23,6 +23,8 @@ export function book(p: Doc, b: Booking) {
   if (
     !sh.elements[b.element] ||
     !b.unit.trim() ||
+    !Number.isInteger(b.start) ||
+    !Number.isInteger(b.end) ||
     b.start < 0 ||
     b.end <= b.start ||
     b.end > 2880 ||
@@ -33,8 +35,11 @@ export function book(p: Doc, b: Booking) {
 }
 export function collisions(list: Booking[], unit = '') {
   const time = (b: Booking) => Date.parse(b.date) / 60000;
-  return list.flatMap((a, i) =>
-    list
+  const known = list.filter(
+    (b) => Number.isInteger(b.start) && Number.isInteger(b.end) && b.end > b.start,
+  );
+  return known.flatMap((a, i) =>
+    known
       .slice(i + 1)
       .filter(
         (b) =>

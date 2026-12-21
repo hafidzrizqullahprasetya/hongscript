@@ -1,20 +1,36 @@
 # HongScript
 
-HongScript membantu astrada membedah naskah, mengatur hari syuting dan meninjau dampak revisi pada call sheet, continuity serta kebutuhan departemen.
+Di beranda, pilih tahap di **Urutan kerja kru** atau baca [alur kerja lengkap](docs/ruang-jadwal.md). Selama bekerja, pilih **Fungsi tombol** atau ikon **?** untuk mencari kegunaan tombol dan kolom pada layar saat ini. Pilih hasilnya untuk menyorot letaknya tanpa menjalankan tindakan.
 
-## Zona Merah · M2–M7
+Saat mengisi formulir produksi, pilih kolom untuk membaca fungsi dan contoh di bawah judul. Klik tanda panah pada petunjuk untuk meringkasnya. Di Kalender, setiap bulan hanya menampilkan tanggal dan agenda bulan tersebut.
 
-Baca [hasil pengujian, batas pilot dan panduan rilis](docs/hasil-m2-m7.md). Mulai dari 29B di **Modern**. Garis merah di panel gelap menandai scene aktif. Untuk mencoba revisi tanpa mengubah jadwal, buka **Tanya** dan ketik “Pindahkan hari 3 ke 30 Oktober 2026”. Hari perjalanan akan ditolak.
+HongScript membantu astrada membedah naskah, menyusun jadwal syuting dan memeriksa ketersediaan pemain.
+
+## Panduan bergambar
+
+Buka [Panduan semua fitur](docs/HongScript-Panduan-Semua-Fitur.html) setelah mengunduh berkas HTML. Panduan berjalan luring dan memuat gambar interaktif, pencarian, latihan, serta aplikasi latihan yang dapat diunduh. Fitur akun daring ditampilkan sebagai simulasi.
+
+Periksa isi paket dengan `node scripts/check-panduan-bergambar.mjs`.
+
+## Mulai menyusun jadwal
+
+Pilih **Buat proyek**, lalu **Ketik adegan** atau **Impor naskah**. Buka **Panduan** untuk memilih petunjuk saat bekerja. [Panduan penjadwalan](docs/ruang-jadwal.md) membahas keenam tab dan 12 laporan. **Buka proyek → Contoh serial** membuka salinan Zona Merah.
+
+Pilih **HongFilms AI** untuk membuat beberapa adegan, menjadwalkan syuting, memeriksa kendala dan mengunduh PDF dari satu perintah. Baca [contoh, privasi dan pemasangan server](docs/hongfilms-ai.md).
+
+## Menjalankan aplikasi
 
 Gunakan Node.js 24 dan pnpm 12.21.0. Setiap paket punya `pnpm-lock.yaml` sendiri. Untuk API, jalankan `pnpm --dir server install --frozen-lockfile` dari root.
 
 Di `desktop/`, jalankan `pnpm install --frozen-lockfile`, lalu `pnpm run web` untuk web atau `pnpm run build` diikuti `pnpm run linux` untuk Linux. Perintah `pnpm run preview:offline` sesudah `pnpm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.
 
-## Desktop M1 untuk astrada
+Gunakan **Ctrl+K** atau **Cmd+K** untuk mencari adegan, perintah atau petunjuk. Gunakan **Menu proyek → Cadangkan proyek** untuk menyimpan JSON privat.
 
-Buka [panduan dan hasil M1](docs/m1/hasil.md) untuk menjalankan **Tauri + React** dari folder [desktop](desktop/package.json). Pilih **Classic | Modern** di atas layar. Coba **Ctrl+K** atau **Cmd+K** lalu ketik 29B, DOOD, Boneyard atau Day Break. Ikon folder membuka salinan JSON HongScript, draf dan cadangan.
+## Arsip pengembangan
 
-## Editor Rust egui
+[Hasil M1](docs/m1/hasil.md), [hasil M2–M7](docs/hasil-m2-m7.md) dan [uji alur kru](docs/alur-kru.md) merekam versi terdahulu. Antarmuka penjadwalan saat ini tidak menyediakan menu kru, continuity, asisten tanya jawab atau uji lapangan. Data proyek lama dipertahankan dalam berkas kerja.
+
+### Editor Rust egui
 
 Buka **Menu proyek** untuk membuat proyek, membuka jadwal JSON atau MMSJ, atau mengimpor CSV DaVinci Resolve. Aplikasi menampilkan proyek contoh saat pertama dibuka. Simpan proyek dengan Cmd+S.
 
@@ -23,7 +39,7 @@ Buka **Menu proyek** untuk membuat proyek, membuka jadwal JSON atau MMSJ, atau m
 Mulai dari [PRD HongScript](docs/prd.md) dan [roadmap M0–M7](docs/roadmap.md). Rencana pilot menguji salinan proyek lama sebelum mengalihkan jadwal resmi.
 
 - [Hasil M0](docs/m0/hasil.md) mencakup uji 29B di Linux, sinkronisasi terisolasi, [referensi Pinterest](docs/m0/referensi-ui.md) dan [lembar observasi mitra](docs/m0/observasi.md).
-- [Panduan migrasi dari Movie Magic](docs/migrasi-movie-magic.md) memuat preset Classic dan Modern, format impor serta tolok ukur adaptasi.
+- [Arsip migrasi dari Movie Magic](docs/migrasi-movie-magic.md) memuat preset Classic dan Modern, format impor serta tolok ukur adaptasi.
 - [Pilihan teknologi](docs/techstack.md) membedakan stack saat ini dari usulan desktop, layanan HongFilms dan AI.
 - [Rencana teknis](tasks/plan.md) dan [checklist pengerjaan](tasks/todo.md) menghubungkan kebutuhan produk ke tugas dan cara verifikasi.
 

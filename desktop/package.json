@@ -8,20 +8,21 @@
     "desktop": "tauri build --bundles deb",
     "dev": "vite --host localhost",
     "preview:offline": "node standalone.mjs",
-    "web": "tsc --noEmit && vite build && node src/web/offline.mjs",
+    "web": "node --test production/testPdf.mjs && tsc --noEmit && vite build && node src/web/offline.mjs",
     "mac": "tauri build --bundles app,dmg",
     "windows": "tauri build --bundles nsis",
     "ipad:init": "tauri ios init",
     "ipad": "tauri ios build",
     "linux": "tauri build --bundles deb",
-    "test": "node --test production/test.mjs"
+    "test": "node --test production/test.mjs production/testPdf.mjs production/testControls.mjs"
   },
   "dependencies": {
-    "react": "19",
-    "react-dom": "19",
-    "@tauri-apps/api": "2",
     "@base-ui/react": "^1.0.0",
-    "@phosphor-icons/react": "^2.1.0"
+    "@phosphor-icons/react": "^2.1.0",
+    "@tauri-apps/api": "2",
+    "pdf-lib": "1.17.1",
+    "react": "19",
+    "react-dom": "19"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2",

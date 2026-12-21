@@ -3,7 +3,6 @@ import {
   CloudArrowDown,
   CloudArrowUp,
   GoogleLogo,
-  UsersThree,
   SignOut,
   FolderOpen,
   ArrowRight,
@@ -14,6 +13,7 @@ import './account.css';
 export const served =
   location.pathname === '/' && !native && ['http:', 'https:'].includes(location.protocol);
 export type Account = {
+  ai?: boolean;
   name: string | null;
   email: string | null;
   account: string | null;
@@ -160,18 +160,44 @@ export function AccountMenu({
       remember(revisionKey(user!, row.key, localKey), String(reply.revision)),
     );
   }
+  if (!served)
+    return (
+      <div className="account-panel hs-local-mode">
+        <h3>Penyimpanan lokal</h3>
+        <p>
+          Versi lokal bekerja tanpa koneksi akun. Simpan salinan JSON untuk memindahkan proyek ke
+          perangkat lain.
+        </p>
+        <div className="actions">
+          <button
+            aria-description="Unduh salinan proyek sebelum berpindah perangkat atau menghapus data browser."
+            className="solid"
+            onClick={() => open('Cadangkan proyek')}
+          >
+            Cadangkan proyek <ArrowRight />
+          </button>
+          <button
+            aria-description="Kembali bekerja dengan proyek yang sedang dibuka."
+            className="outline"
+            onClick={() => open('')}
+          >
+            Kembali ke proyek
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div className="account-panel">
       {!user ? (
         <>
           <p className="account-lead">
-            Buka proyek di perangkat lain, bagikan lembar set ke kru, dan gunakan Tanya untuk
-            memeriksa sumber proyek.
+            Cadangkan jadwal di akun HongScript untuk membukanya di perangkat lain.
           </p>
-          {dirty && <p role="alert">Simpan perubahan di perangkat sebelum masuk.</p>}
+          {dirty && <p role="alert">Tunggu hingga proyek tersimpan sebelum masuk.</p>}
           {account?.providers.length ? (
             account.providers.map((provider) => (
               <button
+                aria-description="Buka halaman masuk penyedia akun agar bisa menggunakan cadangan daring."
                 key={provider}
                 className="outline provider"
                 disabled={!!pending || dirty}
@@ -190,12 +216,20 @@ export function AccountMenu({
                 : account
                   ? 'Login belum tersedia.'
                   : 'Memeriksa koneksi…'}
-              <button className="text" onClick={refresh}>
+              <button
+                aria-description="Periksa kembali koneksi dan status akun."
+                className="text"
+                onClick={refresh}
+              >
                 Coba lagi
               </button>
             </div>
           )}
-          <button className="local-choice" onClick={() => open('')}>
+          <button
+            aria-description="Gunakan salinan lokal meskipun layanan daring belum tersedia."
+            className="local-choice"
+            onClick={() => open('')}
+          >
             Lanjutkan di perangkat ini <ArrowRight />
           </button>
         </>
@@ -208,6 +242,7 @@ export function AccountMenu({
               <small>{account?.email}</small>
             </div>
             <button
+              aria-description="Akhiri sesi akun di perangkat ini. Tunggu hingga perubahan tersimpan di perangkat."
               aria-label="Keluar"
               title="Keluar"
               disabled={!!pending || dirty}
@@ -230,6 +265,8 @@ export function AccountMenu({
               <>
                 <label>
                   <input
+                    data-example="Centang hanya jika salinan lengkap boleh dikirim."
+                    aria-description="Izinkan pengiriman salinan proyek ke penyimpanan akun setelah memeriksa isinya."
                     type="checkbox"
                     checked={confirmed}
                     onChange={(e) => consent(e.target.checked)}
@@ -240,6 +277,7 @@ export function AccountMenu({
                   </span>
                 </label>
                 <button
+                  aria-description="Kirim versi proyek ini ke akun. Periksa isi proyek dan persetujuan sebelum melanjutkan."
                   className="solid"
                   disabled={!confirmed || !!pending || !projects}
                   onClick={() => run('save', save)}
@@ -256,15 +294,22 @@ export function AccountMenu({
           </div>
           <div className="line">
             <h3>Proyek di akun</h3>
-            <button className="text" disabled={!!pending} onClick={() => run('refresh', load)}>
+            <button
+              aria-description="Periksa daftar cadangan terbaru di akun."
+              className="text"
+              disabled={!!pending}
+              onClick={() => run('refresh', load)}
+            >
               Muat ulang
             </button>
           </div>
-          {dirty && <p>Simpan perubahan lokal sebelum membuka proyek lain atau keluar.</p>}
+          {dirty && <p>Tunggu hingga perubahan tersimpan sebelum membuka proyek lain atau keluar.</p>}
           {!projects && !error && <small>Memuat proyek…</small>}
           {projects?.length === 0 && <p>Belum ada cadangan di akun ini.</p>}
           {projects?.map((row) => (
             <button
+              aria-description="Unduh cadangan yang dipilih ke perangkat. Cocokkan judul, tanggal dan revisi."
+              data-help-group="Cadangan daring"
               className="cloud-project"
               key={row.key}
               disabled={dirty || !!pending}
@@ -289,9 +334,6 @@ export function AccountMenu({
             Salinan dibuka sebagai proyek lokal terpisah. Proyek di perangkat ini tetap ada setelah
             keluar.
           </p>
-          <button className="outline" disabled={!!pending} onClick={() => open('Lembar set')}>
-            <UsersThree size={18} /> Lembar set dan akses tim
-          </button>
         </>
       )}
       {notice && <p role="status">{notice}</p>}

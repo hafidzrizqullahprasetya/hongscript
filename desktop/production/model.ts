@@ -24,15 +24,38 @@ export type Strip = {
   text?: string;
   date?: string;
   shootDay?: number;
+  bannerKind?: 'unit' | 'schedule';
+  duration?: number;
 };
 export type Calendar = {
   prodStart: string;
   daysOff: number;
   specialDays: Record<string, string>;
-  events: { type: string; startDate: string; endDate: string; elements: string[]; note: string }[];
+  events: {
+    id?: string;
+    type: string;
+    startDate: string;
+    endDate: string;
+    elements: string[];
+    divisions?: string[];
+    note: string;
+    color?: string;
+  }[];
 };
-export type Segment = { type: string; calendar: Calendar; strips: Strip[] };
+export type LaneState = Pick<
+  Production,
+  'settings' | 'transport' | 'meeting' | 'divisionCalls' | 'availability' | 'archives' | 'decisions'
+> & { metaDays: Project['contents']['meta']['days'] };
+export type Segment = {
+  laneId?: string;
+  title?: string;
+  crewState?: LaneState;
+  type: string;
+  calendar: Calendar;
+  strips: Strip[];
+};
 export type Use = {
+  daily?: boolean;
   quantity: number;
   user: string;
   minutes: number;
@@ -81,7 +104,15 @@ export type DaySettings = {
   rest: number;
   change: number;
 };
-export type Travel = { locked: number | null; pickup: number | null; travel: number | null };
+export type Travel = {
+  locked: number | null;
+  pickup: number | null;
+  travel: number | null;
+  buffer?: number | null;
+  selfArrival?: number | null;
+  earlyReady?: boolean;
+};
+export type Zone = 'WIB' | 'WITA' | 'WIT';
 export type Details = {
   uses: Record<string, Use>;
   checks: Record<string, string>;
@@ -91,6 +122,19 @@ export type Details = {
 };
 export type Template = { paper: 'A4' | 'Letter'; compact: boolean; columns: string[] };
 export type Production = {
+  zone?: Zone;
+  activeLane?: string;
+  lockedIds?: string[];
+  codes?: Record<string, string>;
+  boards?: { lanes?: Segment[]; id: string; title: string; main: Segment; reserve: Segment }[];
+  references?: Record<string, string>;
+  links?: Record<string, string[]>;
+  dayRules?: Record<string, { hold: boolean; drop: boolean; gap: number }>;
+  sceneInfo?: Record<string, { pages?: string; screen: string; sunrise: string; sunset: string }>;
+  example?: boolean;
+  preparing?: boolean;
+  meeting?: Record<string, string>;
+  divisionCalls?: Record<string, number>;
   documents?: import('./evidence').Attachment[];
   version: 1;
   revision: number;
@@ -131,6 +175,7 @@ export type Project = {
     category: Record<
       string,
       {
+        id?: string;
         name: string;
         code?: string;
         allowHoldDays?: boolean;
@@ -148,7 +193,15 @@ export type Project = {
     };
     redflag: Record<
       string,
-      { elementId: string; startDate: string; endDate: string; flagType: string; note: string }
+      {
+        id?: string;
+        color?: string;
+        elementId: string;
+        startDate: string;
+        endDate: string;
+        flagType: string;
+        note: string;
+      }
     >;
     production?: Production;
   };
@@ -167,10 +220,21 @@ export const episode = (p: Project, s: Sheet) =>
     .replace(/^Episode /, '')
     .trim();
 export const minutes = (s: Sheet) => s.estHours * 60 + s.estMinutes;
+export function durationLabel(total: number) {
+  const m = Math.abs(total);
+  const hours = Math.floor(m / 60);
+  const rest = m % 60;
+  return (
+    (total < 0 ? '−' : '') +
+    [hours ? hours + ' jam' : '', rest || !hours ? rest + ' menit' : ''].filter(Boolean).join(' ')
+  );
+}
 export const fraction = (n: number) =>
   [n >= 8 ? Math.floor(n / 8) : '', n % 8 ? (n % 8) + '/8' : ''].filter(Boolean).join(' ') || '0';
 export const time = (n: number) =>
-  [Math.floor(n / 60) % 24, n % 60].map((x) => String(x).padStart(2, '0')).join(':');
+  [((Math.floor(n / 60) % 24) + 24) % 24, ((n % 60) + 60) % 60]
+    .map((x) => String(x).padStart(2, '0'))
+    .join(':');
 export const parse = (s: string) => {
   const [h, m] = s.split(':').map(Number);
   return h * 60 + m;
@@ -186,7 +250,9 @@ export function update(p: Doc, mutate: (next: Doc) => void) {
   mutate(next);
   prod(next).revision++;
   const rows = sheets(next),
-    keys = rows.map((sh) => episode(next, sh).toLowerCase() + '\0' + sh.scenes.trim().toLowerCase());
+    keys = rows.map(
+      (sh) => episode(next, sh).toLowerCase() + '\0' + sh.scenes.trim().toLowerCase(),
+    );
   if (rows.some((sh) => !sh.scenes.trim()) || new Set(keys).size !== keys.length)
     throw Error('Nomor kosong atau ganda dalam episode.');
   return next;
@@ -283,6 +349,9 @@ export function setUse(p: Doc, sid: Id, id: Id, use: Use) {
     throw Error('Periksa elemen, pemakai, jumlah dan durasi.');
   sh.elements[id] = true;
   prod(p).details[sid].uses[id] = use;
+  for (const related of prod(p).links?.[id] ?? []) {
+    if (!sh.elements[related]) setUse(p, sid, related, defaultUse(p, related));
+  }
 }
 export function checklist(p: Doc, sh: Sheet) {
   const d = prod(p).details[sh.id];
@@ -318,7 +387,8 @@ export function initialize(raw: Project): Doc {
       },
     };
   }
-  const zona = p.name === 'Zona Merah Season 2';
+  const zona = p.id === '1df7e103-7b7b-41a2-b1d5-f1d062fa9f0c' || prod(p).example;
+  if (zona && !raw.contents.production) prod(p).zone = 'WIB';
   for (const sh of sheets(p)) {
     const existing = prod(p).details[sh.id];
     const d = existing ?? blank();
@@ -344,4 +414,5 @@ export type Archive = {
   day: number;
   revision: number;
   docs: import('./outputs').Report[];
+  units?: { id: string; name: string; docs: import('./outputs').Report[] }[];
 };

@@ -6,6 +6,8 @@
 
 Gunakan Node.js 24 dan pnpm 12.21.0. Direktori `desktop/`, `server/` dan `spikes/m0/` masing-masing memakai `pnpm-lock.yaml`. Jalankan `pnpm install --frozen-lockfile` di paket yang diperlukan. Skrip `scripts/check-team.sh` dan `deploy/landing/build.sh` masih menggunakan npm untuk arsip eksternal monorepo lama yang memiliki `package-lock.json`.
 
+Pada CI HongFilms, pemasangan paket hanya membaca manifest dan lockfile sebelum direktori node_modules dipindahkan ke lingkungan tanpa jaringan. Desktop memakai `verifyDepsBeforeRun: warn` agar perbedaan pengaturan `allowBuilds` tetap terlihat tanpa memicu instalasi kedua saat build offline. Instalasi awal tetap memakai `--frozen-lockfile`.
+
 ## Font web
 
 Build Docker menyertakan `assets/fonts/Cousine-Regular.ttf` agar Vite dapat menyematkan font ke CSS. Lisensinya tersedia di `/assets/fonts/OFL.txt`. Untuk memeriksa rilis, buka Breakdown di browser dengan cache kosong dan pastikan Cousine dimuat tanpa respons 404.
@@ -14,6 +16,8 @@ Build Docker menyertakan `assets/fonts/Cousine-Regular.ttf` agar Vite dapat meny
 
 | Lingkungan | Yang ditemukan | Yang belum terbukti |
 |---|---|---|
+| Laporan web HongScript | [pdf-lib 1.17.1](../desktop/package.json) disertakan dalam bundel web dan HTML mandiri. | Menulis PDF dari kolom pratinjau tanpa mengunggah naskah. Menggunakan Helvetica dan kanvas lokal untuk teks yang tidak tersedia di WinAnsi. Desktop Tauri tetap memakai eksportir Rust. |
+| HongFilms AI | [Perintah lokal](../desktop/production/agentPlan.ts) dan [penulisan cerita](../server/hongAI.mjs) opsional dengan llama.cpp, Qwen3.5 0.8B atau DeepSeek R1 Distill Qwen 1.5B. | [Aktivasi dan lisensi](hongfilms-ai.md). Uji kapasitas dan mutu naskah di lingkungan tujuan sebelum peluncuran. |
 | Desktop HongScript | [Rust edisi 2024 dan eframe/egui 0.37](../Cargo.toml), serde, chrono, UUID, dialog berkas, ekspor PDF/CSV. [Mesin jadwal](../src/model.rs) dan [hitung hari](../src/schedule.rs) sudah ada. | UI Tauri tersedia untuk pilot. Proyek desktop memakai JSON lokal. Sinkronisasi tim diuji terpisah. |
 | Prototipe | [HTML, CSS dan JavaScript](prototipe/index.html) menggunakan ikon dan font lokal. [Uji browser](prototipe/uji.html) memeriksa 41 perilaku. | Pencarian berbasis aturan, catatan sementara dan satu hari contoh. Belum terhubung ke model atau proyek desktop. |
 | Repo saudara HongFilms | `apps/api` memakai Hono, Better Auth, Workers dan D1. `apps/sync` memakai Node, Hono, PostgreSQL 17 dan PowerSync. `apps/mobile` memakai Expo, React Native, SQLite dan Drizzle. | Keberadaan kode lokal tidak menjamin layanan siap produksi atau dukungan desktop. Lihat `docs/build-api.md`, `docs/build-sync.md` dan `HANDOFF.md` di repo tersebut. |

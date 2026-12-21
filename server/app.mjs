@@ -7,7 +7,7 @@ import { Pool } from 'pg';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
-import { model } from './qwen.mjs';
+import { hostedAgent } from './hongAI.mjs';
 import { initialize, sheets } from '../desktop/production/model.ts';
 import zona from '../desktop/production/zona.json' with { type: 'json' };
 import { permitted, search, approvedSources } from './rag.mjs';
@@ -62,6 +62,7 @@ const corpus = sources(
   example,
   sheets(example).map((s) => s.id),
 );
+const agent = hostedAgent(process.env.HONGFILMS_AI_ENABLED === '1');
 let busy = false;
 const server = createServer(async (req, res) => {
   const send = (code, data) => {
@@ -88,7 +89,7 @@ const server = createServer(async (req, res) => {
         name: session?.user.name || null,
         email: session?.user.email || null,
         account: user || null,
-        model,
+        ai: agent.enabled,
       });
     const localExample =
       path === '/api/example' &&
@@ -100,11 +101,14 @@ const server = createServer(async (req, res) => {
     )
       return send(403, { error: 'Permintaan tidak diizinkan.' });
     if (!user && path !== '/api/example') return send(401, { error: 'Masuk dahulu.' });
+    if (path === '/api/hongfilms-ai' && !agent.enabled)
+      return send(503, { error: 'Fitur belum aktif.' });
     let body = '';
     req.setEncoding('utf8');
     for await (const chunk of req) {
       body += chunk;
-      if (body.length > 8000000) return send(413, { error: 'Berkas terlalu besar.' });
+      if (body.length > (path === '/api/hongfilms-ai' ? 13000 : 8000000))
+        return send(413, { error: 'Berkas terlalu besar.' });
     }
     let data;
     try {
@@ -114,6 +118,13 @@ const server = createServer(async (req, res) => {
     }
     if (!data || typeof data !== 'object' || Array.isArray(data))
       return send(400, { error: 'Format tidak sesuai.' });
+    if (path === '/api/hongfilms-ai') {
+      const stop = new AbortController();
+      res.once('close', () => stop.abort());
+      const [code, result] = await agent.run(user, data, stop.signal);
+      if (!res.destroyed) send(code, result);
+      return;
+    }
     if (path === '/api/team') {
       const [code, result] = await team(pool, session.user, data);
       return send(code, result);
@@ -137,7 +148,7 @@ const server = createServer(async (req, res) => {
       }
       busy = true;
       try {
-        const result = await search(question, refs);
+        const { model: _model, method: _method, ...result } = await search(question, refs);
         if (path === '/api/example' && result.quote) samples.set(question, result);
         return send(200, result);
       } finally {

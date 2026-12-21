@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useState, useLayoutEffect, useRef } from 'react';
 import { name, prod, sheet, type Doc } from './model';
 import { days, board, conflicts } from './schedule';
 import { blockers, preview, propose, publish, type Proposal, type Operation } from './revisions';
 import { Preview, output } from './Documents';
-import { type Scene, type View } from '../data';
+import { date as formatDate, type Scene, type View } from '../data';
+function destination(p: Doc, id: string) {
+  const cal = days(p),
+    d = cal.list.find((x) => x.ids.includes(id));
+  return d ? 'Hari ' + d.day : cal.reserve.includes(id) ? 'Cadangan' : 'Belum terjadwal';
+}
 export function ReviewPanel({
   p,
   proposal,
@@ -15,48 +20,94 @@ export function ReviewPanel({
   apply: (p: Doc) => void;
   cancel: () => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.closest('.popup')?.scrollTo(0, 0);
+  }, [proposal.id]);
   let result;
   try {
-    result = preview(p, proposal);
+    result = preview(p, proposal, true, 'schedule');
   } catch (err) {
     return (
       <div className="summary">
         <p role="alert">{err instanceof Error ? err.message : String(err)}</p>
-        <button onClick={cancel}>Kembali</button>
+        <button
+          aria-description="Kembali ke papan untuk mengoreksi usulan yang belum bisa diterapkan."
+          onClick={cancel}
+        >
+          Kembali
+        </button>
       </div>
     );
   }
   return (
     <section className="board">
-      <h3>Periksa sebelum menerapkan</h3>
+      <h3 ref={heading} tabIndex={-1}>
+        Periksa sebelum menerapkan
+      </h3>
       <p className="desc">
-        Draf {proposal.version} · Hari cerita dan urutan naskah tetap. Call sheet, continuity, rekap
-        departemen dan jadwal esok ikut dihitung ulang.
+        Draf {proposal.version} · Periksa tanggal, urutan syuting, dan pemain yang terdampak. Urutan
+        di naskah tetap sama.
       </p>
+      {['sort', 'restore', 'join', 'break', 'auto', 'calendar'].includes(proposal.op.kind) && (
+        <p className="summary">Periksa kembali jam mulai dan akhir setelah menerapkan perubahan.</p>
+      )}
+      {proposal.op.kind === 'move' && (
+        <h2>
+          {sheet(p, proposal.op.sid).scenes} · {destination(p, proposal.op.sid)} →{' '}
+          {destination(result.next, proposal.op.sid)}
+        </h2>
+      )}
       {result.diffs.map((d) => (
         <div key={d.day} className="meta">
-          <h3>{d.day ? 'Hari ' + d.day : 'Strip'}</h3>
-          <div className="grid2">
-            <div className="summary">
-              <small>Saat ini</small>
-              <p>{d.before}</p>
+          <h3>
+            {d.day
+              ? 'Hari ' + d.day + ' · ' + formatDate(days(result.next).list[d.day - 1].date)
+              : 'Strip'}
+          </h3>
+          {d.changes.map((line, i) => (
+            <p className="review-change" key={i}>
+              {line}
+            </p>
+          ))}
+          <details>
+            <summary aria-description="Buka atau lipat perbandingan jadwal saat ini dengan usulan.">
+              Lihat perbandingan lengkap
+            </summary>
+            <div className="grid2">
+              <div className="summary">
+                <small>Saat ini</small>
+                <p>{d.before}</p>
+              </div>
+              <div className="summary changed">
+                <small>Usulan</small>
+                <p>{d.after}</p>
+              </div>
             </div>
-            <div className="summary changed">
-              <small>Usulan</small>
-              <p>{d.after}</p>
-            </div>
-          </div>
-          <p>{d.players}</p>
+          </details>
           {d.notes.map((n, i) => (
-            <p role="alert" key={i}>
+            <p
+              className={
+                'review-note ' +
+                (n.startsWith('Selesai') ? 'resolved' : n.startsWith('Baru') ? 'new' : '')
+              }
+              key={i}
+            >
               {n}
             </p>
           ))}
         </div>
       ))}
       <div className="actions end">
-        <button onClick={cancel}>Batal</button>
-        <button className="solid" onClick={() => apply(preview(p, proposal).next)}>
+        <button aria-description="Tutup pratinjau dan pertahankan jadwal semula." onClick={cancel}>
+          Batal
+        </button>
+        <button
+          aria-description="Periksa kendala sebelum menerapkan usulan. Perubahan tersimpan otomatis di draf aktif."
+          className="solid"
+          onClick={() => apply(preview(p, proposal, true, 'schedule').next)}
+        >
           Terapkan ke draf
         </button>
       </div>
@@ -85,9 +136,15 @@ export function Board({
     [archive, read] = useState(''),
     [index, page] = useState(0);
   const [feedback, say] = useState('');
-  const [day, choose] = useState(initial?.op.kind === 'date' ? initial.op.day : active.slot?.day || 1);
+  const [day, choose] = useState(
+    initial?.op.kind === 'date' ? initial.op.day : active.slot?.day || 1,
+  );
   const d = calendar.list.find((x) => x.day === day);
-  const [target, date] = useState(initial?.op.kind === 'date' ? initial.op.date : d?.date || '');
+  const [target, date] = useState(
+    initial?.op.kind === 'date'
+      ? initial.op.date
+      : d?.date || main.calendar.prodStart.replace(/^(....)(..)(..)$/, '$1-$2-$3'),
+  );
   const source = pr.archives?.find((x) => x.id === archive);
   const request = (op: Operation) => set(propose(p, op));
   if (pending)
@@ -184,6 +241,22 @@ export function Board({
         Pilih strip, lalu pindah lewat tombol, seret atau Alt + panah atas/bawah. Perubahan selalu
         ditinjau dahulu.
       </p>
+      {!d && calendar.unscheduled.length > 0 && (
+        <div className="summary">
+          <label>
+            Tanggal syuting pertama
+            <input type="date" value={target} onChange={(e) => date(e.target.value)} />
+          </label>
+          <p>Masukkan semua adegan sampai {sheet(p, selected).scenes} ke Hari 1.</p>
+          <button
+            className="solid"
+            disabled={!calendar.unscheduled.includes(selected) || !target}
+            onClick={() => request({ kind: 'break', sid: selected, start: target || undefined })}
+          >
+            Tinjau Hari 1
+          </button>
+        </div>
+      )}
       {d && (
         <>
           <div className="actions">
@@ -197,7 +270,7 @@ export function Board({
             >
               {calendar.list.map((x) => (
                 <option key={x.day} value={x.day}>
-                  Hari {x.day} · {x.date}
+                  Hari {x.day} · {formatDate(x.date)}
                 </option>
               ))}
             </select>
@@ -228,8 +301,8 @@ export function Board({
           <details>
             <summary>Tetapkan atau lihat arsip revisi</summary>
             <p className="desc">
-              Salinan lokal untuk hari {day}. Tidak ada pesan yang dikirim. Koreksi dilakukan pada draf
-              berikutnya.
+              Salinan lokal untuk hari {day}. Tidak ada pesan yang dikirim. Koreksi dilakukan pada
+              draf berikutnya.
             </p>
             {blockers(p, day).map((m, i) => (
               <p key={i} role="alert">
@@ -253,7 +326,7 @@ export function Board({
       )}
       {calendar.list.map((x) => (
         <div key={x.day}>
-          {group(x.ids, 'Hari ' + x.day + ' · ' + x.date, x.boundary)}
+          {group(x.ids, 'Hari ' + x.day + ' · ' + formatDate(x.date), x.boundary)}
           {conflicts(p, x.day).map((c, i) => (
             <button
               key={i}

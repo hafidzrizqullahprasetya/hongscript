@@ -23,6 +23,8 @@ services:
       db:
         condition: service_healthy
     environment:
+      HONGFILMS_AI_ENGINE: ${HONGFILMS_AI_ENGINE:-qwen}
+      HONGFILMS_AI_ENABLED: ${HONGFILMS_AI_ENABLED:-0}
       PUBLIC_ORIGIN: https://script.hongfilms.com
     env_file:
       - path: /home/hafidzprasetya/.local/share/hongscript/oauth.env
@@ -35,6 +37,26 @@ services:
       interval: 10s
       timeout: 5s
       retries: 8
+    networks: [default, ai]
+  inference:
+    profiles: [hongfilms-ai]
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:1643806f19c11bb7fbc84716d09ca3a7ee66b39b944e53d05e84e7e8d04340c6
+    restart: unless-stopped
+    networks: [ai]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 3g
+    cpus: 3
+    volumes:
+      - type: bind
+        source: ${HONGFILMS_AI_DIR:-/home/hafidzprasetya/.local/share/hongscript/ai}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["-m", "/models/hongfilms-${HONGFILMS_AI_ENGINE:-qwen}.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "1", "-t", "3", "--no-webui", "--log-disable"]
   web:
     build:
       context: ..
@@ -45,5 +67,8 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8587:80"
+networks:
+  ai:
+    internal: true
 volumes:
   data:

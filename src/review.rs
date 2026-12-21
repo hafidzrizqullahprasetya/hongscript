@@ -252,6 +252,46 @@ mod tests {
     use super::*;
     use crate::project::load_project as load_file;
     #[test]
+    fn lane_crew_and_banner_survive_save_backup_and_reopen() {
+        let dir = std::env::temp_dir().join(new_id());
+        fs::create_dir(&dir).unwrap();
+        let file = dir.join("project.json");
+        let sample = sample::zona_merah();
+        project::save(&file, &sample, true).unwrap();
+        let mut source = serde_json::to_value(&sample).unwrap();
+        let board = sample.contents.stripboard.keys().next().unwrap();
+        let lane = serde_json::json!({
+            "laneId": "unit-2", "title": "Unit 2", "type": "normal",
+            "crewState": {"settings": {}, "archives": [], "metaDays": {"1":{"note":"Drone"}}},
+            "calendar": {"prodStart":"20261026","daysOff":96,"specialDays":{},"events":[
+                {"id":"brief", "type":"meeting", "startDate":"20261026","endDate":"20261026",
+                 "note":"Rapat", "eventName":"", "color":"", "elements":[], "divisions":["Kamera"]}
+            ]},
+            "strips": [
+                {"id":"move","type":"banner","text":"Pindah","bannerKind":"schedule","duration":30},
+                {"id":"unit","type":"banner","text":"Tim","bannerKind":"unit","duration":0}
+            ]
+        });
+        let segments = &mut source["contents"]["stripboard"][board]["segments"];
+        segments.as_array_mut().unwrap().push(lane.clone());
+        let review = Review::parse(serde_json::to_vec(&source).unwrap(), None).unwrap();
+        assert!(review.issues.is_empty(), "{:?}", review.issues);
+        project::save(&file, &review.project, false).unwrap();
+        let reopened = load_file(&file).unwrap();
+        project::save(&file, &reopened, false).unwrap();
+        for path in [file.clone(), project::companion(&file, "bak")] {
+            let saved = Review::read(Some(path)).unwrap();
+            assert!(saved.issues.is_empty(), "{:?}", saved.issues);
+            let value = serde_json::to_value(saved.project).unwrap();
+            let last = value["contents"]["stripboard"][board]["segments"]
+                .as_array().unwrap().last().unwrap();
+            for key in ["laneId", "title", "crewState", "calendar", "strips"] {
+                assert_eq!(last[key], lane[key]);
+            }
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
     fn m1_review_episodes_reimport_and_mismatches() {
         let dir = std::env::temp_dir().join(new_id());
         fs::create_dir(&dir).unwrap();

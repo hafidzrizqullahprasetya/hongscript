@@ -415,6 +415,13 @@ pub struct Segment {
     pub kind: String,
     pub strips: Vec<Strip>,
     pub calendar: Calendar,
+    #[serde(rename = "laneId", skip_serializing_if = "Option::is_none")]
+    pub lane_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    // The web scheduler owns the per-lane copy of production settings and archives.
+    #[serde(rename = "crewState", skip_serializing_if = "Option::is_none")]
+    pub crew_state: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 impl Segment {
@@ -434,6 +441,10 @@ pub struct Strip {
     pub sheet: String,
     #[serde(skip_serializing_if = "String::is_empty", deserialize_with = "de_string")]
     pub text: String,
+    #[serde(rename = "bannerKind", skip_serializing_if = "Option::is_none")]
+    pub banner_kind: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration: Option<u16>,
     #[serde(rename = "estHours", skip_serializing_if = "is_zero", deserialize_with = "de_i64")]
     pub est_hours: i64,
     #[serde(rename = "estMinutes", skip_serializing_if = "is_zero", deserialize_with = "de_i64")]
@@ -519,6 +530,8 @@ pub struct Event {
     #[serde(deserialize_with = "de_string")]
     pub color: String,
     pub elements: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub divisions: Option<Vec<String>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug)]

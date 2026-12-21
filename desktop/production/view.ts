@@ -9,12 +9,13 @@ import {
   members,
   fraction,
 } from './model.ts';
-import { days, slots, calls, dailyWork } from './schedule.ts';
+import { board, days, slots, calls, dailyWork } from './schedule.ts';
 import { seedCues } from './continuity.ts';
 import type { View, Scene, Call } from '../data.ts';
 export function hydrate(v: View, source: Project) {
   const doc = initialize(source);
   if (!source.contents.production) seedCues(doc);
+  if (v.key === 'zona' || v.key === 'volatile') prod(doc).example = true;
   return reflect(v, doc);
 }
 export function reflect(v: View, doc: Doc): View {
@@ -32,7 +33,15 @@ export function reflect(v: View, doc: Doc): View {
       cast: calls(doc, day),
     };
   });
-  const order = [...calendar.list.flatMap((d) => d.ids), ...calendar.unscheduled, ...calendar.reserve];
+  const order = [
+    ...calendar.list.flatMap((d) => d.ids),
+    ...calendar.unscheduled,
+    ...calendar.reserve,
+  ];
+  const { main, lanes } = board(doc);
+  const elsewhere = new Set(
+    lanes.filter((l) => l !== main).flatMap((l) => l.strips.map((st) => st.sheet)),
+  );
   const scenes = sheets(doc)
     .map((sh) => {
       const d = prod(doc).details[sh.id];
@@ -62,7 +71,9 @@ export function reflect(v: View, doc: Doc): View {
         minutes: minutes(sh),
         pages: fraction(sh.eigths),
         set: name(doc, sh.set),
-        time: name(doc, sh.dayNight),
+        time:
+          ({ Night: 'Malam', Day: 'Siang' } as Record<string, string>)[name(doc, sh.dayNight)] ||
+          name(doc, sh.dayNight),
         story: name(doc, sh.scriptDay),
         ie: name(doc, sh.intExt),
         place: name(doc, sh.location),
@@ -75,6 +86,10 @@ export function reflect(v: View, doc: Doc): View {
         slot: timed.get(sh.id) ?? null,
       };
     })
-    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    .sort(
+      (a, b) =>
+        (elsewhere.has(a.id) ? Infinity : order.indexOf(a.id)) -
+        (elsewhere.has(b.id) ? Infinity : order.indexOf(b.id)),
+    );
   return { ...v, name: doc.name, source: doc, scenes, calls: all, ...dailyWork(doc) };
 }

@@ -1,6 +1,12 @@
 export function configureWeb() {
   document.documentElement.dataset.surface = 'web';
-  if (!['http:', 'https:'].includes(location.protocol) || !('serviceWorker' in navigator)) return;
+  if (
+    document.querySelector('meta[name="hongfilms-ai"]') ||
+    import.meta.env.DEV ||
+    !['http:', 'https:'].includes(location.protocol) ||
+    !('serviceWorker' in navigator)
+  )
+    return;
   void navigator.serviceWorker.register('./offline.js').catch(() => {});
 }
 import type { Project } from '../../production/model';
@@ -58,18 +64,13 @@ export const getProject = (key: string) =>
     const read = s.get(key);
     read.onsuccess = () => done(read.result);
   });
-export const writeProject = (key: string, value: Project, draft = false) =>
+export const writeProject = (key: string, value: Project) =>
   transaction<void>(true, (s, done) => {
     const read = s.get(key);
     read.onsuccess = () => {
-      if (draft) {
-        if (JSON.stringify(read.result) === JSON.stringify(value)) s.delete('draft:' + key);
-        else s.put(value, 'draft:' + key);
-      } else {
-        if (read.result) s.put(read.result, 'bak:' + key);
-        s.put(value, key);
-        s.delete('draft:' + key);
-      }
+      // Keep legacy draft: entries available if recovery was postponed.
+      if (read.result) s.put(read.result, 'bak:' + key);
+      s.put(value, key);
       done();
     };
   });

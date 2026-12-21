@@ -1,5 +1,8 @@
-import { detach, element } from './projects';
+import { readDuration, ShootDuration } from './ShootDuration';
+import { detach, element, setSceneCast, setSceneEpisode } from './projects';
 import { useState } from 'react';
+import { FormActions } from './Modal';
+import { SceneFields } from './SceneFields';
 import {
   type Doc,
   type Part,
@@ -8,6 +11,7 @@ import {
   sheet,
   castIds,
   minutes,
+  durationLabel,
   split,
   checklist,
   setUse,
@@ -31,7 +35,8 @@ export function Split({ p, id, change }: EditorProps) {
       set: s.set,
     })),
   );
-  const patch = (i: number, x: Partial<Part>) => set(rows.map((r, j) => (i === j ? { ...r, ...x } : r)));
+  const patch = (i: number, x: Partial<Part>) =>
+    set(rows.map((r, j) => (i === j ? { ...r, ...x } : r)));
   return (
     <form
       onSubmit={(e) => {
@@ -48,14 +53,25 @@ export function Split({ p, id, change }: EditorProps) {
       </p>
       {rows.map((r, i) => (
         <section className="meta" key={i}>
+          <h3>
+            Bagian {i + 1} <small>dari {rows.length}</small>
+          </h3>
           <div className="grid3">
             <label>
               Nomor
-              <input required value={r.no} onChange={(e) => patch(i, { no: e.target.value })} />
+              <input
+                data-example={['12', '12A', '12B'][i]}
+                aria-description="Gunakan nomor unik untuk tiap bagian agar kru dapat membedakannya di papan."
+                required
+                value={r.no}
+                onChange={(e) => patch(i, { no: e.target.value })}
+              />
             </label>
             <label>
               Halaman dalam 1/8
               <input
+                data-example="4 untuk setengah halaman"
+                aria-description="Tulis panjang bagian dalam satuan seperdelapan halaman. Angka 8 berarti satu halaman."
                 type="number"
                 min={0}
                 required
@@ -63,21 +79,20 @@ export function Split({ p, id, change }: EditorProps) {
                 onChange={(e) => patch(i, { eighths: +e.target.value })}
               />
             </label>
-            <label>
-              Menit
-              <input
-                type="number"
-                min={1}
-                max={1440}
-                required
-                value={r.minutes}
-                onChange={(e) => patch(i, { minutes: +e.target.value })}
-              />
-            </label>
+            <ShootDuration
+              title={'Estimasi bagian ' + (i + 1)}
+              initial={r.minutes}
+              onTotal={(value) => patch(i, { minutes: value })}
+            />
           </div>
           <label>
             Set
-            <select value={r.set} onChange={(e) => patch(i, { set: e.target.value })}>
+            <select
+              data-example="Dapur"
+              aria-description="Pilih tempat cerita untuk bagian adegan ini."
+              value={r.set}
+              onChange={(e) => patch(i, { set: e.target.value })}
+            >
               {Object.values(p.contents.element)
                 .filter((el) => category(p, el.id)?.code === 'set')
                 .map((el) => (
@@ -91,10 +106,14 @@ export function Split({ p, id, change }: EditorProps) {
             {cast.map((k) => (
               <label className="inline" key={k}>
                 <input
+                  data-example="Kosongkan jika pemain baru muncul di bagian berikutnya."
+                  aria-description="Centang pemain yang muncul pada bagian ini."
                   type="checkbox"
                   checked={r.cast.includes(k)}
                   onChange={(e) =>
-                    patch(i, { cast: e.target.checked ? [...r.cast, k] : r.cast.filter((x) => x !== k) })
+                    patch(i, {
+                      cast: e.target.checked ? [...r.cast, k] : r.cast.filter((x) => x !== k),
+                    })
                   }
                 />
                 {name(p, k)}
@@ -105,9 +124,14 @@ export function Split({ p, id, change }: EditorProps) {
       ))}
       <p className="desc">
         Selisih total {rows.reduce((n, r) => n + r.eighths, 0) - s.eigths}/8 halaman ·{' '}
-        {rows.reduce((n, r) => n + r.minutes, 0) - minutes(s)} menit
+        {durationLabel(rows.reduce((n, r) => n + r.minutes, 0) - minutes(s))}
       </p>
-      <button className="solid next">Terapkan pemecahan</button>
+      <button
+        aria-description="Bagi adegan menjadi tiga bagian. Periksa total durasi, halaman dan pemain terlebih dahulu."
+        className="solid next"
+      >
+        Terapkan pemecahan
+      </button>
     </form>
   );
 }
@@ -125,7 +149,7 @@ export function Details({ p, id, change }: EditorProps) {
   return (
     <>
       <p className="desc">
-        Scene {sh.scenes} · {name(p, sh.set)}
+        Adegan {sh.scenes} · {name(p, sh.set)}
       </p>
       <form
         onSubmit={(e) => {
@@ -133,10 +157,6 @@ export function Details({ p, id, change }: EditorProps) {
           const data = new FormData(e.currentTarget);
           const field = (k: string) => String(data.get(k) || '').trim();
           change((q) => {
-            const detail = prod(q).details[id];
-            detail.private = field('private');
-            detail.shared = field('shared');
-            for (const [k, v] of data) if (k.startsWith('check.')) detail.checks[k.slice(6)] = String(v);
             if (key && !field('include') && sh.elements[key]) detach(q, sheet(q, id), key);
             if (key && field('include')) {
               const people = field('people')
@@ -150,16 +170,22 @@ export function Details({ p, id, change }: EditorProps) {
                 department: field('department'),
                 minutes: +field('minutes'),
                 condition: field('condition'),
+                daily: field('daily') === 'on',
                 quantity: +field('qty'),
                 people,
               });
             }
-          }, 'Rincian scene diperbarui.');
+          }, 'Pemakaian elemen diperbarui.');
         }}
       >
         <label>
           Elemen bersama
-          <select value={key} onChange={(e) => choose(e.target.value)}>
+          <select
+            data-example="Kamera"
+            aria-description="Tanda • berarti sudah dipakai, + berarti bisa ditambahkan. Jumlah dan centang harian juga tampil di Jumlah harian."
+            value={key}
+            onChange={(e) => choose(e.target.value)}
+          >
             {options
               .sort((a, b) => Number(!!sh.elements[b.id]) - Number(!!sh.elements[a.id]))
               .map((el) => (
@@ -173,17 +199,47 @@ export function Details({ p, id, change }: EditorProps) {
         {key && u && (
           <section key={key}>
             <label className="inline">
-              <input type="checkbox" name="include" defaultChecked={!!sh.elements[key]} />
+              <input
+                data-example="Centang bila barang dibawa ke set."
+                aria-description="Centang agar kebutuhan terhubung ke adegan ini. Lepas centang lalu simpan untuk mengeluarkannya dari adegan."
+                type="checkbox"
+                name="include"
+                defaultChecked={!!sh.elements[key]}
+              />
               Gunakan rincian ini di {sh.scenes}
             </label>
+            <label className="inline">
+              <input
+                data-example="Dua adegan memakai mobil yang sama, hitung sekali."
+                aria-description="Matikan bila orang atau barang yang sama sudah dihitung di adegan lain pada hari itu."
+                type="checkbox"
+                name="daily"
+                defaultChecked={u.daily !== false}
+              />
+              Hitung dalam total harian
+            </label>
+            <p className="desc">
+              Matikan jika orang atau barang yang sama sudah dihitung di adegan lain hari ini.
+              Periksa lagi setelah pindah hari.
+            </p>
             <div className="grid3">
               <label>
                 Jumlah
-                <input type="number" name="qty" min={1} required defaultValue={u.quantity} />
+                <input
+                  data-example="3 untuk tiga kursi"
+                  aria-description="Catat berapa orang atau barang yang diperlukan."
+                  type="number"
+                  name="qty"
+                  min={1}
+                  required
+                  defaultValue={u.quantity}
+                />
               </label>
               <label>
                 Durasi (menit)
                 <input
+                  data-example="45 untuk 45 menit"
+                  aria-description="Pilih Pemakai. Durasi di adegan pertamanya hari itu dipakai untuk mengecek waktu persiapan. Jam panggilan tidak otomatis maju."
                   type="number"
                   min={0}
                   max={1440}
@@ -194,7 +250,12 @@ export function Details({ p, id, change }: EditorProps) {
               </label>
               <label>
                 Pemakai
-                <select name="user" defaultValue={u.user}>
+                <select
+                  data-example="Bersama untuk barang yang dipakai bergantian"
+                  aria-description="Tentukan pemain yang menggunakan barang, atau pilih Bersama."
+                  name="user"
+                  defaultValue={u.user}
+                >
                   <option value="">Bersama</option>
                   {cast.map((k) => (
                     <option key={k} value={k}>
@@ -207,55 +268,54 @@ export function Details({ p, id, change }: EditorProps) {
             <div className="grid2">
               <label>
                 Divisi
-                <input name="department" required defaultValue={u.department} list="departments" />
+                <input
+                  data-example="Tata artistik"
+                  aria-description="Catat divisi yang harus menyiapkan kebutuhan ini."
+                  name="department"
+                  required
+                  defaultValue={u.department}
+                  list="departments"
+                />
               </label>
               <datalist id="departments">
-                {checklist(p, sh).map((c) => (
-                  <option key={c.label}>{c.label}</option>
-                ))}
+                {checklist(p, sh)
+                  .sort(
+                    (a, b) =>
+                      Number(b.status === 'Sudah diisi') - Number(a.status === 'Sudah diisi'),
+                  )
+                  .map((c) => (
+                    <option key={c.label}>{c.label}</option>
+                  ))}
               </datalist>
               <label>
                 Kondisi
-                <input name="condition" defaultValue={u.condition} />
+                <input
+                  data-example="Baju basah setelah hujan"
+                  aria-description="Misalnya, tulis “basah” agar kondisi properti konsisten antaradegan."
+                  name="condition"
+                  defaultValue={u.condition}
+                />
               </label>
             </div>
             {u.department === 'Figuran' && (
               <label>
                 ID figuran, pisahkan dengan koma
-                <input name="people" defaultValue={u.people?.join(', ')} />
+                <input
+                  data-example="F01, F02 untuk dua figuran"
+                  aria-description="Pisahkan identitas figuran dengan koma agar orang yang sama bisa dikenali."
+                  name="people"
+                  defaultValue={u.people?.join(', ')}
+                />
               </label>
             )}
           </section>
         )}
-        <label>
-          Instruksi lintas divisi
-          <textarea
-            defaultValue={d.shared}
-            name="shared"
-            placeholder="Misalnya, hindari warna hijau saat memakai green screen."
-          />
-        </label>
-        <label>
-          Pribadi · hanya di berkas kerja
-          <textarea name="private" defaultValue={d.private} />
-        </label>
-        <details>
-          <summary>Pemeriksaan per divisi</summary>
-          {checklist(p, sh).map((c) => (
-            <div key={c.label} className="line checkrow">
-              <span>{c.label}</span>
-              {c.status === 'Sudah diisi' ? (
-                <b>{c.status}</b>
-              ) : (
-                <select aria-label={c.label} name={'check.' + c.label} defaultValue={c.status}>
-                  <option>Belum diperiksa</option>
-                  <option>Tidak diperlukan</option>
-                </select>
-              )}
-            </div>
-          ))}
-        </details>
-        <button className="solid next">Terapkan pada scene ini</button>
+        <button
+          aria-description="Terapkan rincian kebutuhan ke adegan ini. Periksa jumlahnya di laporan."
+          className="solid next"
+        >
+          Simpan pemakaian
+        </button>
       </form>
     </>
   );
@@ -264,10 +324,14 @@ export function SceneEdit({ p, id, change }: EditorProps) {
   const sh = sheet(p, id);
   return (
     <form
+      className="hs-compose"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
         change((q) => {
+          const row = sheet(q, id);
+          setSceneEpisode(q, row, String(data.get('sequence') || ''));
+          setSceneCast(q, row, String(data.get('players') || ''));
           edit(
             q,
             id,
@@ -275,81 +339,22 @@ export function SceneEdit({ p, id, change }: EditorProps) {
             String(data.get('synopsis')),
             String(data.get('comments')),
           );
-          const row = sheet(q, id),
-            min = Number(data.get('minutes'));
-          row.eigths = Number(data.get('eighths'));
+          const min = readDuration(data);
+          row.eigths = Number(data.get('pages')) * 8 + Number(data.get('part'));
           row.estHours = Math.floor(min / 60);
           row.estMinutes = min % 60;
-          row.unit = String(data.get('unit'));
-          for (const k of ['set', 'location', 'scriptDay', 'intExt', 'dayNight'] as const) {
+          for (const k of ['set', 'location', 'scriptDay', 'intExt', 'dayNight', 'unit'] as const) {
             const group = Object.entries(q.contents.category).find(([, c]) => c.code === k)?.[0];
             const label = String(data.get(k) || '').trim();
-            if (group && label) row[k] = element(q, group, label);
+            if (group && label !== name(q, row[k])) row[k] = label ? element(q, group, label) : '';
           }
         }, 'Perubahan diterapkan pada draf.');
       }}
     >
-      <p className="desc">
-        {name(p, sh.sequence)} · {name(p, sh.set)}
-      </p>
-      <div className="grid3">
-        <label>
-          Nomor scene
-          <input required name="no" defaultValue={sh.scenes} />
-        </label>
-        <label>
-          Halaman dalam 1/8
-          <input required type="number" name="eighths" min={0} defaultValue={sh.eigths} />
-        </label>
-        <label>
-          Estimasi (menit)
-          <input type="number" required name="minutes" min={1} max={1440} defaultValue={minutes(sh)} />
-        </label>
+      <div className="hs-form-body">
+        <SceneFields p={p} current={sh} editing />
       </div>
-      <div className="grid2">
-        {(
-          [
-            ['set', 'Set'],
-            ['location', 'Lokasi syuting'],
-            ['scriptDay', 'Hari cerita'],
-            ['intExt', 'INT / EXT'],
-            ['dayNight', 'Waktu cerita'],
-          ] as const
-        ).map(([k, label]) => (
-          <label key={k}>
-            {label}
-            <input name={k} list={'options-' + k} defaultValue={name(p, sh[k])} />
-            <datalist id={'options-' + k}>
-              {Object.values(p.contents.element)
-                .filter((x) => category(p, x.id).code === k)
-                .map((x) => (
-                  <option key={x.id} value={x.name} />
-                ))}
-            </datalist>
-          </label>
-        ))}
-      </div>
-      <label>
-        Unit
-        <select name="unit" defaultValue={sh.unit}>
-          {Object.values(p.contents.element)
-            .filter((el) => category(p, el.id)?.code === 'unit')
-            .map((el) => (
-              <option key={el.id} value={el.id}>
-                {el.name}
-              </option>
-            ))}
-        </select>
-      </label>
-      <label>
-        Sinopsis
-        <textarea name="synopsis" rows={3} defaultValue={sh.synopsis} />
-      </label>
-      <label>
-        Catatan continuity
-        <textarea name="comments" rows={3} defaultValue={sh.comments} />
-      </label>
-      <button className="solid">Terapkan</button>
+      <FormActions label="Terapkan" edit />
     </form>
   );
 }
