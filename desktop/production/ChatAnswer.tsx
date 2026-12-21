@@ -109,7 +109,7 @@ export function ChatAnswer({
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [typing, length, times, onDone]);
+  }, [animate, typing, length, times, onDone]);
   const visible = typing ? end : length;
   const body = (
     <div className="hai-answer">

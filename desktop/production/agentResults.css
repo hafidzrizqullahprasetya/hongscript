@@ -1,0 +1,397 @@
+/* Tanya HongFilms tactile result surfaces: execution trail, choices, preview card, quick form & auth gate.
+ * Consumes shared skeuomorphic tokens from skeuomorphic.css. */
+
+@media screen {
+  /* Execution trail (Hermes-style step indicator) */
+  .hai-panel .hai-trail {
+    min-width: 0;
+    margin: 0;
+    padding: 7px 10px;
+    background: var(--sk-well);
+    border: 1px solid var(--sk-border);
+    border-radius: 10px;
+    box-shadow: var(--sk-shadow-inset);
+    color: var(--sk-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .hai-panel .hai-trail summary {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-weight: 600;
+    list-style: none;
+    padding: 1px 0;
+    color: var(--sk-muted);
+  }
+  .hai-panel .hai-trail summary::-webkit-details-marker {
+    display: none;
+  }
+  .hai-panel .hai-trail[open] summary svg {
+    transform: rotate(90deg);
+  }
+  .hai-panel .hai-steps {
+    border-left: 1.5px solid #c7cbd6;
+    padding: 2px 0 2px 11px;
+    margin: 5px 0 2px 6px;
+    display: grid;
+    gap: 6px;
+  }
+  .hai-panel .hai-steps > div {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }
+  .hai-panel .hai-steps span {
+    overflow-wrap: anywhere;
+  }
+  .hai-panel .hai-steps svg {
+    flex: none;
+    height: 15px;
+    width: 15px;
+    margin-top: 2px;
+    color: inherit;
+  }
+  .hai-panel .hai-steps .hai-current {
+    color: var(--sk-ink);
+    font-weight: 600;
+  }
+  .hai-panel .hai-current svg {
+    color: var(--sk-accent);
+  }
+
+  /* Active running bar */
+  .hai-panel .hai-wait {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 11px;
+    background: linear-gradient(180deg, #ffffff 0%, #f4f5f8 100%);
+    border: 1px solid var(--sk-border);
+    border-radius: 10px;
+    box-shadow: var(--sk-bevel), var(--sk-shadow-control);
+    color: var(--sk-muted);
+    font-size: 13px;
+  }
+  .hai-panel .hai-wait .hai-dots {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: 2px;
+  }
+  .hai-panel .hai-dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--sk-accent);
+    display: block;
+  }
+  .hai-panel .hai-wait button {
+    margin-left: auto;
+    flex-shrink: 0;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 580;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--sk-ink);
+    background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+    border: 1px solid var(--sk-border);
+    box-shadow: var(--sk-bevel), 0 1px 2px rgba(20, 22, 32, 0.06);
+  }
+  .hai-panel .hai-wait button:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #fcf1f3 100%);
+    border-color: var(--sk-accent-edge);
+    color: var(--sk-accent-bot);
+  }
+  .hai-panel .hai-wait button:active {
+    transform: translateY(1px);
+    box-shadow: var(--sk-shadow-press);
+  }
+
+  /* Quick choice chips */
+  .hai-panel .hai-choices {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .hai-panel .hai-choices button {
+    border: 1px solid var(--sk-border);
+    border-radius: 9px;
+    padding: 7px 11px;
+    background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+    box-shadow: var(--sk-bevel), var(--sk-shadow-control);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 540;
+    color: var(--sk-ink);
+    min-height: 38px;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease;
+  }
+  .hai-panel .hai-choices button:hover,
+  .hai-panel .hai-choices button:focus-visible {
+    border-color: var(--sk-accent-edge);
+    color: var(--sk-accent-bot);
+    background: linear-gradient(180deg, #ffffff 0%, #fdf2f4 100%);
+  }
+  .hai-panel .hai-choices button:active {
+    transform: translateY(1px);
+    box-shadow: var(--sk-shadow-press);
+  }
+  .hai-panel .hai-choices button:last-child {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--sk-muted);
+  }
+  .hai-panel .hai-choices button:last-child:hover {
+    background: #ebedf2;
+    color: var(--sk-ink);
+  }
+
+  /* Preview result surface (single coherent card, no nested card soup) */
+  .hai-panel .hs-chat .hai-result {
+    display: grid;
+    min-width: 0;
+    gap: 11px;
+    padding: 13px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8f9fc 100%);
+    border: 1px solid var(--sk-border);
+    border-radius: 12px;
+    box-shadow: var(--sk-bevel), var(--sk-shadow-card);
+    color: var(--sk-ink);
+  }
+  .hai-panel .hs-chat .hai-result > b {
+    font-size: 12.5px;
+    font-weight: 680;
+    color: var(--sk-muted);
+    margin: 0;
+  }
+  .hai-panel .hai-result ol {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    font-size: 13.5px;
+  }
+  .hai-panel .hai-result li {
+    display: flex;
+    align-items: flex-start;
+    line-height: 1.46;
+    gap: 8px;
+    min-width: 0;
+  }
+  .hai-panel .hai-result li svg {
+    color: var(--sk-success);
+    width: 17px;
+    height: 17px;
+    margin-top: 2px;
+    flex: none;
+  }
+  .hai-panel .hai-result > div:not(.hai-warn) {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    padding: 10px 12px;
+    background: var(--sk-well);
+    border: 1px solid #d9dce4;
+    box-shadow: var(--sk-shadow-inset);
+    border-radius: 9px;
+    font-size: 13px;
+  }
+  .hai-panel .hai-result > div p {
+    margin: 0;
+    color: var(--sk-ink);
+  }
+  .hai-panel .hai-result > div p + p {
+    border-top: 1px solid #d5d8e2;
+    padding-top: 6px;
+  }
+  .hai-panel .hai-calendar {
+    background: var(--sk-well);
+    border: 1px solid #d9dce4;
+    box-shadow: var(--sk-shadow-inset);
+    padding: 9px 11px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+  .hai-panel .hai-calendar summary {
+    font-weight: 600;
+    color: var(--sk-ink);
+  }
+  .hai-panel .hai-calendar p {
+    margin: 6px 0 0;
+    color: var(--sk-ink);
+  }
+  .hai-panel .hs-chat .hai-warn,
+  .hai-panel .hs-chat .hai-error {
+    background: var(--sk-danger-bg);
+    border: 1px solid var(--sk-danger-edge);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--sk-danger);
+    font-size: 13px;
+    line-height: 1.48;
+    margin: 0;
+  }
+  .hai-panel .hs-chat .hai-warn b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12.5px;
+  }
+  .hai-panel .hs-chat .hai-warn p {
+    margin: 4px 0 0;
+    color: var(--sk-danger);
+  }
+  .hai-panel .hs-chat .hai-note,
+  .hai-panel .hs-chat .hai-result small {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--sk-muted);
+    margin: 0;
+  }
+  .hai-panel .hs-chat .hai-file {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 10px 12px;
+    background: linear-gradient(180deg, #ffffff 0%, #fcf4f5 100%);
+    color: var(--sk-accent-bot);
+    border: 1px solid var(--sk-accent-edge);
+    border-radius: 10px;
+    box-shadow: var(--sk-bevel), var(--sk-shadow-control);
+    font-size: 13.5px;
+    font-weight: 560;
+    line-height: 1.4;
+  }
+  .hai-panel .hs-chat .hai-file:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #fae6ea 100%);
+    border-color: #dd9ca7;
+    color: #960f23;
+  }
+  .hai-panel .hs-chat .hai-file:active {
+    transform: translateY(1px);
+    box-shadow: var(--sk-shadow-press);
+  }
+  .hai-panel .hs-chat button.solid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: linear-gradient(180deg, var(--sk-accent-top) 0%, var(--sk-accent-bot) 100%);
+    color: #ffffff;
+    border: 1px solid var(--sk-accent-border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    min-height: 40px;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: var(--sk-shadow-primary);
+  }
+  .hai-panel .hs-chat button.solid:hover:not(:disabled) {
+    filter: brightness(1.04);
+    color: #ffffff;
+  }
+  .hai-panel .hs-chat button.solid:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 1.5px 3px rgba(80, 6, 18, 0.35);
+  }
+  .hai-panel .hs-chat .hs-more-examples {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 560;
+    color: var(--sk-muted);
+    background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+    border: 1px solid var(--sk-border);
+    box-shadow: var(--sk-bevel), var(--sk-shadow-control);
+  }
+  .hai-panel .hs-chat .hs-more-examples:hover {
+    color: var(--sk-accent-bot);
+    border-color: var(--sk-accent-edge);
+    background: linear-gradient(180deg, #ffffff 0%, #fdf2f4 100%);
+  }
+
+  /* Quick scene form inside chat */
+  .hai-panel .hs-chat form.hai-add-scene {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 10px;
+    padding: 13px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8f9fc 100%);
+    border: 1px solid var(--sk-border);
+    border-radius: 12px;
+    box-shadow: var(--sk-bevel), var(--sk-shadow-card);
+  }
+  .hai-panel .hai-add-scene :is(label:last-of-type, button, small) {
+    grid-column: 1 / -1;
+  }
+  .hai-panel .hai-add-scene label {
+    font-size: 12px;
+    font-weight: 620;
+    color: var(--sk-muted);
+  }
+  .hai-panel .hai-add-scene input {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid var(--sk-border);
+    box-shadow: inset 0 1px 2px rgba(20, 22, 32, 0.06);
+    min-height: 38px;
+    font-size: 14px;
+    color: var(--sk-ink);
+    padding: 6px 10px;
+  }
+  .hai-panel .hai-add-scene input:focus {
+    outline: none;
+    border-color: var(--sk-accent);
+    box-shadow: var(--sk-ring);
+  }
+  .hai-panel .hs-chat form.hai-add-scene button.solid {
+    width: 100%;
+    margin: 0;
+  }
+
+  /* Auth / connect state */
+  .hai-panel .hai-connect {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    padding: 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8f9fc 100%);
+    border: 1px solid var(--sk-border);
+    border-radius: 12px;
+    box-shadow: var(--sk-bevel), var(--sk-shadow-card);
+    color: var(--sk-ink);
+  }
+  .hai-panel .hai-connect h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 660;
+    letter-spacing: -0.02em;
+  }
+  .hai-panel .hai-connect p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--sk-muted);
+    line-height: 1.5;
+  }
+}

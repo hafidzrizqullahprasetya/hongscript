@@ -294,10 +294,7 @@ export function Home({
             <h1>
               Jadwal syuting<span>.</span>
             </h1>
-            <p>
-              Buat proyek untuk mengetik atau mengimpor naskah. Untuk melanjutkan jadwal, pilih Buka
-              proyek.
-            </p>
+            <p>Kelola breakdown, papan jadwal, kalender, dan laporan produksi.</p>
             <div className="hs-home-actions">
               <button
                 aria-description="Buat jadwal kosong. Siapkan judul dan zona waktu lokasi syuting."
@@ -330,7 +327,6 @@ export function Home({
         <nav className="hc-route" aria-label="Urutan kerja kru">
           <div>
             <h2>Urutan kerja kru</h2>
-            <p>Setelah mengisi naskah, pilih tahap untuk membaca caranya.</p>
           </div>
           <ol>
             {workspaceTabs.map((name) => {
@@ -404,18 +400,10 @@ export function Home({
                 <FolderOpen weight="duotone" />
               </div>
               <h3>Belum ada proyek lokal</h3>
-              <p>
-                Proyek baru akan muncul di sini. Untuk memulihkan berkas, pilih Buka proyek lalu
-                Buka cadangan.
-              </p>
+              <p>Buat proyek baru atau pilih Buka proyek.</p>
             </div>
           )}
         </section>
-        <div className="hs-home-tip">
-          <CheckCircle weight="fill" />
-          {signed ? 'Pilih Buka proyek untuk melihat versi yang tersimpan di akun Google.'
-            : 'Proyek tersimpan di perangkat ini. Unduh cadangan sebelum berpindah perangkat.'}
-        </div>
       </div>
     </main>
   );

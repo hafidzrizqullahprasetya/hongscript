@@ -137,6 +137,12 @@ export function Modal({
             'Cari perintah atau scene',
             'Proyek lokal',
             'Aksi strip',
+            'Ruang kerja',
+            'Menu proyek',
+            'Menu produksi',
+            'Arsip revisi',
+            'Tampilan strip',
+            'Cadangkan proyek',
           ].includes(name) && <FieldGuide />}
           {leaving && (
             <div className="summary" role="alert">

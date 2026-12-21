@@ -180,10 +180,7 @@ export function AccountMenu({
     return (
       <div className="account-panel hs-local-mode">
         <h3>Penyimpanan lokal</h3>
-        <p>
-          Versi lokal bekerja tanpa koneksi akun. Simpan salinan JSON untuk memindahkan proyek ke
-          perangkat lain.
-        </p>
+        <p>Mode lokal aktif. Gunakan Cadangkan proyek untuk menyimpan salinan JSON.</p>
         <div className="actions">
           <button
             aria-description="Unduh salinan proyek sebelum berpindah perangkat atau menghapus data browser."
@@ -206,9 +203,7 @@ export function AccountMenu({
     <div className="account-panel">
       {!user ? (
         <>
-          <p className="account-lead">
-            Cadangkan jadwal di akun HongScript untuk membukanya di perangkat lain.
-          </p>
+          <p className="account-lead">Masuk untuk menyinkronkan proyek ke akun HongScript.</p>
           {dirty && <p role="alert">Tunggu hingga proyek tersimpan sebelum masuk.</p>}
           {account?.providers.length ? (
             account.providers.map((provider) => (
@@ -286,7 +281,7 @@ export function AccountMenu({
                     onChange={(e) => consent(e.target.checked)}
                   />
                   <span>
-                    Simpan proyek ini secara otomatis ke akun saya, termasuk catatan pribadi dan foto.
+                    Sinkronkan proyek ini ke akun (termasuk catatan pribadi dan foto).
                   </span>
                 </label>
                 <button
@@ -343,10 +338,6 @@ export function AccountMenu({
               <CloudArrowDown size={18} />
             </button>
           ))}
-          <p className="account-hint">
-            Salinan dibuka sebagai proyek lokal terpisah. Proyek di perangkat ini tetap ada setelah
-            keluar.
-          </p>
         </>
       )}
       {notice && <p role="status">{notice}</p>}
