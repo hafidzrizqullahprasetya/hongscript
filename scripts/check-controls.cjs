@@ -16,7 +16,7 @@ async function check(browser, width) {
   page.setDefaultTimeout(4500);
   const button = (name, root = page) => root.getByRole('button', { name, exact: true });
   const click = (name, root = page) => button(name, root).click();
-  const modal = page.locator('.popup');
+  const modal = page.locator('.popup,.hai-panel');
   const sheet = page.locator('.hc-sheet');
   const nav = page.locator('.hp-nav');
   const tab = (name) => click(name, nav);
@@ -315,7 +315,7 @@ async function check(browser, width) {
     await click('Panduan penjadwalan');
     await inspect('Panduan');
     await dismiss();
-    await click('HongFilms AI');
+    await click('Tanya HongFilms');
     await inspect('Asisten');
     await dismiss();
     const url = new URL(page.url());

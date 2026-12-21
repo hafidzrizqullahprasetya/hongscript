@@ -290,6 +290,7 @@ export function CalendarPanel({
           <button
             aria-description="Catat fitting, perjalanan, rapat atau waktu ketika pemain dan kebutuhan tidak tersedia."
             className="primary"
+            data-agent-tool="Tambah agenda"
             onClick={() => setModal('Tambah agenda')}
           >
             <Plus /> Agenda
@@ -298,6 +299,7 @@ export function CalendarPanel({
             aria-description="Tentukan awal produksi, hari libur rutin dan pengecualian tanggal."
             data-hint="calendar"
             className="lined"
+            data-agent-tool="Atur kalender"
             onClick={() => setModal('Atur kalender')}
           >
             <SlidersHorizontal /> Hari kerja
@@ -900,6 +902,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           ))}
         </select>
         <button
+          data-agent-tool="Kode dan urutan DOOD"
           aria-description="Tentukan arti singkatan yang dipakai kru dan urutan tambahan bila nilainya sama."
           className="lined"
           onClick={() => {
@@ -1234,6 +1237,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             aria-label="Kategori baru"
             aria-description="Buat kelompok kebutuhan baru untuk divisi yang belum tersedia."
             className="lined"
+            data-agent-tool="Kategori baru"
             onClick={() => popup('Kategori baru')}
           >
             <Plus /> Kategori
@@ -1265,6 +1269,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             aria-label="Elemen baru"
             aria-description="Buat nama baru di kategori terpilih. Hubungkan ke adegan yang memerlukannya."
             className="primary"
+            data-agent-tool="Elemen baru"
             onClick={() => popup('Elemen baru')}
           >
             <Plus /> Elemen
@@ -1321,6 +1326,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             <button
               aria-description="Ubah nama, pemeran atau sifat elemen pada semua adegan yang memakainya."
               className="lined"
+              data-agent-tool="Edit elemen"
               onClick={() => popup('Edit elemen')}
             >
               <PencilSimple /> Edit
@@ -1329,6 +1335,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               aria-description="Tandai kapan elemen tidak tersedia agar bentrok bisa ditemukan di Papan."
               data-hint="flag"
               className="lined"
+              data-agent-tool="Batas ketersediaan"
               onClick={() => popup('Batas ketersediaan')}
             >
               <Warning /> Red Flag
@@ -1337,6 +1344,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <button
                 aria-description="Sertakan kebutuhan lain setiap kali elemen ini dipakai, misalnya kostum karakter."
                 className="lined"
+                data-agent-tool="Tautkan kebutuhan"
                 onClick={() => popup('Tautkan kebutuhan')}
               >
                 <LinkSimple /> Tautkan
@@ -1345,6 +1353,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             <button
               aria-description="Tambahkan atau periksa foto rujukan untuk menjaga kesesuaian antaradegan."
               className="lined"
+              data-agent-tool="Foto acuan"
               onClick={() => popup('Foto acuan')}
             >
               <ImageSquare /> Acuan
@@ -1352,6 +1361,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             <button
               aria-description="Atur atau kunci nomor identitas yang muncul pada strip dan laporan."
               className="lined"
+              data-agent-tool="Kelola ID"
               onClick={() => popup('Kelola ID')}
             >
               <Hash /> {pr.lockedIds?.includes(id) ? 'ID terkunci' : 'Kelola ID'}
@@ -1360,6 +1370,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
               <button
                 aria-description="Satukan dua entri yang mewakili orang atau barang yang sama agar tidak dihitung ganda."
                 className="lined"
+                data-agent-tool="Gabungkan elemen"
                 onClick={() => popup('Gabungkan elemen')}
               >
                 <ArrowsLeftRight /> Gabungkan

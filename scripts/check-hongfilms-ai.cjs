@@ -22,7 +22,7 @@ async function check(browser, width, creative) {
   };
   try {
     await page.goto(host);
-    await b('HongFilms AI').click();
+    await b('Tanya HongFilms').click();
     if (creative && (await m.getByRole('checkbox').count())) await m.getByRole('checkbox').check();
     await snap('start');
     await b(creative ? 'Tulis cerita dan susun jadwal' : 'Susun dua adegan sampai PDF', m).click();
@@ -68,20 +68,20 @@ async function check(browser, width, creative) {
       .waitFor();
     await b('Simpan dan buka proyek', m).click();
     await page.locator('.hp-nav').waitFor();
-    await b('HongFilms AI').click();
+    await b('Tanya HongFilms').click();
     await field.fill('Ubah durasi adegan 1 menjadi 90 menit lalu cek bentrok dan siapkan Excel');
     await field.press('Enter');
     await b('Terapkan ke draf', m).waitFor();
     await snap('edit');
-    await b('Tutup', m).click();
-    await b('HongFilms AI').click();
+    await b('Tutup panel', m).click();
+    await b('Tanya HongFilms').click();
     await field.fill('Ubah durasi adegan 1 menjadi 90 menit lalu cek bentrok dan siapkan CSV');
     await field.press('Enter');
     await b('Terapkan ke draf', m).waitFor();
     assert.match(await m.innerText(), /1 jam 20 menit → 1 jam 30 menit/);
     await b('Terapkan ke draf', m).click();
     await b('Urungkan').click();
-    await b('HongFilms AI').click();
+    await b('Tanya HongFilms').click();
     await field.fill('berapa durasi adegan 1?');
     await field.press('Enter');
     await m.locator('.hs-chat-thread').waitFor();

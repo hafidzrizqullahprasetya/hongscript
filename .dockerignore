@@ -1,0 +1,7 @@
+.git
+**/.env
+**/.env.*
+**/oauth.env
+**/node_modules
+**/dist
+**/target

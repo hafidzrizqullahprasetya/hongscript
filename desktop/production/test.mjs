@@ -1579,3 +1579,101 @@ test('Edit karakter dan episode hanya memengaruhi adegan terkait dan menjaga pem
   assert.equal(castIds(q, sh).length, 0);
   assert.deepEqual(reviewImport(q).issues, []);
 });
+
+test('Tanya HongFilms menyiapkan revisi proyek lokal tanpa mengubah sumber', async () => {
+  const { result: draft } = await agentRun(requestFilm);
+  const source = draft.next;
+  const original = structuredClone(source);
+  const local = () => assert.fail('Jangan kirim data proyek');
+  const { result } = await agentRun(
+    'Ganti judul proyek jadi Malam. Ubah lokasi adegan 1 jadi Bandung. Ubah set adegan 2 jadi Kafe. Ubah pemain adegan 1 jadi Rani dan Nara. Ubah sinopsis adegan 2 jadi Bima menunggu. Ubah unit adegan 1 jadi B.',
+    source, undefined, undefined, local,
+  );
+  assert.equal(result.original, source);
+  assert.equal(result.next.name, 'Malam');
+  assert.equal(result.changed, true);
+  assert.match(result.steps.join(' '), /Pagi → Malam.*Bandung.*Kafe.*Rani.*Bima menunggu/);
+  const [first, second] = sheets(result.next);
+  assert.equal(result.next.contents.element[first.location].name, 'Bandung');
+  assert.equal(result.next.contents.element[first.unit].name, 'B');
+  assert.equal(result.next.contents.element[second.set].name, 'Kafe');
+  assert.equal(second.synopsis, 'Bima menunggu');
+  const { result: revised } = await agentRun('Ubah durasi adegan 1 jadi 80 menit', source, undefined, undefined, local, result);
+  assert.match(revised.calendar[0], /08.50/);
+  assert.equal(revised.next.name, 'Malam');
+  await assert.rejects(agentRun('Ganti judul proyek jadi Baru', original, undefined, undefined, local, result), /berubah/);
+  await assert.rejects(agentRun('Ubah set adegan 99 jadi Kantor', source, undefined, undefined, local), /tidak ditemukan/);
+  assert.deepEqual(source, original);
+});
+
+test('Perintah tunggal memakai pratinjau dan tidak menyentuh data pribadi', async () => {
+  const { result } = await agentRun(requestFilm);
+  for (const text of ['Ubah judul proyek jadi Senja', 'Ganti lokasi adegan 1 jadi Pasar', 'Ubah durasi adegan 2 jadi 30 menit', 'Tambah adegan 3 di Rumah, 45 menit']) {
+    const out = await agentRun(text, result.next, undefined, undefined, () => assert.fail());
+    assert.equal(out.result.changed, true, text);
+    assert.equal(out.reply.action, undefined);
+  }
+  const blocked = await agentRun('Ubah sinopsis adegan 1 jadi catatan pribadi', result.next, undefined, undefined, () => assert.fail());
+  assert.equal(blocked.result, undefined);
+});
+
+test('Ringkasan membaca draf terbaru dan adegan ini mengikuti pilihan aktif', async () => {
+  const { result } = await agentRun(requestFilm);
+  const source = result.next;
+  const id = sheets(source)[1].id;
+  const local = () => assert.fail('Ringkasan harus tetap lokal');
+  const { result: draft } = await agentRun('Ubah lokasi adegan ini jadi Solo. Ubah durasi adegan ini jadi 90 menit', source, id, 'Papan', local);
+  assert.match(draft.steps.join(' '), /Adegan 2 · lokasi.*Solo/);
+  const summary = await agentRun('Ringkas proyek ini', source, id, 'Papan', local, draft);
+  assert.equal(summary.result, draft);
+  assert.match(summary.reply.text, /2 adegan.*\n.*2 jam 30 menit/);
+  assert.match(summary.reply.text, /1 hari syuting/);
+});
+
+import { qwenAgent } from '../../server/qwenChat.mjs';
+test('Qwen menerjemahkan satu revisi menjadi pratinjau dengan izin dan tanpa proyek', async () => {
+  const { result } = await agentRun(requestFilm);
+  const doc = result.next;
+  const id = sheets(doc)[0].id;
+  prod(doc).details[id].private = 'CATATAN-UJI';
+  const text = 'Lokasi scene 1 tolong diganti ke Stasiun Solo ya';
+  const signal = new AbortController().signal;
+  let count = 0;
+  const agent = qwenAgent('dummy-key', async (url, options) => {
+    count++;
+    assert.equal(url, 'http://127.0.0.1:8082/v1/chat/completions');
+    assert.equal(options.headers.Authorization, 'Bearer dummy-key');
+    assert.equal(JSON.parse(options.body).model, 'qwen4-35b-a3b');
+    assert.ok(options.body.includes(text));
+    assert.doesNotMatch(options.body, /CATATAN-UJI|Glodok|dummy-key|Kedai/);
+    const content = JSON.stringify({ jawaban: 'Periksa usulan.', perintah: 'Ubah lokasi adegan 1 jadi Stasiun Solo' });
+    return Response.json({ choices: [{ message: { content } }] });
+  });
+  assert.equal((await agent.run('test', { mode: 'ask', text }, signal))[0], 400);
+  assert.equal((await agent.run('test', { mode: 'ask', text, consent: true, project: doc }, signal))[0], 400);
+  assert.equal(count, 0);
+  const out = await agentRun(text, doc, id, 'Papan', async (task) => {
+    const [code, data] = await agent.run('test', { ...task, consent: true }, signal);
+    assert.equal(code, 200);
+    return data;
+  });
+  assert.equal(count, 1);
+  assert.equal(out.result.original, doc);
+  assert.equal(sheets(doc)[0].location, '');
+  assert.match(out.result.steps.join(' '), /Stasiun Solo/);
+  assert.equal(out.result.download, false);
+  for (const command of ['Hapus proyek', 'Kirim laporan', 'Unduh PDF', 'Ubah lokasi adegan 1 jadi Kota. Unduh PDF', 'Ubah lokasi adegan 1 jadi catatan pribadi'])
+    await assert.rejects(agentRun(text, doc, id, 'Papan', async () => ({ command })), /format/);
+});
+
+import { openTool, screensForTools } from './agentTools.ts';
+test('Asisten membuka enam tab, alat produksi dan semua laporan tanpa menjalankan perubahan', () => {
+  for (const name of ['Papan', 'Breakdown', 'Elemen', 'Kalender', 'DOOD', 'Laporan'])
+    assert.equal(openTool('Buka ' + name, true, true).action.page, name);
+  for (const name of [...Object.keys(screensForTools), 'Tambah banner', 'Menu proyek', 'Cadangkan proyek'])
+    assert.deepEqual(openTool('Buka ' + name, true, true).action, { kind: 'tool', name });
+  for (const [i, [name]] of reportNames.entries())
+    assert.equal(openTool('Buka laporan ' + name, true, true).action.report, i);
+  assert.equal(openTool('Buka hapus proyek', true, true), undefined);
+  assert.equal(openTool('Buka Edit elemen', false, false), undefined);
+});

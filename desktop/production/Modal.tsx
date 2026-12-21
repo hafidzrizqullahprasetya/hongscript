@@ -127,7 +127,6 @@ export function Modal({
             'Alur kerja HongScript',
             'Alur adegan',
             'Panduan penjadwalan',
-            'HongFilms AI',
             'Cari perintah atau scene',
             'Proyek lokal',
             'Aksi strip',

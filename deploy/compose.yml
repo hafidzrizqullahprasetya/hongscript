@@ -24,7 +24,7 @@ services:
         condition: service_healthy
     environment:
       HONGFILMS_AI_ENGINE: ${HONGFILMS_AI_ENGINE:-qwen}
-      HONGFILMS_AI_ENABLED: ${HONGFILMS_AI_ENABLED:-0}
+      HONGFILMS_AI_ENABLED: ${HONGFILMS_AI_ENABLED:-socket}
       PUBLIC_ORIGIN: https://script.hongfilms.com
     env_file:
       - path: /home/hafidzprasetya/.local/share/hongscript/oauth.env

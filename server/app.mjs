@@ -7,6 +7,7 @@ import { Pool } from 'pg';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
+import { socketAgent } from './qwenChat.mjs';
 import { hostedAgent } from './hongAI.mjs';
 import { initialize, sheets } from '../desktop/production/model.ts';
 import zona from '../desktop/production/zona.json' with { type: 'json' };
@@ -62,7 +63,9 @@ const corpus = sources(
   example,
   sheets(example).map((s) => s.id),
 );
-const agent = hostedAgent(process.env.HONGFILMS_AI_ENABLED === '1');
+const agent = process.env.HONGFILMS_AI_ENABLED === 'socket'
+  ? socketAgent(process.env.HONG_RUNTIME)
+  : hostedAgent(process.env.HONGFILMS_AI_ENABLED === '1');
 let busy = false;
 const server = createServer(async (req, res) => {
   const send = (code, data) => {

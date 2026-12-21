@@ -1,6 +1,18 @@
-# HongFilms AI untuk pengguna HongScript
+# Tanya HongFilms di HongScript
 
-Pilih **HongFilms AI** di beranda atau di proyek. Pada ponsel, cari ikon bintang. Pilih contoh untuk mengisi kotak perintah. Sesuaikan isinya dan klik panah kirim. Gunakan Shift + Enter untuk menulis baris berikutnya.
+Pilih **Tanya HongFilms** di beranda atau di proyek. Pada layar selebar 1.100 piksel atau lebih, panel kanan bisa tetap terbuka saat kamu mengedit. Di layar yang lebih sempit, percakapan memenuhi layar. Pada ponsel, cari ikon bintang. Pilih contoh untuk mengisi kotak perintah. Sesuaikan isinya dan klik panah kirim. Gunakan Shift + Enter untuk menulis baris berikutnya.
+
+## Mendampingi proyek aktif
+
+- **Ringkas proyek ini** menampilkan jumlah adegan, total estimasi, hari syuting, adegan yang belum dijadwalkan, cadangan dan kendala. Jika sedang meninjau usulan, ringkasan memakai draf usulan.
+- **Ganti judul proyek jadi Senja** menyiapkan judul baru.
+- **Ubah lokasi adegan ini jadi Bandung** mengikuti adegan yang dipilih. Bisa juga sebut nomor adegan. Gunakan kata **set** untuk tempat dalam cerita dan **lokasi** untuk lokasi syuting.
+- **Ubah pemain adegan 2 jadi Nara dan Rani** mengganti seluruh daftar pemain adegan itu. Periksa nama lama dan baru sebelum menyetujui.
+- **Ubah unit adegan 2 jadi B. Ubah sinopsis adegan 2 jadi Nara menemukan surat. Ubah durasi adegan 2 jadi 40 menit. Cek bentrok** menyiapkan beberapa perubahan sekaligus.
+
+Percakapan menampilkan hingga 20 pertukaran sebelumnya. Riwayat ini tetap di memori perangkat. Jika kamu mengedit proyek secara manual saat meninjau usulan, buang usulan lama dan buat ulang dari draf terbaru. Gunakan **Urungkan** setelah menerapkan perubahan pada proyek terbuka.
+
+Perintah terstruktur dan ringkasan di atas berjalan tanpa endpoint model. Model opsional menerima teks perintah sesuai izin, tanpa salinan proyek atau catatan pribadi. Perubahan selalu melalui fungsi penyuntingan lokal dan persetujuan pengguna.
 
 ## Coba satu produksi
 
@@ -12,7 +24,7 @@ Periksa jam pertama 07.00, perpindahan set 30 menit dan jam kedua 08.30. Laporan
 
 ![Draf jadwal, pengecekan dan PDF](penjadwalan/hongfilms-ai.png)
 
-Untuk merevisi sebelum menyetujui, ketik **Ubah durasi adegan 1 menjadi 80 menit** di percakapan yang sama. Cek apakah adegan kedua bergeser ke 08.50 dan isi PDF ikut berubah. Pilih **Simpan dan buka proyek** untuk menyimpan proyek baru. Untuk proyek yang sedang terbuka, pilih **Terapkan ke draf**. Perubahan langsung tersimpan di perangkat. Seluruh rangkaian perubahan dapat diurungkan sekaligus. Menutup jendela membuang usulan yang belum diterapkan. Berkas yang sudah diunduh tetap ada di perangkat.
+Untuk merevisi sebelum menyetujui, ketik **Ubah durasi adegan 1 menjadi 80 menit** di percakapan yang sama. Cek apakah adegan kedua bergeser ke 08.50 dan isi PDF ikut berubah. Pilih **Simpan dan buka proyek** untuk menyimpan proyek baru. Untuk proyek yang sedang terbuka, pilih **Terapkan ke draf**. Perubahan langsung tersimpan di perangkat. Seluruh rangkaian perubahan dapat diurungkan sekaligus. Menutup panel menyimpan percakapan sementara di memori. Memuat ulang halaman, menerapkan usulan atau berpindah proyek akan mengakhirinya. Berkas yang sudah diunduh tetap ada di perangkat.
 
 Untuk membuat tiga berkas dari laporan yang sama, ketik **Siapkan PDF, Excel dan CSV hari kerja**. Untuk laporan berbeda, sebutkan nama masing-masing, misalnya **Siapkan PDF hari kerja dan Excel urutan syuting**. Jika hanya perlu hari atau unit tertentu, atur filter di tab **Laporan**. Ekspor cepat akan menolak permintaan seperti **Unduh PDF jadwal ringkas hari 1** agar seluruh jadwal tidak ikut terunduh.
 
@@ -55,6 +67,20 @@ Sesudah layanan aktif, uji lewat akun QA dan proyek fiktif. Periksa pembatalan, 
 - Pilihan awal `qwen` memakai [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) dengan lisensi Apache 2.0 dan [kuantisasi Unsloth](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF).
 - Pilihan `deepseek` memakai [DeepSeek R1 Distill Qwen 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) beserta [kuantisasi Bartowski](https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF). Perhatikan lisensi MIT dan asal model Qwen2.5. Pada pengujian bahasa Indonesia, varian kecil ini kadang mengganti nama tokoh atau mengulang adegan. Uji kembali sebelum menawarkannya. Pilih mesin yang sama di skrip dan Compose.
 - Runtime [llama.cpp](https://github.com/ggml-org/llama.cpp) berlisensi MIT. Bobot dan runtime tidak dimasukkan ke berkas web atau Git. Pertahankan pemberitahuan lisensi yang berlaku jika mendistribusikan ulang komponen.
+
+## Akses fitur dan Qwen di server
+
+Ketik **Daftar fitur** pada proyek yang sudah memiliki adegan. Gunakan **Buka** disusul nama tab, alat, atau laporan. Misalnya **Buka Tambah agenda**, **Buka Atur unit**, **Buka DOOD**, atau **Buka Laporan Jadwal ringkas**. Sebagian alat memerlukan pilihan elemen yang sesuai. Periksa formulir sebelum menyimpan. Perubahan yang diterapkan tersimpan otomatis di perangkat, termasuk setelah Urungkan dan Ulangi.
+
+Compose menggunakan `HONGFILMS_AI_ENABLED=socket` secara bawaan. API memakai koneksi privat HongScript ke `runtime/model.sock` dan rahasia `secrets/qwen` yang sudah terpasang. Tidak perlu membuka port baru. Masuk melalui Ruang kerja dan berikan izin pemrosesan teks di panel. Tanpa socket atau kunci saat mulai, fitur model dinonaktifkan dan perintah lokal tetap tersedia. Gunakan `0` untuk menonaktifkan atau `1` untuk memakai profil inference Compose yang dijelaskan di bawah.
+
+## Qwen untuk debugging di Mac
+
+Simpan variabel `HONGFILMS_QWEN_KEY` di `server/.env` dengan izin file 600. Jalankan `pnpm --dir desktop run dev:qwen` dari root, lalu buka [HongScript lokal](http://localhost:5174/). Server pengembangan hanya menerima permintaan dari origin tersebut. Kunci model hanya digunakan di proses server. Jalur ini tidak mengubah konfigurasi produksi.
+
+Centang **Izinkan Qwen** untuk memproses teks perintah melalui model `qwen4-35b-a3b` di `http://127.0.0.1:8082/v1/chat/completions`. Port lokal bisa meneruskan instruksi ke mesin lain. Hindari memasukkan teks rahasia. Menutup panel mencabut persetujuan untuk perintah berikutnya.
+
+Coba “Lokasi scene 1 tolong diganti ke Stasiun Solo ya”. Model bisa mengusulkan satu instruksi revisi tiap pesan. HongScript memeriksa format perintah lalu membangun pratinjau di perangkat. Tidak ada akses langsung dari model ke berkas, basis data, arsip atau catatan pribadi. Angka jadwal dihitung dari dokumen di perangkat. Jika model tidak tersedia, hilangkan centang dan gunakan perintah terstruktur.
 
 ## Uji pengembangan
 
