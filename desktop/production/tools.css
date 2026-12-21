@@ -880,6 +880,7 @@
   }
   .hp-app .hp-detail .hp-link {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: 6px;
     width: 100%;
@@ -892,6 +893,16 @@
     background: #fff4f6;
     border-radius: 9px;
     margin: 6px 0;
+  }
+  .hp-app .hp-detail .hp-link > span {
+    display: grid;
+    gap: 2px;
+  }
+  .hp-app .hp-detail .hp-link > span > small {
+    color: var(--hp-sub);
+    font-size: 11px;
+    font-weight: 450;
+    line-height: 1.35;
   }
   .hp-app .hp-detail .hp-link:hover {
     background: #ffe4e9;

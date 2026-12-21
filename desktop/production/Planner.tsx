@@ -619,25 +619,40 @@ export function Planner(props: Props) {
               </div>
             ))}
             <button
-              aria-description="Isi jumlah per adegan dan tentukan mana yang dihitung dalam total harian."
+              aria-label="Jumlah & hitung harian"
+              aria-description="Isi jumlah per adegan. Rekap hasilnya ada di Laporan, Total per kategori."
               className="hp-link"
               onClick={() => dialog('Jumlah harian')}
             >
-              Jumlah & hitung harian <ArrowRight />
+              <span>
+                <b>Jumlah & hitung harian</b>
+                <small>Rekap hasil: Laporan → Total per kategori</small>
+              </span>
+              <ArrowRight />
             </button>
             <button
-              aria-description="Catat lama adegan di layar serta jam terbit dan terbenam matahari."
+              aria-label="Info layar & cahaya"
+              aria-description="Catat durasi hasil dan waktu cahaya. Nilainya tampil di rincian adegan; durasi hasil juga dapat dipakai untuk Bagi hari otomatis."
               className="hp-link"
               onClick={() => dialog('Informasi tambahan')}
             >
-              Info layar & cahaya <ArrowRight />
+              <span>
+                <b>Info layar & cahaya</b>
+                <small>Tampil di rincian adegan · durasi layar untuk Bagi hari otomatis</small>
+              </span>
+              <ArrowRight />
             </button>
             <button
-              aria-description="Catat siapa yang memakai kebutuhan, divisi penanggung jawab, durasi dan kondisinya."
+              aria-label="Detail pemakaian elemen"
+              aria-description="Catat pemakai, divisi, waktu persiapan dan kondisi. Rekap jumlah ada di Laporan, Pemakaian elemen; detail kru ada di Papan, arsip hari, lembar Departemen."
               className="hp-link"
               onClick={() => open('Pemakaian elemen')}
             >
-              Detail pemakaian elemen <ArrowRight />
+              <span>
+                <b>Detail pemakaian elemen</b>
+                <small>Rekap: Laporan → Pemakaian elemen · detail kru: Papan → arsip hari → Departemen</small>
+              </span>
+              <ArrowRight />
             </button>
           </div>
           <div className="hs-line wrap">
