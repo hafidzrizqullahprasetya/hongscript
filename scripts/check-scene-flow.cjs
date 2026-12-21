@@ -107,7 +107,11 @@ async function check(browser, width) {
     await popup.locator('[name="set"]').fill('Pasar');
     await click('Tambahkan adegan', popup);
     const bar = page.locator('.hf-route');
-    await bar.getByText(/90A .*Periksa isi/).waitFor();
+    await popup.waitFor({state: 'detached'});
+    assert.equal(await bar.count(), 0, 'Selesai menyembunyikan petunjuk');
+    await open();
+    await close();
+    await bar.getByText(/90A belum punya tanggal/).waitFor();
     await shot('flowAfter');
     await open();
     assert.match(await current.innerText(), /90A .*Pasar/);
@@ -117,7 +121,8 @@ async function check(browser, width) {
     await popup.locator('textarea').fill('91 EXT. JEMBATAN - PAGI');
     await click('Tinjau naskah');
     await click('Tambahkan 1 adegan');
-    await bar.getByText(/91 .*Periksa isi/).waitFor();
+    await popup.waitFor({state: 'detached'});
+    assert.equal(await bar.count(), 0, 'Petunjuk yang ditutup tetap tersembunyi');
     await open();
     await pick(5);
     assert.match(await current.innerText(), /Cadangan/);

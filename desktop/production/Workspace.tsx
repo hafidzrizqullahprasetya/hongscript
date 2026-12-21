@@ -1,6 +1,8 @@
 import { readDuration } from './ShootDuration';
 import { useState } from 'react';
 import { FormActions } from './Modal';
+import { readNewDay } from './SceneSchedule';
+import { readSceneElements } from './SceneElements';
 import { SceneFields } from './SceneFields';
 import { type PanelProps } from './Day';
 import { type Action, Preview, output } from './Documents';
@@ -18,7 +20,7 @@ import {
 } from './model';
 import { board, days, slots, dot } from './schedule';
 import { blockers, propose, type Proposal } from './revisions';
-import { detach, element, dimensions, newProject, type SceneSpec } from './projects';
+import { detach, element, dimensions, newProject, sceneCategories, type SceneSpec } from './projects';
 import template from './zona.json' with { type: 'json' };
 import { date, label } from '../data';
 import {
@@ -199,7 +201,10 @@ export function NewScene({
               no: get('no'),
               minutes: readDuration(data),
               pages: +get('pages') * 8 + +get('part'),
-              players: get('players'),
+              unit: seed?.unit ?? (active ? name(p, active.unit) : ''),
+              players: '',
+              elements: readSceneElements(p, data),
+              newDay: readNewDay(data),
               synopsis: get('synopsis'),
             },
             +get('day'),
@@ -213,46 +218,28 @@ export function NewScene({
       <div className="hs-form-body">
         {seed && (
           <p className="hs-form-note">
-            Isian dari HongFilms AI. Periksa nomor, tempat, durasi dan karakter sebelum menambahkan
+            Isian dari HongFilms AI. Periksa nomor, tempat, durasi dan elemen sebelum menambahkan
             adegan.
           </p>
         )}
         <SceneFields seed={seed} p={p} current={active} first={first} />
         {!first && (
-          <div className="hs-field-grid">
-            <label>
-              Urutan cerita
-              <select
-                data-example="Setelah 12 untuk menyisipkan 12A"
-                aria-description="Tentukan posisi di naskah, misalnya sesudah adegan yang sedang dibuka."
-                name="after"
-                defaultValue={s?.id}
-              >
-                <option value="">Akhir naskah</option>
-                {sheets(p).map((x) => (
-                  <option key={x.id} value={x.id}>
-                    Setelah {[name(p, x.sequence), x.scenes].filter(Boolean).join(' · ')}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Jadwal syuting
-              <select
-                data-example="Belum terjadwal bila tanggal belum pasti"
-                aria-description="Masukkan ke hari syuting tertentu atau biarkan di Belum terjadwal sampai jadwal siap."
-                name="day"
-              >
-                <option value="0">Belum terjadwal</option>
-                {days(p).list.map((d) => (
-                  <option key={d.day} value={d.day}>
-                    Hari {d.day} · {date(d.date)}
-                  </option>
-                ))}
-                {board(p).main.calendar.prodStart && <option value="-1">Hari baru</option>}
-              </select>
-            </label>
-          </div>
+          <label>
+            Urutan cerita
+            <select
+              data-example="Setelah 12 untuk menyisipkan 12A"
+              aria-description="Tentukan posisi di naskah, misalnya sesudah adegan yang sedang dibuka."
+              name="after"
+              defaultValue={s?.id}
+            >
+              <option value="">Akhir naskah</option>
+              {sheets(p).map((x) => (
+                <option key={x.id} value={x.id}>
+                  Setelah {[name(p, x.sequence), x.scenes].filter(Boolean).join(' · ')}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         {error && <p role="alert">{error}</p>}
       </div>
@@ -266,9 +253,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
     [group, filter] = useState('');
   const [newName, editName] = useState<string>();
   const [newGroup, editGroup] = useState<string>();
-  const cats = Object.entries(p.contents.category)
-    .filter(([, c]) => !c.code || c.code === 'castMember')
-    .sort((a, b) => a[1].sortOrder - b[1].sortOrder);
+  const cats = sceneCategories(p);
   const items = Object.values(p.contents.element)
     .filter(
       (x) =>

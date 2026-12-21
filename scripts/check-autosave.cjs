@@ -41,7 +41,8 @@ async function test() {
     await page.keyboard.press('Enter');
     assert.notEqual(await layout.inputValue(), old);
     await layout.selectOption(old);
-    await click('Subpapan');
+    await click('Aksi strip');
+    await click('Subpapan', modal);
     await modal.locator('[name=title]').fill('Unit B');
     await click('Buat subpapan', modal);
     await saved();

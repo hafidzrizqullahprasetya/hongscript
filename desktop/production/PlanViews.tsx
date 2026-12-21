@@ -917,12 +917,16 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
   const cross = g.columns.map((c) => new Set(laneClashes(p, c.date).map((x) => x.element)));
   const cell = (r: (typeof rows)[number], i: number) => {
     const content = r.cells[i];
+    const meaning = content.split(' · ').map((code) =>
+      symbols[code] || [...code].map((letter) => symbols[letter] || letter).join(', ')
+    ).join(' · ');
     const sid = days(p).list[g.columns[i].day - 1]?.ids.find(
       (sid) => assigned(sheet(p, sid), r.id) && (!unit || sheet(p, sid).unit === unit),
     );
     return (
       <td
         key={r.id + i}
+        title={meaning || undefined}
         className={
           content.includes('X') || cross[i].has(r.id)
             ? 'unavailable'
@@ -941,6 +945,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
               r.name +
               ' · ' +
               shortDate(g.columns[i].date) +
+              ' · ' + meaning +
               ' · Buka adegan ' +
               sheet(p, sid).scenes
             }
@@ -1087,7 +1092,9 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
         </button>
       </div>
       <p className="hs-hint">
-        Klik kode kerja untuk membuka adegan di Papan. Jika muncul {displayCode(p, 'W · X')}, pemain atau barang dijadwalkan saat tidak tersedia. Periksa juga Kalender.
+        {displayCode(p, 'SW')} berarti hari pertama bekerja, {displayCode(p, 'WF')} hari terakhir,
+        dan {displayCode(p, 'SWF')} satu hari saja. {displayCode(p, 'W · X')} berarti jadwal bentrok
+        dengan ketidaktersediaan. Klik kode kerja untuk membuka adegan.
       </p>
       <div className="hs-matrix" tabIndex={0} role="region" aria-label="Tabel hari kerja">
         <table>
@@ -1904,6 +1911,12 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
     </div>
   );
 }
+const reportUses = [
+  'Urutan harian untuk kru', 'Pemain per adegan', 'Jam dan kebutuhan di set',
+  'Isi tiap adegan', 'Jadwal per tanggal', 'Kapan tiap orang bekerja',
+  'Jumlah hari per nama', 'Daftar per divisi', 'Adegan per kebutuhan',
+  'Jumlah kebutuhan per hari', 'Jadwal yang perlu diubah', 'Tanggal berhalangan',
+];
 const reportHints = [
   'Jadwal singkat untuk kru, berisi urutan adegan per hari syuting.',
   'Bandingkan rincian adegan dalam bentuk tabel.',
@@ -1952,18 +1965,21 @@ export function ReportView({
   const doc = { ...report, sections: docs.flatMap((d) => d.sections) };
   const invalid = !!(from && to && from > to);
   const [working, busy] = useState(false),
-    [receipt, confirm] = useState(''),
     [failed, fail] = useState(false);
+  useEffect(() => {
+    say('');
+    fail(false);
+  }, [which, from, to, unit, cid, combine, department, groupDay, clashes, summary]);
   const pending = days(p).unscheduled.length;
   const hasData = doc.sections.some((s) => s.rows.length);
   async function download() {
     busy(true);
     fail(false);
-    confirm('');
+    say('');
     try {
       const paper = prod(p).template.paper;
       if (native) {
-        confirm(await output(doc, paper, 'pdf'));
+        say(await output(doc, paper, 'pdf'));
         return;
       }
       const bytes = await reportPdf(doc, paper);
@@ -1980,10 +1996,10 @@ export function ReportView({
         link.remove();
         setTimeout(() => URL.revokeObjectURL(href), 60000);
       }
-      confirm('PDF siap. Periksa folder unduhan untuk ' + link.download);
+      say('PDF siap. Periksa folder unduhan untuk ' + link.download);
     } catch {
       fail(true);
-      confirm(
+      say(
         native
           ? 'PDF belum tersimpan. Periksa folder unduhan dan coba lagi.'
           : 'PDF belum berhasil dibuat. Coba lagi atau gunakan pilihan cetak.',
@@ -1992,10 +2008,16 @@ export function ReportView({
       busy(false);
     }
   }
-  const save = (kind: string) =>
-    output(kind === 'csv' && which === 0 ? makeReport(true) : doc, prod(p).template.paper, kind)
-      .then(say)
-      .catch((e) => say(String(e)));
+  async function save(kind: 'csv' | 'pdf') {
+    fail(false);
+    try {
+      const result = kind === 'csv' && which === 0 ? makeReport(true) : doc;
+      say(await output(result, prod(p).template.paper, kind));
+    } catch (error) {
+      fail(true);
+      say(String(error));
+    }
+  }
   return (
     <div className="hs-reports">
       <div className="hs-panel">
@@ -2013,14 +2035,14 @@ export function ReportView({
             say('');
           }}
         >
-          {reportNames.map(([title, en], i) => (
+          {reportNames.map(([title], i) => (
             <option key={title} value={i}>
-              {i + 1}. {title} · {en}
+              {title} · {reportUses[i]}
             </option>
           ))}
         </select>
         <div className="hs-list">
-          {reportNames.map(([label, en], i) => (
+          {reportNames.map(([label], i) => (
             <button
               aria-description={reportHints[i]}
               key={label}
@@ -2033,7 +2055,7 @@ export function ReportView({
               <small>{fmt(i + 1)}</small>
               <span>
                 {label}
-                <small>{en}</small>
+                <small>{reportUses[i]}</small>
               </span>
             </button>
           ))}
@@ -2144,8 +2166,9 @@ export function ReportView({
             <button
               aria-description="Unduh tabel Excel. Jadwal ringkas memakai total menit agar mudah dijumlahkan."
               className="lined"
-              disabled={invalid || !hasData}
+              disabled={working || invalid || !hasData}
               onClick={() => {
+                fail(false);
                 downloadExcel(which === 0 ? [makeReport(true)] : docs);
                 say('Unduhan Excel disiapkan.');
               }}
@@ -2155,33 +2178,35 @@ export function ReportView({
             <button
               aria-description="Unduh tabel CSV untuk aplikasi lain. Durasi pada Jadwal ringkas berupa total menit."
               className="lined"
-              disabled={invalid || !hasData}
+              disabled={working || invalid || !hasData}
               onClick={() => save('csv')}
             >
               <DownloadSimple /> CSV
             </button>
             <button
-              aria-description="Periksa isi laporan sebelum mengunduh atau mencetaknya. Ubah filter jika hasil kosong."
+              aria-description="Unduh PDF sesuai pratinjau dan filter yang aktif."
               className="primary"
-              disabled={invalid || !hasData}
-              onClick={() => {
-                confirm('');
-                view(true);
-              }}
+              disabled={invalid || !hasData || working}
+              onClick={download}
             >
-              <Printer /> Cetak / PDF
+              <DownloadSimple /> {working ? 'Menyiapkan…' : 'Unduh PDF'}
             </button>
           </div>
         </div>
         <div className="hs-report-help">
           <p>
             {reportHints[which]}{' '}
-            {hasData && !invalid && (
-              <>
-                Pilih <b>Cetak / PDF</b> lalu <b>Unduh PDF</b> untuk menyimpan berkas.
-              </>
+            {!native && hasData && !invalid && (
+              <button
+                aria-description="Perbesar pratinjau sebelum membuka pilihan printer perangkat."
+                className="hs-print-view"
+                onClick={() => view(true)}
+              >
+                <Printer /> Pratinjau cetak
+              </button>
             )}
           </p>
+          {msg && <p role={failed ? 'alert' : 'status'}>{msg}</p>}
           {pending > 0 && (
             <div>
               <span>
@@ -2198,7 +2223,6 @@ export function ReportView({
             </div>
           )}
         </div>
-        {msg && <p role="status">{msg}</p>}
         {invalid ? (
           <p role="alert">Periksa rentang tanggal.</p>
         ) : hasData ? (
@@ -2219,25 +2243,12 @@ export function ReportView({
         <Modal name="Pratinjau laporan" close={() => view(false)}>
           <div className="hs-pdf-actions">
             <button
-              aria-description="Buat dan unduh berkas PDF langsung. Periksa folder unduhan setelah selesai."
+              aria-description="Buka pengaturan cetak perangkat untuk memilih printer atau menyimpan ke PDF."
               className="solid"
-              onClick={download}
-              disabled={working}
+              onClick={() => save('pdf')}
             >
-              <DownloadSimple />
-              {working ? 'Menyiapkan…' : 'Unduh PDF'}
+              <Printer /> Pengaturan cetak
             </button>
-            {!native && (
-              <button
-                aria-description="Buka pengaturan cetak perangkat untuk memilih printer atau menyimpan ke PDF."
-                className="lined"
-                onClick={() => save('pdf')}
-              >
-                <Printer />
-                Pengaturan cetak
-              </button>
-            )}
-            {receipt && <p role={failed ? 'alert' : 'status'}>{receipt}</p>}
           </div>
           <Preview doc={doc} />
         </Modal>

@@ -3,6 +3,8 @@ import {
   type Zone,
   type Project,
   type Sheet,
+  type Segment,
+  time,
   castIds,
   prod,
   initialize,
@@ -15,7 +17,7 @@ import {
   takeMatch,
   name,
 } from './model.ts';
-import { board, days } from './schedule.ts';
+import { board, days, settings, timedRows } from './schedule.ts';
 
 export const dimensions = [
   'sequence',
@@ -32,7 +34,16 @@ export type SceneSpec = Record<(typeof dimensions)[number], string> & {
   pages: number;
   synopsis: string;
   players: string;
+  elements?: SceneElement[];
+  newDay?: NewDay;
 };
+export type NewDay = { date: string; crew: number; prep: number };
+export type SceneElement = { category: string; name: string; id?: string };
+export function sceneCategories(p: Doc) {
+  return Object.entries(p.contents.category)
+    .filter(([, c]) => !c.code || c.code === 'castMember')
+    .sort((a, b) => a[1].sortOrder - b[1].sortOrder);
+}
 export function resolve(p: Doc, key: string, label: string) {
   const group = Object.entries(p.contents.category).find(([, c]) => c.code === key);
   if (!group) throw Error('Kategori belum ada: ' + key);
@@ -79,6 +90,25 @@ export function setSceneCast(p: Doc, row: Sheet, names: string) {
   for (const key of current) if (!wanted.has(key)) detach(p, row, key);
   for (const key of wanted) if (!row.elements[key]) setUse(p, row.id, key, defaultUse(p, key));
 }
+// Keep existing usage details when the selection is edited. New elements are
+// created in the same draft transaction as the scene.
+export function setSceneElements(p: Doc, row: Sheet, entries: SceneElement[]) {
+  const wanted = new Set<string>();
+  for (const entry of entries) {
+    if (!p.contents.category[entry.category] || !entry.name.trim())
+      throw Error('Periksa kategori dan nama elemen.');
+    const existing = entry.id && p.contents.element[entry.id];
+    if (entry.id && (!existing || existing.category_id !== entry.category))
+      throw Error('Elemen tidak ditemukan dalam kategori ini.');
+    wanted.add(existing ? existing.id : element(p, entry.category, entry.name));
+  }
+  // Remove an assigned item before its wearer when both were deselected.
+  const cast = new Set(castIds(p, row));
+  const removed = members(row).filter((id) => !wanted.has(id));
+  for (const id of removed.sort((a, b) => Number(cast.has(a)) - Number(cast.has(b))))
+    detach(p, row, id);
+  for (const id of wanted) if (!row.elements[id]) setUse(p, row.id, id, defaultUse(p, id));
+}
 export function setSceneEpisode(p: Doc, row: Sheet, title: string) {
   const next = title.trim();
   if (next === name(p, row.sequence)) return;
@@ -91,18 +121,47 @@ export function setSceneEpisode(p: Doc, row: Sheet, title: string) {
     );
   row.sequence = next ? resolve(p, 'sequence', next) : '';
 }
-export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
+function placeStrip(p: Doc, main: Segment, id: string, day: number, newDay?: NewDay) {
+  if (day === -1 && !main.calendar.prodStart && newDay) {
+    checkDate(newDay.date);
+    main.calendar.prodStart = newDay.date.replaceAll('-', '');
+  }
+  const boundary = days(p, main).list.find((d) => d.day === day)?.boundary;
+  if (day > 0 && !boundary) throw Error('Hari tidak ditemukan.');
+  const strip = { id: crypto.randomUUID(), type: 'breakdown', sheet: id };
+  if (boundary)
+    main.strips.splice(
+      main.strips.findIndex((st) => st.id === boundary),
+      0,
+      strip,
+    );
+  else if (day === -1) {
+    if (!main.calendar.prodStart) throw Error('Tentukan tanggal pertama di Papan jadwal.');
+    const tail = main.strips.map((st) => st.type).lastIndexOf('day');
+    main.strips.splice(tail + 1, 0, strip, { id: crypto.randomUUID(), type: 'day' });
+  } else main.strips.push(strip);
+}
+
+function dayConfig(p: Doc, day: number, input?: NewDay) {
+  const cfg = settings(p, day);
+  if (!input) return cfg;
+  const { crew, prep } = input;
   if (
-    !r.no.trim() ||
-    r.minutes <= 0 ||
-    !Number.isInteger(r.minutes) ||
-    r.pages < 0 ||
-    !Number.isInteger(r.pages)
+    !Number.isInteger(crew) ||
+    crew < 0 ||
+    crew >= 1440 ||
+    !Number.isInteger(prep) ||
+    prep < 0 ||
+    prep > 600
   )
-    throw Error('Periksa nomor, estimasi dan halaman.');
-  const id = crypto.randomUUID();
-  const row: Sheet = {
-    id,
+    throw Error('Periksa jam masuk kru dan lama persiapan.');
+  const pause = cfg.pause < 0 ? -1 : cfg.pause % 1440;
+  return { ...cfg, crew, prep, pause: pause >= 0 && pause < crew ? pause + 1440 : pause };
+}
+
+function sceneRow(r: Pick<SceneSpec, 'minutes' | 'no' | 'synopsis' | 'pages'>): Sheet {
+  return {
+    id: crypto.randomUUID(),
     scenes: r.no.trim(),
     set: '',
     sequence: '',
@@ -118,6 +177,70 @@ export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
     eigths: r.pages,
     elements: {},
   };
+}
+
+// Preview only the active board. Keep drafts, attachments and crew data untouched.
+export function previewSceneTime(
+  p: Doc,
+  input: {
+    id?: string;
+    day: number;
+    minutes: number;
+    set: string;
+    newDay?: NewDay;
+  },
+) {
+  const { day, minutes, set, id } = input;
+  if (!day || minutes < 1 || minutes > 1440 || !Number.isInteger(minutes)) return;
+  const active = board(p).main;
+  const main = { ...active, strips: [...active.strips], calendar: { ...active.calendar } };
+  const row = sceneRow({ minutes, no: '', synopsis: '', pages: 0 });
+  if (id) row.id = id;
+  else placeStrip(p, main, row.id, day, input.newDay);
+  const d = days(p, main).list.find((d) => d.ids.includes(row.id));
+  if (!d) return;
+  const group = Object.entries(p.contents.category).find(([, c]) => c.code === 'set')?.[0];
+  row.set =
+    Object.values(p.contents.element).find(
+      (e) => e.category_id === group && e.name.trim().toLowerCase() === set.trim().toLowerCase(),
+    )?.id ?? row.id;
+  const byId = new Map(sheets(p).map((s) => [s.id, s]));
+  byId.set(row.id, row);
+  const cfg = dayConfig(p, d.day, day === -1 ? input.newDay : undefined);
+  const plan = timedRows(
+    d.ids.map((sid) => byId.get(sid)!),
+    cfg,
+    main.strips,
+  );
+  const index = d.ids.indexOf(row.id);
+  const { start, end } = plan.timed[index];
+  const previous = plan.timed[index - 1];
+  const before = plan.blocks.filter(
+    (b) => !b.id && b.start >= (previous?.end ?? cfg.crew) && b.end <= start,
+  );
+  return {
+    day: d.day,
+    date: d.date,
+    start,
+    end,
+    cfg,
+    previous,
+    before,
+    gap: end - start - minutes,
+  };
+}
+
+export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
+  if (
+    !r.no.trim() ||
+    r.minutes <= 0 ||
+    !Number.isInteger(r.minutes) ||
+    r.pages < 0 ||
+    !Number.isInteger(r.pages)
+  )
+    throw Error('Periksa nomor, estimasi dan halaman.');
+  const row = sceneRow(r);
+  const { id } = row;
   for (const k of dimensions) if (r[k].trim()) row[k] = resolve(p, k, r[k]);
   if (!row.set) throw Error('Isi tempat dalam cerita.');
   delete prod(p).preparing;
@@ -130,7 +253,8 @@ export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
     throw Error('Nomor sudah digunakan di episode ini.');
   list.splice(after ? list.findIndex((x) => x.id === after) + 1 : list.length, 0, row);
   prod(p).details[id] = blank();
-  setSceneCast(p, row, r.players);
+  if (r.elements) setSceneElements(p, row, r.elements);
+  else if (r.players) setSceneCast(p, row, r.players);
   const main = board(p).main;
   for (const alt of prod(p).boards ?? [])
     alt.reserve.strips.push({ id: crypto.randomUUID(), type: 'breakdown', sheet: id });
@@ -140,20 +264,14 @@ export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
         .find((g) => g.type === 'boneyard')
         ?.strips.push({ id: crypto.randomUUID(), type: 'breakdown', sheet: id });
   }
-  const boundary = days(p).list.find((d) => d.day === day)?.boundary;
-  if (day > 0 && !boundary) throw Error('Hari tidak ditemukan.');
-  const strip = { id: crypto.randomUUID(), type: 'breakdown', sheet: id };
-  if (boundary)
-    main.strips.splice(
-      main.strips.findIndex((st) => st.id === boundary),
-      0,
-      strip,
-    );
-  else if (day === -1) {
-    if (!main.calendar.prodStart) throw Error('Tentukan tanggal pertama di Papan jadwal.');
-    const tail = main.strips.map((st) => st.type).lastIndexOf('day');
-    main.strips.splice(tail + 1, 0, strip, { id: crypto.randomUUID(), type: 'day' });
-  } else main.strips.push(strip);
+  placeStrip(p, main, id, day, r.newDay);
+  if (day === -1 && r.newDay) {
+    const number = days(p).list.length;
+    const cfg = dayConfig(p, number, r.newDay);
+    prod(p).settings[number] = cfg;
+    const meta = p.contents.meta.days;
+    meta[number] = { ...meta[number], crew_call: time(cfg.crew), note: meta[number]?.note ?? '' };
+  }
   return id;
 }
 export function newProject(

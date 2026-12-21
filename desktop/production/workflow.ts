@@ -20,7 +20,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Hari pertama → Buat proyek',
-        'Isi tanggal bila sudah disetujui. Kalau masih menunggu izin, biarkan kosong. Tanggal ini menjadi acuan kalender. Adegan baru mendapat hari setelah kamu menyusun jadwal.',
+        'Isi tanggal bila sudah disetujui. Kalau masih menunggu izin, biarkan kosong. Tanggal ini menjadi acuan kalender. Jika sudah diisi, formulir adegan pertama menawarkan Hari 1. Kamu tetap bisa memilih Belum terjadwal.',
       ],
       [
         'Beranda → Buka proyek → Cari',
@@ -89,20 +89,20 @@ export const workflow: Chapter[] = [
         'Tuliskan tindakan utama, misalnya “Nara menunggu bus pertama”. Sinopsis membantu astrada membedakan dua adegan yang berada di tempat sama.',
       ],
       [
-        'Estimasi syuting → jam dan menit',
-        'Masukkan waktu kerja kru, termasuk persiapan. Untuk satu setengah jam isi 1 jam dan 30 menit. Untuk kurang dari sejam isi 0 jam dan sisa menit. Durasi layar diisi terpisah.',
+        'Durasi syuting → jam dan menit',
+        'Isi lama syuting adegan. Persiapan awal, pindah set dan istirahat dihitung terpisah. Jika kru masuk pukul 06.00 dengan persiapan 30 menit, durasi 1 jam 30 menit menghasilkan jam syuting 06.30–08.00.',
       ],
       [
         'Halaman naskah → angka utuh dan pecahan',
         'Bagi halaman menjadi delapan bagian. Untuk dua setengah halaman pilih 2 dan 4/8. Durasi dan halaman adalah dua ukuran beban yang berbeda.',
       ],
       [
-        'Karakter',
-        'Ketik Nara, Bima untuk dua tokoh. Gunakan nama karakter yang konsisten. Identitas pemeran dicatat nanti di Elemen. Masukkan juga tokoh yang tampak tanpa dialog.',
+        'Elemen adegan → Kategori / divisi → Nama elemen',
+        'Pilih Pemain dan ketik Nara, Bima. Tekan Enter atau +. Ganti ke Properti dan masukkan Payung merah. Pilih nama yang sudah ada agar tidak tercatat dua kali. Nama terakhir ikut tersimpan.',
       ],
       [
-        'Detail produksi → Lokasi syuting dan Unit',
-        'Lokasi adalah alamat nyata, misalnya Ruko Glodok untuk set Kedai Ratih. Unit menunjukkan tim yang merekam. Ini membantu mengurutkan tempat dan menyaring pekerjaan tiap tim.',
+        'Detail produksi → Lokasi syuting',
+        'Lokasi adalah alamat nyata, misalnya Ruko Glodok untuk set Kedai Ratih. Bila ada beberapa tim, gunakan Papan → Lainnya → Atur unit.',
       ],
       [
         'Detail produksi → Episode dan hari cerita',
@@ -113,12 +113,12 @@ export const workflow: Chapter[] = [
         'INT berarti di dalam, EXT di luar, INT/EXT melintasi keduanya. Isi pagi, siang, sore atau malam menurut cerita. Warna strip membantu melihat kebutuhan cahaya.',
       ],
       [
-        'Urutan cerita → Jadwal syuting',
-        'Mulai adegan kedua, tentukan setelah adegan mana lembar disisipkan. Di Jadwal syuting pilih Belum terjadwal, hari yang sudah dibuat, atau Hari baru bila tanggal awal sudah ada.',
+        'Hari syuting dan urutan cerita',
+        'Pilih Hari baru lalu isi tanggal jika diminta, jam masuk kru dan persiapan. Pilih hari yang ada untuk menambah adegan di akhir hari tersebut. Belum terjadwal membiarkan jam kosong. Urutan cerita menentukan posisi di naskah.',
       ],
       [
         'Tambahkan adegan → Papan',
-        'Klik untuk menyimpan lembar. Pada proyek kosong, adegan pertama masuk Belum terjadwal. Tambahkan adegan 2 di Kedai Ratih. Jika salah klik Batal setelah mengetik, pilih Lanjutkan mengedit untuk menjaga isian.',
+        'Periksa rentang Jam syuting lalu tambahkan. Petunjuk di atas adegan menawarkan tindakan sesuai jadwal. Jika kamu menutupnya, buka lagi lewat Alur adegan.',
       ],
       [
         'Tanya HongFilms → Pratinjau perubahan',
@@ -139,7 +139,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Rincian adegan → Edit → Terapkan',
-        'Perbaiki sinopsis, estimasi, halaman dan karakter. Hapus nama untuk melepasnya dari adegan ini saja. Buka Detail produksi untuk memperbaiki episode, lokasi, unit dan waktu. Gunakan Tambah elemen untuk kebutuhan lain.',
+        'Perbaiki sinopsis, durasi, halaman dan kebutuhan. Klik tanda silang pada nama untuk melepasnya dari adegan ini saja. Buka Detail produksi untuk memperbaiki episode, lokasi dan waktu cerita.',
       ],
       [
         'Durasi layar & matahari → Terapkan ke draf',
@@ -249,20 +249,20 @@ export const workflow: Chapter[] = [
         'Nomor tetap merujuk ke naskah. Baca set, sinopsis, ruang, waktu, ID pemain, halaman dan durasi. Pilih satu baris untuk melihat detailnya. Centang kotak di kiri jika perlu memilih beberapa.',
       ],
       [
-        'Semua hari → Semua unit → Cari strip',
-        'Saring hari atau unit lalu cari tempat dan nomor. Gunakan Reset pilihan & filter bila adegan tidak terlihat. Memfilter hanya mengubah daftar yang terlihat.',
+        'Semua hari → Cari strip',
+        'Saring hari lalu cari tempat dan nomor. Filter unit ada di Lainnya. Gunakan Reset pilihan & filter bila adegan tidak terlihat. Memfilter hanya mengubah daftar yang terlihat.',
       ],
       [
         'Tampilan → Panel',
-        'Papan + breakdown memperlihatkan isi strip. Papan + kalender memperlihatkan tanggal. Dua papan membandingkan urutan, cadangan atau alternatif. Papan penuh memberi ruang untuk banyak kolom.',
+        'Papan + breakdown memperlihatkan isi strip. Papan + kalender memperlihatkan tanggal. Dua papan mengikuti hari syuting di kiri. Pilih Urutan naskah untuk membaca cerita, atau pilih Cadangan dan alternatif untuk membandingkan. Papan penuh memberi ruang untuk banyak kolom.',
       ],
       [
-        'Tampilan → Lebar panel kanan dan Warna',
+        'Geser pembagi panel → Tampilan → Warna',
         'Geser pembagi sesuai kebutuhan. Pilih Warna lembut, Kontras atau Monokrom. Baca legenda ruang dan waktu. Pilih Strip satu baris untuk merapatkan daftar yang panjang.',
       ],
       [
         'Tampilan → Kolom strip → Tutup tampilan',
-        'Centang informasi yang ingin dibaca, termasuk lokasi, unit dan jam. Perubahan langsung terlihat di papan. Di ponsel buka Panel untuk melihat rincian di bawah papan.',
+        'Centang informasi yang ingin dibaca, termasuk lokasi, durasi dan jam syuting. Perubahan langsung terlihat di papan. Di ponsel buka Panel untuk melihat rincian di bawah papan.',
       ],
       [
         'Lainnya atau klik kanan strip → Aksi strip',
@@ -298,8 +298,8 @@ export const workflow: Chapter[] = [
         'Pilih satu hari, semua hari syuting atau bagian yang belum terjadwal. Susun dari awal menghapus batas hari dan banner unit. Simpan alternatif sebelum menata ulang. Filter layar tidak membatasi cakupan ini.',
       ],
       [
-        'Tambah aturan → Naik atau Turun',
-        'Urutkan dengan maksimal tiga aturan, misalnya lokasi, set, kemudian nomor. Hapus aturan yang tidak perlu. Klik Tinjau jadwal lalu bandingkan hasil sebelum menerapkan.',
+        'Tambah aturan → Pilih arah urutan',
+        'Pilih lokasi A–Z, lalu nomor adegan dari kecil ke besar untuk lokasi yang sama. Gunakan maksimal tiga aturan. Klik Tinjau jadwal lalu bandingkan hasil sebelum menerapkan.',
       ],
       [
         'Banner → Jadwal',
@@ -323,11 +323,11 @@ export const workflow: Chapter[] = [
         'Isi Unit produksi lalu Terapkan ke draf untuk menandai tim pelaksana. Gunakan filter unit saat meninjau dan mencetak. Label unit saja tidak membuat kalender kedua.',
       ],
       [
-        'Subpapan → Tambah subpapan → Buat subpapan',
+        'Lainnya → Subpapan → Tambah subpapan → Buat subpapan',
         'Bila dua tim bekerja bersamaan, beri nama unit atau blok dan isi tanggal mulai. Subpapan mempunyai jadwal kerja sendiri. Klik Buka untuk beralih. Perhatikan penanda Aktif.',
       ],
       [
-        'Subpapan → Tujuan → Jadwal tujuan',
+        'Lainnya → Subpapan → Tujuan → Jadwal tujuan',
         'Pilih satu atau beberapa strip di papan asal. Pilih subpapan tujuan, lalu hari yang ada, Belum terjadwal, atau tutup hari baru bersama strip yang menunggu. Klik Pindahkan ke tujuan dan cek dua kalender. Gunakan Kelola subpapan untuk mengganti nama atau menghapus subpapan yang sudah kosong.',
       ],
       [
@@ -336,7 +336,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Kelola papan → Bandingkan',
-        'Dua papan menempatkan versi pembanding di sebelah papan aktif. Pilih alternatif, Urutan naskah atau Cadangan. Periksa batas hari dan strip yang hilang sebelum memilih versi.',
+        'Dua papan dibuka dalam Urutan syuting. Pemilihan Urutan naskah bisa menunjukkan Hari 1 langsung ke Hari 6 karena dua adegan berurutan direkam pada tanggal berbeda. Pilih alternatif untuk membandingkan dua versi.',
       ],
       [
         'Kelola papan → Pakai → Tinjau jadwal',
@@ -378,7 +378,7 @@ export const workflow: Chapter[] = [
   {
     title: 'Buat batas hari syuting',
     screen: 'Papan',
-    why: 'Tutup hari adalah Day Break di MMS. Penanda ini memasukkan rangkaian strip di atasnya sampai batas sebelumnya ke satu hari kerja. Inilah penghubung antara adegan dan tanggal.',
+    why: 'Tutup hari menandai adegan terakhir yang direkam hari itu. Semua adegan sejak batas sebelumnya sampai pilihanmu masuk satu hari syuting.',
     steps: [
       [
         'Papan → pilih adegan terakhir hari pertama',
@@ -386,11 +386,11 @@ export const workflow: Chapter[] = [
       ],
       [
         'Tutup hari → Tinjau jadwal',
-        'Klik Tutup hari, atau buka Lainnya di ponsel. Jika diminta, isi tanggal syuting pertama. Periksa tanggal dan jam, lalu klik Terapkan ke draf. Baris penutup muncul setelah adegan 2.',
+        'Klik Tutup hari, atau buka Lainnya di ponsel. Jika diminta, isi tanggal syuting pertama. Periksa tanggal dan jam, lalu klik Terapkan ke draf. Judul Hari 1 muncul di atas kelompok adegan 1 dan 2.',
       ],
       [
         'Ulangi pada kelompok berikutnya',
-        'Pilih strip terakhir hari kedua dan ulangi. Adegan di bawah batas terakhir tetap Belum terjadwal. Bila satu adegan hendak menyusul hari yang sudah jadi, pilih Pindah lalu hari tujuan.',
+        'Pilih strip terakhir hari kedua dan ulangi. Sisa adegan berada di Belum terjadwal. Bila satu adegan hendak menyusul hari yang sudah jadi, pilih Pindah lalu hari tujuan.',
       ],
       [
         'Lainnya → Bagi hari otomatis',
@@ -406,7 +406,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Hapus batas hari',
-        'Jika dua kelompok perlu digabung, gunakan tombol di baris penutup. Tinjau ulang tanggal berikutnya. Menghapus batas terakhir dapat mengembalikan sebagian strip ke Belum terjadwal.',
+        'Jika dua kelompok perlu digabung, gunakan tombol minus di judul hari. Tinjau ulang tanggal berikutnya. Menghapus batas terakhir dapat mengembalikan sebagian strip ke Belum terjadwal.',
       ],
       [
         'Papan + kalender → pilih hari',
@@ -414,7 +414,7 @@ export const workflow: Chapter[] = [
       ],
     ],
     check:
-      'Setiap adegan yang akan direkam berada sebelum penutup hari. Hitung kembali yang belum terjadwal dan yang sengaja diparkir di Cadangan.',
+      'Setiap adegan yang akan direkam ada di bawah judul hari yang sesuai. Hitung kembali yang belum terjadwal dan yang sengaja diparkir di Cadangan.',
   },
   {
     title: 'Masukkan agenda dan Red Flag',
@@ -592,15 +592,15 @@ export const workflow: Chapter[] = [
       ],
       [
         'Jika laporan kosong',
-        'Periksa tanggal dan kategori. Untuk jadwal tanpa hari, buka Papan dan cek strip setelah penutup terakhir. Buka Cadangan untuk adegan yang belum masuk papan. Jadwalkan adegan, terapkan perubahan lalu kembali ke Laporan.',
+        'Periksa tanggal dan kategori. Untuk jadwal tanpa hari, buka Papan dan cek bagian Belum terjadwal. Buka Cadangan untuk adegan yang belum masuk papan. Jadwalkan adegan, terapkan perubahan lalu kembali ke Laporan.',
       ],
       [
         'Periksa pratinjau',
         'Cek judul, nomor draf, zona, jam, tanggal, nama, halaman dan total. Bandingkan adegan pertama serta terakhir dengan papan. Periksa isian bebas agar informasi internal tidak ikut dibagikan.',
       ],
       [
-        'Cetak / PDF → Unduh PDF',
-        'Untuk dokumen yang siap dibaca, pilih Unduh PDF di pratinjau. Periksa folder unduhan lalu buka berkasnya. Cek halaman terakhir dan judul kolom pada tabel lebar. Di browser, Pengaturan cetak membuka pilihan printer.',
+        'Unduh PDF',
+        'Untuk dokumen yang siap dibaca, klik Unduh PDF langsung di Laporan. Periksa folder unduhan lalu buka berkasnya. Cek halaman terakhir dan judul kolom pada tabel lebar. Di browser, pilih Pratinjau cetak lalu Pengaturan cetak untuk membuka pilihan printer.',
       ],
       [
         'Excel',

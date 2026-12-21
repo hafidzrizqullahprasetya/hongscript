@@ -1,8 +1,9 @@
 import { readDuration, ShootDuration } from './ShootDuration';
-import { detach, element, setSceneCast, setSceneEpisode } from './projects';
+import { detach, element, setSceneElements, setSceneEpisode } from './projects';
 import { useRef, useState } from 'react';
 import { ElementPicker } from './ElementPicker';
 import { FormActions } from './Modal';
+import { readSceneElements } from './SceneElements';
 import { SceneFields } from './SceneFields';
 import {
   type Doc,
@@ -371,7 +372,7 @@ export function SceneEdit({ p, id, change }: EditorProps) {
         change((q) => {
           const row = sheet(q, id);
           setSceneEpisode(q, row, String(data.get('sequence') || ''));
-          setSceneCast(q, row, String(data.get('players') || ''));
+          setSceneElements(q, row, readSceneElements(p, data));
           edit(
             q,
             id,
@@ -383,7 +384,7 @@ export function SceneEdit({ p, id, change }: EditorProps) {
           row.eigths = Number(data.get('pages')) * 8 + Number(data.get('part'));
           row.estHours = Math.floor(min / 60);
           row.estMinutes = min % 60;
-          for (const k of ['set', 'location', 'scriptDay', 'intExt', 'dayNight', 'unit'] as const) {
+          for (const k of ['set', 'location', 'scriptDay', 'intExt', 'dayNight'] as const) {
             const group = Object.entries(q.contents.category).find(([, c]) => c.code === k)?.[0];
             const label = String(data.get(k) || '').trim();
             if (group && label !== name(q, row[k])) row[k] = label ? element(q, group, label) : '';

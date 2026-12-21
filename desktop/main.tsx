@@ -4,6 +4,7 @@ import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/reac
 import { findInstructions, workflow } from './production/workflow';
 import { toolHelp, toolInfo } from './production/Tools';
 import { NewScene, NewProject, Bank } from './production/Workspace';
+import { dot } from './production/schedule';
 import { addScene, type SceneSpec } from './production/projects';
 import { CloudProjects, bindProject, useProjectSync, visibleTo } from './production/cloud';
 import { AccountMenu, requireGoogle, served, signIn, useAccount } from './production/Account';
@@ -831,18 +832,22 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
                 sid = addScene(p, spec, day, after);
               });
               const next = reflect(v, doc);
+              const added = next.scenes.find((sh) => sh.id === sid)!;
+              const result = 'Adegan ' + added.no + ' ditambahkan · ' + (added.slot
+                ? 'Hari ' + added.slot.day + ' · ' + dot(added.slot.start) + '–' + dot(added.slot.end)
+                : 'Belum terjadwal');
               if (!s) {
                 void run(async () => {
                   await persist(next);
                   activate(next, true);
-                  notify('Adegan tersimpan di Belum terjadwal.');
+                  notify(result);
                 });
                 return;
               }
               commit(next);
-              go(next.scenes.find((sh) => sh.id === sid)!);
+              go(added);
               revealResult({ scene: sid, added: true });
-              notify('Adegan ditambahkan ke draf.');
+              notify(result);
             } catch (e) {
               warn(errors(e));
             }

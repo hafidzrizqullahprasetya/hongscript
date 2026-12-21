@@ -122,7 +122,7 @@ async function verify(engine) {
     await button('Simpan agenda', dialog).click();
     await dialog.waitFor({ state: 'detached' });
     await nav('Laporan');
-    await button('Cetak / PDF').click();
+    await button('Pratinjau cetak').click();
     const row = dialog.locator('.proof tbody tr').first();
     assert.equal(await row.evaluate((el) => getComputedStyle(el).display), 'grid');
     await page.emulateMedia({ media: 'print' });

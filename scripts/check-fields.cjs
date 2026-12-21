@@ -80,11 +80,13 @@ async function verify(browser, width, height) {
     await checkField('pages', /dua halaman/);
     await checkField('part', /4\/8/);
     await field('part').selectOption('4');
-    await checkField('players', /Nara, Bima/);
-    await field('players').fill('Nara, Bima');
+    assert.equal(await field('day').inputValue(), '-1');
+    await field('day').selectOption('0');
+    await checkField('elementName', /Nara, Bima/);
+    await field('elementName').fill('Nara, Bima');
     await click('Ringkas petunjuk isian');
     await click('Tampilkan petunjuk isian');
-    assert.equal(await field('players').inputValue(), 'Nara, Bima');
+    assert.equal(await field('elementName').inputValue(), 'Nara, Bima');
     await click('Detail produksi');
     await checkField('location', /Ruko Tebet/);
     await field('location').fill('Ruko Tebet');

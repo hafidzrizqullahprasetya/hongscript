@@ -366,11 +366,6 @@
     display: none;
   }
 }
-@media screen and (min-width: 981px) {
-  .hs-tools[data-more] [data-section='Papan'] {
-    display: none;
-  }
-}
 @media screen and (max-width: 1060px) {
   .hs-home .hc-route ol {
     grid-template-columns: repeat(3, minmax(0, 1fr));

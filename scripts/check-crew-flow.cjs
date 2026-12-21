@@ -125,10 +125,9 @@ async function run(browser, width) {
     assert.doesNotMatch(csv.toString('utf8'), /Latihan di studio lain/);
     const excel = await download(() => click('Excel'), 'xlsx');
     assert.equal(excel.toString('ascii', 0, 2), 'PK');
-    await click('Cetak / PDF');
-    const pdf = await download(() => click('Unduh PDF', modal), 'pdf');
+    const pdf = await download(() => click('Unduh PDF'), 'pdf');
     assert.equal(pdf.toString('ascii', 0, 5), '%PDF-');
-    await close();
+    assert.equal(await modal.count(), 0);
     phase = 'Cadangan dan pemulihan';
     await p.locator('.hp-state[data-state="Tersimpan lokal"]').waitFor({ state: 'attached' });
     await click('Menu proyek');

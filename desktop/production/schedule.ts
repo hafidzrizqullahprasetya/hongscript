@@ -186,9 +186,12 @@ export function slots(p: Doc, day: number) {
   if (!d) throw Error('Hari tidak ditemukan.');
   const rows = d.ids.map((id) => sheet(p, id)),
     cfg = settings(p, day);
+  return { ...d, ...timedRows(rows, cfg, board(p).main.strips) };
+}
+export function timedRows(rows: Sheet[], cfg: DaySettings, strips: Segment['strips']) {
   const banners = new Map<string, { label: string; duration: number }[]>();
   let pending: { label: string; duration: number }[] = [];
-  for (const st of board(p).main.strips) {
+  for (const st of strips) {
     if (st.type === 'day') pending = [];
     if (st.type === 'banner' && st.duration && st.bannerKind !== 'unit')
       pending.push({ label: st.text || 'Jeda', duration: st.duration });
@@ -202,7 +205,7 @@ export function slots(p: Doc, day: number) {
     const own = blocks.filter((b) => b.id === s.id);
     return { s, start: own[0]?.start ?? cfg.crew, end: own.at(-1)?.end ?? cfg.crew };
   });
-  return { ...d, blocks, wrap, cfg, timed };
+  return { blocks, wrap, cfg, timed };
 }
 export function transport(p: Doc, day: number, id: string): Travel {
   return prod(p).transport[day + '/' + id] ?? { locked: null, pickup: null, travel: null };
