@@ -1,6 +1,6 @@
 # Tanya HongFilms di HongScript
 
-Pilih **Tanya HongFilms** di beranda atau di proyek. Pada layar selebar 1.100 piksel atau lebih, panel kanan bisa tetap terbuka saat kamu mengedit. Di layar yang lebih sempit, percakapan memenuhi layar. Pada ponsel, cari ikon bintang. Pilih contoh untuk mengisi kotak perintah. Sesuaikan isinya dan klik panah kirim. Gunakan Shift + Enter untuk menulis baris berikutnya.
+Di web, masuk dengan Google. Pilih **Tanya HongFilms** di beranda atau di proyek. Pada layar selebar 1.100 piksel atau lebih, panel kanan bisa tetap terbuka saat kamu mengedit. Di layar yang lebih sempit, percakapan memenuhi layar. Pada ponsel, cari ikon bintang. Pilih contoh untuk mengisi kotak perintah. Sesuaikan isinya dan klik panah kirim. Gunakan Shift + Enter untuk menulis baris berikutnya.
 
 ## Mendampingi proyek aktif
 
@@ -12,7 +12,7 @@ Pilih **Tanya HongFilms** di beranda atau di proyek. Pada layar selebar 1.100 pi
 
 Percakapan menampilkan hingga 20 pertukaran sebelumnya. Riwayat ini tetap di memori perangkat. Jika kamu mengedit proyek secara manual saat meninjau usulan, buang usulan lama dan buat ulang dari draf terbaru. Gunakan **Urungkan** setelah menerapkan perubahan pada proyek terbuka.
 
-Perintah terstruktur dan ringkasan di atas berjalan tanpa endpoint model. Model opsional menerima teks perintah sesuai izin, tanpa salinan proyek atau catatan pribadi. Perubahan selalu melalui fungsi penyuntingan lokal dan persetujuan pengguna.
+Pesan yang dikirim melalui panel diproses oleh AI. Aplikasi memblokir perintah terlarang sebelum pengiriman. Hanya teks pesan dikirim ke model. Perhitungan dan ringkasan tetap memakai draf aktif. Jika koneksi AI gagal, pesan bisa dikirim ulang. Perubahan selalu melalui fungsi penyuntingan lokal dan persetujuan pengguna.
 
 ## Coba satu produksi
 
@@ -32,7 +32,7 @@ Jika perintah ditolak, usulan dan lampiran sebelumnya tetap tersedia. Kamu bisa 
 
 ## Mulai dari ide
 
-Jika penulisan cerita aktif di layanan web, masuk ke akun HongScript dan centang izin pemrosesan teks pada panel. Pengguna tidak perlu memasang model atau membeli kredit. Perintah terstruktur di atas dapat dijalankan sepenuhnya di browser.
+Masuk dengan Google, lalu kirim pesan lewat panel. Periksa pratinjau sebelum menyimpan.
 
 > Buat proyek Peron Terakhir. Buatkan 2 adegan tentang Nara mencari Bima di stasiun tua, 45 menit per adegan. Jadwalkan mulai 12 Januari 2027. Cek bentrok dan siapkan PDF jadwal ringkas.
 
@@ -72,19 +72,19 @@ Sesudah layanan aktif, uji lewat akun QA dan proyek fiktif. Periksa pembatalan, 
 
 Ketik **Daftar fitur** pada proyek yang sudah memiliki adegan. Gunakan **Buka** disusul nama tab, alat, atau laporan. Misalnya **Buka Tambah agenda**, **Buka Atur unit**, **Buka DOOD**, atau **Buka Laporan Jadwal ringkas**. Gunakan **Buka Pemakaian elemen** untuk formulir adegan aktif dan **Buka laporan Pemakaian elemen** untuk rekap. Sebagian alat memerlukan pilihan elemen yang sesuai. Periksa formulir sebelum menyimpan. Perubahan yang diterapkan tersimpan otomatis di perangkat, termasuk setelah Urungkan dan Ulangi.
 
-Compose menggunakan `HONGFILMS_AI_ENABLED=socket` secara bawaan. API memakai koneksi privat HongScript ke `runtime/model.sock` dan rahasia `secrets/qwen` yang sudah terpasang. Tidak perlu membuka port baru. Masuk melalui Ruang kerja dan berikan izin pemrosesan teks di panel. Tanpa socket atau kunci saat mulai, fitur model dinonaktifkan dan perintah lokal tetap tersedia. Gunakan `0` untuk menonaktifkan atau `1` untuk memakai profil inferensi Compose yang dijelaskan di atas.
+Compose menggunakan `HONGFILMS_AI_ENABLED=socket` secara bawaan. API memakai koneksi privat HongScript ke `runtime/model.sock` dan rahasia `secrets/qwen` yang sudah terpasang. Tidak perlu membuka port baru. API memeriksa sesi dan keterkaitan akun Google. Tanpa socket atau kunci saat mulai, panel menampilkan status koneksi dan tombol coba lagi. Gunakan `0` untuk menonaktifkan atau `1` untuk memakai profil inferensi Compose yang dijelaskan di atas.
 
 ## Qwen untuk debugging di Mac
 
 Simpan variabel `HONGFILMS_QWEN_KEY` di `server/.env` dengan izin file 600. Jalankan `pnpm --dir desktop run dev:qwen` dari root, lalu buka [HongScript lokal](http://localhost:5174/). Server pengembangan hanya menerima permintaan dari origin tersebut. Kunci model hanya digunakan di proses server. Jalur ini tidak mengubah konfigurasi produksi.
 
-Centang **Izinkan Qwen** untuk memproses teks perintah melalui model `qwen4-35b-a3b` di `http://127.0.0.1:8082/v1/chat/completions`. Port lokal bisa meneruskan instruksi ke mesin lain. Hindari memasukkan teks rahasia. Menutup panel mencabut persetujuan untuk perintah berikutnya.
+Kirim pesan untuk memproses teks perintah melalui model `qwen4-35b-a3b` di `http://127.0.0.1:8082/v1/chat/completions`. Port lokal bisa meneruskan instruksi ke mesin lain. Hindari memasukkan teks rahasia. Endpoint pengembangan ini hanya untuk localhost.
 
 Coba “Lokasi scene 1 tolong diganti ke Stasiun Solo ya”. Model bisa mengusulkan satu instruksi revisi tiap pesan. HongScript memeriksa format perintah lalu membangun pratinjau di perangkat. Tidak ada akses langsung dari model ke berkas, basis data, arsip atau catatan pribadi. Angka jadwal dihitung dari dokumen di perangkat. Jika model tidak tersedia, hilangkan centang dan gunakan perintah terstruktur.
 
 ## Uji pengembangan
 
-Dari akar repo, jalankan `pnpm --dir desktop test`, `pnpm --dir desktop run web`, lalu `pnpm --dir desktop run preview:offline`. Untuk uji lokal, tempatkan model dan runtime di luar repo, gunakan `HS_INFERENCE_FILE` dan `HS_INFERENCE_BIN` untuk path GGUF dan llama-completion. Jalankan `node scripts/hongfilms-ai.mjs` dan buka [pratinjau lokal](http://127.0.0.1:5197/ai). Ini hanya untuk pengembang. Untuk uji peramban, sediakan Playwright kemudian jalankan `HS_INFER=1 node scripts/check-hongfilms-ai.cjs` atau berikan URL HTML mandiri tanpa variabel HS_INFER untuk mode tanpa model. Gunakan `CHECK_WEBKIT=1` untuk WebKit.
+Dari akar repo, jalankan `pnpm --dir desktop test`, `pnpm --dir desktop run web`, lalu `pnpm --dir desktop run preview:offline`. Untuk uji lokal, tempatkan model dan runtime di luar repo, gunakan `HS_INFERENCE_FILE` dan `HS_INFERENCE_BIN` untuk path GGUF dan llama-completion. Jalankan `node scripts/hongfilms-ai.mjs` dan buka [pratinjau lokal](http://127.0.0.1:5197/ai). Ini hanya untuk pengembang. Untuk uji peramban, sediakan Playwright kemudian jalankan `HS_INFER=1 node scripts/check-hongfilms-ai.cjs`. Periksa alur masuk dan kegagalan layanan memakai `node scripts/check-chat-google.cjs http://localhost:5186/` pada preview Vite. Uji tersebut menyimulasikan akun dan respons model. Gunakan `CHECK_WEBKIT=1` untuk WebKit.
 
 ## Pemeriksaan image sebelum rilis
 

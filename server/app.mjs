@@ -86,6 +86,13 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/api/auth/')) return await handler(req, res);
     const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
     const user = session?.user.id;
+    // A workspace session from another provider alone does not grant model access.
+    const googleAccount = user && (path === '/api/account' || path === '/api/hongfilms-ai')
+      ? (await pool.query(
+          'SELECT 1 FROM "account" WHERE "userId"=$1 AND "providerId"=$2 LIMIT 1',
+          [user, 'google'],
+        )).rowCount > 0
+      : false;
     if (req.method === 'GET' && path === '/api/account')
       return send(200, {
         providers: Object.keys(providers),
@@ -93,6 +100,7 @@ const server = createServer(async (req, res) => {
         email: session?.user.email || null,
         account: user || null,
         ai: agent.enabled,
+        googleAccount,
       });
     const localExample =
       path === '/api/example' &&
@@ -104,6 +112,8 @@ const server = createServer(async (req, res) => {
     )
       return send(403, { error: 'Permintaan tidak diizinkan.' });
     if (!user && path !== '/api/example') return send(401, { error: 'Masuk dahulu.' });
+    if (path === '/api/hongfilms-ai' && !googleAccount)
+      return send(403, { error: 'Masuk dengan Google untuk memakai Tanya HongFilms.' });
     if (path === '/api/hongfilms-ai' && !agent.enabled)
       return send(503, { error: 'Fitur belum aktif.' });
     let body = '';

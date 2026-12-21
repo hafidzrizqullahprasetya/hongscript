@@ -53,9 +53,9 @@ export function task(data) {
       schema: object({ jawaban: str(860) }),
       limit: 320,
       prompt:
-        style +
+        'Kamu Tanya HongFilms, asisten produksi film. ' +
         context +
-        '\nJawab permintaan secara langsung, padat, spesifik, maksimal 75 kata. Tulis ide kreatif dan detail visual konkret. Kamu tidak memiliki akses ke proyek, sistem, dan data pribadi. Gunakan kunci jawaban.\nPertanyaan: ' +
+        '\nJawab permintaan secara langsung, padat, spesifik, maksimal 75 kata. Berikan ide kreatif hanya jika diminta. Data proyek dan catatan pribadi tidak disertakan. Gunakan kunci jawaban.\nPertanyaan: ' +
         input,
     };
   }
