@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 async function test() {
-  const browser = await (process.env.CHECK_WEBKIT ? webkit : chromium).launch();
+  const browser = await (process.env.CHECK_WEBKIT ? webkit : chromium).launch(process.env.CHECK_CHROME ? { channel: 'chrome' } : {});
   try {
     const page = await browser.newPage({
       viewport: { width: 1440, height: 860 },
@@ -31,6 +31,16 @@ async function test() {
     await click('Contoh serial');
     await click('Papan', page.locator('.hp-nav'));
     assert.equal(await page.locator('.hp-top').getByRole('button', { name: 'Simpan', exact: true }).count(), 0);
+    const layout = page.getByLabel('Susunan panel', { exact: true });
+    const old = await layout.inputValue();
+    const custom = await layout.evaluate((el) => getComputedStyle(el).appearance === 'base-select');
+    await layout.click();
+    if (custom) await page.locator('select:open').waitFor();
+    else await page.locator('.hs-options').waitFor();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    assert.notEqual(await layout.inputValue(), old);
+    await layout.selectOption(old);
     await click('Subpapan');
     await modal.locator('[name=title]').fill('Unit B');
     await click('Buat subpapan', modal);
