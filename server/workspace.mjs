@@ -52,3 +52,33 @@ export async function workspace(db, owner, data) {
     ];
   return [200, result.rows[0]];
 }
+
+// Keep only display text, scoped to the authenticated owner and project. The
+// transcript is separate from published documents and from the inference input.
+export async function initializeChat(db) {
+  await db.query(`CREATE TABLE IF NOT EXISTS chat_history(
+    owner_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    scope text NOT NULL, turns jsonb NOT NULL, PRIMARY KEY(owner_id,scope))`);
+}
+
+export async function chat(db, owner, data) {
+  if (!owner) return [401, { error: 'Masuk dahulu.' }];
+  if (data.account !== owner) return [409, { error: 'Akun berubah. Muat ulang halaman.' }];
+  const { scope, action, question, answer } = data;
+  if (typeof scope !== 'string' || !/^(home|project-[a-zA-Z0-9-]{1,75})$/.test(scope))
+    return [400, { error: 'Periksa proyek.' }];
+  if (action === 'read') {
+    const { rows } = await db.query(
+      'SELECT turns FROM chat_history WHERE owner_id=$1 AND scope=$2', [owner, scope]);
+    return [200, { turns: rows[0]?.turns ?? [] }];
+  }
+  if (action !== 'append' || typeof question !== 'string' || !question.trim() ||
+      question.length > 2400 || typeof answer !== 'string' || !answer.trim() || answer.length > 6000)
+    return [400, { error: 'Periksa isi pesan.' }];
+  await db.query(`INSERT INTO chat_history (owner_id,scope,turns) VALUES ($1,$2,$3::jsonb)
+    ON CONFLICT (owner_id,scope) DO UPDATE SET turns =
+    (CASE WHEN jsonb_array_length(chat_history.turns) >= 20
+          THEN chat_history.turns - 0 ELSE chat_history.turns END) || excluded.turns`,
+    [owner, scope, JSON.stringify([{question, answer}])]);
+  return [200, { saved: true }];
+}
