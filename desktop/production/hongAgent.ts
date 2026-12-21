@@ -15,6 +15,7 @@ export type Intent =
       kind: 'page';
       page: 'Papan' | 'Kalender' | 'Breakdown' | 'Elemen' | 'DOOD' | 'Laporan';
       report?: number;
+      date?: string;
       sid?: string;
     }
   | { kind: 'review'; op: Operation }
@@ -156,7 +157,7 @@ const months =
     ' ',
   );
 const pad = (s: string | number) => String(s).padStart(2, '0');
-function readDate(q: string) {
+export function readDate(q: string) {
   const iso = q.match(/\b\d{4}-\d\d-\d\d\b/);
   if (iso) return iso[0];
   const m = q.match(/\b(\d{1,2})[ /.-]([a-z]+|\d\d?)[ /.-](\d{4})\b/);

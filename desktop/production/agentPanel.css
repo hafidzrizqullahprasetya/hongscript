@@ -1,0 +1,664 @@
+/* Tanya HongFilms tactile studio drawer styles.
+ * Consumes shared skeuomorphic tokens from skeuomorphic.css. */
+
+@media screen {
+  :root {
+    --hai-width: clamp(352px, 28.5vw, 444px);
+    --hai-motion: 260ms cubic-bezier(.22, .78, .22, 1);
+  }
+
+  /* Panel shell */
+  .hai-panel,
+  .hai-panel * {
+    box-sizing: border-box;
+  }
+  .hai-panel[open] {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    padding: 0;
+    width: var(--hai-width);
+    height: 100dvh;
+    max-width: 100%;
+    max-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, var(--sk-chassis-top) 0%, var(--sk-chassis-bot) 100%);
+    color: var(--sk-ink);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    border: 0;
+    border-left: 1px solid var(--sk-border-strong);
+    box-shadow: -6px 0 24px rgba(18, 20, 30, 0.08), inset 1px 0 0 rgba(255, 255, 255, 0.85);
+    z-index: 35;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateX(-24px);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--hai-motion), transform var(--hai-motion), opacity var(--hai-motion);
+  }
+  .hai-panel[open][data-shown] {
+    opacity: 1;
+    transform: none;
+    /* Keep fixed form preview visible to the left of the docked panel on desktop. */
+    clip-path: inset(0 0 0 -100vw);
+  }
+  .hai-panel[open]::backdrop {
+    background: rgba(18, 20, 30, 0.24);
+  }
+  @media screen and (min-width: 1100px) {
+    .hai-panel[open]::backdrop {
+      background: transparent;
+    }
+  }
+
+  .hai-panel ::selection {
+    background: #f5d0d7;
+    color: var(--sk-ink);
+  }
+  .hai-panel button:not(:disabled),
+  .hai-panel summary {
+    cursor: pointer;
+  }
+  .hai-panel button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Tactile studio header */
+  .hai-heading {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px 10px;
+    gap: 10px;
+    background: linear-gradient(180deg, #ffffff 0%, #f4f5f8 100%);
+    border-bottom: 1px solid var(--sk-border);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.85);
+    flex: none;
+  }
+  .hai-panel .hai-heading > .hai-brand-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(180deg, #ffffff 0%, #f2f3f7 100%);
+    border: 1px solid var(--sk-border);
+    box-shadow: var(--sk-bevel), 0 1px 2px rgba(20, 22, 32, 0.08);
+    color: var(--sk-accent);
+  }
+  .hai-brand-badge svg {
+    width: 18px;
+    height: 18px;
+  }
+  .hai-heading > div:not(.hai-brand-badge) {
+    flex: 1;
+    min-width: 0;
+  }
+  .hai-heading h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+    color: var(--sk-ink);
+    line-height: 1.25;
+  }
+  .hai-heading p {
+    color: var(--sk-muted);
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .hai-heading button {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    padding: 0;
+    border-radius: 9px;
+    background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+    border: 1px solid var(--sk-border);
+    box-shadow: var(--sk-bevel), var(--sk-shadow-control);
+    color: var(--sk-ink);
+    flex: none;
+  }
+  .hai-heading button:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffffff 0%, #f5ecee 100%);
+    border-color: var(--sk-border-strong);
+    color: var(--sk-ink);
+  }
+  .hai-heading button:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: var(--sk-shadow-press);
+  }
+  .hai-heading .hc-help {
+    color: var(--sk-muted);
+  }
+
+  /* Session rail */
+  .hai-sessions {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #ebedf2;
+    border-bottom: 1px solid var(--sk-border);
+    box-shadow: inset 0 1px 2px rgba(20, 22, 32, 0.05);
+  }
+  .hai-sessions button {
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    font-weight: 560;
+    line-height: 1.35;
+    border-radius: 8px;
+    color: var(--sk-ink);
+    background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+    border: 1px solid var(--sk-border);
+    box-shadow: var(--sk-bevel), 0 1px 2px rgba(20, 22, 32, 0.06);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: inherit;
+    transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease, transform 90ms ease;
+  }
+  .hai-sessions button svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+  .hai-sessions button:hover:not(:disabled),
+  .hai-sessions button[aria-expanded='true'],
+  .hai-sessions button[aria-current='true'] {
+    background: linear-gradient(180deg, #ffffff 0%, #eef0f5 100%);
+    border-color: var(--sk-border-strong);
+    color: var(--sk-ink);
+  }
+  .hai-sessions button[aria-expanded='true'] {
+    box-shadow: var(--sk-shadow-press);
+  }
+  .hai-sessions button:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: var(--sk-shadow-press);
+  }
+  .hai-sessions button:disabled {
+    opacity: 0.48;
+    box-shadow: none;
+  }
+  .hai-sessions > button:last-of-type {
+    margin-left: auto;
+    padding: 5px 8px;
+  }
+  .hai-sessions > button:last-of-type:hover:not(:disabled),
+  .hai-sessions > button:last-of-type[aria-expanded='true'] {
+    color: var(--sk-accent-bot);
+    border-color: var(--sk-accent-edge);
+    background: linear-gradient(180deg, #fffafb 0%, #fcecef 100%);
+  }
+  .hai-session-menu {
+    position: absolute;
+    inset: calc(100% + 4px) 12px auto;
+    max-height: min(46dvh, 340px);
+    overflow: auto;
+    padding: 10px;
+    background: linear-gradient(180deg, #ffffff 0%, #f6f7fa 100%);
+    border: 1px solid var(--sk-border-strong);
+    box-shadow: var(--sk-bevel), 0 12px 30px rgba(18, 20, 30, 0.16);
+    border-radius: 12px;
+    display: grid;
+    gap: 5px;
+  }
+  .hai-session-menu strong {
+    display: block;
+    font-size: 13px;
+    color: var(--sk-ink);
+    margin: 2px 4px 4px;
+  }
+  .hai-session-menu p {
+    margin: 2px 4px 8px;
+    color: var(--sk-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .hai-session-menu > button {
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+    min-height: 36px;
+    padding: 7px 10px;
+  }
+  .hai-session-menu button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hai-session-menu > div {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+  .hai-session-menu button.hai-delete {
+    color: #ffffff;
+    background: linear-gradient(180deg, var(--sk-accent-top) 0%, var(--sk-accent-bot) 100%);
+    border-color: var(--sk-accent-border);
+    box-shadow: var(--sk-shadow-primary);
+  }
+  .hai-session-menu button.hai-delete:hover:not(:disabled) {
+    filter: brightness(1.04);
+    color: #ffffff;
+  }
+
+  /* Conversation workspace */
+  .hai-panel .hs-chat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .hai-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 16px 14px 20px;
+    scroll-padding-top: 16px;
+    scrollbar-width: thin;
+    scrollbar-color: #c2c5d0 transparent;
+  }
+  .hai-latest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .hai-past {
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #dfe1e8;
+  }
+
+  /* Empty state & quick-start shortcuts */
+  .hai-empty {
+    display: grid;
+    gap: 14px;
+    padding-top: 4px;
+  }
+  .hai-empty-head {
+    display: grid;
+    gap: 5px;
+    padding: 2px 2px 4px;
+  }
+  .hai-empty-head h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 680;
+    letter-spacing: -0.025em;
+    color: var(--sk-ink);
+    line-height: 1.25;
+  }
+  .hai-empty-head p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--sk-muted);
+  }
+  .hai-panel .hs-examples.hai-examples {
+    display: grid;
+    gap: 8px;
+  }
+  .hai-panel .hs-examples.hai-examples b {
+    font-size: 12px;
+    font-weight: 620;
+    color: var(--sk-muted);
+    margin: 2px 2px 0;
+  }
+  .hai-panel .hs-examples.hai-examples button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    font-size: 13.5px;
+    font-weight: 540;
+    line-height: 1.4;
+    white-space: normal;
+    color: var(--sk-ink);
+    background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+    border: 1px solid var(--sk-border);
+    box-shadow: var(--sk-bevel), var(--sk-shadow-control);
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 90ms ease;
+  }
+  .hai-panel .hs-examples.hai-examples button > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .hai-panel .hs-examples.hai-examples button > svg:first-child {
+    color: var(--sk-accent);
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .hai-panel .hs-examples.hai-examples button > svg:last-child {
+    color: var(--sk-subtle);
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+  .hai-panel .hs-examples.hai-examples button:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #fcf4f5 100%);
+    border-color: var(--sk-accent-edge);
+    color: var(--sk-accent-bot);
+  }
+  .hai-panel .hs-examples.hai-examples button:active {
+    transform: translateY(1px);
+    box-shadow: var(--sk-shadow-press);
+  }
+
+  /* Message thread */
+  .hai-panel .hs-chat-thread {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .hai-panel .hs-chat-thread > p {
+    justify-self: end;
+    max-width: 90%;
+    padding: 9px 13px;
+    margin: 0;
+    border-radius: 13px 13px 4px 13px;
+    background: linear-gradient(180deg, #2b2d37 0%, #1f2129 100%);
+    color: #f7f8fa;
+    border: 1px solid #16181f;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 3px rgba(18, 20, 30, 0.16);
+    font-size: 13.5px;
+    line-height: 1.48;
+    white-space: pre-wrap;
+  }
+  .hai-panel .hai-question {
+    justify-self: end;
+    max-width: 92%;
+    background: linear-gradient(180deg, #2b2d37 0%, #1f2129 100%);
+    color: #f7f8fa;
+    border: 1px solid #16181f;
+    border-radius: 12px 12px 4px 12px;
+    padding: 8px 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 3px rgba(18, 20, 30, 0.16);
+  }
+  .hai-panel .hai-question summary {
+    font-size: 12.5px;
+    font-weight: 560;
+    color: #e4e6ee;
+  }
+  .hai-panel .hai-question p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #f7f8fa;
+  }
+
+  /* Assistant reply container */
+  .hai-panel .hs-chat-thread > .hai-reply {
+    display: block;
+    min-width: 0;
+    padding: 12px 13px;
+    background: linear-gradient(180deg, #ffffff 0%, #fafbfd 100%);
+    border: 1px solid var(--sk-border);
+    border-radius: 12px;
+    box-shadow: var(--sk-bevel), var(--sk-shadow-card);
+  }
+  .hai-panel .hai-answer {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13.5px;
+    line-height: 1.56;
+    color: var(--sk-ink);
+    overflow-wrap: anywhere;
+  }
+  .hai-panel .hai-answer > :is(p, ul, ol, h3, h4) {
+    margin: 0;
+  }
+  .hai-panel .hai-answer :is(h3, h4, strong) {
+    color: var(--sk-ink);
+  }
+  .hai-panel .hai-answer h3 {
+    font-size: 14.5px;
+    font-weight: 680;
+    letter-spacing: -0.015em;
+    margin-top: 2px;
+  }
+  .hai-panel .hai-answer h4 {
+    font-size: 13px;
+    font-weight: 660;
+    color: var(--sk-muted);
+    margin-top: 4px;
+  }
+  .hai-panel .hai-answer :is(ul, ol) {
+    padding-left: 18px;
+    display: grid;
+    gap: 5px;
+  }
+  .hai-panel .hai-answer li {
+    padding-left: 2px;
+  }
+  .hai-panel .hai-answer li::marker {
+    color: var(--sk-accent);
+  }
+  .hai-panel .hai-answer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    background: var(--sk-well);
+    border: 1px solid #dcdfe7;
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  .hai-panel .hai-reply > button.solid {
+    margin-top: 10px;
+  }
+
+  /* Recessed composer dock */
+  .hai-dock {
+    flex: none;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, #eef0f5 0%, #e7e9f0 100%);
+    border-top: 1px solid var(--sk-border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    display: grid;
+    gap: 7px;
+  }
+  .hai-panel .hs-chat .hai-dock form {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 8px 8px 11px;
+    background: #ffffff;
+    border: 1px solid var(--sk-border-strong);
+    border-radius: 13px;
+    box-shadow: inset 0 1.5px 3px rgba(20, 22, 32, 0.08), 0 1px 0 rgba(255, 255, 255, 0.85);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .hai-panel .hs-chat .hai-dock form:focus-within {
+    border-color: var(--sk-accent);
+    box-shadow: inset 0 1px 2px rgba(20, 22, 32, 0.05), var(--sk-ring);
+  }
+  .hai-panel .hs-chat .hai-dock textarea {
+    flex: 1;
+    min-width: 0;
+    resize: none;
+    background: transparent;
+    border: 0;
+    padding: 4px 2px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.48;
+    color: var(--sk-ink);
+    box-shadow: none;
+    min-height: 44px;
+    max-height: 24dvh;
+    outline: none;
+  }
+  .hai-panel .hs-chat .hai-dock textarea::placeholder {
+    color: var(--sk-subtle);
+    opacity: 1;
+  }
+  .hai-panel .hs-chat .hai-dock form button {
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    min-height: 38px;
+    width: 38px;
+    flex: none;
+    font-size: 17px;
+    color: #ffffff;
+    background: linear-gradient(180deg, var(--sk-accent-top) 0%, var(--sk-accent-bot) 100%);
+    border: 1px solid var(--sk-accent-border);
+    box-shadow: var(--sk-shadow-primary);
+    padding: 0;
+    transition: filter 140ms ease, transform 90ms ease, opacity 140ms ease;
+  }
+  .hai-panel .hs-chat .hai-dock form button:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+  .hai-panel .hs-chat .hai-dock form button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .hai-panel .hs-chat .hai-dock form button:disabled {
+    background: linear-gradient(180deg, #8e919e 0%, #737683 100%);
+    border-color: #666975;
+    box-shadow: none;
+    opacity: 0.72;
+  }
+  .hai-dock > small {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--sk-muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+  .hai-dock > small svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  .hai-dock .hai-history-warn {
+    color: var(--sk-danger);
+    text-align: center;
+    font-size: 12px;
+  }
+
+  /* Tactile preview toggle */
+  .hai-panel .hai-activity > button {
+    width: 100%;
+    justify-content: start;
+    padding: 9px 12px;
+    color: var(--sk-ink);
+    background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+    border: 1px solid var(--sk-border);
+    box-shadow: var(--sk-bevel), var(--sk-shadow-control);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .hai-panel .hai-activity > button:hover {
+    border-color: var(--sk-border-strong);
+    background: linear-gradient(180deg, #ffffff 0%, #f1f2f6 100%);
+  }
+
+  /* Tactile background notification toast */
+  .hai-notice button {
+    background: linear-gradient(180deg, #292b35 0%, #1d1f27 100%);
+    border: 1px solid #13141a;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px rgba(16, 17, 24, 0.28);
+  }
+}
+
+/* Desktop right-edge vertical trigger tab (explicit :hover / :focus-visible for WebKit & Orion) */
+@media screen and (min-width: 1100px) {
+  .hp-app .hp-top button.hs-agent {
+    background: linear-gradient(90deg, #ffffff 0%, #f3f4f8 100%);
+    color: var(--sk-ink);
+    border: 1px solid var(--sk-border-strong);
+    border-right: 0;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.95), -2px 2px 10px rgba(20, 22, 32, 0.08);
+    transition: background 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .hp-app .hp-top button.hs-agent:hover,
+  .hp-app .hp-top button.hs-agent:focus-visible {
+    background: linear-gradient(90deg, #fffafb 0%, #fceef0 100%);
+    border-color: var(--sk-accent-edge);
+    color: var(--sk-accent-bot);
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.95), -3px 3px 12px rgba(181, 18, 43, 0.12);
+  }
+  .hp-app .hp-top button.hs-agent:active {
+    background: #f8e4e8;
+    color: #960f23;
+    box-shadow: inset 1px 1px 3px rgba(130, 12, 30, 0.16);
+  }
+}
+
+/* Mobile / narrow drawer ergonomics (44px tap targets, full-bleed dock) */
+@media screen and (max-width: 1099px) {
+  .hai-panel[open] {
+    width: 100%;
+    border-left: 0;
+    box-shadow: none;
+  }
+  .hai-panel .hs-chat {
+    width: min(100%, 660px);
+    margin-inline: auto;
+  }
+  .hai-heading button,
+  .hai-sessions button,
+  .hai-panel .hai-choices button,
+  .hai-panel .hs-chat .hai-dock form button {
+    min-height: 44px;
+  }
+  .hai-heading button,
+  .hai-panel .hs-chat .hai-dock form button {
+    width: 44px;
+  }
+}
+
+/* Breakdown column resilience across 1100–1440px (prevents Kebutuhan produksi clipping in Orion/WebKit) */
+@media screen and (min-width: 1100px) {
+  .hp-app .hp-breakdown {
+    grid-template-columns: minmax(190px, 24fr) minmax(280px, 44fr) minmax(210px, 32fr);
+  }
+  .hp-app .hp-breakdown > .hs-side,
+  .hp-app .hp-breakdown > .hs-panel,
+  .hp-app .hp-breakdown > .hp-detail {
+    min-width: 0;
+    overflow-x: hidden;
+  }
+}
+@container workspace (width < 1060px) {
+  .hp-app .hp-breakdown {
+    grid-template-columns: minmax(0, 24fr) minmax(0, 42fr) minmax(0, 34fr);
+    gap: 8px;
+  }
+  .hp-app .hp-breakdown > :is(.hs-side, .hs-panel),
+  .hp-app .hp-detail-content {
+    padding: 12px;
+  }
+  .hp-app .hp-breakdown .hs-needs-title h2 {
+    font-size: 18px;
+  }
+}

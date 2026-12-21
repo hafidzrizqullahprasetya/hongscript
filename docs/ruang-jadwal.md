@@ -4,9 +4,15 @@
 
 Di beranda, **Buat proyek** memulai produksi baru. **Buka proyek** menampilkan berkas lokal, pilihan memulihkan berkas dan contoh serial. Setelah naskah dimasukkan, enam tahap di **Urutan kerja kru** membantu memilih pekerjaan berikutnya. Klik nama tahap untuk membaca caranya.
 
+### Alamat tampilan web
+
+Saat proyek terbuka, alamat mengikuti proyek, tab, dan formulir. Contohnya `/proyek/<id>/kalender/tambah-agenda?tanggal=2026-12-22`. Gunakan tombol kembali dan maju di browser untuk berpindah tampilan. Memuat ulang memulihkan proyek yang tersedia untuk akun ini di browser yang sama, pilihan adegan, tanggal, elemen atau jenis laporan dan panel Tanya HongFilms. ID salinan lokal tidak dapat digunakan untuk membagikan proyek ke orang lain.
+
+Selesaikan pengisian sebelum memuat ulang. Alamat tidak menyimpan teks formulir, pratinjau perubahan, berkas yang dipilih, atau perintah untuk menghapus dan mengunduh. Alamat dari proyek yang tidak tersedia akan kembali ke beranda disertai pesan.
+
 ### Penyimpanan otomatis
 
-Setiap perubahan yang diterapkan langsung tersimpan di perangkat, termasuk **Urungkan** dan **Ulangi**. Formulir dan usulan HongFilms AI tetap menunggu konfirmasi. Membatalkan pratinjau tidak mengubah jadwal. Tunggu status **Tersimpan lokal** sebelum menutup aplikasi. Di ponsel, lihat status lengkap di **Menu proyek**.
+Setiap perubahan yang diterapkan langsung tersimpan di perangkat, termasuk **Urungkan** dan **Ulangi**. Formulir dan perubahan jadwal dari HongFilms AI tetap menunggu konfirmasi. Membatalkan pratinjau tidak mengubah jadwal. Tunggu status **Tersimpan lokal** sebelum menutup aplikasi. Di ponsel, lihat status lengkap di **Menu proyek**.
 
 Jika muncul **Belum tersimpan**, biarkan proyek terbuka. Pilih **Unduh salinan → Unduh cadangan JSON** untuk mengamankan pekerjaan, lalu **Coba lagi** setelah ruang penyimpanan tersedia. Jika browser hanya bisa bekerja dalam mode **Sementara**, unduh salinan sebelum keluar. Simpan JSON secara pribadi karena catatan internal dan foto ikut disalin.
 
@@ -16,7 +22,7 @@ Penyimpanan otomatis tidak mengunggah data ke akun atau membagikannya kepada kru
 
 ### Saat belum tahu fungsi sebuah tombol
 
-- Di komputer, arahkan kursor ke tombol atau gunakan Tab. Tekan Esc untuk menyembunyikan petunjuk.
+- Pilih **Fungsi tombol** untuk membaca petunjuk. Mengarahkan kursor atau berpindah kolom tidak membuka balon bantuan.
 - Di beranda atau proyek, pilih **Fungsi tombol**. Di jendela formulir dan beranda ponsel, ketuk ikon **?**. Ketik kata seperti “durasi” atau “cetak”. Pilih hasil agar HongScript menunjukkan letaknya tanpa menjalankan tindakan. Tombol redup diberi tanda **Belum aktif**.
 - Untuk mencari di luar layar saat ini, pilih **Menu proyek → Cari perintah atau adegan** atau tekan **Ctrl+K** atau **Cmd+K**. Pilih nomor adegan untuk membuka Breakdown. Pilih **Baca** untuk melihat petunjuk fitur.
 

@@ -3,13 +3,14 @@ import { SceneElements } from './SceneElements';
 import { ShootDuration } from './ShootDuration';
 import { useId, useState } from 'react';
 import { CaretDown, MapPin, SlidersHorizontal, Hash, FilmStrip } from '@phosphor-icons/react';
-import { category, minutes, name, type Doc, type Sheet } from './model';
+import { castIds, category, minutes, name, type Doc, type Sheet } from './model';
 import type { dimensions, SceneSpec } from './projects';
 
-type Dimension = Exclude<(typeof dimensions)[number], 'unit'>;
+type Dimension = (typeof dimensions)[number];
 const dimensionHelp: Record<Dimension, string> = {
   set: 'Isi nama tempat seperti di naskah. Alamat syuting diisi di Detail produksi.',
   location: 'Tulis tempat kru merekam adegan. Pakai ejaan yang sama untuk satu lokasi.',
+  unit: 'Pilih tim yang merekam adegan ini agar jadwal bisa disaring per unit.',
   sequence: 'Kelompokkan nomor adegan menurut episode film atau serial.',
   scriptDay: 'Tentukan hari dalam cerita untuk menjaga kesinambungan kostum dan properti.',
   intExt:
@@ -26,12 +27,14 @@ export function SceneFields({
   p,
   current,
   editing = false,
+  preview = false,
   first = false,
   seed,
 }: {
   p: Doc;
   current?: Sheet;
   editing?: boolean;
+  preview?: boolean;
   first?: boolean;
   seed?: Partial<SceneSpec>;
 }) {
@@ -41,7 +44,7 @@ export function SceneFields({
   const [duration, setDuration] = useState(initial);
   const [setName, setPlace] = useState(seed?.set ?? (scene ? name(p, scene.set) : ''));
   const [open, setOpen] = useState(
-    Boolean(seed?.dayNight || seed?.intExt || seed?.location || seed?.sequence),
+    Boolean(preview || seed?.dayNight || seed?.intExt || seed?.location || seed?.unit || seed?.sequence),
   );
   const eighths = scene?.eigths ?? 8;
   function field(k: Dimension, title: string, example: string) {
@@ -147,9 +150,33 @@ export function SceneFields({
           </div>
         </div>
       </div>
-      <SceneSchedule p={p} scene={scene} first={first} duration={duration} set={setName} />
-      <SceneElements p={p} scene={scene} seed={seed?.players} />
-      {editing && (
+      {!preview && (
+        <>
+          <SceneSchedule p={p} scene={scene} first={first} duration={duration} set={setName} />
+          <SceneElements p={p} scene={scene} seed={seed?.players} />
+        </>
+      )}
+      {preview && (
+        <label>
+          <span>Karakter</span>
+          <span className="hs-control">
+            <input
+              data-example="Nara, Bima"
+              aria-description="Daftar karakter dalam pratinjau adegan."
+              name="players"
+              defaultValue={
+                scene
+                  ? castIds(p, scene)
+                      .map((k) => name(p, k))
+                      .join(', ')
+                  : seed?.players
+              }
+              placeholder="Nara, Bima"
+            />
+          </span>
+        </label>
+      )}
+      {editing && !preview && (
         <label>
           <span>
             Catatan adegan <small>Opsional</small>
@@ -197,6 +224,7 @@ export function SceneFields({
         <div id={groupId} hidden={!open}>
           <div className="hs-field-grid">
             {field('location', 'Lokasi syuting', 'Ruko Tebet')}
+            {preview && field('unit', 'Unit', 'Unit utama')}
             {field('sequence', 'Episode', 'Episode 1')}
             {field('scriptDay', 'Hari cerita', 'Hari 1')}
             {field('intExt', 'INT / EXT', 'INT')}

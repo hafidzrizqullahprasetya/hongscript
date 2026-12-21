@@ -1,8 +1,12 @@
 # Tanya HongFilms di HongScript
 
-Di web, masuk dengan Google. Pilih **Tanya HongFilms** di beranda atau di proyek. Pada layar selebar 1.100 piksel atau lebih, panel kanan bisa tetap terbuka saat kamu mengedit. Di layar yang lebih sempit, percakapan memenuhi layar. Pada ponsel, cari ikon bintang. Pilih contoh untuk mengisi kotak perintah. Sesuaikan isinya dan klik panah kirim. Gunakan Shift + Enter untuk menulis baris berikutnya.
+Di web, masuk dengan Google. Pilih **Tanya HongFilms** di beranda atau di proyek. Pada layar selebar 1.100 piksel atau lebih, buka tab vertikal di tepi kanan proyek. Saat chat terbuka, tab itu disembunyikan dan kolom proyek menyesuaikan ruang yang tersisa. Tutup dengan tombol × atau Escape. Di layar yang lebih sempit, percakapan memenuhi layar. Pada ponsel, cari ikon bintang. Pilih contoh untuk mengisi kotak perintah. Sesuaikan isinya dan klik panah kirim. Gunakan Shift + Enter untuk menulis baris berikutnya.
 
 ## Mendampingi proyek aktif
+
+- **Di papan ada apa?** atau **Ada apa aja di papan?** merangkum papan aktif, jumlah adegan terjadwal, estimasi, urutan tiap hari, cadangan, dan kendala langsung dari draf aktif tanpa memindahkan tab. **Lihat papan sekarang** membuka tab Papan sekaligus merangkum isinya.
+- **Cek tanggal hari ini ada agenda apa** membaca kalender sesuai zona produksi. Agenda yang berlangsung beberapa hari dan batas ketersediaan (Red Flag) tetap muncul pada tanggal tanpa syuting. Lanjutkan dengan **kalau besok?** untuk memeriksa hari berikutnya.
+- **Pindah ke tab Kalender** atau **Tolong bukain tab DOOD dong** memindahkan tab setelah memverifikasi tujuan pada DOM aktif. **Pindah tab** menampilkan daftar pilihan tab dan membersihkan pertanyaan begitu tab dipilih. Perintah mutasi seperti **Pindah adegan 1 ke hari 2** tetap diproses sebagai pratinjau perpindahan strip, bukan navigasi tab.
 
 - **Ringkas proyek ini** menampilkan jumlah adegan, total estimasi, hari syuting, adegan yang belum dijadwalkan, cadangan dan kendala. Jika sedang meninjau usulan, ringkasan memakai draf usulan.
 - **Ganti judul proyek jadi Senja** menyiapkan judul baru.
@@ -10,9 +14,22 @@ Di web, masuk dengan Google. Pilih **Tanya HongFilms** di beranda atau di proyek
 - **Ubah pemain adegan 2 jadi Nara dan Rani** mengganti seluruh daftar pemain adegan itu. Periksa nama lama dan baru sebelum menyetujui.
 - **Ubah unit adegan 2 jadi B. Ubah sinopsis adegan 2 jadi Nara menemukan surat. Ubah durasi adegan 2 jadi 40 menit. Cek bentrok** menyiapkan beberapa perubahan sekaligus.
 
-Akun menyimpan 20 tanya jawab terakhir secara terpisah untuk beranda dan setiap proyek. Jika kamu mengedit proyek secara manual saat meninjau usulan, buang usulan lama dan buat ulang dari draf terbaru. Gunakan **Urungkan** setelah menerapkan perubahan pada proyek terbuka.
+Pilih **Sesi baru** untuk memulai percakapan kosong dan **Riwayat** untuk membuka kembali percakapan lain. Sesi terpisah per akun dan proyek, termasuk sesi beranda. Setiap sesi menyimpan 20 tanya jawab terakhir. Pilih ikon tempat sampah dan **Ya, hapus sesi** untuk menghapus riwayat aktif. Isi proyek tetap tersimpan. Riwayat hanya memuat pesan, sehingga membuka chat lama tidak menjalankan ulang perintah atau memulihkan pratinjau. Jika kamu mengedit proyek secara manual saat meninjau usulan, buang usulan lama dan buat ulang dari draf terbaru. Gunakan **Urungkan** setelah menerapkan perubahan pada proyek terbuka.
 
-Pesan yang dikirim melalui panel diproses oleh AI. Aplikasi memblokir perintah terlarang sebelum pengiriman. Hanya teks pesan dikirim ke model. Perhitungan dan ringkasan tetap memakai draf aktif. Jika koneksi AI gagal, pesan bisa dikirim ulang. Perubahan selalu melalui fungsi penyuntingan lokal dan persetujuan pengguna.
+Panel dan API menyaring topik umum seperti “1+1 berapa?”. Sapaan, bantuan aplikasi, pertanyaan produksi, dan isian untuk tugas yang tertunda tetap diterima. Pesan di luar topik tidak dipakai sebagai konteks AI. Pencocokan bahasa dapat keliru. Jika perlu, sebut tujuan dan fitur secara jelas.
+
+## Menjalankan tugas dari panel
+
+- Tulis **Buat elemen baru**. Pilih salah satu contoh atau ketik **payung** di kotak pesan. Panel membuka Elemen dan menyorot Payung di kategori Properti. Nama yang sudah ada dalam kategori yang sama tidak dibuat lagi.
+- Pindah ke Papan, lalu tulis **Lihat elemen tadi** atau **Tautkan itu ke adegan 1**. HongScript memeriksa ID terakhir di draf aktif. ID disimpan dalam sesi tab ini, terpisah per akun dan proyek. Jika item sudah diurungkan, pilih ulang.
+- Coba **Buat agenda** → **Rapat kru** → **22 Desember 2026** atau **Ubah durasi** → **1** → **45 menit**. Ketik **Batal** untuk membuang pertanyaan yang tertunda. **Siapkan laporan** menanyakan jenis dan format.
+- Untuk beberapa langkah sekaligus, tulis **Tambah properti Payung Biru lalu tautkan Payung Biru ke adegan 1 lalu cek bentrok dan siapkan PDF jadwal ringkas**. Panel menampilkan langkah yang berhasil di salinan draf. Jika salah satu langkah gagal, proyek tetap utuh.
+- Untuk meminta model menentukan urutannya, coba **Kerjakan ini, tambahkan properti Payung Biru, tautkan ke adegan 1 lalu cek bentrok**. Setiap putaran memakai hasil validasi langkah sebelumnya. Tugas ini berhenti setelah enam langkah atau sembilan permintaan model, saat terjadi pengulangan, atau jika kamu memilih **Hentikan**.
+- Berpindah tab dan menyembunyikan panel tetap mempertahankan percakapan. Jika panel tertutup, notifikasi dalam aplikasi bisa dipilih untuk membuka hasilnya. Biarkan halaman dan proyek yang sama terbuka selama tugas berjalan. Pertanyaan aktif dan usulan yang belum diterapkan perlu diulang setelah memuat ulang halaman.
+
+Coba **Tambah agenda coba di kalender** → **22 Desember 2026**. Panel membuka tanggal itu dan mengusulkan nama **Kegiatan produksi** jika belum ada judul. Tulis **Nama rapat kru** untuk memperbaiki judul. Setelah membaca pratinjau, ketik **lanjutkan** atau pilih **Terapkan ke draf**. Persetujuan hanya berlaku untuk usulan aktif pada versi draf yang sama. Permintaan baru seperti **Tambah scene coba pake data contoh** tidak membawa agenda yang belum disetujui.
+
+Pembuatan sederhana di katalog, kategori, unit tanpa penugasan, salinan papan, satu adegan dengan tempat yang sudah jelas, dan penambahan contoh adegan yang diminta langsung dapat masuk ke draf lokal. Contoh adegan masuk ke **Belum terjadwal**. Gunakan **Urungkan** untuk membatalkan. Revisi jadwal, penautan ke adegan, usulan cerita dan perubahan dari perencana bertahap ditampilkan untuk diperiksa. Pilih **Terapkan ke draf** untuk menyimpan. Periksa indikator simpan dan peringatan jika salinan akun belum sinkron.
 
 ## Coba satu produksi
 
@@ -26,7 +43,7 @@ Periksa jam pertama 07.00, perpindahan set 30 menit dan jam kedua 08.30. Laporan
 
 Untuk merevisi sebelum menyetujui, ketik **Ubah durasi adegan 1 menjadi 80 menit** di percakapan yang sama. Cek apakah adegan kedua bergeser ke 08.50 dan isi PDF ikut berubah. Pilih **Simpan dan buka proyek** untuk menyimpan proyek baru. Untuk proyek yang sedang terbuka, pilih **Terapkan ke draf**. Perubahan langsung tersimpan di perangkat. Seluruh rangkaian perubahan dapat diurungkan sekaligus. Saat memuat ulang, panel mengambil kembali teks percakapan dari akun. Usulan yang belum diterapkan dan lampiran perlu dibuat ulang. Berkas yang sudah diunduh tetap ada di perangkat.
 
-Untuk membuat tiga berkas dari laporan yang sama, ketik **Siapkan PDF, Excel dan CSV hari kerja**. Untuk laporan berbeda, sebutkan nama masing-masing, misalnya **Siapkan PDF hari kerja dan Excel urutan syuting**. Jika hanya perlu hari atau unit tertentu, atur filter di tab **Laporan**. Ekspor cepat akan menolak permintaan seperti **Unduh PDF jadwal ringkas hari 1** agar seluruh jadwal tidak ikut terunduh.
+Untuk membuat tiga berkas dari laporan yang sama, ketik **Siapkan PDF, Excel dan CSV hari kerja**. Untuk laporan berbeda, sebutkan nama masing-masing, misalnya **Siapkan PDF hari kerja dan Excel urutan syuting**. Alur berantai seperti **Buka papan lalu ekspor PDF** → **Versi Excel juga** → **Unduh CSV** mengingat laporan terakhir sepanjang sesi (termasuk setelah muat ulang halaman) dan mengikuti laporan aktif saat berada di tab **Laporan**. Ketik **Ekspor laporan hari kerja** tanpa format untuk memilih PDF, Excel, atau CSV terlebih dahulu. **Siapkan** serta saran laporan dari model hanya membuat lampiran tanpa unduhan otomatis. Jika hanya perlu hari atau unit tertentu, atur filter di tab **Laporan**; ekspor cepat menolak filter parsial seperti **Unduh PDF hari 1** atau **Ekspor Excel unit B**, namun tetap mengizinkan **Unduh PDF semua unit**.
 
 Jika perintah ditolak, usulan dan lampiran sebelumnya tetap tersedia. Kamu bisa melanjutkan revisi atau memilih **Buang usulan dan mulai lagi**.
 
@@ -45,7 +62,7 @@ Periksa nama tokoh, tempat, tindakan dan kesinambungan adegan. Isi yang dihasilk
 
 ## Pengoperasian layanan web untuk pengelola
 
-Layanan inferensi bersifat opsional. Compose mendeteksi koneksi privat Qwen saat API mulai. Langkah berikut hanya untuk pengelola yang memilih menjalankan mesin inferensi tersendiri. Profil Compose `hongfilms-ai` menjalankan llama.cpp di jaringan internal tanpa port publik. API memerlukan sesi Better Auth, origin aplikasi, JSON yang diizinkan dan persetujuan pemrosesan. Hanya teks pertanyaan atau gagasan yang diketik dan jumlah adegan yang diteruskan. Model tidak menerima objek proyek, data kontak, arsip atau kolom catatan pribadi dari aplikasi. Jawaban divalidasi dan diperlakukan sebagai data. Teks hasil generatif tidak pernah dijalankan sebagai instruksi sistem. Teks pesan dan jawaban disimpan di PostgreSQL per akun Google dan proyek. Riwayat ini tidak dikirim ulang ke model atau dicantumkan di laporan.
+Layanan inferensi bersifat opsional. Compose mendeteksi koneksi privat Qwen saat API mulai. Langkah berikut hanya untuk pengelola yang memilih menjalankan mesin inferensi tersendiri. Profil Compose `hongfilms-ai` menjalankan llama.cpp di jaringan internal tanpa port publik. API memerlukan sesi Better Auth, origin aplikasi, JSON yang diizinkan dan persetujuan pemrosesan. Qwen menerima pesan saat ini, jumlah adegan bila diperlukan, dan konteks hingga enam giliran sebelumnya di proyek yang sama. Konteks memuat pesan pengguna serta cuplikan jawaban model atau ringkasan tindakan. Hasil pembacaan proyek tidak ikut dikirim. Model tidak menerima objek proyek, data kontak, arsip atau kolom catatan pribadi dari aplikasi. Jawaban divalidasi dan diperlakukan sebagai data. Teks hasil generatif tidak pernah dijalankan sebagai instruksi sistem. Teks pesan dan jawaban disimpan di PostgreSQL per akun Google dan proyek. Saat riwayat akun dimuat ulang, hanya pertanyaan terdahulu yang dipakai untuk konteks. Riwayat tidak dicantumkan di laporan.
 
 1. Siapkan mesin Linux untuk inferensi. Batas awal layanan 3 CPU dan 3 GiB RAM. Sediakan ruang untuk aplikasi dan basis data secara terpisah. Jalankan pemasangan sebagai pengguna pemilik berkas di server. Paket dan SHA-256 sudah ditetapkan dalam [skrip pemasangan](../deploy/install-hongfilms-ai.sh).
 2. Atur variabel di layanan Compose yang sama seperti di bawah. Jika direktori model berbeda dari bawaan, gunakan path absolut yang sama pada pemasangan dan Compose. Variabel profil dan pengaktifan perlu diatur pada tingkat Compose, di luar berkas OAuth.
@@ -80,7 +97,11 @@ Simpan variabel `HONGFILMS_QWEN_KEY` di `server/.env` dengan izin file 600. Jala
 
 Kirim pesan untuk memproses teks perintah melalui model `qwen4-35b-a3b` di `http://127.0.0.1:8082/v1/chat/completions`. Port lokal bisa meneruskan instruksi ke mesin lain. Hindari memasukkan teks rahasia. Endpoint pengembangan ini hanya untuk localhost.
 
-Coba “Lokasi scene 1 tolong diganti ke Stasiun Solo ya”. Model bisa mengusulkan satu instruksi revisi tiap pesan. HongScript memeriksa format perintah lalu membangun pratinjau di perangkat. Tidak ada akses langsung dari model ke berkas, basis data, arsip atau catatan pribadi. Angka jadwal dihitung dari dokumen di perangkat. Jika model tidak tersedia, hilangkan centang dan gunakan perintah terstruktur.
+Coba “Lokasi scene 1 tolong diganti ke Stasiun Solo ya”. Model bisa mengusulkan revisi dan rangkaian tindakan. HongScript memeriksa format perintah lalu membangun pratinjau di perangkat. Tidak ada akses langsung dari model ke berkas, basis data, arsip atau catatan pribadi. Angka jadwal dihitung dari dokumen di perangkat. Jika model tidak tersedia, periksa koneksi melalui panel.
+
+Untuk memisahkan pengujian, jalankan profil Google di port 5174 sesuai [panduan akun](akun-workspace.md). Untuk mencoba Qwen tanpa akun dengan proyek contoh di penyimpanan terpisah, jalankan `HONGSCRIPT_DEV_PORT=5175 pnpm --dir desktop run dev:qwen`. Uji dengan `node scripts/check-chat-preview.cjs http://localhost:5175` dan `node scripts/check-routes.cjs http://localhost:5175/`.
+
+Pola pengisian jawaban per pertanyaan, validasi dan perbaikan argumen panggilan alat (normalisasi huruf/alias serta deduplikasi panggilan identik), batas loop bertahap, serta penyaringan konteks sesi diadaptasi dari Hermes Agent (`approval/clarify_batch.py`, `agent/turn_tool_validation.py`, `agent/conversation_loop.py`, `agent/memory_context.py`, [lisensi MIT](licenses/hermes-agent.txt)). Memori kerja sesi (`SessionMemory`) selalu divalidasi ulang terhadap draf aktif sehingga elemen atau adegan yang sudah diurungkan atau dihapus otomatis dibersihkan. HongScript memeriksa operasi yang diizinkan di aplikasi; model tidak menjalankan perintah terminal atau mengakses basis data.
 
 ## Uji pengembangan
 
@@ -89,3 +110,25 @@ Dari akar repo, jalankan `pnpm --dir desktop test`, `pnpm --dir desktop run web`
 ## Pemeriksaan image sebelum rilis
 
 Jalankan `docker build -f deploy/api.Dockerfile .` dari root. Setiap modul server baru yang disalin oleh Dockerfile perlu dicantumkan di `deploy/api.Dockerfile.dockerignore`, termasuk `server/qwenChat.mjs`. Verifikasi modul dapat diimpor tanpa kunci saat build. Kunci dan soket hanya dipasang ketika kontainer dijalankan.
+
+## Panel percakapan dan pratinjau interaktif
+
+Ketik **Bisa di breakdown hari ini ada apa aja?** atau **Breakdown hari ke-3**. Asisten membaca jadwal dari papan aktif, termasuk draf yang masih ditinjau. Hari ini mengikuti zona produksi. Jika belum diatur, aplikasi memakai tanggal perangkat. Bila tidak ada syuting hari ini, jadwal adegan yang dipilih ditampilkan terpisah dengan tanggal aslinya. Jam kru, estimasi selesai, waktu adegan, lokasi, unit dan pemain dihitung di perangkat.
+
+Selama tugas berjalan, panel menampilkan jejak langkah yang dijalankan (membuka tab, memeriksa kalender, menyiapkan pratinjau) disertai skeleton loading pada kartu jawaban hingga respons selesai divalidasi. Pilih **Hentikan** untuk membatalkan proses dan memutus permintaan jaringan lewat `AbortSignal`. Saat panel memeriksa akun atau memuat riwayat sesi, skeleton loading tampil sampai data siap. Panel memverifikasi tujuan DOM nyata untuk 6 tab, 41 formulir (`data-tool`), dan 12 laporan (desktop dan picker seluler) sebelum melaporkan hasil; saat membuka formulir, panel melaporkan bahwa formulir terbuka untuk dilengkapi, bukan bahwa tindakan sudah tersimpan. Panel menampilkan teks bertahap setelah respons diterima dan divalidasi. Pilih **Tampilkan jawaban lengkap** untuk melewati animasi. Daftar pilihan dan formulir muncul setelah teksnya. Saat Kurangi Gerakan aktif, animasi skeleton dan transisi disederhanakan tanpa kursor berkedip. Riwayat tidak diketik ulang.
+
+Coba **Ubah lokasi adegan 1 jadi Pasar Solo. Ubah unit adegan 1 jadi Unit B.** Buka **Pratinjau isian** untuk mengikuti sorotan di salinan formulir. Pakai panah untuk meninjau nilai lama dan baru, atau putar ulang. Di ponsel pratinjau berada di dalam percakapan. Pilih **Terapkan ke draf** untuk menyimpan atau **Buang usulan dan mulai lagi** untuk membatalkan. Tindakan ini tidak memberi model akses ke layar atau aplikasi lain.
+
+Ketik **Coba kamu bisa tambah scene?** untuk langsung mengisi nomor, durasi dan tempat dalam chat. Tekan Enter dari kolom tempat atau pilih **Tambahkan adegan**. Adegan masuk ke bagian belum terjadwal. Untuk langsung menyiapkan draf dengan rincian, ketik **Tambah scene di Pasar Solo, 45 menit, pemain Nara**.
+
+Daftar operasi produksi di `desktop/production/agentActions.ts` dipakai bersama oleh API dan editor. Sebanyak 25 operasi mencakup katalog, relasi dan jumlah elemen, unit, papan, subpapan, strip, banner, perubahan kalender, agenda, batas ketersediaan, pengaturan DOOD, informasi tambahan, duplikasi, pemecahan adegan serta cari dan ganti. HongScript memeriksa isian wajib dan memanggil fungsi domain untuk mengubah salinan draf. Perintah terstruktur mendukung hingga delapan langkah yang memakai operasi ini dalam satu rangkaian.
+
+Alat pembacaan, penulisan adegan, revisi dan laporan tetap tersedia. Perintah **Buka** langsung menuju enam tab, 41 alat atau 12 laporan sesuai pilihan. Beberapa fitur seperti impor naskah, foto acuan, pemilihan berkas, akses akun, dan pengaturan tampilan memerlukan interaksi manual. Model tidak punya akses ke aplikasi lain.
+
+### Melanjutkan percakapan
+
+Di localhost dengan Qwen, 20 tanya jawab terakhir disimpan per proyek selama tab yang sama masih dibuka. Beranda memiliki riwayat terpisah. Qwen menerima paling banyak enam giliran, masing-masing maksimal 400 karakter pertanyaan dan 480 karakter balasan. Data pada formulir yang belum dikirim tidak disertakan. Draf yang belum diterapkan tetap perlu dibuat ulang setelah memuat ulang halaman.
+
+- Setelah **Halo bisa tambah scene?**, tulis **Coba lu tambahkan langsung berapa gitu**. Jika jumlahnya diserahkan ke asisten, dua contoh disiapkan tanpa mengubah hari syuting.
+- **Format isinya apa aja?** menjelaskan isian adegan dalam konteks tersebut. **Ubah durasi yang kedua jadi 35 menit** merevisi contoh kedua. Permintaan contoh yang sama mempertahankan pratinjau. **Tambah dua lagi** menyiapkan dua tambahan.
+- Setelah **Siapkan PDF jadwal ringkas**, tulis **Versi Excel juga**. Setelah **Breakdown hari 2**, tulis **Kalau hari 3?**. Setelah menanyakan fungsi DOOD, tulis **Buka yang tadi**.

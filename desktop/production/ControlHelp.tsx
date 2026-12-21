@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import {
   Rows,
@@ -273,91 +273,4 @@ export function ControlHelp({ context, compact = false }: { context: string; com
       )}
     </>
   );
-}
-
-// One listener for the workspace and portalled dialogs. A short delay keeps moving across the board quiet.
-export function useControlTips() {
-  useEffect(() => {
-    const tip = document.createElement('div');
-    tip.className = 'hc-tip';
-    tip.hidden = true;
-    tip.setAttribute('aria-hidden', 'true');
-    document.body.append(tip);
-    let pending = 0,
-      owner: HTMLElement | null = null;
-    function hide() {
-      clearTimeout(pending);
-      owner = null;
-      tip.hidden = true;
-    }
-    function queue(e: Event) {
-      const el =
-        e.target instanceof Element
-          ? (e.target.closest<HTMLElement>(selector) ??
-            e.target
-              .closest('label')
-              ?.querySelector<HTMLElement>('input[type=file][aria-description]'))
-          : null;
-      if (el === owner) return;
-      hide();
-      if (
-        !el ||
-        el.closest('.hc-sheet,.hs-month-grid,.hc-guide') ||
-        (e instanceof PointerEvent && (e.pointerType !== 'mouse' || e.buttons !== 0)) ||
-        (e.type === 'focus' && !el.matches(':focus-visible,[data-example]')) ||
-        (el.hasAttribute('data-example') &&
-          el.closest('.popup')?.querySelector('.hc-guide:not([hidden])'))
-      )
-        return;
-      owner = el;
-      pending = window.setTimeout(
-        () => {
-          if (
-            !el.isConnected ||
-            (!el.getClientRects().length && !el.closest('label')) ||
-            !el.getAttribute('aria-description')
-          )
-            return;
-          const box = (
-            el.getClientRects().length ? el : el.closest('label')!
-          ).getBoundingClientRect();
-          tip.textContent = explanation(el) || '';
-          tip.hidden = false;
-          const { offsetWidth: w, offsetHeight: h } = tip;
-          tip.style.left =
-            Math.max(8, Math.min(innerWidth - w - 8, box.left + (box.width - w) / 2)) + 'px';
-          tip.style.top =
-            (box.bottom + h + 10 < innerHeight ? box.bottom + 7 : Math.max(5, box.top - h - 7)) +
-            'px';
-        },
-        e.type === 'focus' ? 350 : 600,
-      );
-    }
-    function out(e: PointerEvent) {
-      if (!(e.relatedTarget instanceof Node && owner?.contains(e.relatedTarget))) hide();
-    }
-    function key(e: KeyboardEvent) {
-      if (e.key === 'Escape' || owner?.hasAttribute('data-example')) hide();
-    }
-    document.addEventListener('pointerover', queue);
-    document.addEventListener('pointerout', out);
-    document.addEventListener('focus', queue, true);
-    document.addEventListener('focusout', hide);
-    document.addEventListener('pointerdown', hide, true);
-    document.addEventListener('scroll', hide, true);
-    document.addEventListener('keydown', key);
-    window.addEventListener('resize', hide);
-    return () => {
-      hide();
-      tip.remove();
-      document.removeEventListener('pointerover', queue);
-      document.removeEventListener('pointerout', out);
-      document.removeEventListener('focus', queue, true);
-      document.removeEventListener('focusout', hide);
-      document.removeEventListener('pointerdown', hide, true);
-      document.removeEventListener('scroll', hide, true);
-      document.removeEventListener('keydown', key);
-      window.removeEventListener('resize', hide);
-    };
-  }, []);
 }

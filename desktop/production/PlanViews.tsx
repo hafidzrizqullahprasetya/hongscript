@@ -1,8 +1,11 @@
+import { useAddress, useRouteState } from './useAddress';
+import { screensForTools } from './agentTools';
 import { RecordActions } from './RecordActions';
 import { ElementPicker, elementGroups } from './ElementPicker';
 import { manageCategory, removeElement } from './manage';
 import type { Action } from './Documents';
 import type { EventTarget } from './planning';
+import type { Focus } from './agentExecute';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -94,14 +97,14 @@ export function CalendarPanel({
   pick,
   show,
   compactView = false,
-  boardFocus = 0,
-}: PlannerProps & { compactView?: boolean; boardFocus?: number }) {
+  boardFocus = 0, focus,
+}: PlannerProps & { compactView?: boolean; boardFocus?: number; focus?:{date:string} }) {
   const p = v.source,
     cal = board(p).main.calendar,
     list = days(p).list;
   const activeDate = s.slot?.date || list[0]?.date || iso(cal.prodStart) || now();
   const calendarRef = useRef<HTMLDivElement>(null);
-  const [date, setDate] = useState(activeDate);
+  const [date, setDate] = useRouteState(r=>r.date??activeDate);
   const [withoutDate, setWithoutDate] = useState(compactView && !s.slot);
   const select = (next: string) => {
     setDate(next);
@@ -118,9 +121,27 @@ export function CalendarPanel({
       setWithoutDate(true);
     }
   }, [compactView, s.id, s.slot?.date, boardFocus]);
-  const [modal, setModal] = useState(''),
+  const [modal, setModal] = useRouteState(r=>r.modal==='Atur kalender'||r.modal==='Tambah agenda'?r.modal:''),
     [person, setPerson] = useState(''),
     [filter, setFilter] = useState('all');
+  useAddress({date,modal:modal||undefined});
+  useEffect(()=>{
+    if (!focus) return;
+    select(focus.date);
+    setPerson('');
+    setFilter('all');
+    const frame=requestAnimationFrame(()=>{
+      const target=calendarRef.current?.querySelector<HTMLElement>('.hs-month [aria-pressed="true"][data-date]');
+      if (target?.dataset.date===focus.date) {
+        target.classList.add('hai-destination');
+        target.scrollIntoView({block:'nearest'});
+      }
+    });
+    const box=calendarRef.current;
+    const clear=()=>box?.querySelector('[data-date].hai-destination')?.classList.remove('hai-destination');
+    const timer=setTimeout(clear,2100);
+    return ()=>{cancelAnimationFrame(frame);clearTimeout(timer);clear();};
+  },[focus]);
   const first = date.slice(0, 7) + '-01';
   const last = new Date(first);
   const offset = (last.getUTCDay() + 6) % 7;
@@ -242,7 +263,7 @@ export function CalendarPanel({
             return (
               <button
                 aria-description="Pilih tanggal untuk melihat jadwal dan kendala. Klik kanan untuk menambah agenda."
-                data-help-group="Tanggal kalender"
+                data-help-group="Tanggal kalender" data-date={key}
                 key={key}
                 aria-label={calendarDate(key)}
                 onContextMenu={(e) => {
@@ -692,8 +713,10 @@ function EditEvent({
   change: Action;
   select?: (date: string) => void;
 }) {
-  const [open, show] = useState(false);
   const label = 'flag' in editing ? 'Edit batas' : 'Edit agenda';
+  const event = 'flag' in editing ? editing.flag : String(editing.index);
+  const [open,show]=useRouteState(r=>r.modal===label && r.event===event);
+  useAddress({modal:label,event},open);
   return (
     <>
       <button
@@ -854,14 +877,15 @@ function EventForm({
 }
 export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerProps) {
   const p = v.source;
-  const [cid, set] = useState(castGroup(p)),
-    [id, edit] = useState(''),
+  const [cid, set] = useRouteState(r=>r.category && categoryIds(p).includes(r.category)?r.category:castGroup(p)),
+    [id, edit] = useRouteState(r=>r.modal==='Aturan kerja' && r.element && Object.hasOwn(p.contents.element,r.element)?r.element:''),
     [vertical, flip] = useState(false);
   const rule = prod(p).dayRules?.[id],
     el = p.contents.element[id],
     cat = p.contents.category[cid];
   const g = grid(p, cid, unit);
-  const [custom, configure] = useState(false);
+  const [custom, configure] = useRouteState(r=>r.modal==='Kode dan urutan DOOD');
+  useAddress({category:cid,element:id||undefined,modal:custom?'Kode dan urutan DOOD':id?'Aturan kerja':undefined});
   const savedSort = prod(p).doodSort ?? [];
   const order = savedSort[0] || 'name';
   const extra = [1, 2, 3].map((i) => savedSort[i] || '');
@@ -1276,14 +1300,50 @@ function PropertyFields({ properties }: { properties: Record<string, string> }) 
     </fieldset>
   );
 }
-export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
+export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps & {focus?:Focus}) {
   const p = v.source,
     pr = prod(p);
-  const [selectedCategory, set] = useState(castGroup(p)),
-    [key, choose] = useState(''),
-    [modal, popup] = useState(''),
+  const [selectedCategory, set] = useRouteState(r=>r.category && categoryIds(p).includes(r.category)?r.category:castGroup(p)),
+    [key, choose] = useRouteState(r=>r.element??''),
+    [modal, popup] = useRouteState(r=>{
+      const name=r.modal;
+      if(!name || screensForTools[name as keyof typeof screensForTools]!=='Elemen')return '';
+      if(['Kategori baru','Elemen baru'].includes(name))return name;
+      const category=r.category && categoryIds(p).includes(r.category)?r.category:castGroup(p);
+      return values(p,category).some(item=>item.id===r.element)?name:'';
+    }),
     [query, search] = useState(''),
     [err, say] = useState('');
+  const listRef = useRef<HTMLDivElement>(null);
+  const [point, highlight] = useState('');
+  useEffect(() => {
+    if (!focus) return;
+    set(focus.cid);
+    search('');
+    const ids = matchMedia('(prefers-reduced-motion: reduce)').matches ? focus.ids.slice(-1) : focus.ids;
+    let i = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const stop = () => { clearTimeout(timer); highlight(''); };
+    function showNext() {
+      const next = ids[i++];
+      if (!next) { stop(); return; }
+      choose(next);
+      highlight(next);
+      timer = setTimeout(showNext, i === ids.length ? 1800 : 900);
+    }
+    showNext();
+    const area = listRef.current?.closest('.hs-elements');
+    area?.addEventListener('pointerdown',stop);
+    area?.addEventListener('keydown',stop);
+    return () => {
+      clearTimeout(timer);
+      area?.removeEventListener('pointerdown',stop);
+      area?.removeEventListener('keydown',stop);
+    };
+  }, [focus]);
+  useEffect(() => {
+    if (point) listRef.current?.querySelector('.hai-destination')?.scrollIntoView({block:'nearest'});
+  },[point]);
   const cid = p.contents.category[selectedCategory] ? selectedCategory : castGroup(p);
   const group = p.contents.category[cid],
     list = values(p, cid).filter((e) =>
@@ -1291,6 +1351,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
     );
   const item = list.find((e) => e.id === key) || list[0],
     id = item?.id;
+  useAddress({category:cid,element:id,modal:modal||undefined});
   const canAttach = !group.code || group.code === 'castMember';
   const close = () => {
     popup('');
@@ -1359,9 +1420,9 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             <Plus /> Elemen
           </button>
         </div>
-        <div className="hs-list">
+        <div className="hs-list" ref={listRef}>
           {list.map((e) => (
-            <button
+            <button className={point === e.id ? 'hai-destination' : undefined}
               aria-description="Lihat rincian, ketersediaan dan adegan yang memakai nama ini."
               data-help-group="Daftar elemen"
               key={e.id}
@@ -1889,7 +1950,8 @@ export function ReportView({
     [from, start] = useState(''),
     [to, end] = useState(''),
     [msg, say] = useState(''),
-    [preview, view] = useState(false);
+    [preview, view] = useRouteState(r=>r.modal==='Pratinjau laporan');
+  useAddress({report:which,modal:preview?'Pratinjau laporan':undefined});
   const [combine, join] = useState(false);
   const [department, limit] = useState(''),
     [groupDay, grouped] = useState(false),

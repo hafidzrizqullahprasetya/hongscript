@@ -1,3 +1,4 @@
+import {useBackGuard} from './useAddress';
 import { useState, useRef, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { FieldGuide } from './FieldGuide';
@@ -55,6 +56,12 @@ export function Modal({
   const touched = useRef(false);
   const [leaving, confirmLeave] = useState(false);
   const guard = ['Proyek baru', 'Tambah adegan', 'Edit adegan'].includes(name);
+  useBackGuard(()=>{
+    if(!guard || !touched.current)return false;
+    confirmLeave(true);
+    formRef.current?.scrollTo(0,0);
+    return true;
+  });
   const [Icon, section] = toolInfo(name);
   return (
     <Dialog.Root
@@ -134,6 +141,12 @@ export function Modal({
             'Cari perintah atau scene',
             'Proyek lokal',
             'Aksi strip',
+            'Ruang kerja',
+            'Menu proyek',
+            'Menu produksi',
+            'Arsip revisi',
+            'Tampilan strip',
+            'Cadangkan proyek',
           ].includes(name) && <FieldGuide />}
           {leaving && (
             <div className="summary" role="alert">

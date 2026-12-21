@@ -58,12 +58,8 @@ export function FieldGuide() {
       });
     }
     function refresh() {
-      const field =
-        current && visible(current)
-          ? current
-          : Array.from(root.querySelectorAll<Field>(selector)).find(visible);
-      if (field) display(field);
-      else {
+      if (current && visible(current)) display(current);
+      else if (current) {
         current = undefined;
         show(undefined);
       }
@@ -126,7 +122,6 @@ export function FieldGuide() {
     root.addEventListener('change', focus);
     root.addEventListener('input', focus);
     root.addEventListener('invalid', invalid, true);
-    refresh();
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();

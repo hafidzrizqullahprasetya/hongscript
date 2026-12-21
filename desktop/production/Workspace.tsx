@@ -155,10 +155,6 @@ export function NewProject({
             />
           </label>
         </div>
-        <p className="hs-form-note">
-          <CalendarBlank />
-          Tanggal syuting bisa diatur nanti di Kalender.
-        </p>
         {error && <p role="alert">{error}</p>}
       </div>
       <FormActions label="Buat proyek" busy={busy} />
