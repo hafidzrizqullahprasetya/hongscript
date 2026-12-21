@@ -2,9 +2,9 @@ import { destinations } from './agentTools.ts';
 import { actionFor, confirmation } from './agentActions.ts';
 
 export const scopeReply =
-  'Aku khusus membantu pekerjaan di **HongScript**. Coba “Buat elemen baru”, “Cek bentrok jadwal”, atau “Siapkan PDF jadwal ringkas”.';
+  'Asisten ini khusus untuk pekerjaan produksi di **HongScript**. Contoh: "Lihat papan", "Cek bentrok jadwal", atau "Ekspor PDF jadwal ringkas".';
 const subjects =
-  /\b(?:hongscript|hongfilms|breakdown|strip\w*|subpapan|papan|scene\w*|adegan\w*|proyek\w*|projek|project|elemen\w*|dood|jadwal\w*|kalender|naskah|syuting|shooting|produksi|skenario|sinopsis|properti|kostum|pemain|figuran|bentrok\w*|karakter|lokasi|estimasi|durasi\w*|waktu cerita|unit|episode|agenda|laporan\w*|call sheet|lembar panggilan|jam kerja|ketersediaan|pdf|csv|excel|impor|ekspor|autosave|versi draf|draf|logline|dialog|ide cerita|cerita film|film pendek|tautkan|banner|perintah|fitur|panduan|halaman ini|tab ini|login|akun google|ruang kerja|cadangan|templat|kendala|kategori|kode produksi|pemeran|karakter|kamera|set dressing|stunt|vfx|kendaraan|makeup|hari cerita|hari syuting|nomor|kode dood|cari dan ganti|set|jam panggilan|int\/ext)\b/i;
+  /\b(?:hongscript|hongfilms|breakdown|strip\w*|subpapan|papan|scene\w*|adegan\w*|proyek\w*|projek|project|elemen\w*|dood|jadwal\w*|kalender|naskah|syuting|shooting|produksi|skenario|sinopsis|properti|kostum|pemain|figuran|bentrok\w*|karakter|lokasi|estimasi|durasi\w*|waktu cerita|unit|episode|agenda|acara|kegiatan|tanggal|laporan\w*|rekap|call sheet|lembar panggilan|jam kerja|hari kerja|ketersediaan|pdf|csv|excel|impor|ekspor|autosave|versi draf|draf|logline|dialog|ide cerita|cerita film|film pendek|tautkan|banner|perintah|fitur|panduan|halaman ini|tab ini|login|akun google|ruang kerja|cadangan|templat|kendala|kategori|kode produksi|pemeran|karakter|kamera|set dressing|stunt|vfx|kendaraan|makeup|hari cerita|hari syuting|nomor|kode dood|cari dan ganti|set|jam panggilan|int\/ext)\b/i;
 const greeting =
   /^(?:(?:ha+i+|ha+l+o+|he+l+o+|hi+|hei+|pagi|siang|sore|malam|selamat (?:pagi|siang|sore|malam)|makasih|terima kasih|thanks|batal|ok[e]?|tes|test)[,.! ?]*){1,3}(?:ada saran|bisa bantu|ada apa saja)?[?!. ]*$/i;
 const help =

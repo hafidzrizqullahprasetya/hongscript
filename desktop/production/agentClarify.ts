@@ -17,20 +17,20 @@ export type Question = {
 
 const prompts: Partial<Record<Operation, [string, string[], string]>> = {
   buat_elemen: [
-    'Elemen apa yang mau ditambahkan?',
+    'Nama elemen yang akan ditambahkan?',
     ['Payung', 'Jaket kulit', 'Mobil tua'],
-    'Misalnya, Payung merah',
+    'Contoh: Payung merah',
   ],
-  buat_kategori: ['Apa nama kategori barunya?', ['Efek praktis', 'Perlengkapan medis'], 'Nama kategori'],
-  buat_papan: ['Apa nama salinan papan ini?', ['Rencana B', 'Versi hujan'], 'Nama papan'],
-  buat_subpapan: ['Apa nama subpapannya?', ['Unit kedua', 'Tim udara'], 'Nama subpapan'],
-  buat_unit: ['Apa nama unit produksinya?', ['Unit B', 'Unit C'], 'Nama unit'],
+  buat_kategori: ['Nama kategori baru?', ['Efek praktis', 'Perlengkapan medis'], 'Nama kategori'],
+  buat_papan: ['Nama salinan papan?', ['Rencana B', 'Versi hujan'], 'Nama papan'],
+  buat_subpapan: ['Nama subpapan?', ['Unit kedua', 'Tim udara'], 'Nama subpapan'],
+  buat_unit: ['Nama unit produksi?', ['Unit B', 'Unit C'], 'Nama unit'],
   buat_agenda: [
-    'Kegiatan apa yang perlu dijadwalkan?',
+    'Nama agenda yang akan dijadwalkan?',
     ['Latihan', 'Rapat kru', 'Fitting'],
     'Nama kegiatan',
   ],
-  buat_banner: ['Apa isi banner sebelum adegan aktif?', ['Istirahat', 'Pindah lokasi'], 'Teks banner'],
+  buat_banner: ['Isi teks banner sebelum adegan aktif?', ['Istirahat', 'Pindah lokasi'], 'Teks banner'],
 };
 export function clarify(request: string): Question | undefined {
   const goal = normalizeTask(request)
@@ -45,10 +45,10 @@ export function clarify(request: string): Question | undefined {
     prefix = '',
   ): Question => ({ prompt, choices, placeholder, request: base, field: 'detail', prefix });
   if (/^(?:buat\w*|tambah\w*|bikin\w*) (?:proyek|projek)(?: baru)?$/i.test(goal))
-    return ask('Apa judul proyeknya?', [], 'Judul proyek', 'Buat proyek');
+    return ask('Judul proyek?', [], 'Judul proyek', 'Buat proyek');
   if (/^(?:buat\w*|siapkan|ekspor|unduh) laporan$/i.test(goal))
     return ask(
-      'Laporan apa yang kamu butuhkan?',
+      'Pilih jenis laporan.',
       ['Jadwal ringkas', 'Rincian adegan', 'Hari kerja', 'Daftar elemen'],
       'Nama laporan',
     );
@@ -56,9 +56,9 @@ export function clarify(request: string): Question | undefined {
     return ask('Pilih format laporan.', ['PDF', 'Excel', 'CSV'], 'Format laporan');
   if (/^(?:atur jadwal|jadwalkan|susun jadwal|buat(?:kan)? jadwal)$/i.test(goal))
     return ask(
-      'Kapan syuting dimulai dan berapa jam per hari?',
+      'Tanggal mulai syuting dan target jam per hari?',
       [],
-      'Misalnya, 12 Januari 2027, 6 jam per hari',
+      'Contoh: 12 Januari 2027, 6 jam per hari',
       'Jadwalkan mulai',
     );
   const edit = goal.match(
@@ -92,11 +92,11 @@ export function clarify(request: string): Question | undefined {
   }
   if (untitledAgenda(goal) && /di (?:tab )?kalender/i.test(request) && !taskDate(goal))
     return {
-      prompt: 'Tanggal berapa agendanya? Nama kegiatan juga boleh langsung ditulis.',
+      prompt: 'Tanggal agenda? Nama kegiatan juga bisa langsung ditulis.',
       field: 'tanggal',
       operation: 'buat_agenda',
       request: goal,
-      placeholder: 'Misalnya, 22 Desember 2026',
+      placeholder: 'Contoh: 22 Desember 2026',
       choices: [],
       prefix: 'tanggal ',
     };

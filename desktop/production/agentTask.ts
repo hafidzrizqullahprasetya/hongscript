@@ -1,3 +1,4 @@
+import { navigationTerm } from './agentDispatch.ts';
 import { actionFor, type Operation } from './agentActions.ts';
 import type { Screen } from './workflow.ts';
 import { readDate } from './hongAgent.ts';
@@ -31,6 +32,8 @@ export const destinationFor: Record<Operation, Screen> = {
   gabung_elemen: 'Elemen',
 };
 export function taskScreen(text: string): Screen | undefined {
+  if (navigationTerm(text) !== undefined && !/^(?:pindah(?:kan|in)?|ganti) (?:adegan|strip|scene)\b/i.test(text))
+    return;
   const op = actionFor(text);
   if (op) return destinationFor[op];
   if (

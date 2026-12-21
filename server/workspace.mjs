@@ -1,3 +1,4 @@
+import { destinations } from '../desktop/production/agentTools.ts';
 // Selalu ambil pemilik dari sesi. Daftar hanya mengirim metadata.
 export async function workspace(db, owner, data) {
   if (!owner) return [401, { error: 'Masuk dahulu.' }];
@@ -63,7 +64,9 @@ export async function initializeChat(db) {
 export async function chat(db, owner, data) {
   if (!owner) return [401, { error: 'Masuk dahulu.' }];
   if (data.account !== owner) return [409, { error: 'Akun berubah. Muat ulang halaman.' }];
-  const { scope, action, question, answer, session = '' } = data;
+  const { scope, action, question, answer, session = '', destination } = data;
+  if (destination !== undefined && (typeof destination !== 'string' || !destinations.includes(destination)))
+    return [400, { error: 'Tujuan tidak dikenal.' }];
   if (typeof scope !== 'string' || !/^(home|project-[a-zA-Z0-9-]{1,75})$/.test(scope))
     return [400, { error: 'Periksa proyek.' }];
   if (
@@ -108,12 +111,13 @@ export async function chat(db, owner, data) {
     answer.length > 6000
   )
     return [400, { error: 'Periksa isi pesan.' }];
+  const entry = destination ? { question, answer, destination } : { question, answer };
   await db.query(
     `INSERT INTO chat_history (owner_id,scope,turns) VALUES ($1,$2,$3::jsonb)
     ON CONFLICT (owner_id,scope) DO UPDATE SET turns =
     (CASE WHEN jsonb_array_length(chat_history.turns) >= 20
           THEN chat_history.turns - 0 ELSE chat_history.turns END) || excluded.turns`,
-    [owner, key, JSON.stringify([{ question, answer }])],
+    [owner, key, JSON.stringify([entry])],
   );
   return [200, { saved: true }];
 }

@@ -13,6 +13,7 @@ export function workflowLoop(
   think: Think,
   progress?: Progress,
   pending?: Question,
+  signal?: AbortSignal,
 ) {
   const context = [...history];
   const plan = parts.map((part, i) => actionFor(part, i === 0 ? history.at(-1) : undefined));
@@ -38,6 +39,7 @@ export function workflowLoop(
           ? [...last.reply.matchAll(/^(?:[-*•]|\d+[.)])\s+\*\*([^*\n]{1,100})\*\*/gm)].map((m) => m[1])
           : [];
       for (let attempt = 0; attempt < 2 && requests < 9; attempt++) {
+        signal?.throwIfAborted();
         requests++;
         progress?.((attempt ? 'Memeriksa ulang · ' : '') + label, [...done]);
         const prompt = attempt
@@ -48,6 +50,7 @@ export function workflowLoop(
           text: prompt,
           ...(context.length ? { history: context.slice(-6) } : {}),
         });
+        signal?.throwIfAborted();
         validateCall(op, tool);
         for (const [k, value] of Object.entries(answers)) {
           if (
@@ -88,7 +91,7 @@ export function workflowLoop(
         if (tool.name === 'buat_elemen') {
           if (proposed.length) tool.nama = proposed.join('|');
           if (!tool.nama.trim())
-            throw Error('Apa nama dan kategori elemennya? Misalnya “Tambahkan properti Payung Biru”.');
+            throw Error('Sebutkan nama dan kategori elemen. Contoh: "Tambahkan properti Payung Biru".');
           const names = tool.nama.split('|').map((n) => n.trim().toLowerCase());
           const count = evidence.match(
             /\b(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan)\s+(?:(?:buah|contoh|ide|nama)\s+)*(?:elemen|properti|karakter|pemain|kostum|kendaraan|figuran)\b/i,

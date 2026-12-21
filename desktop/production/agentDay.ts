@@ -126,7 +126,7 @@ export function agendaReply(p: Doc, target: string, preview = false, now = new D
       ]
         .filter(Boolean)
         .join(' · ');
-      lines.push('- **' + title.slice(0, 150) + '**' + (detail ? ' — ' + detail.slice(0, 100) : ''));
+      lines.push('- **' + title.slice(0, 150) + '**' + (detail ? ': ' + detail.slice(0, 100) : ''));
     }
     if (events.length > 15) lines.push('Buka Kalender untuk melihat semua agenda.');
   } else lines.push('Belum ada agenda di Kalender untuk tanggal ini.');
@@ -192,7 +192,7 @@ export function boardReply(p: Doc, preview = false): Reply {
           day.day +
           '** · ' +
           calendarDate(day.date) +
-          ' — ' +
+          ': ' +
           (day.ids.length ? 'Adegan ' + sceneNumbers(day.ids) : 'Kosong'),
       );
     if (list.length > 7) lines.push('Lihat ' + (list.length - 7) + ' hari berikutnya di Papan.');

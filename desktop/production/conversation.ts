@@ -5,8 +5,13 @@ import type { Outcome, Think } from './agentPlan.ts';
 
 // 'answer' can contain project data. Only the model's own text or a tool receipt
 // constructed here is allowed back into the inference request.
-export type Turn = { question: string; answer: string; trail?: string[]; recall?: string };
+export type Turn = { question: string; answer: string; destination?: string; trail?: string[]; recall?: string };
 export type Memory = { question: string; reply: string }[];
+
+// Adapted from Hermes Agent memory_context.py (MIT, Nous Research):
+// strip fenced-memory tags and keep only safe receipts or model prose in history.
+const stripFence = (text: string) =>
+  text.replace(/<\/?memory-context>/gi, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').trim();
 
 export function memory(turns: Turn[]): Memory {
   return turns
@@ -15,32 +20,45 @@ export function memory(turns: Turn[]): Memory {
         t.answer !== scopeReply &&
         t.question.trim() &&
         !/\b(pribadi|private|rahasia)\b/i.test(t.question) &&
-        !t.answer.startsWith('Saya tidak menjalankan permintaan ini'),
+        !t.answer.startsWith('Saya tidak menjalankan permintaan ini') &&
+        !t.answer.startsWith('Permintaan ini tidak dijalankan'),
     )
     .slice(-6)
-    .map((t) => ({ question: t.question.slice(0, 400), reply: (t.recall ?? '').slice(0, 480) }));
+    .map((t) => ({
+      question: stripFence(t.question).slice(0, 400),
+      reply: stripFence(
+        t.recall ??
+          (t.destination && destinations.includes(t.destination)
+            ? 'Tujuan terakhir di HongScript · ' + t.destination
+            : ''),
+      ).slice(0, 480),
+    }));
 }
 
 export function receipt(outcome: Outcome, response?: Awaited<ReturnType<Think>>) {
   const { reply, result, newScene } = outcome;
-  if (outcome.question) return 'Menunggu jawaban. ' + outcome.question.prompt;
-  if (newScene) return 'Menyiapkan adegan baru. Pengguna dapat mengisi tempat atau meminta contoh.';
+  if (outcome.question) return 'Menunggu isian: ' + outcome.question.prompt;
+  if (newScene) return 'Menyiapkan adegan baru. Menunggu nama set atau permintaan contoh.';
   if (response?.answer && response.answer === reply.text) return response.answer;
   if (response?.scenes)
     return (
-      'Contoh dalam pratinjau. ' +
-      response.scenes.map((s, i) => i + 1 + '. ' + s.set + ' — ' + s.synopsis).join(' ')
+      'Contoh adegan dalam pratinjau: ' +
+      response.scenes.map((s, i) => i + 1 + '. ' + s.set + ': ' + s.synopsis).join(' ')
     );
   const action = reply.action;
-  if (action?.kind === 'tool') return 'Menawarkan fitur ' + action.name;
+  if (outcome.destination) return 'Tujuan HongScript · ' + outcome.destination;
+  if (action?.kind === 'tool') return 'Menawarkan formulir ' + action.name;
   if (result?.reports.length)
     return 'Menyiapkan laporan ' + result.reports.map((r) => r.report.title + ' ' + r.format).join(', ');
   if (result?.sceneIds.length)
     return 'Pratinjau penambahan ' + result.sceneIds.length + ' adegan. Belum diterapkan.';
   if (result?.changed) return 'Usulan perubahan dalam pratinjau. Belum diterapkan.';
-  if (response?.tool?.name==='ringkas_proyek') return 'Ringkasan proyek ditampilkan dari papan aktif.';
-  if (response?.tool?.name==='breakdown_harian') return 'Jadwal harian ditampilkan dari kalender proyek.';
-  if (response?.tool) return 'Hasil perintah sudah ditampilkan di HongScript.';
+  if (response?.tool?.name === 'baca_papan') return 'Ringkasan papan dibaca dari draf aktif.';
+  if (response?.tool?.name === 'baca_kalender') return 'Agenda kalender dibaca dari draf aktif.';
+  if (response?.tool?.name === 'ringkas_proyek') return 'Ringkasan proyek dibaca dari papan aktif.';
+  if (response?.tool?.name === 'breakdown_harian') return 'Jadwal harian dibaca dari kalender proyek.';
+  if (response?.tool?.name === 'cek_bentrok') return 'Kendala jadwal diperiksa dari draf aktif.';
+  if (response?.tool) return 'Hasil perintah ditampilkan di HongScript.';
   if (action?.kind === 'page') return 'Menawarkan tab ' + action.page;
   return 'Jawaban dari fitur HongScript.';
 }

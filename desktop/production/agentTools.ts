@@ -17,7 +17,7 @@ export const screensForTools = {
   'Foto acuan': 'Elemen',
   'Kode dan urutan DOOD': 'DOOD',
 } as const;
-const tabs: Screen[] = ['Breakdown', 'Elemen', 'Papan', 'Kalender', 'DOOD', 'Laporan'];
+export const tabs: Screen[] = ['Breakdown', 'Elemen', 'Papan', 'Kalender', 'DOOD', 'Laporan'];
 export const forms = [
   'Menu proyek',
   'Proyek lokal',
@@ -81,7 +81,7 @@ export function openTool(text: string, project: boolean, active: boolean): Reply
   const name = forms.find((name) => name.toLowerCase() === term);
   if (name)
     return {
-      text: 'Periksa pilihan di ' + name + ' sebelum meneruskan.',
+      text: 'Formulir **' + name + '** siap dibuka.',
       label: 'Buka ' + name,
       action: { kind: 'tool', name },
     };
