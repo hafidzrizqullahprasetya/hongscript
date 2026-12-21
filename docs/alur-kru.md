@@ -35,4 +35,4 @@ Gunakan **Cadangkan proyek** untuk mengunduh JSON lengkap. Simpan secara privat 
 
 ## Verifikasi
 
-Jalankan `node --test desktop/production/test.mjs`, `npm --prefix desktop run web` dan perintah Rust serta Excel di panduan kontribusi. Jalankan `node server/check-team.mjs` hanya pada PostgreSQL uji dengan `PGDATABASE=hongscript_test`. Periksa juga fokus setelah menutup Tanya, nomor adegan panjang, penolakan clipboard dan kebocoran penanda privat di seluruh halaman cetak. Uji teknis perlu dilengkapi pengamatan kru pada perangkat lapangan.
+Jalankan `node --test desktop/production/test.mjs`, `pnpm --dir desktop run web` dan perintah Rust serta Excel di panduan kontribusi. Jalankan `node server/check-team.mjs` hanya pada PostgreSQL uji dengan `PGDATABASE=hongscript_test`. Periksa juga fokus setelah menutup Tanya, nomor adegan panjang, penolakan clipboard dan kebocoran penanda privat di seluruh halaman cetak. Uji teknis perlu dilengkapi pengamatan kru pada perangkat lapangan.

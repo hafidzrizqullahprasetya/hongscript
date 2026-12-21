@@ -14,7 +14,9 @@ Pilih **HongFilms AI** untuk membuat beberapa adegan, menjadwalkan syuting, meme
 
 ## Menjalankan aplikasi
 
-Di `desktop/`, jalankan `npm ci`, lalu `npm run web` untuk web atau `npm run build` diikuti `npm run linux` untuk Linux. Pakai `~/.local/bin/npm-real` di mesin hub. Perintah `npm run preview:offline` sesudah `npm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.
+Gunakan Node.js 24 dan pnpm 12.21.0. Setiap paket punya `pnpm-lock.yaml` sendiri. Untuk API, jalankan `pnpm --dir server install --frozen-lockfile` dari root.
+
+Di `desktop/`, jalankan `pnpm install --frozen-lockfile`, lalu `pnpm run web` untuk web atau `pnpm run build` diikuti `pnpm run linux` untuk Linux. Perintah `pnpm run preview:offline` sesudah `pnpm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.
 
 Gunakan **Ctrl+K** atau **Cmd+K** untuk mencari adegan, perintah atau petunjuk. Gunakan **Menu proyek → Cadangkan proyek** untuk menyimpan JSON privat.
 

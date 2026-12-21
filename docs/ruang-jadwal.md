@@ -179,7 +179,7 @@ Jalankan dari akar repositori setelah memasang dependensi desktop. Gunakan lingk
 
 | Pemeriksaan | Cara mengulang | Yang diperiksa |
 |---|---|---|
-| Kontrol aktif | `npm --prefix desktop test` | Tes TypeScript mengikuti komponen dari main.tsx. Setiap tombol, kolom, pilihan dan pembuka rincian yang dirujuk harus memiliki penjelasan. |
+| Kontrol aktif | `pnpm --dir desktop test` | Tes TypeScript mengikuti komponen dari main.tsx. Setiap tombol, kolom, pilihan dan pembuka rincian yang dirujuk harus memiliki penjelasan. |
 | Bantuan | `node scripts/check-controls.cjs http://localhost:5188` | Tautan dari beranda, pencarian, sorotan aman, formulir, enam tab, menu kontekstual, 12 laporan dan perubahan ukuran layar. |
 | Isian dan bulan | `node scripts/check-fields.cjs http://localhost:5188` | Perubahan fokus dan contoh, validasi, pratinjau dan koreksi banner, navigasi kalender utama dan panel kecil hingga Februari 2028. |
 | Alur adegan | `node scripts/check-scene-flow.cjs http://localhost:5188` | Sebelas langkah di komputer dan ponsel, waktu persiapan, bentrok, jumlah harian, laporan, pembatalan, tambah adegan dan impor. |
@@ -193,7 +193,7 @@ Jalankan `node scripts/check-records.cjs http://localhost:5188` dengan Playwrigh
 
 ## Pengujian panduan
 
-Gunakan Node.js 24. Dari akar repo, `node --test desktop/production/test.mjs` dapat dijalankan langsung tanpa memasang paket. Jalankan `npm --prefix desktop ci` lalu `npm --prefix desktop test` untuk menyertakan uji PDF. Sebelum membuat versi web, `npm --prefix desktop run web` juga menguji tata letak dan membuka kembali 12 PDF latihan dengan pdf-lib. Dari folder desktop jalankan `npm run dev` dan catat alamat lokalnya. Dengan Playwright dan Chromium tersedia di lingkungan uji, dari akar repo jalankan `node scripts/check-guide.cjs http://localhost:5188`. Sesuaikan port dengan server lokal. Skrip membuka profil sementara dan memakai salinan contoh serial.
+Gunakan Node.js 24. Dari akar repo, `node --test desktop/production/test.mjs` dapat dijalankan langsung tanpa memasang paket. Jalankan `pnpm --dir desktop install --frozen-lockfile` lalu `pnpm --dir desktop test` untuk menyertakan uji PDF. Sebelum membuat versi web, `pnpm --dir desktop run web` juga menguji tata letak dan membuka kembali 12 PDF latihan dengan pdf-lib. Dari folder desktop jalankan `pnpm run dev` dan catat alamat lokalnya. Dengan Playwright dan Chromium tersedia di lingkungan uji, dari akar repo jalankan `node scripts/check-guide.cjs http://localhost:5188`. Sesuaikan port dengan server lokal. Skrip membuka profil sementara dan memakai salinan contoh serial.
 
 Uji memeriksa tampilan nomor bab dan hasil pencarian, seluruh 18 bab dan 120 petunjuk, lalu mengikuti petunjuk di proyek contoh hingga laporan Hari kerja dan menguji unduhan Excel di desktop. Ukuran uji 1280 × 720, 390 × 844 dan 320 × 640. Jalankan juga `node --test desktop/production/test.mjs` untuk memeriksa perhitungan jadwal, perlindungan data lama, kelengkapan tiap bab dan kecocokan urutan laporan dengan menu aplikasi.
 
