@@ -32,3 +32,18 @@ test('Semua PDF latihan dapat dibuka kembali dengan judul sesuai menu laporan', 
     assert.ok(pdf.getPageCount() > 0, title);
   }
 });
+
+test('Tabel berulang memuat judul panjang dan baris lintas halaman', async () => {
+  const report = {
+    title: 'Rekap produksi '.repeat(8),
+    subtitle: 'Draf kerja',
+    sections: [{ name: 'Jadwal unit utama', headers: ['ID', 'Isi', 'Jumlah'], rows: [
+      ['SC 12', 'Keterangan panjang '.repeat(600), 20],
+      ['SC 13', 'Penutup', 1],
+    ] }],
+  };
+  const pdf = await PDFDocument.load(await reportPdf(report, 'A4'));
+  assert.ok(pdf.getPageCount() > 2);
+  assert.equal(pdf.getTitle(), report.title);
+  assert.ok(pdf.getPages().every((page) => page.getHeight() > page.getWidth()));
+});

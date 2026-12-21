@@ -6,7 +6,8 @@ const ink = rgb(0.105, 0.11, 0.14),
   muted = rgb(0.32, 0.34, 0.41),
   white = rgb(1, 1, 1),
   mist = rgb(0.967, 0.969, 0.98),
-  line = rgb(0.875, 0.88, 0.91);
+  line = rgb(0.79, 0.8, 0.84),
+  divider = rgb(0.32, 0.33, 0.39);
 
 // This writer only accepts the same public columns as the report preview. It
 // never serializes project data or consults a service.
@@ -97,16 +98,22 @@ export async function reportPdf(doc: Report, paper: string) {
     });
   }
   const subtitle = wrap(doc.subtitle, content, regular, 9);
-  const bodyTop = 107 + 13 * subtitle.length;
+  const titleLines = wrap(doc.title, content, bold, 22);
+  const bodyTop = 107 + 26 * (titleLines.length - 1) + 13 * subtitle.length;
   if (bodyTop > floor - 100) throw Error('Keterangan terlalu panjang. Gunakan Cetak.');
   async function newPage() {
     page = pdf.addPage([width, height]);
     box(0, 0, width, 43, ink);
     box(0, 0, 6, 43, red);
     await text('HongScript', margin, 27, 16, bold, white);
-    await text('HONGFILMS    /    PRODUKSI', width - margin - 115, 26, 8, bold, white);
-    await text(doc.title, margin, 79, 22, bold);
-    y = 99;
+    const brand = 'HONGFILMS    /    PRODUKSI';
+    await text(brand, width - margin - measure(brand, bold, 9), 26, 9, bold, white);
+    y = 79;
+    for (const title of titleLines) {
+      await text(title, margin, y, 22, bold);
+      y += 26;
+    }
+    y -= 6;
     for (const row of subtitle) {
       await text(row, margin, y, 9, regular, muted);
       y += 13;
@@ -140,12 +147,32 @@ export async function reportPdf(doc: Report, paper: string) {
       const head = indices.map((k, i) => wrap(headers[k], widths[i] - 14, bold, 9));
       const title =
         section.name + (groups.length > 1 ? ' · ' + (part + 1) + '/' + groups.length : '');
-      const titles = wrap(title, content, bold, 12);
+      const counter = rows.length + ' baris';
+      const titles = wrap(title, content - measure(counter, regular, 9) - 16, bold, 12);
+      const align = indices.map((k) => {
+        if (/^(Jumlah|Total harian|Hal\.|Pemakaian|Elemen unik|Estimasi)$/i.test(headers[k]))
+          return 'right';
+        if (/^(Jam|Mulai|Selesai|Adegan|ID|INT\/EXT|Waktu|\d+ [a-z]+)$/i.test(headers[k]))
+          return 'center';
+        return 'left';
+      });
+      function inset(i: number, label: string, font: PDFFont, pt: number) {
+        const gap = widths[i] - measure(label, font, pt);
+        return align[i] === 'right' ? gap - 7 : align[i] === 'center' ? gap / 2 : 7;
+      }
       const headerHeight = Math.max(...head.map((a) => a.length)) * 12 + 14;
       const need = headerHeight + titles.length * 16 + 10;
       if (bodyTop + need + 28 > floor)
         throw Error('Judul kolom terlalu panjang. Gunakan Cetak untuk laporan ini.');
       async function heading() {
+        await text(
+          counter,
+          width - margin - measure(counter, regular, 9),
+          y + 13,
+          9,
+          regular,
+          muted,
+        );
         for (const t of titles) {
           await text(t, margin, y + 13, 12, bold, red);
           y += 16;
@@ -154,7 +181,16 @@ export async function reportPdf(doc: Report, paper: string) {
         box(margin, y, content, headerHeight, ink);
         let x = margin;
         for (const [i, col] of head.entries()) {
-          for (const [j, h] of col.entries()) await text(h, x + 7, y + 16 + j * 12, 9, bold, white);
+          if (i) box(x, y, 0.6, headerHeight, divider);
+          for (const [j, h] of col.entries())
+            await text(
+              h,
+              x + inset(i, h, bold, 9),
+              y + (headerHeight - col.length * 12) / 2 + 9 + j * 12,
+              9,
+              bold,
+              white,
+            );
           x += widths[i];
         }
         y += headerHeight;
@@ -185,10 +221,15 @@ export async function reportPdf(doc: Report, paper: string) {
           if (ri % 2) box(margin, y, content, h, mist);
           let x = margin;
           for (const [i, col] of row.entries()) {
-            for (const [j, s] of col.slice(offset, offset + count).entries())
-              await text(s, x + 7, y + 17 + j * 14);
+            box(x, y, 0.6, h, line);
+            const visible = col.slice(offset, offset + count);
+            // Keep a short row identifier on continuation pages.
+            if (i === 0 && offset > 0 && col.length === 1) visible.push(col[0]);
+            for (const [j, s] of visible.entries())
+              await text(s, x + inset(i, s, regular, 10), y + 17 + j * 14);
             x += widths[i];
           }
+          box(margin + content - 0.6, y, 0.6, h, line);
           y += h;
           box(margin, y, content, 0.6, line);
           offset += count;
@@ -200,7 +241,8 @@ export async function reportPdf(doc: Report, paper: string) {
   for (const [i, current] of pdf.getPages().entries()) {
     page = current;
     box(margin, height - 31, content, 0.6, line);
-    await text('HongScript    /    ' + doc.title, margin, height - 16, 8, regular, muted);
+    const footer = wrap('HongScript    /    ' + doc.title, content - 95, regular, 8);
+    await text(footer[0] + (footer.length > 1 ? '…' : ''), margin, height - 16, 8, regular, muted);
     await text(
       'Halaman ' + (i + 1) + ' / ' + pdf.getPageCount(),
       width - margin - 78,
