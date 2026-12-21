@@ -1,6 +1,6 @@
 import { cancelTask, approvePreview, normalizeTask, taskDate, untitledAgenda } from './agentTask.ts';
 import type { Operation } from './agentActions.ts';
-import { actionFor, operations } from './agentActions.ts';
+import { actionFor, confirmation, operations } from './agentActions.ts';
 
 export type Question = {
   prompt: string;
@@ -32,7 +32,10 @@ const prompts: Partial<Record<Operation, [string, string[], string]>> = {
   ],
   buat_banner: ['Isi teks banner sebelum adegan aktif?', ['Istirahat', 'Pindah lokasi'], 'Teks banner'],
 };
-export function clarify(request: string): Question | undefined {
+export function clarify(
+  request: string,
+  last?: { question: string; reply: string },
+): Question | undefined {
   const goal = normalizeTask(request)
     .trim()
     .replace(/^(?:(?:halo|coba|tolong|mohon|boleh|bisa|kamu|saya|aku|mau|langsung|ya|oke)\s+)*/i, '')
@@ -62,7 +65,7 @@ export function clarify(request: string): Question | undefined {
       'Jadwalkan mulai',
     );
   const edit = goal.match(
-    /^(?:ubah|ganti) (durasi|set|lokasi|unit|sinopsis|pemain|karakter|nomor|episode|hari cerita|waktu cerita|int\/ext|halaman)(?: (?:scene|adegan)(?: ([\w.-]+))?)?$/i,
+    /^(?:ubah|ganti|edit|ngedit|revisi|perbarui|update|setel) (durasi|set|lokasi|unit|sinopsis|pemain|karakter|nomor|episode|hari cerita|waktu cerita|int\/ext|halaman)(?: (?:scene|adegan)(?: ([\w.-]+))?)?$/i,
   );
   if (edit && !edit[2])
     return {
@@ -100,13 +103,19 @@ export function clarify(request: string): Question | undefined {
       choices: [],
       prefix: 'tanggal ',
     };
-  const op = actionFor(goal);
+  const op = actionFor(goal, last);
   if (!op) return;
+  const hasProposedList =
+    !!last && /^(?:[-*•]|\d+[.)])\s+\*\*[^*\n]{1,100}\*\*/m.test(last.reply);
+  if (confirmation.test(goal) && last && !hasProposedList) {
+    const label = op === 'buat_elemen' ? 'Buat elemen baru' : operations[op][0];
+    return missing(op, label, {});
+  }
   const bare =
-    /^(?:buat\w*|bikin\w*|tambah\w*|masuk\w*|simpan|salin)\s+(?:satu |1 )?(?:elemen|properti|kostum|karakter|pemain|kendaraan|figuran|kategori|kategori elemen|papan|unit|subpapan|agenda|banner)(?: baru)?$/i;
+    /^(?:buat\w*|bikin\w*|tambah\w*|nambah\w*|masuk\w*|simpan|salin)\s+(?:satu |1 )?(?:elemen|properti|kostum|karakter|pemain|kendaraan|figuran|kategori|kategori elemen|papan|unit|subpapan|agenda|banner)(?: baru)?$/i;
   if (
     bare.test(goal) ||
-    /^(?:tautkan elemen|ubah (?:nama )?elemen|ubah kode dood|atur batas ketersediaan|duplikat adegan|pecah adegan|tutup hari|urutkan strip|urutkan dood|atur jumlah elemen|pindahkan strip|gabungkan elemen|tautkan kebutuhan|pulihkan papan|pakai papan|isi informasi tambahan|cari dan ganti|nomori ulang id)$/i.test(
+    /^(?:tautkan elemen|(?:ubah|edit|ngedit|ganti) (?:nama )?elemen|(?:ubah|edit|ngedit|ganti) kode dood|atur batas ketersediaan|duplikat adegan|pecah adegan|tutup hari|urutkan strip|urutkan dood|atur jumlah elemen|pindahkan strip|gabungkan elemen|tautkan kebutuhan|pulihkan papan|pakai papan|isi informasi tambahan|cari dan ganti|nomori ulang id)$/i.test(
       goal,
     )
   )

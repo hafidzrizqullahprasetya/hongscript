@@ -56,7 +56,7 @@ function groupReportFormats(parts: string[]) {
 // Split only at another task, preserving names (Nara dan Bima) and field lists.
 export function clauses(text: string) {
   const verb =
-    '(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan|in)?|masukkan|input|jadwal(?:kan|in)|mulai syuting|syuting mulai|susun jadwal|atur jadwal|bagi hari|cek|periksa|lihat(?:kan|in)?|unduh|download|cetak|ekspor|export|tampilkan|siapkan|ubah|ganti|pindah(?:kan|in)?|geser|switch|alih(?:kan)?|pergi|masuk|menuju|balik|kembali|urutkan|tulis(?:kan)?|karangkan|rancang|generate|simpan|hapus|kirim|buka(?:kan|in)?|tautkan|pasang|hubungkan|duplikat|pecah|tutup|atur|catat|gabungkan|salin|(?:adegan|scene)\\s*#?\\d+|(?:pdf|csv|excel)\\b)';
+    '(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan|in)?|nambah(?:kan|in)?|masukkan|input|jadwal(?:kan|in)|mulai syuting|syuting mulai|susun jadwal|atur jadwal|bagi hari|cek|periksa|lihat(?:kan|in)?|unduh|download|cetak|ekspor|export|tampilkan|siapkan|ubah|ganti|edit|ngedit|revisi|perbarui|update|setel|pindah(?:kan|in)?|geser|switch|alih(?:kan)?|pergi|masuk|menuju|balik|kembali|urutkan|tulis(?:kan)?|karangkan|rancang|generate|simpan|hapus|kirim|buka(?:kan|in)?|tautkan|pasang|hubungkan|duplikat|pecah|tutup|atur|catat|gabungkan|salin|(?:adegan|scene)\\s*#?\\d+|(?:pdf|csv|excel)\\b)';
   const boundary = new RegExp(
     '(?:[,.:]+\\s*|\\s+(?:(?:lalu|kemudian|dan|terus|sekalian|setelah itu|selanjutnya)\\s+)+)(?=(?:(?:lalu|kemudian|dan|terus|sekalian|selanjutnya)\\s+)*' +
       verb +
@@ -151,9 +151,9 @@ export function evidence(doc: Doc) {
 }
 
 export const projectEdit =
-  /^(?:ubah|ganti)\s+(?:judul|nama)\s+(?:proyek|projek|film)\s+(?:menjadi|jadi|ke)\s+(.+)$/i;
+  /^(?:ubah|ganti|edit|ngedit|revisi|perbarui|update|setel)\s+(?:judul|nama)\s+(?:proyek|projek|film)\s+(?:menjadi|jadi|ke)\s+(.+)$/i;
 export const sceneEdit =
-  /^(?:ubah|ganti)\s+(set|lokasi|unit|sinopsis|pemain|karakter|nomor|episode|hari cerita|waktu cerita|int\/ext|halaman)\s+(?:adegan|scene)\s+#?([\w.-]+)\s+(?:menjadi|jadi|ke)\s+(.+)$/i;
+  /^(?:ubah|ganti|edit|ngedit|revisi|perbarui|update|setel)\s+(set|lokasi|unit|sinopsis|pemain|karakter|nomor|episode|hari cerita|waktu cerita|int\/ext|halaman)\s+(?:adegan|scene)\s+#?([\w.-]+)\s+(?:menjadi|jadi|ke)\s+(.+)$/i;
 
 const editable = {
   set: 'set',

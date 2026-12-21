@@ -123,7 +123,7 @@ export async function agentRun(
     !!existing &&
     (projectEdit.test(first) ||
       sceneEdit.test(first) ||
-      /^(?:ubah|ganti)\s+(?:durasi|estimasi)\b|^(?:pindah(?:kan|in)?|geser)\b/i.test(first) ||
+      /^(?:ubah|ganti|edit|ngedit|revisi|perbarui|update|setel)\s+(?:durasi|estimasi)\b|^(?:pindah(?:kan|in)?|geser)\b/i.test(first) ||
       (namedScene.test(first) && !!sheets(existing).length) ||
       schedule.test(first) ||
       check.test(first));
@@ -139,7 +139,7 @@ export async function agentRun(
     !edit &&
     !direct &&
     !brainstorm.test(first) &&
-    /\b(?:ubah\w*|ganti\w*|diganti\w*|diubah\w*|pindah\w*|dipindah\w*|geser\w*|jadi\w*|revisi\w*)\b/i.test(
+    /\b(?:ubah\w*|ganti\w*|edit\w*|ngedit|diganti\w*|diubah\w*|pindah\w*|dipindah\w*|geser\w*|jadi\w*|revisi\w*|perbarui|update)\b/i.test(
       first,
     );
   if (
@@ -329,8 +329,14 @@ export async function agentRun(
       if (reply.action?.kind !== 'scene') throw Error(reply.text);
       doc = add(doc, reply.action.fields);
       steps.push('Adegan ' + reply.action.fields.no + ' ditambahkan');
-    } else if (schedule.test(part) || /^(ubah|ganti|pindah(?:kan|in)?|geser)\b/i.test(part)) {
-      const reply = assist(part.replace(schedule, 'Jadwalkan semua'), doc, sid, screen);
+    } else if (
+      schedule.test(part) ||
+      /^(?:ubah|ganti|edit|ngedit|revisi|perbarui|update|setel|pindah(?:kan|in)?|geser)\b/i.test(part)
+    ) {
+      const normalizedPart = part
+        .replace(schedule, 'Jadwalkan semua')
+        .replace(/^(?:edit|ngedit|revisi|perbarui|update|setel)\b/i, 'Ubah');
+      const reply = assist(normalizedPart, doc, sid, screen);
       const a = reply.action;
       if (a?.kind === 'duration') {
         const scene = sheet(doc, a.sid);

@@ -114,7 +114,7 @@ export function validateCall(op: Operation, data: unknown): asserts data is Call
 const catalog =
   /\b(?:elemen|properti|props?|pemain|karakter|tokoh|kostum|figuran|kendaraan|kamera|artistik|makeup|hewan|peralatan|alat khusus|set dressing|vfx|stunt|kebutuhan)(?:nya)?\b/i;
 export const confirmation =
-  /^(?:(?:ya|iya|oke|ok|gas|sip|boleh|coba|tolong|langsung|aja|semua(?:nya)?|sekarang|itu|yang tadi|dong|lanjut(?:kan)?|buat(?:kan|in)?|bikin(?:kan|in)?|tambah(?:kan|in)?|masukkan)(?=[!, .]|$)[!, .]*)+$/i;
+  /^(?:(?:ya|iya|oke|ok|gas|sip|boleh|coba|tolong|mohon|bantu|kamu|lu|lo|anda|aku|saya|langsung|aja|saja|semua(?:nya)?|sekarang|itu|yang tadi|dong|lanjut(?:kan)?|buat(?:kan|in)?|bikin(?:kan|in)?|tambah(?:kan|in)?|nambah(?:kan|in)?|edit(?:kan|in)?|ngedit|ubah(?:kan|in)?|ganti(?:kan|in)?|atur(?:kan|in)?|masukkan|kerjakan|jalankan|proses)(?=[!, .]|$)[!, .]*)+$/i;
 export function actionFor(
   text: string,
   last?: { question: string; reply: string },
@@ -124,20 +124,22 @@ export function actionFor(
   if (follow) {
     if (
       !last ||
-      !/\b(?:buat\w*|bikin\w*|tambah\w*|masuk\w*|lanjut\w*|gas)\b/i.test(intent + ' ' + last.reply) ||
+      !/\b(?:buat\w*|bikin\w*|tambah\w*|nambah\w*|edit\w*|ngedit|ubah\w*|ganti\w*|atur\w*|masuk\w*|lanjut\w*|gas)\b/i.test(
+        intent + ' ' + last.reply,
+      ) ||
       /sudah (?:ditambahkan|diterapkan)|selesai diproses/i.test(last.reply)
     )
       return;
     if (
       catalog.test(last.question) &&
       !/\b(?:laporan|excel|pdf|csv|adegan|scene)\b/i.test(last.question) &&
-      (/\b(?:ide|saran|contoh|rekomendasi)\b/i.test(last.question) ||
+      (/\b(?:ide|saran|contoh|rekomendasi|nambah\w*|tambah\w*|buat\w*|bikin\w*)\b/i.test(last.question) ||
         /elemen baru|katalog|tambah\w*|buatkan/i.test(last.reply))
     )
       return 'buat_elemen';
     intent = last.question + ' ' + last.reply;
   } else if (
-    !/^(?:(?:halo|bisa|boleh|kamu|tolong|coba|mohon|bantu|saya|aku|mau|lu|langsung|sekalian|ya|oke|sekarang)\s+)*(?:pakai|pulihkan|pindah\w*|cari|buat\w*|tambah\w*|bikin\w*|masuk\w*|catat\w*|pasang\w*|taut\w*|hubung\w*|atur\w*|isi\w*|gabung\w*|urut\w*|ubah\w*|ganti\w*|duplikat\w*|salin\w*|pecah\w*|tutup\w*|nomori|simpan|jadikan|tandai)\b/i.test(
+    !/^(?:(?:halo|bisa|boleh|kamu|tolong|coba|mohon|bantu|saya|aku|mau|lu|langsung|sekalian|ya|oke|sekarang)\s+)*(?:pakai|pulihkan|pindah\w*|cari|buat\w*|tambah\w*|nambah\w*|bikin\w*|masuk\w*|catat\w*|pasang\w*|taut\w*|hubung\w*|atur\w*|setel\w*|setting|isi\w*|gabung\w*|urut\w*|ubah\w*|ganti\w*|edit\w*|ngedit|revisi|perbarui|update|duplikat\w*|salin\w*|pecah\w*|tutup\w*|nomori|simpan|jadikan|tandai)\b/i.test(
       intent,
     ) ||
     /\b(?:apa|cara|gimana|bagaimana|kenapa|apakah|jelas\w*|ide|saran|rekomendasi|jangan|tidak usah|belum perlu)\b/i.test(
@@ -178,13 +180,16 @@ export function actionFor(
   if (has(/(?:taut\w*|pasang\w*|hubung\w*) elemen/i)) return 'tautkan_elemen';
   if (has(/\b(?:jumlah|pemakaian)\b/i) && catalog.test(intent)) return 'jumlah';
   if (has(/gabung\w* elemen/i)) return 'gabung_elemen';
-  if (has(/(?:ubah|ganti) (?:nama )?elemen/i)) return 'ubah_elemen';
+  if (has(/(?:ubah|ganti|edit|ngedit|revisi|perbarui|update) (?:nama )?elemen/i)) return 'ubah_elemen';
   if (
     has(
-      /(?:buat\w*|tambah\w*|bikin\w*|ubah\w*|ganti\w*|isi\w*) (?:\d+ |satu |dua |contoh )*(?:scene|adegan)\b|(?:ubah|ganti) pemain|jadwal\w*/i,
+      /(?:buat\w*|tambah\w*|nambah\w*|bikin\w*|ubah\w*|ganti\w*|edit\w*|ngedit|revisi|isi\w*) (?:\d+ |satu |dua |contoh )*(?:scene|adegan)\b|(?:ubah|ganti|edit|ngedit) pemain|jadwal\w*/i,
     )
   )
     return;
-  if (catalog.test(intent) && (follow || has(/\b(?:buat\w*|tambah\w*|bikin\w*|masuk\w*|catat\w*)\b/i)))
+  if (
+    catalog.test(intent) &&
+    (follow || has(/\b(?:buat\w*|tambah\w*|nambah\w*|bikin\w*|masuk\w*|catat\w*)\b/i))
+  )
     return 'buat_elemen';
 }

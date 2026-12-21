@@ -2462,3 +2462,42 @@ test('Hermes tool repair, deduplikasi panggilan identik, read-tool model, dan Se
     askHongFilms('ringkas proyek ini', doc, sid, 'Papan', async () => assert.fail('aborted'), undefined, [], undefined, undefined, undefined, { signal: abort.signal }),
   );
 });
+
+test('Tindak lanjut santai setelah pertanyaan tambah elemen langsung meminta nama lalu mengeksekusi', async () => {
+  const doc = initialize(raw), sid = scene('1', doc).id;
+  const turns = [
+    {
+      question: 'halo aku bisa nambah elemen?',
+      answer: 'Bisa. Sebutkan nama dan kategori elemen yang ingin ditambahkan.',
+      recall: 'Bisa. Sebutkan nama dan kategori elemen yang ingin ditambahkan.',
+    },
+  ];
+  const never = async () => assert.fail('Tindak lanjut tanpa daftar usulan langsung menanyakan nama');
+  const askName = await askHongFilms('coba kamu bantu tambahkan', doc, sid, 'Breakdown', never, undefined, turns);
+  assert.equal(askName.question?.field, 'nama');
+  assert.equal(askName.question?.operation, 'buat_elemen');
+  const created = await askHongFilms(
+    'motor',
+    doc,
+    sid,
+    'Breakdown',
+    async () => ({ tool: { name: 'buat_elemen', nama: 'Motor', kategori: 'Kendaraan', adegan: '' } }),
+    undefined,
+    turns,
+    askName,
+  );
+  assert.equal(created.result?.direct, true);
+  assert.equal(created.result?.destination, 'Elemen');
+  assert.match(created.result?.steps.join(' ') ?? '', /Motor/);
+
+  // Kata kerja edit/ngedit/revisi/perbarui bekerja untuk judul proyek, field adegan, durasi, dan tool produksi.
+  const edTitle = await askHongFilms('edit judul proyek jadi Malam', doc, sid, 'Papan', async () => ({ answer: 'ok' }));
+  assert.equal(edTitle.result?.next.name, 'Malam');
+  const edDur = await askHongFilms('ngedit durasi adegan 1 jadi 45 menit', doc, sid, 'Papan', async () => ({ answer: 'ok' }));
+  assert.equal(minutes(sheet(edDur.result.next, sid)), 45);
+  const edLoc = await askHongFilms('revisi lokasi adegan 1 jadi Bandung', doc, sid, 'Breakdown', async () => ({ answer: 'ok' }));
+  assert.equal(name(edLoc.result.next, sheet(edLoc.result.next, sid).location), 'Bandung');
+  assert.equal(actionFor('edit nama elemen Payung jadi Payung Merah'), 'ubah_elemen');
+  assert.equal(actionFor('edit kode DOOD W jadi WK'), 'kode_dood');
+  assert.equal(actionFor('perbarui jumlah properti Payung di adegan 1 jadi 3'), 'jumlah');
+});

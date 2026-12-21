@@ -418,7 +418,7 @@ export async function askHongFilms(
 
   const parts = clauses(raw);
   for (let i = 0; i < parts.length; i++) {
-    const question = clarify(parts[i]);
+    const question = clarify(parts[i], i === 0 ? context.at(-1) : undefined);
     if (question && (source || create.test(parts[0]))) {
       question.before = parts.slice(0, i);
       question.after = parts.slice(i + 1);
@@ -651,7 +651,7 @@ async function processRequest(
     !projectEdit.test(first) &&
     !create.test(first) &&
     !schedule.test(first) &&
-    !/^(?:ubah|ganti|pindah\s+(?:adegan|scene|strip)|tambah|buat|bikin|daftar fitur)/i.test(first)
+    !/^(?:ubah|ganti|edit|ngedit|revisi|perbarui|update|pindah\s+(?:adegan|scene|strip)|tambah|nambah|buat|bikin|daftar fitur)/i.test(first)
   ) {
     const reply = openTool('Buka ' + read.tujuan, !!source, !!sid);
     if (!reply)
@@ -711,7 +711,7 @@ async function processRequest(
     !isReport(first) &&
     !projectEdit.test(first) &&
     !sceneEdit.test(first) &&
-    !/^(?:buat|jadwalkan|ubah|pindah|tambah|ganti|buka|atur|susun)/i.test(first);
+    !/^(?:buat|jadwalkan|ubah|edit|ngedit|revisi|perbarui|update|pindah|tambah|nambah|ganti|buka|atur|susun)/i.test(first);
   if (single && read?.name === 'baca_papan') {
     if (!doc) return { reply: { text: 'Buka proyek dahulu untuk membaca papan jadwal.' } };
     const overview = boardReply(doc, !!previous);
@@ -766,7 +766,7 @@ async function processRequest(
     projectEdit.test(first) ||
     sceneEdit.test(first) ||
     isReport(first) ||
-    /^(?:ubah|ganti|geser|pindah(?:kan|in)?|tambah|buat|bikin|jadwalkan)\b/i.test(first) ||
+    /^(?:ubah|ganti|edit|ngedit|revisi|perbarui|update|setel|geser|pindah(?:kan|in)?|tambah|nambah|buat|bikin|jadwalkan)\b/i.test(first) ||
     (/\b(?:adegan|scene|pemain|durasi|jadwal|jam kerja|jam panggilan)\b/i.test(first) &&
       /^(?:berapa|kapan|siapa|di mana|lihat detail)\b/i.test(first));
   if (!structured && (!response.command || queryOnly.test(first) || raw.endsWith('?')))
