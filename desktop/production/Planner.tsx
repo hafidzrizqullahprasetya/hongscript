@@ -1,3 +1,7 @@
+import { served } from './Account';
+import { useAddress, useRouteState } from './useAddress';
+import { plannerModal, type Address } from './routes';
+import { UserCircle } from '@phosphor-icons/react';
 import { screensForTools } from './agentTools';
 import { RecordActions } from './RecordActions';
 import { removeScene, manageAlternative } from './manage';
@@ -85,6 +89,7 @@ import { ScriptImport } from './ScriptImport';
 import { ReviewPanel } from './Board';
 import type { Action } from './Documents';
 import './planner.css';
+import type { Focus } from './agentExecute';
 import { HongAgent } from './AgentPanel';
 import type { Fill, Intent } from './hongAgent';
 
@@ -95,6 +100,7 @@ import { SceneFlow } from './SceneFlowReader';
 import { sceneFlow, type Destination } from './sceneFlow';
 import { WorkflowReader } from './WorkflowReader';
 type Props = {
+  accountName?: string;
   prepare: (seed: Fill) => void;
   v: View;
   s: Scene;
@@ -158,16 +164,18 @@ export function Planner(props: Props) {
   const [field, setField] = useState<'synopsis' | 'set' | 'location'>('synopsis');
   const original = (id: string) =>
     field === 'synopsis' ? sheet(p, id).synopsis : name(p, sheet(p, id)[field]);
-  const [bannerName, setBannerName] = useState('');
-  const [extraMinutes, setExtraMinutes] = useState('0');
-  const [bannerType, setBannerType] = useState<'unit' | 'schedule'>('schedule');
-  const [page, setPage] = useState<Page>(() =>
-    props.firstScenes
+  const savedBanner=(r:Address)=>r.key===v.key && r.modal==='Edit banner'
+    ? [...main.strips,...reserve.strips].find(st=>st.type==='banner' && st.id===r.banner) : undefined;
+  const [bannerName, setBannerName] = useRouteState(r=>savedBanner(r)?.text??'');
+  const [extraMinutes, setExtraMinutes] = useRouteState(r=>String(savedBanner(r)?.duration??0));
+  const [bannerType, setBannerType] = useRouteState<'unit' | 'schedule'>(r=>savedBanner(r)?.bannerKind??'schedule');
+  const [page, setPage] = useRouteState<Page>(r =>
+    r.key===v.key && r.page ? r.page : props.firstScenes
       ? 'Breakdown'
       : workspaceTabs.find((x) => x === read('page-' + v.key)) || 'Papan',
   );
   const [contextMenu, setContextMenu] = useState(false);
-  const [modal, setModal] = useState(''),
+  const [modal, setModal] = useRouteState(r=>savedBanner(r)?'Edit banner':r.key===v.key ? plannerModal(r):''),
     [error, say] = useState(''),
     [query, search] = useState(''),
     [unit, filter] = useState(''),
@@ -193,9 +201,10 @@ export function Planner(props: Props) {
     ),
     [sorts, rules] = useState<SortRule[]>([{ key: 'location', desc: false }]),
     [scope, scopeSet] = useState('Semua'),
-    [banner, editBanner] = useState(''),
+    [banner, editBanner] = useRouteState(r=>savedBanner(r)?.id??''),
     [match, find] = useState(''),
     [replace, sub] = useState('');
+  useAddress({page,modal:modal||undefined,banner:modal==='Edit banner'?banner:undefined});
   const selectionRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const proposals = pr.boards || [];
@@ -204,7 +213,11 @@ export function Planner(props: Props) {
   const group = multi.length ? multi : [s.id];
   const marked = !!multi.length;
   const stages = ['Rincian', 'Kalender', 'Dua papan', 'Papan penuh'];
+  const [calendarFocus, focusCalendar] = useState<{date:string}>();
+  const [catalogFocus, focusCatalog] = useState<Focus>();
   const show = (tab: Page) => {
+    if (tab !== 'Elemen') focusCatalog(undefined);
+    if (tab !== 'Kalender') focusCalendar(undefined);
     setPage(tab);
     remember('page-' + v.key, tab);
   };
@@ -1022,7 +1035,7 @@ export function Planner(props: Props) {
       else navigate('Breakdown');
     }
   }, [props.reveal]);
-  const [reportRequest, requestReport] = useState({ number: 0, request: 0 });
+  const [reportRequest, requestReport] = useRouteState(r=>({number:r.report??0,request:0}));
   function schedule() {
     clear();
     show('Papan');
@@ -1092,6 +1105,7 @@ export function Planner(props: Props) {
         }, 'Durasi diubah. Periksa kembali jadwal.');
         return;
       case 'page':
+        if (action.page==='Kalender' && action.date) focusCalendar({date:action.date});
         if (action.sid) {
           clear();
           choose(action.sid);
@@ -1154,7 +1168,8 @@ export function Planner(props: Props) {
         )}
         {pr.example && <small className="hp-sample">Contoh</small>}
         <span className="hs-grow" />
-        <HongAgent screen={page} p={p} sid={s.id} run={runAgent} busy={busy} />
+        <HongAgent screen={page} p={p} sid={s.id} run={runAgent} busy={busy}
+          reveal={focus => { navigate('Elemen'); focusCatalog(focus); }} />
         <small className="hp-state" title={storageStatus === 'Tersimpan lokal' ? 'Simpan otomatis aktif di perangkat ini' : storageStatus} role="status" data-unsaved={dirty} data-state={storageStatus}>
           <span>Draf {pr.revision} · </span>{storageStatus}
         </small>
@@ -1186,6 +1201,13 @@ export function Planner(props: Props) {
           <BookOpen />
           <span>Panduan</span>
         </button>
+        {served && (
+          <button type="button" aria-label={props.accountName?'Akun Google':'Akun dan login'}
+            aria-description="Buka Ruang kerja untuk masuk, memeriksa salinan akun atau keluar dari Google."
+            onClick={()=>request('Ruang kerja')} className="hp-account">
+            {props.accountName ? <b>{Array.from(props.accountName)[0].toUpperCase()}</b> : <UserCircle />}
+          </button>
+        )}
         <button
           aria-description="Buka perintah proyek, templat, pencadangan dan pilihan untuk menutup proyek."
           aria-label="Menu proyek"
@@ -1732,9 +1754,9 @@ export function Planner(props: Props) {
             </div>
           </div>
         )}
-        {page === 'Kalender' && <CalendarPanel {...viewProps} />}
+        {page === 'Kalender' && <CalendarPanel {...viewProps} focus={calendarFocus} />}
         {page === 'DOOD' && <WorkView {...viewProps} />}
-        {page === 'Elemen' && <ElementsView {...viewProps} />}
+        {page === 'Elemen' && <ElementsView {...viewProps} focus={catalogFocus} />}
         {page === 'Laporan' && (
           <ReportView
             key={reportRequest.request}

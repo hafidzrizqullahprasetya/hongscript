@@ -34,6 +34,23 @@ try {
   assert.equal(turns.length, 20);
   assert.deepEqual(turns[0], {question:'2',answer:'Halo'});
   assert.equal(turns.at(-1).question, '21');
+  const session = 'd93ffecd-db1b-4a97-a272-d60711665d6f';
+  const scoped = { ...log, question: 'Pesan baru', session };
+  const call = async (data, account = 'owner') => chat(db, account, { ...scoped, account, ...data });
+  assert.equal((await call({session:'home:proyek'}))[0], 400);
+  assert.equal((await call({}))[0], 200);
+  assert.equal((await call({}, 'reader'))[0], 200);
+  assert.equal((await call({scope:'project-abc'}))[0], 200);
+  assert.equal((await call({scope:'project-ab'}))[0], 200);
+  assert.equal((await call({action:'list',scope:'project-ab'}))[1].sessions.length,1);
+  assert.deepEqual((await call({action:'list'}))[1].sessions.map(s=>s.session).sort(), ['', session]);
+  assert.equal((await call({action:'delete'}))[0], 400);
+  assert.equal((await call({action:'read'}))[1].turns.length,1);
+  assert.equal((await call({action:'delete',confirm:true}))[1].deleted,true);
+  assert.equal((await call({action:'read'}))[1].turns.length,0);
+  assert.equal((await call({action:'read'},'reader'))[1].turns.length,1);
+  assert.equal((await history('owner','home')).length,20);
+  console.log('Riwayat sesi terpisah per akun dan proyek');
   const user = (id) => ({ id, email: id + '@example.invalid', emailVerified: true });
   const owner = user('owner'),
     reader = user('reader'),

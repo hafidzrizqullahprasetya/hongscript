@@ -1,3 +1,4 @@
+import {useAddress,useRouteState} from './useAddress';
 import { useEffect, useState, useRef } from 'react';
 import { ArrowRight, CaretLeft, CaretRight, CheckCircle, BookOpen } from '@phosphor-icons/react';
 import { workflow, featureCount, findInstructions } from './workflow';
@@ -13,9 +14,10 @@ export function WorkflowReader({
   inProject?: boolean;
   action?: { label: string; open: (chapter: number, index: number) => void };
 }) {
-  const [chapter, pick] = useState(start),
+  const [chapter, pick] = useRouteState(r=>r.chapter!==undefined && workflow[r.chapter]?r.chapter:start),
     [query, search] = useState(''),
-    [focus, point] = useState(step);
+    [focus, point] = useRouteState(r=>r.chapter!==undefined && r.step!==undefined && workflow[r.chapter]?.steps[r.step]?r.step:step);
+  useAddress({chapter,step:focus});
   const pane = useRef<HTMLDivElement>(null);
   const index = useRef<HTMLDivElement>(null);
   const here = workflow[chapter];

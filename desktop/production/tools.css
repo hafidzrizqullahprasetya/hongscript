@@ -723,7 +723,7 @@
   .hp-app .hp-top .hs-current-lane {
     font-weight: 540;
   }
-  .hp-app .hp-top button:hover:enabled:not(.hp-save) {
+  .hp-app .hp-top button:hover:enabled:not(.hp-save, .hs-agent) {
     color: white;
     background: #ffffff20;
   }

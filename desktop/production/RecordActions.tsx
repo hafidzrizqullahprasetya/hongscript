@@ -1,3 +1,4 @@
+import { useAddress, useRouteState } from './useAddress';
 import { useState } from 'react';
 import { PencilSimple, Trash, SlidersHorizontal } from '@phosphor-icons/react';
 import { Modal } from './Modal';
@@ -23,9 +24,10 @@ export function RecordActions({
   compact?: boolean;
   example?: string;
 }) {
-  const [mode, set] = useState<'edit' | 'delete' | ''>('');
   const [error, warn] = useState('');
   const label = (rename ? (remove ? 'Kelola ' : 'Ubah ') : 'Hapus ') + kind;
+  const [mode,set]=useRouteState<'edit'|'delete'|''>(r=>rename && r.modal===label?'edit':'');
+  useAddress({modal:label},mode==='edit');
   const Icon = rename ? (remove ? SlidersHorizontal : PencilSimple) : Trash;
   const show = (next: typeof mode) => {
     set(next);

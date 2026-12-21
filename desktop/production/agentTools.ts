@@ -51,18 +51,24 @@ export const forms = [
   'Jumlah harian',
   ...Object.keys(screensForTools),
 ];
+export const destinations = [...tabs, ...forms, ...reportNames.map(([title]) => 'Laporan ' + title)];
+
 export function openTool(text: string, project: boolean, active: boolean): Reply | undefined {
   if (/^(?:daftar fitur|apa saja (?:fitur|yang bisa kamu lakukan))\??$/i.test(text))
     return {
       text:
         project && active
           ? 'Ketik “Buka” diikuti nama fitur.\n\n' +
-            [...tabs, ...forms].join(' · ') +
-            '\n\nLaporan\n' +
-            reportNames.map(([name]) => name).join(' · ')
+            '## Tab\n' + tabs.join(' · ') +
+            '\n## Alat produksi\n- ' + forms.join('\n- ') +
+            '\n## Laporan\n- ' + reportNames.map(([name]) => name).join('\n- ')
           : 'Buka proyek lokal atau buat proyek. Setelah ada adegan, ketik “Daftar fitur” untuk melihat semua alat produksi.',
     };
-  const match = text.match(/^(?:buka|tampilkan|ke)\s+(?:(?:tab|fitur)\s+)?(.+?)\s*[.!]?$/i);
+  const request = text.trim()
+    .replace(/^(?:(?:tolong|coba|bisa|boleh|aku|mau)\s+)+/i, '')
+    .replace(/\s+(?:dong|ya|deh)\s*[.!?]?$/i, '')
+    .replace(/[?]$/, '');
+  const match = request.match(/^(?:buka(?:kan|in)?|tampilkan|ke)\s+(?:(?:tab|fitur)\s+)?(.+?)\s*[.!]?$/i);
   if (!match) return;
   const term = match[1].toLowerCase();
   if (term === 'proyek' || term === 'proyek lokal')

@@ -32,19 +32,21 @@ export function SceneFields({
   p,
   current,
   editing = false,
+  preview = false,
   first = false,
   seed,
 }: {
   p: Doc;
   current?: Sheet;
   editing?: boolean;
+  preview?: boolean;
   first?: boolean;
   seed?: Partial<SceneSpec>;
 }) {
   const scene = editing ? current : undefined;
   const groupId = useId();
   const [open, setOpen] = useState(
-    Boolean(seed?.dayNight || seed?.intExt || seed?.location || seed?.unit || seed?.sequence),
+    Boolean(preview || seed?.dayNight || seed?.intExt || seed?.location || seed?.unit || seed?.sequence),
   );
   const eighths = scene?.eigths ?? 8;
   function field(k: Dimension, title: string, example: string) {
@@ -151,7 +153,7 @@ export function SceneFields({
           </div>
         </div>
       </div>
-      {editing && (
+      {editing && !preview && (
         <label>
           <span>
             Catatan adegan <small>Opsional</small>

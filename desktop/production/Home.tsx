@@ -1,3 +1,4 @@
+import {useAddress,useRouteState} from './useAddress';
 import type { Action } from './Documents';
 import { RecordActions } from './RecordActions';
 import { useState } from 'react';
@@ -25,11 +26,12 @@ import {
   PencilLine,
 } from '@phosphor-icons/react';
 import logo from '../../assets/app-icon.png';
-import { post } from './Account';
+import { signIn, signOut as endSession } from './Account';
 import { read, remember, type Copy, type View } from '../data';
 
 type HomeProps = {
   signed: boolean;
+  google:boolean;
   prepare: (fill: Fill) => void;
   project?: View;
   change: Action;
@@ -82,7 +84,7 @@ function SampleBoard() {
 }
 
 export function Home({
-  signed,
+  signed, google,
   change,
   undo,
   project,
@@ -95,15 +97,20 @@ export function Home({
   leave,
   prepare,
 }: HomeProps) {
-  const [steps, show] = useState(false);
+  const [steps, show] = useRouteState(r=>r.modal==='Alur kerja HongScript');
+  useAddress({modal:'Alur kerja HongScript'},steps);
   const [signOutError, warn] = useState('');
   async function signOut() {
     try {
-      await post('auth/sign-out', {});
-      remember('offline-account', '');
-      location.reload();
+      await endSession();
     } catch { warn('Tidak bisa keluar. Periksa koneksi dan coba lagi.'); }
   }
+  const accountControl=signed ? (
+      <button className="hs-route" type="button" aria-description="Keluar dari akun Google di perangkat ini."
+        disabled={busy || storageStatus.startsWith('Menyimpan') || storageStatus==='Gagal tersimpan'}
+        onClick={signOut}>Keluar</button>
+    ) : google ? <button className="hs-route" type="button" aria-description="Masuk ke akun Google untuk membuka proyek dan chat tersimpan."
+      onClick={()=>void signIn('google').catch(()=>warn('Gagal membuka Google. Coba lagi.'))}><GoogleLogo/>Masuk dengan Google</button> : null;
   const [topic, setTopic] = useState<{ chapter: number; step: number }>();
   const dismiss = () => {
     show(false);
@@ -151,6 +158,7 @@ export function Home({
             </div>
             {agent}
             <small role="status">{storageStatus}</small>
+            {accountControl}
             <button
               aria-description="Kembali ke beranda setelah proyek tersimpan otomatis."
               className="hs-back"
@@ -164,6 +172,7 @@ export function Home({
         </header>
         {book}
         <div className="hs-setup-inner">
+          {signOutError && <p role="alert">{signOutError}</p>}
           <div className="hs-steps" aria-label="Tahap proyek">
             <span>
               <Check weight="bold" />
@@ -270,10 +279,7 @@ export function Home({
           </div>
           {agent}
           <ControlHelp context="Beranda" />
-          {signed ? (
-            <button className="hs-route" type="button" aria-description="Keluar dari akun Google di perangkat ini."
-              onClick={signOut}>Keluar</button>
-          ) : <span className="hs-local"><FloppyDisk /> Penyimpanan lokal</span>}
+          {accountControl ?? <span className="hs-local"><FloppyDisk /> Penyimpanan lokal</span>}
         </div>
       </header>
       {book}
