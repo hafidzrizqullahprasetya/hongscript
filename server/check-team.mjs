@@ -1,4 +1,4 @@
-import { workspace } from './workspace.mjs';
+import { workspace, chat, initializeChat } from './workspace.mjs';
 // Run only on a disposable DB. Temporary tables shadow the production schema.
 import assert from 'node:assert/strict';
 import { Client } from 'pg';
@@ -20,6 +20,20 @@ try {
   await initializeTeam({
     query: (sql) => db.query(sql.replace('CREATE TABLE', 'CREATE TEMP TABLE')),
   });
+  await initializeChat({ query: sql => db.query(sql.replace('CREATE TABLE', 'CREATE TEMP TABLE')) });
+  const log = { action: 'append', scope: 'home', account: 'owner', answer: 'Halo' };
+  assert.equal((await chat(db, 'reader', log))[0], 409);
+  assert.equal((await chat(db, null, log))[0], 401);
+  assert.equal((await chat(db, 'owner', log))[0], 400);
+  for (let i=0;i<22;i++)
+    assert.equal((await chat(db, 'owner', {...log, question: String(i), private: 'x'}))[0], 200);
+  const history = async (account, scope) => (await chat(db, account, {action:'read',account,scope}))[1].turns;
+  assert.deepEqual(await history('reader','home'), []);
+  assert.deepEqual(await history('owner','project-test'), []);
+  const turns = await history('owner','home');
+  assert.equal(turns.length, 20);
+  assert.deepEqual(turns[0], {question:'2',answer:'Halo'});
+  assert.equal(turns.at(-1).question, '21');
   const user = (id) => ({ id, email: id + '@example.invalid', emailVerified: true });
   const owner = user('owner'),
     reader = user('reader'),

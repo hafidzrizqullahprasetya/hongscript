@@ -20,6 +20,7 @@ import { nextNumber, type Intent } from './hongAgent';
 import { askHongFilms, type Outcome, type Result, type Think } from './agentPlan';
 import { prod, sheet, type Doc } from './model';
 import { days } from './schedule';
+import { post } from './Account';
 import { ControlHelp } from './ControlHelp';
 import { createPortal } from 'react-dom';
 import type { Screen } from './workflow';
@@ -28,6 +29,7 @@ import { csv } from './outputs';
 import { workbook } from './workbook';
 
 export const AgentAccess = createContext<{
+  user?: string | null;
   checking: boolean;
   login?: () => Promise<void>;
   retry: () => Promise<void>;
@@ -101,7 +103,7 @@ export function HongAgent({
   run: (action: Intent) => void;
   busy: boolean;
 }) {
-  const { hosted, loggedIn, apply, login, checking, retry } = useContext(AgentAccess);
+  const { hosted, loggedIn, apply, login, checking, retry, user } = useContext(AgentAccess);
   const [visible, setVisible] = useState(() => new URL(location.href).searchParams.get('tanya') === '1');
   useEffect(() => {
     const url = new URL(location.href);
@@ -115,6 +117,22 @@ export function HongAgent({
   const latest = useRef<HTMLDivElement>(null);
   const [history, remember] = useState<{ question: string; answer: string }[]>([]);
   const [query, type] = useState('');
+  const scope = p ? 'project-' + p.id : 'home';
+  const [historyError, historyWarning] = useState('');
+  const loaded = useRef(false);
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (!visible || !user || loaded.current) return;
+    let active = true;
+    post('chat', {account:user, action:'read', scope}).then(data => {
+      if (!active) return;
+      loaded.current = true;
+      if (!submitted.current) remember(data.turns);
+    }).catch(() => {
+      if (active) historyWarning('Riwayat belum dapat dimuat.');
+    });
+    return () => { active = false; };
+  }, [user, scope, visible]);
   const [signingIn, setSigningIn] = useState(false);
   const [message, set] = useState<{
     question: string;
@@ -164,7 +182,10 @@ export function HongAgent({
   function reset() {
     stop();
     type('');
-    remember([]);
+    if (!user) remember([]);
+    else if (message) remember(items => [...items.slice(-19), {
+      question:message.question, answer:message.outcome.reply.text,
+    }]);
     set(undefined);
     fail('');
   }
@@ -282,7 +303,12 @@ export function HongAgent({
           ...items.slice(-19),
           { question: message.question, answer: message.outcome.reply.text },
         ]);
+      submitted.current = true;
       set({ source: p, question, outcome, files, downloaded });
+      if (user && !outcome.reply.text.startsWith('Saya tidak menjalankan permintaan ini')) {
+        void post('chat', { account:user, scope, action:'append', question, answer:outcome.reply.text })
+          .catch(() => historyWarning('Pesan belum tersimpan di akun.'));
+      }
     } catch (e) {
       if (!signal.aborted)
         fail(
@@ -563,6 +589,7 @@ export function HongAgent({
                   )}
                 </div>
               </div>
+              {historyError && <small role="status">{historyError}</small>}
               {enabled && <>
               <form
                 onSubmit={(e) => {
@@ -604,7 +631,7 @@ export function HongAgent({
               </form>
               <small>
                 <ShieldCheck />
-                {local ? 'AI di perangkat ini' : 'Kirim pesan ke AI · Hanya teks yang kamu ketik dikirim ke model.'}
+                {local ? 'AI di perangkat ini' : 'Pesan dikirim ke AI. Hindari informasi pribadi.'}
               </small>
               </>}
             </div>

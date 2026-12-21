@@ -29,6 +29,7 @@ export async function post(path: string, body: unknown) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30000),
   });
   if (r.status === 401) window.dispatchEvent(new Event('hongscript-session'));
   if (r.status === 413) throw Error('Proyek terlalu besar. Simpan salinan JSON di perangkat.');
@@ -88,7 +89,7 @@ export function useAccount() {
   return { account, offline, refresh };
 }
 
-const revisionKey = (user: string, id: string, key: string) => ['cloud', user, id, key].join('.');
+export const revisionKey = (user: string, id: string, key: string) => ['cloud', user, id, key].join('.');
 export function AccountMenu({
   view,
   account,
@@ -97,6 +98,8 @@ export function AccountMenu({
   dirty,
   open,
   restore,
+  link,
+  linked,
 }: {
   view: View;
   account?: Account;
@@ -104,7 +107,9 @@ export function AccountMenu({
   refresh: () => Promise<void>;
   dirty: boolean;
   open: (dialog: string) => void;
-  restore: (doc: View['source'], rememberRevision: (key: string) => void) => Promise<void>;
+  restore: (doc: View['source'], revision: number) => Promise<void>;
+  link: (revision: number) => void;
+  linked: boolean;
 }) {
   const [notice, say] = useState('');
   const [error, warn] = useState('');
@@ -150,7 +155,7 @@ export function AccountMenu({
       payload: p,
       consent: confirmed,
     });
-    remember(key, String(reply.revision));
+    link(reply.revision);
     consent(false);
     say('Cadangan versi ' + reply.revision + ' tersimpan di akun.');
     await load();
@@ -160,9 +165,7 @@ export function AccountMenu({
     const reply = await post('project', { action: 'read', account: user, key: row.key });
     if (signal.aborted) return;
     if (!reply.payload || reply.payload.id !== row.key) throw Error('Salinan tidak sesuai.');
-    await restore(reply.payload, (localKey) =>
-      remember(revisionKey(user!, row.key, localKey), String(reply.revision)),
-    );
+    await restore(reply.payload, reply.revision);
   }
   if (!served)
     return (
@@ -253,6 +256,7 @@ export function AccountMenu({
               onClick={() =>
                 run('logout', async () => {
                   await post('auth/sign-out', {});
+                  remember('offline-account', '');
                   location.reload();
                 })
               }
@@ -263,9 +267,10 @@ export function AccountMenu({
           <div className="backup-panel">
             <small>Proyek aktif</small>
             <h3>{p.name}</h3>
+            {linked && <p role="status">Simpan otomatis ke akun aktif untuk proyek ini.</p>}
             {conflict ? (
               <p role="alert">Versi akun berbeda. Buka salinannya di bawah untuk membandingkan.</p>
-            ) : (
+            ) : !linked && (
               <>
                 <label>
                   <input
@@ -276,14 +281,13 @@ export function AccountMenu({
                     onChange={(e) => consent(e.target.checked)}
                   />
                   <span>
-                    Sertakan seluruh proyek, termasuk catatan pribadi dan foto, dalam cadangan akun
-                    saya.
+                    Simpan proyek ini secara otomatis ke akun saya, termasuk catatan pribadi dan foto.
                   </span>
                 </label>
                 <button
                   aria-description="Kirim versi proyek ini ke akun. Periksa isi proyek dan persetujuan sebelum melanjutkan."
                   className="solid"
-                  disabled={!confirmed || !!pending || !projects}
+                  disabled={!confirmed || !!pending || !projects || dirty}
                   onClick={() => run('save', save)}
                 >
                   <CloudArrowUp size={18} />

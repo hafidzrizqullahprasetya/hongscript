@@ -25,9 +25,11 @@ import {
   PencilLine,
 } from '@phosphor-icons/react';
 import logo from '../../assets/app-icon.png';
-import { read, type Copy, type View } from '../data';
+import { post } from './Account';
+import { read, remember, type Copy, type View } from '../data';
 
 type HomeProps = {
+  signed: boolean;
   prepare: (fill: Fill) => void;
   project?: View;
   change: Action;
@@ -80,6 +82,7 @@ function SampleBoard() {
 }
 
 export function Home({
+  signed,
   change,
   undo,
   project,
@@ -93,6 +96,14 @@ export function Home({
   prepare,
 }: HomeProps) {
   const [steps, show] = useState(false);
+  const [signOutError, warn] = useState('');
+  async function signOut() {
+    try {
+      await post('auth/sign-out', {});
+      remember('offline-account', '');
+      location.reload();
+    } catch { warn('Tidak bisa keluar. Periksa koneksi dan coba lagi.'); }
+  }
   const [topic, setTopic] = useState<{ chapter: number; step: number }>();
   const dismiss = () => {
     show(false);
@@ -259,13 +270,15 @@ export function Home({
           </div>
           {agent}
           <ControlHelp context="Beranda" />
-          <span className="hs-local">
-            <FloppyDisk /> Penyimpanan lokal
-          </span>
+          {signed ? (
+            <button className="hs-route" type="button" aria-description="Keluar dari akun Google di perangkat ini."
+              onClick={signOut}>Keluar</button>
+          ) : <span className="hs-local"><FloppyDisk /> Penyimpanan lokal</span>}
         </div>
       </header>
       {book}
       <div className="hs-desk">
+        {signOutError && <p role="alert">{signOutError}</p>}
         <section className="hs-cover">
           <div className="hs-cover-body">
             <div className="hs-kicker">
@@ -394,7 +407,8 @@ export function Home({
         </section>
         <div className="hs-home-tip">
           <CheckCircle weight="fill" />
-          Proyek tersimpan di perangkat ini. Unduh cadangan sebelum berpindah perangkat.
+          {signed ? 'Pilih Buka proyek untuk melihat versi yang tersimpan di akun Google.'
+            : 'Proyek tersimpan di perangkat ini. Unduh cadangan sebelum berpindah perangkat.'}
         </div>
       </div>
     </main>
@@ -402,11 +416,10 @@ export function Home({
 }
 
 
-export function GoogleGate({ checking, login, retry, blocked, failed }: {
+export function GoogleGate({ checking, login, retry, failed }: {
   checking: boolean;
   login?: () => Promise<void>;
   retry: () => Promise<void>;
-  blocked: boolean;
   failed: boolean;
 }) {
   const [opening, setOpening] = useState(false);
@@ -433,7 +446,7 @@ export function GoogleGate({ checking, login, retry, blocked, failed }: {
           {checking ? <p role="status">Memeriksa akun…</p> : (
             <>
               <div className="hs-home-actions">
-                <button type="button" className="hs-hot" disabled={opening || blocked}
+                <button type="button" className="hs-hot" disabled={opening}
                   aria-description="Masuk dengan Google untuk mengakses proyek dan asisten HongFilms."
                   onClick={start}>
                   {login && <GoogleLogo weight="bold" />}
@@ -441,10 +454,9 @@ export function GoogleGate({ checking, login, retry, blocked, failed }: {
                 </button>
               </div>
               <small role="status">
-                {error || (blocked ? 'Tunggu sampai perubahan tersimpan di perangkat.'
-                  : !login ? 'Koneksi ke layanan akun belum tersedia.'
+                {error || (!login ? 'Koneksi ke layanan akun belum tersedia.'
                   : failed ? 'Login dibatalkan atau gagal. Silakan coba lagi.'
-                  : 'Hanya pesan yang kamu kirim ke asisten yang diproses AI.')}
+                  : 'Proyek baru, termasuk catatan dan foto, serta riwayat chat otomatis tersimpan di akun. AI hanya memproses pesan yang kamu kirim.')}
               </small>
             </>
           )}

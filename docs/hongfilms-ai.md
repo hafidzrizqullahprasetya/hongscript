@@ -10,7 +10,7 @@ Di web, masuk dengan Google. Pilih **Tanya HongFilms** di beranda atau di proyek
 - **Ubah pemain adegan 2 jadi Nara dan Rani** mengganti seluruh daftar pemain adegan itu. Periksa nama lama dan baru sebelum menyetujui.
 - **Ubah unit adegan 2 jadi B. Ubah sinopsis adegan 2 jadi Nara menemukan surat. Ubah durasi adegan 2 jadi 40 menit. Cek bentrok** menyiapkan beberapa perubahan sekaligus.
 
-Percakapan menampilkan hingga 20 pertukaran sebelumnya. Riwayat ini tetap di memori perangkat. Jika kamu mengedit proyek secara manual saat meninjau usulan, buang usulan lama dan buat ulang dari draf terbaru. Gunakan **Urungkan** setelah menerapkan perubahan pada proyek terbuka.
+Akun menyimpan 20 tanya jawab terakhir secara terpisah untuk beranda dan setiap proyek. Jika kamu mengedit proyek secara manual saat meninjau usulan, buang usulan lama dan buat ulang dari draf terbaru. Gunakan **Urungkan** setelah menerapkan perubahan pada proyek terbuka.
 
 Pesan yang dikirim melalui panel diproses oleh AI. Aplikasi memblokir perintah terlarang sebelum pengiriman. Hanya teks pesan dikirim ke model. Perhitungan dan ringkasan tetap memakai draf aktif. Jika koneksi AI gagal, pesan bisa dikirim ulang. Perubahan selalu melalui fungsi penyuntingan lokal dan persetujuan pengguna.
 
@@ -24,7 +24,7 @@ Periksa jam pertama 07.00, perpindahan set 30 menit dan jam kedua 08.30. Laporan
 
 ![Draf jadwal, pengecekan dan PDF](penjadwalan/hongfilms-ai.png)
 
-Untuk merevisi sebelum menyetujui, ketik **Ubah durasi adegan 1 menjadi 80 menit** di percakapan yang sama. Cek apakah adegan kedua bergeser ke 08.50 dan isi PDF ikut berubah. Pilih **Simpan dan buka proyek** untuk menyimpan proyek baru. Untuk proyek yang sedang terbuka, pilih **Terapkan ke draf**. Perubahan langsung tersimpan di perangkat. Seluruh rangkaian perubahan dapat diurungkan sekaligus. Menutup panel menyimpan percakapan sementara di memori. Memuat ulang halaman, menerapkan usulan atau berpindah proyek akan mengakhirinya. Berkas yang sudah diunduh tetap ada di perangkat.
+Untuk merevisi sebelum menyetujui, ketik **Ubah durasi adegan 1 menjadi 80 menit** di percakapan yang sama. Cek apakah adegan kedua bergeser ke 08.50 dan isi PDF ikut berubah. Pilih **Simpan dan buka proyek** untuk menyimpan proyek baru. Untuk proyek yang sedang terbuka, pilih **Terapkan ke draf**. Perubahan langsung tersimpan di perangkat. Seluruh rangkaian perubahan dapat diurungkan sekaligus. Saat memuat ulang, panel mengambil kembali teks percakapan dari akun. Usulan yang belum diterapkan dan lampiran perlu dibuat ulang. Berkas yang sudah diunduh tetap ada di perangkat.
 
 Untuk membuat tiga berkas dari laporan yang sama, ketik **Siapkan PDF, Excel dan CSV hari kerja**. Untuk laporan berbeda, sebutkan nama masing-masing, misalnya **Siapkan PDF hari kerja dan Excel urutan syuting**. Jika hanya perlu hari atau unit tertentu, atur filter di tab **Laporan**. Ekspor cepat akan menolak permintaan seperti **Unduh PDF jadwal ringkas hari 1** agar seluruh jadwal tidak ikut terunduh.
 
@@ -45,7 +45,7 @@ Periksa nama tokoh, tempat, tindakan dan kesinambungan adegan. Isi yang dihasilk
 
 ## Pengoperasian layanan web untuk pengelola
 
-Layanan inferensi bersifat opsional. Compose mendeteksi koneksi privat Qwen saat API mulai. Langkah berikut hanya untuk pengelola yang memilih menjalankan mesin inferensi tersendiri. Profil Compose `hongfilms-ai` menjalankan llama.cpp di jaringan internal tanpa port publik. API memerlukan sesi Better Auth, origin aplikasi, JSON yang diizinkan dan persetujuan pemrosesan. Hanya teks pertanyaan atau gagasan yang diketik dan jumlah adegan yang diteruskan. Model tidak menerima objek proyek, data kontak, arsip atau kolom catatan pribadi dari aplikasi. Jawaban divalidasi dan diperlakukan sebagai data. Teks hasil generatif tidak pernah dijalankan sebagai instruksi sistem. Percakapan tidak disimpan di basis data aplikasi.
+Layanan inferensi bersifat opsional. Compose mendeteksi koneksi privat Qwen saat API mulai. Langkah berikut hanya untuk pengelola yang memilih menjalankan mesin inferensi tersendiri. Profil Compose `hongfilms-ai` menjalankan llama.cpp di jaringan internal tanpa port publik. API memerlukan sesi Better Auth, origin aplikasi, JSON yang diizinkan dan persetujuan pemrosesan. Hanya teks pertanyaan atau gagasan yang diketik dan jumlah adegan yang diteruskan. Model tidak menerima objek proyek, data kontak, arsip atau kolom catatan pribadi dari aplikasi. Jawaban divalidasi dan diperlakukan sebagai data. Teks hasil generatif tidak pernah dijalankan sebagai instruksi sistem. Teks pesan dan jawaban disimpan di PostgreSQL per akun Google dan proyek. Riwayat ini tidak dikirim ulang ke model atau dicantumkan di laporan.
 
 1. Siapkan mesin Linux untuk inferensi. Batas awal layanan 3 CPU dan 3 GiB RAM. Sediakan ruang untuk aplikasi dan basis data secara terpisah. Jalankan pemasangan sebagai pengguna pemilik berkas di server. Paket dan SHA-256 sudah ditetapkan dalam [skrip pemasangan](../deploy/install-hongfilms-ai.sh).
 2. Atur variabel di layanan Compose yang sama seperti di bawah. Jika direktori model berbeda dari bawaan, gunakan path absolut yang sama pada pemasangan dan Compose. Variabel profil dan pengaktifan perlu diatur pada tingkat Compose, di luar berkas OAuth.
