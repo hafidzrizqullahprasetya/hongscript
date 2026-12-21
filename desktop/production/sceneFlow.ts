@@ -50,7 +50,7 @@ export const sceneFlow = [
     steps: [
       [
         'Breakdown → Edit',
-        'Baca ulang satu adegan. Periksa nomor, sinopsis, karakter yang hadir meski diam, panjang naskah dan estimasi syuting. Di Detail produksi, cocokkan set dalam cerita, lokasi syuting, ruang, waktu dan unit. Klik Terapkan bila ada koreksi.',
+        'Baca ulang satu adegan. Periksa nomor, sinopsis, karakter yang hadir meski diam, panjang naskah dan durasi syuting. Periksa jam mulai dan selesai. Di Detail produksi, cocokkan lokasi syuting, ruang dan waktu cerita. Klik Terapkan bila ada koreksi.',
         'Edit scene',
       ],
       [
@@ -59,15 +59,15 @@ export const sceneFlow = [
         'Element Manager',
       ],
       [
-        'Durasi layar & matahari',
-        'Isi bila diperlukan. Halaman naskah 15–17 menunjukkan letaknya. Panjang 2 4/8 halaman di Edit mengukur beban. Durasi layar 01:30 berarti 90 detik film dan bisa dipakai untuk Bagi hari otomatis. Jam terbit dan terbenam menjadi acuan cahaya. Periksa sendiri apakah jam syuting sesuai.',
+        'Info layar & cahaya',
+        'Isi bila diperlukan. Halaman naskah 15–17 menunjukkan letaknya. Panjang 2 4/8 halaman di Edit mengukur beban. Durasi hasil 01:30 berarti 90 detik film dan bisa dipakai untuk Bagi hari otomatis. Jam terbit dan terbenam menjadi acuan cahaya; keduanya tidak mengubah jam syuting.',
         'Informasi tambahan',
       ],
     ],
     example:
       'Di 29B, cek ELLA dan NING NAROK. Jika prostetik, mata putih, wire dan playback sudah tercantum, langsung periksa cara pemakaiannya.',
     check:
-      'Pemain dan barang muncul di Kebutuhan produksi. Estimasi syuting menentukan waktu di Papan. Pemain akan muncul pada hari kerjanya setelah adegan mendapat tanggal.',
+      'Pemain dan barang muncul di Kebutuhan produksi. Jam di Papan mengikuti durasi, urutan, persiapan, jeda dan perpindahan set. Pemain akan muncul pada hari kerjanya setelah adegan mendapat tanggal.',
   },
   {
     id: 'use',
@@ -76,17 +76,17 @@ export const sceneFlow = [
     task: 'Tentukan siapa yang memakai barang dan berapa lama persiapannya.',
     steps: [
       [
-        'Pemakaian elemen → Elemen bersama',
+        'Detail pemakaian elemen → Elemen bersama',
         'Pilih satu nama. Tanda • berarti sudah dipakai, + berarti tersedia untuk ditambahkan. Centang Gunakan rincian ini di adegan tersebut. Melepas centang lalu menyimpan akan mengeluarkan elemen dari adegan ini.',
         'Pemakaian elemen',
       ],
       [
         'Jumlah, Durasi, Pemakai, Divisi, Kondisi',
-        'Isi kebutuhan untuk adegan ini. Pilih karakter jika persiapan khusus baginya, atau Bersama untuk kebutuhan umum. Tambahkan kondisi seperti “baju basah” agar tim menjaga kesinambungan. Klik Simpan pemakaian sebelum berpindah elemen.',
+        'Isi rincian satu elemen. Pilih karakter jika persiapan khusus baginya, atau Bersama untuk kebutuhan umum. Tambahkan kondisi seperti “baju basah” agar tim menjaga kesinambungan. Jumlah dan centang hari tersinkron dengan daftar jumlah harian. Klik Simpan pemakaian sebelum berpindah elemen.',
       ],
       [
-        'Jumlah harian & tambah cepat',
-        'Gunakan bila hanya perlu mengubah jumlah beberapa baris atau memasukkan satu kebutuhan baru. Angka dan centang harian sama dengan yang ada di Pemakaian elemen. Isi sekali saja. Cek ulang setelah hari syuting terbentuk.',
+        'Jumlah & hitung harian',
+        'Gunakan daftar ini untuk mengubah beberapa elemen sekaligus atau menambah nama baru. Jumlah dan centang harian tersinkron dengan Detail pemakaian elemen. Cek ulang setelah hari syuting terbentuk.',
         'Jumlah harian',
       ],
     ],
@@ -176,7 +176,7 @@ export const sceneFlow = [
         'Pindahkan strip',
       ],
       [
-        'Atur unit atau Subpapan',
+        'Lainnya → Atur unit atau Subpapan',
         'Atur unit memberi label tim untuk penyaringan. Jika tim kedua menyusun jadwal sendiri, buat Subpapan lalu pilih Ke subpapan lain saat memindahkan strip. Cek kalender asal, tujuan dan pemakaian bersama.',
         'Subpapan',
       ],
@@ -193,8 +193,8 @@ export const sceneFlow = [
     task: 'Tentukan adegan terakhir tiap hari atau bagi berdasarkan kapasitas.',
     steps: [
       [
-        'Papan → pilih strip terakhir → Tutup hari',
-        'Untuk pembagian manual, pilih adegan terakhir yang sanggup direkam. Tutup hari mengumpulkan semua strip sejak batas sebelumnya sampai pilihan itu. Tinjau, terapkan, lalu ulangi untuk hari berikutnya. Strip di bawah batas terakhir masih menunggu.',
+        'Papan → pilih strip terakhir → Akhiri hari',
+        'Untuk pembagian manual, pilih adegan terakhir yang sanggup direkam. Akhiri hari mengumpulkan semua strip sejak batas sebelumnya sampai pilihan itu. Lihat perubahan tanggal, jam dan adegan terdampak. Terapkan jika sudah benar, lalu ulangi untuk hari berikutnya. Judul hari ada di atas adegannya. Sisa strip masuk Belum terjadwal.',
         'Papan',
       ],
       [
@@ -236,7 +236,7 @@ export const sceneFlow = [
       ],
     ],
     example:
-      'Saat Tutup hari dipilih setelah 29B, Hari 3 yang tadinya selesai Kamis 01.00 menjadi Rabu 19.00. Cek istirahat yang turun dari 60 ke 0 menit. Hari 4 tetap bentrok untuk ADI. Adegan 4 pindah ke Hari 5, tetapi 29C yang masuk ke Hari 4 juga memerlukan ADI.',
+      'Saat Akhiri hari dipilih setelah 29B, Hari 3 yang tadinya selesai Kamis 01.00 menjadi Rabu 19.00. Cek istirahat yang turun dari 60 ke 0 menit. Hari 4 tetap bentrok untuk ADI. Adegan 4 pindah ke Hari 5, tetapi 29C yang masuk ke Hari 4 juga memerlukan ADI.',
     check:
       'Cek tiap subpapan. Angka nol hanya mencakup kendala yang sudah dicatat. Konfirmasi ulang dengan pemilik lokasi dan koordinator pemain.',
   },
@@ -252,7 +252,7 @@ export const sceneFlow = [
         8,
       ],
       [
-        'Breakdown → Jumlah harian & tambah cepat',
+        'Breakdown → Jumlah & hitung harian',
         'Biarkan jumlah yang benar di tiap adegan. Jika barang yang sama dipakai ulang, matikan centang di pemakaian berikutnya yang sudah terhitung. Klik Simpan kebutuhan. Barang tetap ada di adegan. Jika pindah hari, periksa centang di kedua hari.',
         'Jumlah harian',
       ],
@@ -340,7 +340,7 @@ export const sceneFlow = [
         'Setiap perubahan yang diterapkan tersimpan otomatis di perangkat. Jika gagal, pilih Coba lagi atau Unduh salinan sebelum keluar. Sebelum membagikan, cocokkan judul, versi draf, zona waktu, tanggal, adegan pertama dan terakhir, serta pastikan isian bebas aman dibaca penerima.',
       ],
       [
-        'Laporan → Cetak / PDF, Excel atau CSV',
+        'Laporan → Unduh PDF, Excel atau CSV',
         'Unduh PDF untuk dibaca, Excel untuk disaring atau CSV untuk dipindahkan ke aplikasi lain. Buka berkasnya dan cek halaman terakhir. Perubahan pada berkas ekspor tidak kembali ke HongScript.',
         'Laporan',
       ],

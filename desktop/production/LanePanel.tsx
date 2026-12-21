@@ -109,7 +109,7 @@ export function LanePanel({
                 value={to}
                 onChange={(e) => place(e.target.value)}
               >
-                <option value="new">Tutup hari baru bersama strip yang belum terjadwal</option>
+                <option value="new">Akhiri hari baru bersama strip yang belum terjadwal</option>
                 <option value="">Belum terjadwal</option>
                 {days(p, dest).list.map((d) => (
                   <option key={d.boundary} value={d.boundary}>

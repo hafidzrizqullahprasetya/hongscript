@@ -27,6 +27,7 @@ case "${SCRIPT_ORIGIN:-demo}" in
  demo)
   mkdir -p "$dst/dist/hongscript"
   cp -R desktop/dist/{index.html,app.webmanifest,offline.js,icon.png,assets} "$dst/dist/hongscript/"
+  sed -i 's|<base href="/">|<base href="/hongscript/">|' "$dst/dist/hongscript/index.html"
   ;;
  https://script.hongfilms.com)
   curl -fsS "$SCRIPT_ORIGIN/api/health" | grep -q '"ok":true'

@@ -37,7 +37,8 @@ async function check(browser, width) {
     await click('Buat proyek', modal);
     await click('Ketik adegan');
     await fill('set', 'Kedai');
-    await fill('players', 'Nara, Bima');
+    await field('elementCategory').selectOption({ label: 'Pemain' });
+    await fill('elementName', 'Nara, Bima');
     await modal.getByLabel(/^Sinopsis/).fill('Nara datang.');
     await fill('hours', '1');
     await fill('minutes', '30');
@@ -48,7 +49,9 @@ async function check(browser, width) {
     assert.equal(await field('hours').inputValue(), '1');
     assert.equal(await field('minutes').inputValue(), '30');
     await fill('synopsis', 'Nara pulang.');
-    await fill('players', 'Nara, Rani');
+    await click('Lepas Bima dari Pemain', modal);
+    await field('elementCategory').selectOption({ label: 'Pemain' });
+    await fill('elementName', 'Rani');
     await click('Detail produksi');
     await fill('sequence', 'Episode 2');
     await fill('hours', '2');
@@ -63,7 +66,7 @@ async function check(browser, width) {
     await click('Urungkan hapus adegan');
     await click('Edit');
     assert.equal(await field('synopsis').inputValue(), 'Nara pulang.');
-    assert.equal(await field('players').inputValue(), 'Nara, Rani');
+    assert.deepEqual(await modal.locator('.hs-scene-tags button').allTextContents(), ['Nara', 'Rani']);
     assert.equal(await field('sequence').inputValue(), 'Episode 2');
     assert.equal(await field('hours').inputValue(), '2');
     assert.equal(await field('minutes').inputValue(), '15');
@@ -207,7 +210,7 @@ async function check(browser, width) {
     await tab('Breakdown');
     await click('Edit');
     assert.equal(await field('synopsis').inputValue(), 'Nara pulang.');
-    assert.equal(await field('players').inputValue(), 'Nara, Rani');
+    assert.deepEqual(await modal.locator('.hs-scene-tags button').allTextContents(), ['Nara', 'Rani']);
     assert.equal(await field('sequence').inputValue(), 'Episode 2');
     assert.equal(await field('hours').inputValue(), '2');
     assert.equal(await field('minutes').inputValue(), '15');

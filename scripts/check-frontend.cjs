@@ -63,7 +63,8 @@ async function check(browser, width, height) {
     await field('set').fill('Kedai Ratih');
     await field('minutes').fill('25');
     await field('part').selectOption('3');
-    await field('players').fill('Nara, Bima');
+    await field('elementCategory').selectOption({ label: 'Pemain' });
+    await field('elementName').fill('Nara, Bima');
     const details = button('Detail produksi', dialog);
     await details.focus();
     await page.keyboard.press('Space');

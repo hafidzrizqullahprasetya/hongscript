@@ -346,26 +346,6 @@
     background: #fff4f5;
     outline-offset: -3px;
   }
-  .hc-tip {
-    display: block;
-    position: fixed;
-    z-index: 11000;
-    pointer-events: none;
-    border-radius: 9px;
-    width: max-content;
-    max-width: min(310px, calc(100vw - 16px));
-    padding: 10px 13px;
-    font-size: 13px;
-    line-height: 1.45;
-    font-weight: 500;
-    background: #22222b;
-    color: white;
-    box-shadow: 0 4px 18px #0d0d2228;
-    overflow-wrap: anywhere;
-  }
-  .hc-tip[hidden] {
-    display: none;
-  }
   body [data-help-target] {
     outline: 3px solid #ce1131 !important;
     outline-offset: -2px !important;
@@ -383,11 +363,6 @@
       [data-command='Tutup hari'],
       [data-command='Urutkan strip']
     ) {
-    display: none;
-  }
-}
-@media screen and (min-width: 981px) {
-  .hs-tools[data-more] [data-section='Papan'] {
     display: none;
   }
 }
@@ -536,8 +511,7 @@
 @media print {
   .hc-help,
   .hc-sheet,
-  .hc-shade,
-  .hc-tip {
+  .hc-shade {
     display: none !important;
   }
 }

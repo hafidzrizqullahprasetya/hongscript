@@ -109,16 +109,15 @@ async function check(browser, width) {
     assert.ok(await root.isVisible(), label + ' tertutup saat kembali dari bantuan');
   }
   try {
-    await page.goto(host);
+    await page.goto(host, { timeout: 30000 });
     await button('Buat proyek').waitFor();
     await inspect('Beranda', 'Buat proyek');
     assert.equal(await modal.count(), 0);
     if (width > 800) {
       await button('Buat proyek').hover();
-      await page.locator('.hc-tip').waitFor();
-      assert.match(await page.locator('.hc-tip').innerText(), /zona waktu/);
-      await page.keyboard.press('Escape');
-      await page.locator('.hc-tip').waitFor({ state: 'hidden' });
+      await page.waitForTimeout(700);
+      assert.equal(await page.locator('.hc-tip').count(), 0);
+      assert.match(await button('Buat proyek').getAttribute('aria-description'), /zona waktu/);
     }
     const stages = ['Breakdown', 'Elemen', 'Papan', 'Kalender', 'DOOD', 'Laporan'];
     for (const [i, n] of stages.entries()) {
@@ -152,8 +151,8 @@ async function check(browser, width) {
           'Salin',
           'Pecah',
           'Tambah elemen',
-          'Jumlah harian & tambah cepat',
-          'Durasi layar & matahari',
+          'Jumlah & hitung harian',
+          'Info layar & cahaya',
           'Impor naskah',
         ]) {
           await click(act);
@@ -215,7 +214,11 @@ async function check(browser, width) {
           await button('Pindahkan strip', modal).waitFor();
           await dismiss();
         }
-        for (const act of ['Tampilan strip', 'Papan utama', '1 kendala']) {
+        await click('Tampilan strip');
+        await page.locator('.hp-view-controls').waitFor();
+        await inspect('Tampilan papan');
+        await click('Tutup tampilan papan');
+        for (const act of ['Papan utama', '1 kendala']) {
           await click(act);
           await modal.waitFor();
           await inspect(act);
@@ -237,7 +240,7 @@ async function check(browser, width) {
             'Pindahkan strip': 'Pindah',
             'Urutkan strip': 'Urutkan',
             'Tambah banner': 'Banner',
-            'Tutup hari': 'Tutup hari',
+            'Tutup hari': 'Akhiri hari',
             Subpapan: 'Subpapan',
           }[act];
           if (direct && (await button(direct).first().isVisible()))
@@ -245,7 +248,7 @@ async function check(browser, width) {
           else {
             await click('Aksi strip');
             if (act === 'Bagi hari otomatis') await inspect('Aksi strip');
-            await click(act, modal);
+            await click(act === 'Tutup hari' ? 'Akhiri hari' : act, modal);
           }
           await page.locator('.popup:not([data-tool="Aksi strip"])').waitFor();
           await inspect(act);
@@ -306,7 +309,7 @@ async function check(browser, width) {
           else await page.locator('.hs-reports .hs-list button').nth(i).click();
           await inspect('Laporan ' + (i + 1));
         }
-        await click('Cetak / PDF');
+        await click('Pratinjau cetak');
         await modal.waitFor();
         await inspect('Pratinjau');
         await dismiss();
@@ -319,7 +322,7 @@ async function check(browser, width) {
     await inspect('Asisten');
     await dismiss();
     const url = new URL(page.url());
-    const hasAccount = /^https?:$/.test(url.protocol) && url.pathname === '/';
+    const hasAccount = ["http:", "https:"].includes(url.protocol);
     for (const action of [
       'Gunakan sebagai templat',
       'Kelola papan',
@@ -381,7 +384,7 @@ async function check(browser, width) {
   }
 }
 (async () => {
-  const b = await (process.env.CHECK_WEBKIT ? webkit : chromium).launch();
+  const b = await (process.env.CHECK_WEBKIT ? webkit : chromium).launch(process.env.CHECK_CHROME ? {channel:'chrome'} : {});
   try {
     for (const w of process.env.HS_WIDTH ? [Number(process.env.HS_WIDTH)] : [1366, 390, 320])
       await check(b, w);

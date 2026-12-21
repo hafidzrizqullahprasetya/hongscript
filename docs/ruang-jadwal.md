@@ -4,9 +4,15 @@
 
 Di beranda, **Buat proyek** memulai produksi baru. **Buka proyek** menampilkan berkas lokal, pilihan memulihkan berkas dan contoh serial. Setelah naskah dimasukkan, enam tahap di **Urutan kerja kru** membantu memilih pekerjaan berikutnya. Klik nama tahap untuk membaca caranya.
 
+### Alamat tampilan web
+
+Saat proyek terbuka, alamat mengikuti proyek, tab, dan formulir. Contohnya `/proyek/<id>/kalender/tambah-agenda?tanggal=2026-12-22`. Gunakan tombol kembali dan maju di browser untuk berpindah tampilan. Memuat ulang memulihkan proyek yang tersedia untuk akun ini di browser yang sama, pilihan adegan, tanggal, elemen atau jenis laporan dan panel Tanya HongFilms. ID salinan lokal tidak dapat digunakan untuk membagikan proyek ke orang lain.
+
+Selesaikan pengisian sebelum memuat ulang. Alamat tidak menyimpan teks formulir, pratinjau perubahan, berkas yang dipilih, atau perintah untuk menghapus dan mengunduh. Alamat dari proyek yang tidak tersedia akan kembali ke beranda disertai pesan.
+
 ### Penyimpanan otomatis
 
-Setiap perubahan yang diterapkan langsung tersimpan di perangkat, termasuk **Urungkan** dan **Ulangi**. Formulir dan usulan HongFilms AI tetap menunggu konfirmasi. Membatalkan pratinjau tidak mengubah jadwal. Tunggu status **Tersimpan lokal** sebelum menutup aplikasi. Di ponsel, lihat status lengkap di **Menu proyek**.
+Setiap perubahan yang diterapkan langsung tersimpan di perangkat, termasuk **Urungkan** dan **Ulangi**. Formulir dan perubahan jadwal dari HongFilms AI tetap menunggu konfirmasi. Membatalkan pratinjau tidak mengubah jadwal. Tunggu status **Tersimpan lokal** sebelum menutup aplikasi. Di ponsel, lihat status lengkap di **Menu proyek**.
 
 Jika muncul **Belum tersimpan**, biarkan proyek terbuka. Pilih **Unduh salinan → Unduh cadangan JSON** untuk mengamankan pekerjaan, lalu **Coba lagi** setelah ruang penyimpanan tersedia. Jika browser hanya bisa bekerja dalam mode **Sementara**, unduh salinan sebelum keluar. Simpan JSON secara pribadi karena catatan internal dan foto ikut disalin.
 
@@ -16,7 +22,7 @@ Penyimpanan otomatis tidak mengunggah data ke akun atau membagikannya kepada kru
 
 ### Saat belum tahu fungsi sebuah tombol
 
-- Di komputer, arahkan kursor ke tombol atau gunakan Tab. Tekan Esc untuk menyembunyikan petunjuk.
+- Pilih **Fungsi tombol** untuk membaca petunjuk. Mengarahkan kursor atau berpindah kolom tidak membuka balon bantuan.
 - Di beranda atau proyek, pilih **Fungsi tombol**. Di jendela formulir dan beranda ponsel, ketuk ikon **?**. Ketik kata seperti “durasi” atau “cetak”. Pilih hasil agar HongScript menunjukkan letaknya tanpa menjalankan tindakan. Tombol redup diberi tanda **Belum aktif**.
 - Untuk mencari di luar layar saat ini, pilih **Menu proyek → Cari perintah atau adegan** atau tekan **Ctrl+K** atau **Cmd+K**. Pilih nomor adegan untuk membuka Breakdown. Pilih **Baca** untuk melihat petunjuk fitur.
 
@@ -41,11 +47,13 @@ Klik atau sentuh kolom, atau pindah dengan Tab. Panel bergambar lampu di bawah j
 
 Jika sudah memiliki berkas, pilih **Impor naskah**. Tinjau nomor dan nama pemain. Untuk proyek kosong, tujuan awal **Belum terjadwal** langsung memasukkan baris ke Papan tanpa tanggal. Jika proyek sudah berisi adegan, tujuan awal **Cadangan** menyisihkan tambahan sampai kamu siap menjadwalkannya. Periksa tujuan sebelum menekan **Tambahkan**.
 
-Untuk memasukkan satu adegan, pilih **Ketik adegan**. Isi nomor dan **Tempat dalam cerita**. Tulis **Sinopsis** untuk menjelaskan tindakan utama. **Estimasi syuting** dimulai dari 1 jam 0 menit. Untuk adegan pendek isi 0 jam dan 45 menit. Untuk satu setengah jam isi 1 jam dan 30 menit. Gunakan angka bulat dengan sisa menit 0–59 dan total 1 menit sampai 24 jam. Atur panjang naskah dalam halaman utuh dan pecahan seperdelapan. Pisahkan nama karakter dengan koma.
+Untuk memasukkan satu adegan, pilih **Ketik adegan**. Isi nomor dan **Tempat dalam cerita**. Tulis **Sinopsis** untuk menjelaskan tindakan utama. **Durasi syuting** dimulai dari 1 jam 0 menit. Untuk adegan pendek isi 0 jam dan 45 menit. Untuk satu setengah jam isi 1 jam dan 30 menit. Gunakan angka bulat dengan sisa menit 0–59 dan total 1 menit sampai 24 jam. Atur panjang naskah dalam halaman utuh dan pecahan seperdelapan. Di **Elemen adegan**, pilih **Pemain** untuk karakter. Masukkan beberapa nama dengan koma. Tekan **+** atau Enter, lalu pilih divisi lain, misalnya Properti. Nama terakhir ikut tersimpan. Klik tanda silang untuk melepas satu kebutuhan dari adegan ini.
+
+**Hari syuting** menentukan posisi di jadwal. Pilih **Hari baru** untuk mengisi tanggal pertama, jam masuk kru dan menit persiapan. Jika kru masuk pukul 06.00, persiapan 30 menit dan durasi adegan 1 jam 30 menit, **Jam syuting** menunjukkan 06.30–08.00. Pilih hari yang sudah ada untuk menambahkan adegan di akhir hari itu. Pindah set, banner berdurasi dan jeda memengaruhi jam. Tanda (+1) berarti lewat tengah malam. Pilih **Belum terjadwal** untuk mengisi tanggal nanti. Urutan cerita dapat berbeda dari urutan syuting.
 
 ![Formulir tambah adegan](penjadwalan/adegan.png)
 
-Buka **Detail produksi** untuk mengisi lokasi syuting, unit dan waktu cerita. Menutup bagian itu tetap mempertahankan isian. Klik **Tambahkan adegan**. Untuk memperbaiki data, pilih adegannya di **Breakdown**, klik **Edit**, lalu **Terapkan**. Bila terlanjur menekan **Batal** setelah mengubah isian, pilih **Lanjutkan mengedit** untuk kembali ke formulir atau **Buang perubahan** untuk menutupnya.
+Buka **Detail produksi** untuk mengisi lokasi syuting, episode dan waktu cerita. Menutup bagian itu tetap mempertahankan isian. Klik **Tambahkan adegan**. Untuk memperbaiki data, pilih adegannya di **Breakdown**, klik **Edit**, lalu **Terapkan**. Bila terlanjur menekan **Batal** setelah mengubah isian, pilih **Lanjutkan mengedit** untuk kembali ke formulir atau **Buang perubahan** untuk menutupnya.
 
 ## Mengoreksi data tanpa kehilangan pekerjaan
 
@@ -59,18 +67,18 @@ Klik kolom atau tekan Tab untuk melihat kegunaan dan contoh isian. Pada dialog p
 | Kategori dan elemen | Pilih kategori di **Elemen**. Gunakan ikon pengaturan untuk mengubah nama atau menghapus kategori kosong. Kategori yang diperlukan formulir tetap tersedia. **Edit** mengubah nama elemen di seluruh proyek. **Hapus elemen** berdampak ke semua pemakaian. Periksa dulu agenda, Red Flag dan tautannya. |
 | Properti tambahan | Pilih nama di **Elemen → Edit**. Klik **Tambah properti**, lalu isi nama dan nilainya. Ubah baris lama langsung atau tekan ikon tempat sampah pada baris yang tidak diperlukan. Klik **Simpan**. |
 | Pemakaian lokal | Di **Breakdown → Tambah elemen**, buka nama lalu pilih **Lepas dari** nomor adegan. Untuk memakainya kembali klik **Tautkan ke** nomor adegan. |
-| Subpapan dan alternatif | Di **Papan → Subpapan** atau **Menu proyek → Kelola papan**, klik pengaturan di samping nama. Ganti nama atau periksa dampak penghapusan. Pindahkan strip ke Cadangan sebelum menghapus subpapan. Subpapan utama, arsip kru dan hubungan dengan alternatif dilindungi. |
+| Subpapan dan alternatif | Di **Papan → Lainnya → Subpapan** atau **Menu proyek → Kelola papan**, klik pengaturan di samping nama. Ganti nama atau periksa dampak penghapusan. Pindahkan strip ke Cadangan sebelum menghapus subpapan. Subpapan utama, arsip kru dan hubungan dengan alternatif dilindungi. |
 | Agenda dan Red Flag | Pilih tanggal di Kalender, lalu ikon pensil di samping entri. Perbarui rentang tanggal, catatan atau elemen dan klik **Simpan perubahan**. Ikon tempat sampah membatalkan seluruh rentang. Batas ketersediaan juga dapat diubah di **Elemen**. |
 
 <img width="265" alt="Jam dan menit syuting" src="penjadwalan/estimasi.png"> <img width="265" alt="Dua baris properti yang dapat dikoreksi" src="penjadwalan/properti.png">
 
 ## Bagaimana satu adegan masuk laporan
 
-1. Setelah menambahkan adegan, lihat status **Belum terjadwal**. Ini berarti adegan sudah ada di naskah dan masih memerlukan hari syuting.
-2. Setelah meninjau Breakdown, Elemen dan Kalender, pilih strip terakhir hari itu di Papan dan klik **Tutup hari**. Untuk membagi beberapa hari berdasarkan kapasitas, buka **Lainnya → Bagi hari otomatis** atau **Laporan → Jadwalkan adegan**. Isi tanggal pertama dan target jam serta menit syuting per hari. Untuk enam jam isi 6 jam dan 0 menit. Waktu persiapan dan pindah tempat bisa membuat hari kerja lebih panjang.
+1. Setelah menambahkan adegan, lihat petunjuk di atas ruang kerja. **Buat Hari 1** memberi tanggal untuk satu adegan. **Bagi per hari** menawarkan pembagian untuk beberapa adegan. Pilih **Alur adegan** untuk membuka petunjuk kembali.
+2. Setelah meninjau Breakdown, Elemen dan Kalender, pilih strip terakhir hari itu di Papan dan klik **Akhiri hari**. HongScript menampilkan pratinjau tanggal, jam serta adegan yang ikut berubah. Perubahan baru masuk setelah klik **Terapkan ke draf**. Untuk membagi beberapa hari berdasarkan kapasitas, buka **Lainnya → Bagi hari otomatis** atau **Laporan → Jadwalkan adegan**. Isi tanggal pertama dan target jam serta menit syuting per hari. Untuk enam jam isi 6 jam dan 0 menit. Waktu persiapan dan pindah tempat bisa membuat hari kerja lebih panjang.
 3. Biarkan opsi susun ulang kosong agar batas hari yang sudah ada tetap dipakai. Pilih **Tinjau jadwal**, periksa jam mulai dan selesai, lalu pilih **Terapkan ke draf**. Buka **DOOD** untuk memeriksa pemain. Pastikan statusnya **Tersimpan lokal**.
 4. Buka **Laporan** dan pilih **Jadwal ringkas**. Kosongkan kedua tanggal untuk melihat semua hari. Periksa setiap baris. Jika ada adegan yang belum terjadwal, masukkan dulu ke hari yang sesuai agar ikut muncul di laporan.
-5. Pilih **Cetak / PDF → Unduh PDF**. Lihat berkas di folder unduhan. Di browser, gunakan **Pengaturan cetak** jika ingin memilih printer. PDF adalah salinan untuk dibaca. Simpan cadangan JSON secara terpisah bila perlu melanjutkan pekerjaan di perangkat lain.
+5. Pilih **Unduh PDF**. Lihat berkas di folder unduhan. Di browser, gunakan **Pratinjau cetak → Pengaturan cetak** jika ingin memilih printer. PDF adalah salinan untuk dibaca. Simpan cadangan JSON secara terpisah bila perlu melanjutkan pekerjaan di perangkat lain.
 
 ![Pratinjau unduhan PDF dari dua adegan contoh](penjadwalan/unduh.png)
 
@@ -106,9 +114,19 @@ Begitu adegan pertama masuk, Breakdown menampilkan **Alur adegan**. Klik untuk m
 
 - Panel merah muda membaca adegan atau papan aktif. Bagian **Contoh dari Zona Merah** merupakan ilustrasi tetap. Membaca panduan tidak mengubah draf. Penunjuk langkah tersimpan di perangkat per proyek. Menambah adegan atau mengimpor naskah baru memulai lagi dari pemeriksaan pertama. Membuka tujuan dari alur membersihkan filter dan pilihan strip agar tindakan menyasar adegan yang ditampilkan.
 - **Rinci pemakaian** menampilkan kebutuhan berdurasi dan waktu yang kurang untuk persiapan pemain pada penampilan pertama. Untuk 29B, blocking 17.00 memerlukan rias mulai paling lambat 14.00 bila persiapannya tiga jam. Panggilan 16.00 perlu dikonfirmasi ulang. Angka ini tidak otomatis memajukan panggilan.
-- **Tinjau perubahan** membedakan kondisi awal dengan usulan. Contohnya, coba **Tutup hari** setelah 29B dan lihat Hari 4. Peringatan **Sudah ada** untuk ADI mencantumkan **Adegan 4 → 29C**. Hari yang bermasalah tetap sama, tetapi adegan yang memerlukan pemain itu berubah. Gunakan **Batal** untuk menjaga jadwal semula.
+- **Tinjau perubahan** membedakan kondisi awal dengan usulan. Contohnya, coba **Akhiri hari** setelah 29B dan lihat Hari 4. Peringatan **Sudah ada** untuk ADI mencantumkan **Adegan 4 → 29C**. Hari yang bermasalah tetap sama, tetapi adegan yang memerlukan pemain itu berubah. Gunakan **Batal** untuk menjaga jadwal semula.
 - **Cek jumlah harian** menyebutkan nomor lain pada hari yang sama yang memakai elemen tersebut. Angka di **Pemakaian elemen** dan **Jumlah harian** tersimpan bersama. Centang hitung memengaruhi **Total per kategori**. Melepasnya tetap menjaga keterkaitan elemen dengan adegan dan DOOD.
 - **Baca DOOD** menyebutkan pemain yang dijadwalkan saat berhalangan pada papan aktif, tanggal dan nomor adegannya. Cek seluruh adegan yang terdampak. Setelah mengubah jadwal, periksa lagi hari asal, hari tujuan, jumlah harian dan laporan yang sudah beredar.
+
+### Kategori elemen dan tampilan papan
+
+- Di **Breakdown → Pemakaian elemen**, pilih kategori atau divisi dahulu, lalu pilih elemen. Tanda centang pada nama menunjukkan elemen yang sudah dipakai. Perubahan pada beberapa elemen tetap tersedia saat berpindah pilihan. Pilih **Simpan pemakaian** untuk menerapkannya.
+- **Jumlah harian** mengelompokkan rincian per kategori. Buka kategori untuk mengubah jumlah dan pilihan hitung. Pada **Tambah cepat**, pilih kategori sebelum mencari atau mengetik nama.
+- Saat menambah agenda di **Kalender**, buka kategori untuk memilih elemen terkait. Pencarian mencocokkan nama elemen dan kategori. Pilihan tetap terlihat di bagian atas.
+- Di **Papan → Tampilan**, atur susunan panel, warna, kepadatan dan kolom langsung di papan. Di komputer, seret pembagi di antara panel atau gunakan tombol panah saat pembagi mendapat fokus. Di layar kecil, gunakan **Panel** untuk membuka panel kedua di bawah papan. Pengaturan tampilan disimpan di perangkat.
+- Pilih **Papan + kalender** untuk menghubungkan pilihan strip dengan tanggal di kalender. Memilih strip membuka bulan dan tanggal syutingnya. Memilih tanggal yang berisi adegan menyorot strip terkait. Tanggal kosong dapat dibuka tanpa mengubah pilihan adegan. Strip yang belum terjadwal atau berada di Cadangan ditandai di panel kalender.
+- Di **Papan + breakdown**, penanda Hari muncul sebelum adegan pada hari tersebut. Panah Breakdown mengikuti urutan strip di Papan. Label Hari dan posisi strip dalam kelompok menunjukkan hari syuting serta urutan di hari itu. Di menu **Breakdown**, panah mengikuti urutan naskah.
+- Buka **Urutkan** untuk memilih hari atau cakupan lain. Gunakan contoh aturan atau pilih hingga tiga aturan. Waktu cerita diurutkan dari Subuh hingga Malam. Pratinjau menampilkan posisi baru, nilai pembanding dan perubahan hari sebelum membuka **Tinjau jadwal**. Cakupan **Susun dari awal** menghapus batas hari dan banner unit.
 
 ### Mencari satu fitur
 
@@ -118,13 +136,13 @@ Buka ikon buku **Panduan**. Gunakan pencarian fitur atau pilih bab. Klik **Ikuti
 2. **Breakdown** — Pilih nomor adegan dan klik **Edit**. Lengkapi set, waktu, halaman dan durasi. Pilih **Tambah elemen** untuk pemain dan properti. Pakai nama yang sama untuk setiap kemunculan.
 3. **Elemen** — Pilih kategori dan nama. Catat ketidaktersediaan lewat **Red Flag**.
 4. **Kalender** — Pilih tanggal, lalu **Hari kerja** untuk meninjau tanggal mulai dan hari libur. Gunakan **Agenda** untuk kegiatan seperti fitting.
-5. **Papan** — Pilih strip, lalu **Pindah**. Pilih strip terakhir untuk setiap hari dan klik **Tutup hari**. Tinjau sebelum menerapkan. Pilih **Lainnya → Bagi hari otomatis** bila diperlukan.
+5. **Papan** — Pilih strip, lalu **Pindah**. Pilih strip terakhir untuk setiap hari dan klik **Akhiri hari**. Tinjau perubahan sebelum menerapkan. Pilih **Lainnya → Bagi hari otomatis** bila diperlukan.
 6. **DOOD** — Periksa hari kerja pemain. Klik kode kerja untuk melihat adegan terkait. X menunjukkan ketidaktersediaan. Periksa kendala di Papan.
-7. **Laporan** — Pilih jenis, tanggal dan unit. Periksa pratinjau, lalu pilih **Excel**, **CSV** atau **Cetak / PDF → Unduh PDF**. Periksa status **Tersimpan lokal**. Buka menu proyek untuk menyimpan cadangan JSON.
+7. **Laporan** — Pilih jenis, tanggal dan unit. Periksa pratinjau, lalu pilih **Excel**, **CSV** atau **Unduh PDF**. Periksa status **Tersimpan lokal**. Buka menu proyek untuk menyimpan cadangan JSON.
 
 ![Papan jadwal dan breakdown yang terhubung](penjadwalan/papan.png)
 
-Satu strip mewakili satu adegan. Nomor di kolom pemain merujuk ke ID elemen di kategori Pemain. Warna membedakan interior, eksterior dan waktu cerita. Baris gelap menutup hari di atasnya. Total durasi adegan tidak termasuk waktu persiapan, jeda dan pindah set.
+Satu strip mewakili satu adegan. Nomor di kolom pemain merujuk ke ID elemen di kategori Pemain. Warna membedakan interior, eksterior dan waktu cerita. Baris gelap menandai hari untuk adegan di bawahnya. Strip tanpa tanggal dikelompokkan di **Belum terjadwal**. Total durasi adegan tidak termasuk waktu persiapan, jeda dan pindah set.
 
 ## Mengatur papan
 
@@ -138,7 +156,9 @@ Di ponsel, gunakan **Breakdown → Cari di naskah** dan pilih adegan dari hasil 
 
 Di ponsel tekan nomor strip untuk membuka rincian. Tombol tiga titik di dekat pencarian membuka Aksi strip. Menu Lainnya berisi tindakan yang belum terlihat pada bilah tombol. Pindah tersedia di bilah bawah pada layar sempit. Di desktop, gunakan klik kanan atau Alt + panah pada nomor strip. Pilih beberapa kotak untuk memindahkan satu kelompok. Gunakan Cadangan untuk mengeluarkan adegan dari jadwal tanpa membuang breakdown. Pengurutan biasa mempertahankan posisi banner dan batas hari. Opsi Susun dari awal menghapus batas dan penanda unit. Tinjau kembali pengaturan berbasis nomor hari sesudahnya.
 
-Dua papan bisa menampilkan naskah atau alternatif untuk perbandingan, serta Cadangan dan subpapan lain sebagai tujuan perpindahan strip. Alternatif merekam urutan, subpapan, kalender dan agenda. Rincian adegan tetap dipakai bersama. Adegan baru masuk cadangan pada alternatif lama. Gunakan Subpapan untuk tim dengan kalender mandiri. Atur unit adalah label pada lembar adegan dan tidak memindahkan strip antarjadwal.
+**Dua papan** dibuka dalam **Urutan syuting**. Hari, tanggal, filter dan urutan adegan mengikuti papan kiri. Pilihan **Urutan naskah** mengikuti cerita sehingga dua adegan berurutan bisa berada di Hari 1 dan Hari 6. Gunakan alternatif sebagai pembanding, atau pilih Cadangan dan subpapan lain sebagai tujuan perpindahan strip. Alternatif merekam urutan, subpapan, kalender dan agenda. Rincian adegan tetap dipakai bersama. Adegan baru masuk cadangan pada alternatif lama. Gunakan **Lainnya → Subpapan** untuk tim dengan kalender mandiri. Atur unit adalah label pada lembar adegan dan tidak memindahkan strip antarjadwal.
+
+Di **Urutkan**, pilih cakupan terlebih dahulu. Contoh **Lokasi lalu waktu** mengelompokkan lokasi secara alfabetis dan mengurutkan waktu cerita pada lokasi yang sama. Pilih **Tersingkat** atau **Terlama** untuk durasi. Jika memilih **Semua hari syuting**, periksa tanggal tujuan karena adegan dapat berpindah hari. Pilih satu hari untuk mengubah urutan di hari tersebut saja. Periksa pratinjau sebelum menerapkan.
 
 ## Menambah penanda di antara adegan
 
@@ -201,6 +221,12 @@ Jalankan dari akar repositori setelah memasang dependensi desktop. Gunakan lingk
 Skrip Playwright memakai profil sementara. Verifikasi akun daring nyata dan pengalaman kru di lokasi memerlukan sesi terpisah.
 
 ## Pengujian perubahan data
+
+Untuk menguji tampilan papan dan pemilihan elemen, jalankan `node scripts/check-frontend-layout.cjs http://localhost:5188` dari akar repositori dengan Playwright dan Chromium. Ulangi dengan `CHECK_WEBKIT=1` untuk WebKit. Skrip memeriksa tujuh lebar layar, pembagi panel, penyimpanan pengaturan, perpindahan kategori dan isian, serta pencarian elemen kalender.
+
+Jalankan `node scripts/check-calendar-sync.cjs http://localhost:5188` untuk memeriksa hubungan strip dan kalender, perpindahan bulan, tanggal kosong, Cadangan, serta posisi panah pilihan. Gunakan `CHECK_WEBKIT=1` untuk WebKit.
+
+Jalankan `node scripts/check-strip-order.cjs http://localhost:5188` untuk memeriksa penanda hari, navigasi Breakdown dan kecocokan pratinjau urutan dengan hasil pengurutan. Gunakan `CHECK_WEBKIT=1` untuk WebKit.
 
 Jalankan `node scripts/check-records.cjs http://localhost:5188` dengan Playwright. Ulangi dengan `CHECK_WEBKIT=1`. Pada lebar 1366, 390 dan 320 piksel, pengujian membuat proyek sementara dan memeriksa edit adegan, pembatalan penghapusan, pemulihan adegan terakhir, properti, kategori berisi data, elemen, agenda lintas bulan, Red Flag, subpapan, alternatif serta pemulihan proyek setelah muat ulang.
 

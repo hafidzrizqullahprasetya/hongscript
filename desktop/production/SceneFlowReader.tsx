@@ -44,7 +44,7 @@ function sceneStatus({ v, s, issues, storageStatus }: Props, stage: StageId) {
       ? 'Buka ' + laneTitle(lane) + ' di Subpapan untuk melihat jadwalnya.'
       : active
         ? 'Hari ' + active.day + ' · ' + calendarDate(active.date)
-        : 'Belum terjadwal · Pilih kelompok di Papan lalu Tutup hari.';
+        : 'Belum terjadwal · Pilih kelompok di Papan lalu Akhiri hari.';
   const totals =
     plan.list.length +
     ' hari · ' +

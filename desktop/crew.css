@@ -468,7 +468,8 @@ summary:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  *,
+  /* The chat drawer and typing dots have their own reduced-motion treatment. */
+  *:not(#root, .hai-panel, .hai-panel .hai-dots i, .hp-app > .hp-space, .hp-app > .hp-status, .hp-app > .hs-task),
   *::before,
   *::after {
     transition: none !important;

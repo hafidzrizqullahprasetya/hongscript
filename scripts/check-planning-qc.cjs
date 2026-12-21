@@ -155,12 +155,14 @@ async function run() {
     if (process.env.CHECK_EXPORTS) {
       for (let i = 0; i < 12; i++) {
         await report(i);
+        await download(() => click('Unduh PDF'), 'pdf');
+        assert.equal(await dialog.count(), 0);
+        const status = page.locator('.hs-report-help [role="status"]');
+        assert.match(await status.innerText(), /PDF siap/);
         await download(() => click('CSV'), 'csv');
+        assert.equal(await status.innerText(), 'Unduhan disiapkan.');
         await download(() => click('Excel'), 'xlsx');
-        await click('Cetak / PDF');
-        await download(() => click('Unduh PDF', dialog), 'pdf');
-        await page.keyboard.press('Escape');
-        await dialog.waitFor({ state: 'detached' });
+        assert.equal(await status.innerText(), 'Unduhan Excel disiapkan.');
         console.log('Laporan', i + 1, 'CSV, Excel dan PDF lulus');
         // Buka kembali proyek agar batas unduhan beruntun browser tidak mengganggu uji.
         if ((i + 1) % 2 === 0 && i < 11) {

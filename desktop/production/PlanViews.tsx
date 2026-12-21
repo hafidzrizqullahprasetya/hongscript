@@ -1,8 +1,12 @@
+import { useAddress, useRouteState } from './useAddress';
+import { screensForTools } from './agentTools';
 import { RecordActions } from './RecordActions';
+import { ElementPicker, elementGroups } from './ElementPicker';
 import { manageCategory, removeElement } from './manage';
 import type { Action } from './Documents';
 import type { EventTarget } from './planning';
-import { useState } from 'react';
+import type { Focus } from './agentExecute';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Check,
   X,
@@ -37,6 +41,7 @@ import {
   iso,
   compact,
   calendarTypes,
+  calendarTypeOptions,
   eventNames,
   categoryIds,
   values,
@@ -92,15 +97,51 @@ export function CalendarPanel({
   pick,
   show,
   compactView = false,
-}: PlannerProps & { compactView?: boolean }) {
+  boardFocus = 0, focus,
+}: PlannerProps & { compactView?: boolean; boardFocus?: number; focus?:{date:string} }) {
   const p = v.source,
     cal = board(p).main.calendar,
     list = days(p).list;
   const activeDate = s.slot?.date || list[0]?.date || iso(cal.prodStart) || now();
-  const [date, select] = useState(activeDate);
-  const [modal, setModal] = useState(''),
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const [date, setDate] = useRouteState(r=>r.date??activeDate);
+  const [withoutDate, setWithoutDate] = useState(compactView && !s.slot);
+  const select = (next: string) => {
+    setDate(next);
+    setWithoutDate(false);
+  };
+  // The board can reselect the same scene after the calendar was browsed.
+  useLayoutEffect(() => {
+    if (!compactView) return;
+    if (calendarRef.current) calendarRef.current.scrollTop = 0;
+    if (s.slot?.date) {
+      setDate(s.slot.date);
+      setWithoutDate(false);
+    } else {
+      setWithoutDate(true);
+    }
+  }, [compactView, s.id, s.slot?.date, boardFocus]);
+  const [modal, setModal] = useRouteState(r=>r.modal==='Atur kalender'||r.modal==='Tambah agenda'?r.modal:''),
     [person, setPerson] = useState(''),
     [filter, setFilter] = useState('all');
+  useAddress({date,modal:modal||undefined});
+  useEffect(()=>{
+    if (!focus) return;
+    select(focus.date);
+    setPerson('');
+    setFilter('all');
+    const frame=requestAnimationFrame(()=>{
+      const target=calendarRef.current?.querySelector<HTMLElement>('.hs-month [aria-pressed="true"][data-date]');
+      if (target?.dataset.date===focus.date) {
+        target.classList.add('hai-destination');
+        target.scrollIntoView({block:'nearest'});
+      }
+    });
+    const box=calendarRef.current;
+    const clear=()=>box?.querySelector('[data-date].hai-destination')?.classList.remove('hai-destination');
+    const timer=setTimeout(clear,2100);
+    return ()=>{cancelAnimationFrame(frame);clearTimeout(timer);clear();};
+  },[focus]);
   const first = date.slice(0, 7) + '-01';
   const last = new Date(first);
   const offset = (last.getUTCDay() + 6) % 7;
@@ -131,7 +172,7 @@ export function CalendarPanel({
   };
   const issues = d && ['all', 'alert'].includes(filter) ? issuesAt(d.day) : [];
   return (
-    <div className={'hs-calendar' + (compactView ? ' small' : '')}>
+    <div ref={calendarRef} className={'hs-calendar' + (compactView ? ' small' : '')}>
       <div className="hs-month">
         <div className="hs-line">
           <button
@@ -222,7 +263,7 @@ export function CalendarPanel({
             return (
               <button
                 aria-description="Pilih tanggal untuk melihat jadwal dan kendala. Klik kanan untuk menambah agenda."
-                data-help-group="Tanggal kalender"
+                data-help-group="Tanggal kalender" data-date={key}
                 key={key}
                 aria-label={calendarDate(key)}
                 onContextMenu={(e) => {
@@ -239,11 +280,13 @@ export function CalendarPanel({
                   if (day && v.scenes.some((s) => s.id === sid))
                     review({ kind: 'move', sid, before: day.boundary, reserve: false });
                 }}
-                aria-pressed={date === key}
+                aria-pressed={!withoutDate && date === key}
                 className={kind === 'Libur' ? 'holiday' : ''}
                 onClick={() => {
                   select(key);
-                  if (day?.ids.some(hit)) pick(day.ids.find(hit)!);
+                  const candidates = day?.ids.filter(hit) ?? [];
+                  if (candidates.length && (compactView || !candidates.includes(s.id)))
+                    pick(candidates.includes(s.id) ? s.id : candidates[0]);
                 }}
               >
                 <b>{number}</b>
@@ -284,130 +327,140 @@ export function CalendarPanel({
         </div>
       </div>
       <div className="hs-side">
-        <div className="hs-pane-title">
-          <h2>{calendarDate(date)}</h2>
-          <small>
-            {d
-              ? 'Hari ' + d.day + ' · ' + d.ids.filter(hit).length + ' adegan'
-              : calendarTypes[cal.specialDays[compact(date)]] || 'Tidak ada adegan terjadwal'}
-          </small>
-        </div>
-        <div className="hs-line wrap">
-          <button
-            aria-description="Catat fitting, perjalanan, rapat atau waktu ketika pemain dan kebutuhan tidak tersedia."
-            className="primary"
-            data-agent-tool="Tambah agenda"
-            onClick={() => setModal('Tambah agenda')}
-          >
-            <Plus /> Agenda
-          </button>
-          <button
-            aria-description="Tentukan awal produksi, hari libur rutin dan pengecualian tanggal."
-            data-hint="calendar"
-            className="lined"
-            data-agent-tool="Atur kalender"
-            onClick={() => setModal('Atur kalender')}
-          >
-            <SlidersHorizontal /> Hari kerja
-          </button>
-        </div>
-        {issues.map((x) => (
-          <button
-            aria-description="Telusuri adegan atau kebutuhan yang menyebabkan bentrok."
-            data-help-group="Peringatan di kalender"
-            className="hs-problem"
-            key={x.key}
-            onClick={() => {
-              if (x.key.startsWith('sub/')) {
-                pick(x.key.split('/')[1]);
-                show('Breakdown');
-                return;
-              }
-              const sid =
-                d?.ids.find((id) => assigned(sheet(p, id), x.key.split('/')[1])) ?? d?.ids[0];
-              if (sid) pick(sid);
-              show('Breakdown');
-            }}
-          >
-            <Warning />
-            {x.text}
-          </button>
-        ))}
-        {['all', 'alert'].includes(filter) && flagsAt(compact(date)).map(([key, f]) => (
-          <div className="hs-row" key={key}>
-            <span>
-              <b>{name(p, f.elementId)}</b> Tidak tersedia
-              <br />
-              {f.note}
-            </span>
-            <EditEvent p={p} editing={{ flag: key }} change={change} select={select} />
-            <button
-              aria-description="Cabut larangan pada tanggal terkait. Periksa lagi kendala di Papan."
-              aria-label="Hapus batas"
-              onClick={() =>
-                change((q) => {
-                  delete q.contents.redflag[key];
-                })
-              }
-            >
-              <Trash />
-            </button>
+        {withoutDate ? (
+          <div className="hs-pane-title">
+            <h2>Adegan {s.no}</h2>
+            <small>{s.reserve ? 'Di Cadangan' : 'Belum terjadwal'}</small>
           </div>
-        ))}
-        {['all', 'extra'].includes(filter) && eventsAt(compact(date)).map((e, i) => (
-          <div key={i} className="hs-row">
-            <span>
-              <b>{eventNames[e.type] || e.type}</b> · {e.note}
-              <br />
-              {e.elements.map((id) => name(p, id)).join(', ')}
-            </span>
-            <EditEvent
-              p={p}
-              editing={{ index: cal.events.indexOf(e) }}
-              change={change}
-              select={select}
-            />
-            <button
-              aria-description="Keluarkan kegiatan ini dari kalender. Gunakan Urungkan jika salah."
-              aria-label="Hapus agenda"
-              onClick={() =>
-                change((q) => {
-                  board(q).main.calendar.events.splice(cal.events.indexOf(e), 1);
-                })
-              }
-            >
-              <Trash />
-            </button>
-          </div>
-        ))}
-        {d && ['all', 'shoot'].includes(filter) &&
-          slots(p, d.day)
-            .timed.filter((x) => hit(x.s.id))
-            .map((t) => (
+        ) : (
+          <>
+            <div className="hs-pane-title">
+              <h2>{calendarDate(date)}</h2>
+              <small>
+                {d
+                  ? 'Hari ' + d.day + ' · ' + d.ids.filter(hit).length + ' adegan'
+                  : calendarTypes[cal.specialDays[compact(date)]] || 'Tidak ada adegan terjadwal'}
+              </small>
+            </div>
+            <div className="hs-line wrap">
               <button
-                aria-description="Buka adegan yang dipilih di Papan untuk memeriksa atau mengubah urutannya."
-                data-help-group="Jadwal pada tanggal ini"
-                className="hs-row"
-                key={t.s.id}
+                aria-description="Catat fitting, perjalanan, rapat atau waktu ketika pemain dan kebutuhan tidak tersedia."
+                className="primary"
+                data-agent-tool="Tambah agenda"
+                onClick={() => setModal('Tambah agenda')}
+              >
+                <Plus /> Agenda
+              </button>
+              <button
+                aria-description="Tentukan awal produksi, hari libur rutin dan pengecualian tanggal."
+                data-hint="calendar"
+                className="lined"
+                data-agent-tool="Atur kalender"
+                onClick={() => setModal('Atur kalender')}
+              >
+                <SlidersHorizontal /> Hari kerja
+              </button>
+            </div>
+            {issues.map((x) => (
+              <button
+                aria-description="Telusuri adegan atau kebutuhan yang menyebabkan bentrok."
+                data-help-group="Peringatan di kalender"
+                className="hs-problem"
+                key={x.key}
                 onClick={() => {
-                  pick(t.s.id);
-                  show('Papan');
+                  if (x.key.startsWith('sub/')) {
+                    pick(x.key.split('/')[1]);
+                    show('Breakdown');
+                    return;
+                  }
+                  const sid =
+                    d?.ids.find((id) => assigned(sheet(p, id), x.key.split('/')[1])) ?? d?.ids[0];
+                  if (sid) pick(sid);
+                  show('Breakdown');
                 }}
               >
-                <b>{dot(t.start)}</b>
-                <span>
-                  {t.s.scenes} · {name(p, t.s.set)}
-                </span>
-                <ArrowRight />
+                <Warning />
+                {x.text}
               </button>
             ))}
-        {!d && (
-          <button
-            aria-description="Buka Papan untuk menentukan adegan dan batas hari syuting."
-            onClick={() => show('Papan')}
-          >
-            Susun dari papan <ArrowRight />
-          </button>
+            {['all', 'alert'].includes(filter) && flagsAt(compact(date)).map(([key, f]) => (
+              <div className="hs-row" key={key}>
+                <span>
+                  <b>{name(p, f.elementId)}</b> Tidak tersedia
+                  <br />
+                  {f.note}
+                </span>
+                <EditEvent p={p} editing={{ flag: key }} change={change} select={select} />
+                <button
+                  aria-description="Cabut larangan pada tanggal terkait. Periksa lagi kendala di Papan."
+                  aria-label="Hapus batas"
+                  onClick={() =>
+                    change((q) => {
+                      delete q.contents.redflag[key];
+                    })
+                  }
+                >
+                  <Trash />
+                </button>
+              </div>
+            ))}
+            {['all', 'extra'].includes(filter) && eventsAt(compact(date)).map((e, i) => (
+              <div key={i} className="hs-row">
+                <span>
+                  <b>{eventNames[e.type] || e.type}</b> · {e.note}
+                  <br />
+                  {e.elements.map((id) => name(p, id)).join(', ')}
+                </span>
+                <EditEvent
+                  p={p}
+                  editing={{ index: cal.events.indexOf(e) }}
+                  change={change}
+                  select={select}
+                />
+                <button
+                  aria-description="Keluarkan kegiatan ini dari kalender. Gunakan Urungkan jika salah."
+                  aria-label="Hapus agenda"
+                  onClick={() =>
+                    change((q) => {
+                      board(q).main.calendar.events.splice(cal.events.indexOf(e), 1);
+                    })
+                  }
+                >
+                  <Trash />
+                </button>
+              </div>
+            ))}
+            {d && ['all', 'shoot'].includes(filter) &&
+              slots(p, d.day)
+                .timed.filter((x) => hit(x.s.id))
+                .map((t) => (
+                  <button
+                    aria-description="Buka adegan yang dipilih di Papan untuk memeriksa atau mengubah urutannya."
+                    data-help-group="Jadwal pada tanggal ini"
+                    className="hs-row"
+                    aria-current={t.s.id === s.id ? 'true' : undefined}
+                    key={t.s.id}
+                    onClick={() => {
+                      pick(t.s.id);
+                      show('Papan');
+                    }}
+                  >
+                    <b>{dot(t.start)}</b>
+                    <span>
+                      {t.s.scenes} · {name(p, t.s.set)}
+                    </span>
+                    <ArrowRight />
+                  </button>
+                ))}
+            {!d && (
+              <button
+                aria-description="Buka Papan untuk menentukan adegan dan batas hari syuting."
+                onClick={() => show('Papan')}
+              >
+                Susun dari papan <ArrowRight />
+              </button>
+            )}
+          </>
         )}
       </div>
       {modal && (
@@ -444,10 +497,14 @@ export function CalendarPanel({
                   data-example="Kerja jika hari libur ini tetap dipakai syuting"
                   aria-description="Tetapkan pengecualian pada tanggal ini atau ikuti jadwal mingguan."
                   name="kind"
-                  defaultValue={cal.specialDays[compact(date)] || ''}
+                  defaultValue={
+                    cal.specialDays[compact(date)] === 'holiday'
+                      ? 'offday'
+                      : cal.specialDays[compact(date)] || ''
+                  }
                 >
                   <option value="">Ikuti minggu kerja</option>
-                  {Object.entries(calendarTypes).map(([key, title]) => (
+                  {calendarTypeOptions.map(([key, title]) => (
                     <option key={key} value={key}>
                       {title}
                     </option>
@@ -547,17 +604,23 @@ function EventElements({ p, initial }: { p: Doc; initial: string[] }) {
   const [choice, select] = useState<string[]>(initial);
   const [term, query] = useState('');
   const search = term.toLowerCase().trim();
-  const entries = categoryIds(p)
-    .flatMap((cid) =>
-      values(p, cid).map((x) => ({
-        id: x.id,
-        title: x.name,
-        category: p.contents.category[cid].name,
-        cast: p.contents.category[cid].code === 'castMember',
-      })),
-    )
-    .filter((x) => (x.title + ' ' + x.category).toLowerCase().includes(search))
-    .sort((a, b) => Number(b.cast) - Number(a.cast));
+  const groups = elementGroups(p, Object.keys(p.contents.element))
+    .map((g) => ({
+      ...g,
+      elements: g.elements.filter((x) => (x.name + ' ' + g.title).toLowerCase().includes(search)),
+    }))
+    .filter((g) => g.elements.length)
+    .sort(
+      (a, b) =>
+        Number(p.contents.category[b.id].code === 'castMember') -
+        Number(p.contents.category[a.id].code === 'castMember'),
+    );
+  const [expanded, expand] = useState(
+    p.contents.element[initial[0]]?.category_id ||
+      groups.find((g) => p.contents.category[g.id].code === 'castMember')?.id ||
+      groups[0]?.id ||
+      '',
+  );
   const remove = (key: string) => select((prev) => prev.filter((x) => x !== key));
   return (
     <fieldset className="hs-associated">
@@ -592,27 +655,49 @@ function EventElements({ p, initial }: { p: Doc; initial: string[] }) {
         aria-label="Cari elemen terkait"
         placeholder="Cari pemain, properti atau kategori"
         value={term}
-        onChange={(e) => query(e.target.value)}
+        onChange={(e) => {
+          query(e.target.value);
+          expand('');
+        }}
       />
-      <div className="hs-associated-list" key={term}>
-        {entries.map((x) => (
-          <label key={x.id}>
-            <input
-              data-example="Centang semua pemeran yang ikut fitting."
-              aria-description="Pilih nama yang terlibat agar kegiatan muncul di jadwalnya."
-              data-help-group="Peserta dan kebutuhan"
-              type="checkbox"
-              aria-label={x.title}
-              checked={choice.includes(x.id)}
-              onChange={(e) =>
-                e.target.checked ? select((prev) => [...prev, x.id]) : remove(x.id)
-              }
-            />
-            <span>{x.title}</span>
-            <small>{x.category}</small>
-          </label>
-        ))}
-        {!entries.length && <p>Tidak ada hasil. Coba nama atau kategori lain.</p>}
+      <div className="hs-associated-list">
+        {groups.map((g) => {
+          const open = expanded === g.id || (!!search && !expanded && groups[0]?.id === g.id);
+          return (
+            <div key={g.id} className="hs-element-group">
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-description="Buka kategori untuk memilih elemen terkait."
+                onClick={() => expand(open ? '-' : g.id)}
+              >
+                <span>{g.title}</span>
+                <small>
+                  {g.elements.filter((x) => choice.includes(x.id)).length} dipilih ·{' '}
+                  {g.elements.length} elemen
+                </small>
+              </button>
+              {open &&
+                g.elements.map((x) => (
+                  <label key={x.id}>
+                    <input
+                      data-example="Centang semua pemeran yang ikut fitting."
+                      aria-description="Pilih nama yang terlibat agar kegiatan muncul di jadwalnya."
+                      data-help-group="Peserta dan kebutuhan"
+                      type="checkbox"
+                      aria-label={x.name}
+                      checked={choice.includes(x.id)}
+                      onChange={(e) =>
+                        e.target.checked ? select((prev) => [...prev, x.id]) : remove(x.id)
+                      }
+                    />
+                    <span>{x.name}</span>
+                  </label>
+                ))}
+            </div>
+          );
+        })}
+        {!groups.length && <p>Tidak ada hasil. Coba nama atau kategori lain.</p>}
       </div>
     </fieldset>
   );
@@ -628,8 +713,10 @@ function EditEvent({
   change: Action;
   select?: (date: string) => void;
 }) {
-  const [open, show] = useState(false);
   const label = 'flag' in editing ? 'Edit batas' : 'Edit agenda';
+  const event = 'flag' in editing ? editing.flag : String(editing.index);
+  const [open,show]=useRouteState(r=>r.modal===label && r.event===event);
+  useAddress({modal:label,event},open);
   return (
     <>
       <button
@@ -790,14 +877,15 @@ function EventForm({
 }
 export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerProps) {
   const p = v.source;
-  const [cid, set] = useState(castGroup(p)),
-    [id, edit] = useState(''),
+  const [cid, set] = useRouteState(r=>r.category && categoryIds(p).includes(r.category)?r.category:castGroup(p)),
+    [id, edit] = useRouteState(r=>r.modal==='Aturan kerja' && r.element && Object.hasOwn(p.contents.element,r.element)?r.element:''),
     [vertical, flip] = useState(false);
   const rule = prod(p).dayRules?.[id],
     el = p.contents.element[id],
     cat = p.contents.category[cid];
   const g = grid(p, cid, unit);
-  const [custom, configure] = useState(false);
+  const [custom, configure] = useRouteState(r=>r.modal==='Kode dan urutan DOOD');
+  useAddress({category:cid,element:id||undefined,modal:custom?'Kode dan urutan DOOD':id?'Aturan kerja':undefined});
   const savedSort = prod(p).doodSort ?? [];
   const order = savedSort[0] || 'name';
   const extra = [1, 2, 3].map((i) => savedSort[i] || '');
@@ -834,12 +922,16 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
   const cross = g.columns.map((c) => new Set(laneClashes(p, c.date).map((x) => x.element)));
   const cell = (r: (typeof rows)[number], i: number) => {
     const content = r.cells[i];
+    const meaning = content.split(' · ').map((code) =>
+      symbols[code] || [...code].map((letter) => symbols[letter] || letter).join(', ')
+    ).join(' · ');
     const sid = days(p).list[g.columns[i].day - 1]?.ids.find(
       (sid) => assigned(sheet(p, sid), r.id) && (!unit || sheet(p, sid).unit === unit),
     );
     return (
       <td
         key={r.id + i}
+        title={meaning || undefined}
         className={
           content.includes('X') || cross[i].has(r.id)
             ? 'unavailable'
@@ -858,6 +950,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
               r.name +
               ' · ' +
               shortDate(g.columns[i].date) +
+              ' · ' + meaning +
               ' · Buka adegan ' +
               sheet(p, sid).scenes
             }
@@ -1004,7 +1097,9 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
         </button>
       </div>
       <p className="hs-hint">
-        Klik kode kerja untuk membuka adegan di Papan. Jika muncul {displayCode(p, 'W · X')}, pemain atau barang dijadwalkan saat tidak tersedia. Periksa juga Kalender.
+        {displayCode(p, 'SW')} berarti hari pertama bekerja, {displayCode(p, 'WF')} hari terakhir,
+        dan {displayCode(p, 'SWF')} satu hari saja. {displayCode(p, 'W · X')} berarti jadwal bentrok
+        dengan ketidaktersediaan. Klik kode kerja untuk membuka adegan.
       </p>
       <div className="hs-matrix" tabIndex={0} role="region" aria-label="Tabel hari kerja">
         <table>
@@ -1205,14 +1300,50 @@ function PropertyFields({ properties }: { properties: Record<string, string> }) 
     </fieldset>
   );
 }
-export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
+export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps & {focus?:Focus}) {
   const p = v.source,
     pr = prod(p);
-  const [selectedCategory, set] = useState(castGroup(p)),
-    [key, choose] = useState(''),
-    [modal, popup] = useState(''),
+  const [selectedCategory, set] = useRouteState(r=>r.category && categoryIds(p).includes(r.category)?r.category:castGroup(p)),
+    [key, choose] = useRouteState(r=>r.element??''),
+    [modal, popup] = useRouteState(r=>{
+      const name=r.modal;
+      if(!name || screensForTools[name as keyof typeof screensForTools]!=='Elemen')return '';
+      if(['Kategori baru','Elemen baru'].includes(name))return name;
+      const category=r.category && categoryIds(p).includes(r.category)?r.category:castGroup(p);
+      return values(p,category).some(item=>item.id===r.element)?name:'';
+    }),
     [query, search] = useState(''),
     [err, say] = useState('');
+  const listRef = useRef<HTMLDivElement>(null);
+  const [point, highlight] = useState('');
+  useEffect(() => {
+    if (!focus) return;
+    set(focus.cid);
+    search('');
+    const ids = matchMedia('(prefers-reduced-motion: reduce)').matches ? focus.ids.slice(-1) : focus.ids;
+    let i = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const stop = () => { clearTimeout(timer); highlight(''); };
+    function showNext() {
+      const next = ids[i++];
+      if (!next) { stop(); return; }
+      choose(next);
+      highlight(next);
+      timer = setTimeout(showNext, i === ids.length ? 1800 : 900);
+    }
+    showNext();
+    const area = listRef.current?.closest('.hs-elements');
+    area?.addEventListener('pointerdown',stop);
+    area?.addEventListener('keydown',stop);
+    return () => {
+      clearTimeout(timer);
+      area?.removeEventListener('pointerdown',stop);
+      area?.removeEventListener('keydown',stop);
+    };
+  }, [focus]);
+  useEffect(() => {
+    if (point) listRef.current?.querySelector('.hai-destination')?.scrollIntoView({block:'nearest'});
+  },[point]);
   const cid = p.contents.category[selectedCategory] ? selectedCategory : castGroup(p);
   const group = p.contents.category[cid],
     list = values(p, cid).filter((e) =>
@@ -1220,6 +1351,7 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
     );
   const item = list.find((e) => e.id === key) || list[0],
     id = item?.id;
+  useAddress({category:cid,element:id,modal:modal||undefined});
   const canAttach = !group.code || group.code === 'castMember';
   const close = () => {
     popup('');
@@ -1288,9 +1420,9 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
             <Plus /> Elemen
           </button>
         </div>
-        <div className="hs-list">
+        <div className="hs-list" ref={listRef}>
           {list.map((e) => (
-            <button
+            <button className={point === e.id ? 'hai-destination' : undefined}
               aria-description="Lihat rincian, ketersediaan dan adegan yang memakai nama ini."
               data-help-group="Daftar elemen"
               key={e.id}
@@ -1654,26 +1786,22 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 Tambahkan kebutuhan ini ke semua adegan yang memakai {item.name} dan setiap kali
                 elemen ini ditambahkan ke adegan baru.
               </p>
-              <label>
-                Elemen pendamping
-                <select
-                  data-example="Helm untuk setiap adegan dengan motor"
-                  aria-description="Pilih barang atau orang yang harus disertakan bersama kebutuhan utama."
-                  name="target"
-                  required
-                >
-                  {Object.values(p.contents.element)
-                    .filter((e) => e.id !== id && !category(p, e.id).code)
-                    .map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {category(p, e.id).name} · {e.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
+              <ElementPicker
+                p={p}
+                ids={Object.values(p.contents.element)
+                  .filter((e) => e.id !== id && !category(p, e.id).code)
+                  .map((e) => e.id)}
+                label="Elemen pendamping"
+                fieldName="target"
+              />
               <button
                 aria-description="Hubungkan kebutuhan dan tambahkan ke adegan yang memakai elemen utama."
                 className="solid"
+                disabled={
+                  !Object.values(p.contents.element).some(
+                    (e) => e.id !== id && !category(p, e.id).code,
+                  )
+                }
               >
                 Tautkan ke adegan
               </button>
@@ -1788,6 +1916,12 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
     </div>
   );
 }
+const reportUses = [
+  'Urutan harian untuk kru', 'Pemain per adegan', 'Jam dan kebutuhan di set',
+  'Isi tiap adegan', 'Jadwal per tanggal', 'Kapan tiap orang bekerja',
+  'Jumlah hari per nama', 'Daftar per divisi', 'Adegan per kebutuhan',
+  'Jumlah kebutuhan per hari', 'Jadwal yang perlu diubah', 'Tanggal berhalangan',
+];
 const reportHints = [
   'Jadwal singkat untuk kru, berisi urutan adegan per hari syuting.',
   'Bandingkan rincian adegan dalam bentuk tabel.',
@@ -1816,7 +1950,8 @@ export function ReportView({
     [from, start] = useState(''),
     [to, end] = useState(''),
     [msg, say] = useState(''),
-    [preview, view] = useState(false);
+    [preview, view] = useRouteState(r=>r.modal==='Pratinjau laporan');
+  useAddress({report:which,modal:preview?'Pratinjau laporan':undefined});
   const [combine, join] = useState(false);
   const [department, limit] = useState(''),
     [groupDay, grouped] = useState(false),
@@ -1835,18 +1970,21 @@ export function ReportView({
   const doc = { ...report, sections: docs.flatMap((d) => d.sections) };
   const invalid = !!(from && to && from > to);
   const [working, busy] = useState(false),
-    [receipt, confirm] = useState(''),
     [failed, fail] = useState(false);
+  useEffect(() => {
+    say('');
+    fail(false);
+  }, [which, from, to, unit, cid, combine, department, groupDay, clashes, summary]);
   const pending = days(p).unscheduled.length;
   const hasData = doc.sections.some((s) => s.rows.length);
   async function download() {
     busy(true);
     fail(false);
-    confirm('');
+    say('');
     try {
       const paper = prod(p).template.paper;
       if (native) {
-        confirm(await output(doc, paper, 'pdf'));
+        say(await output(doc, paper, 'pdf'));
         return;
       }
       const bytes = await reportPdf(doc, paper);
@@ -1863,10 +2001,10 @@ export function ReportView({
         link.remove();
         setTimeout(() => URL.revokeObjectURL(href), 60000);
       }
-      confirm('PDF siap. Periksa folder unduhan untuk ' + link.download);
+      say('PDF siap. Periksa folder unduhan untuk ' + link.download);
     } catch {
       fail(true);
-      confirm(
+      say(
         native
           ? 'PDF belum tersimpan. Periksa folder unduhan dan coba lagi.'
           : 'PDF belum berhasil dibuat. Coba lagi atau gunakan pilihan cetak.',
@@ -1875,10 +2013,16 @@ export function ReportView({
       busy(false);
     }
   }
-  const save = (kind: string) =>
-    output(kind === 'csv' && which === 0 ? makeReport(true) : doc, prod(p).template.paper, kind)
-      .then(say)
-      .catch((e) => say(String(e)));
+  async function save(kind: 'csv' | 'pdf') {
+    fail(false);
+    try {
+      const result = kind === 'csv' && which === 0 ? makeReport(true) : doc;
+      say(await output(result, prod(p).template.paper, kind));
+    } catch (error) {
+      fail(true);
+      say(String(error));
+    }
+  }
   return (
     <div className="hs-reports">
       <div className="hs-panel">
@@ -1896,14 +2040,14 @@ export function ReportView({
             say('');
           }}
         >
-          {reportNames.map(([title, en], i) => (
+          {reportNames.map(([title], i) => (
             <option key={title} value={i}>
-              {i + 1}. {title} · {en}
+              {title} · {reportUses[i]}
             </option>
           ))}
         </select>
         <div className="hs-list">
-          {reportNames.map(([label, en], i) => (
+          {reportNames.map(([label], i) => (
             <button
               aria-description={reportHints[i]}
               key={label}
@@ -1916,7 +2060,7 @@ export function ReportView({
               <small>{fmt(i + 1)}</small>
               <span>
                 {label}
-                <small>{en}</small>
+                <small>{reportUses[i]}</small>
               </span>
             </button>
           ))}
@@ -2027,8 +2171,9 @@ export function ReportView({
             <button
               aria-description="Unduh tabel Excel. Jadwal ringkas memakai total menit agar mudah dijumlahkan."
               className="lined"
-              disabled={invalid || !hasData}
+              disabled={working || invalid || !hasData}
               onClick={() => {
+                fail(false);
                 downloadExcel(which === 0 ? [makeReport(true)] : docs);
                 say('Unduhan Excel disiapkan.');
               }}
@@ -2038,33 +2183,35 @@ export function ReportView({
             <button
               aria-description="Unduh tabel CSV untuk aplikasi lain. Durasi pada Jadwal ringkas berupa total menit."
               className="lined"
-              disabled={invalid || !hasData}
+              disabled={working || invalid || !hasData}
               onClick={() => save('csv')}
             >
               <DownloadSimple /> CSV
             </button>
             <button
-              aria-description="Periksa isi laporan sebelum mengunduh atau mencetaknya. Ubah filter jika hasil kosong."
+              aria-description="Unduh PDF sesuai pratinjau dan filter yang aktif."
               className="primary"
-              disabled={invalid || !hasData}
-              onClick={() => {
-                confirm('');
-                view(true);
-              }}
+              disabled={invalid || !hasData || working}
+              onClick={download}
             >
-              <Printer /> Cetak / PDF
+              <DownloadSimple /> {working ? 'Menyiapkan…' : 'Unduh PDF'}
             </button>
           </div>
         </div>
         <div className="hs-report-help">
           <p>
             {reportHints[which]}{' '}
-            {hasData && !invalid && (
-              <>
-                Pilih <b>Cetak / PDF</b> lalu <b>Unduh PDF</b> untuk menyimpan berkas.
-              </>
+            {!native && hasData && !invalid && (
+              <button
+                aria-description="Perbesar pratinjau sebelum membuka pilihan printer perangkat."
+                className="hs-print-view"
+                onClick={() => view(true)}
+              >
+                <Printer /> Pratinjau cetak
+              </button>
             )}
           </p>
+          {msg && <p role={failed ? 'alert' : 'status'}>{msg}</p>}
           {pending > 0 && (
             <div>
               <span>
@@ -2081,7 +2228,6 @@ export function ReportView({
             </div>
           )}
         </div>
-        {msg && <p role="status">{msg}</p>}
         {invalid ? (
           <p role="alert">Periksa rentang tanggal.</p>
         ) : hasData ? (
@@ -2102,25 +2248,12 @@ export function ReportView({
         <Modal name="Pratinjau laporan" close={() => view(false)}>
           <div className="hs-pdf-actions">
             <button
-              aria-description="Buat dan unduh berkas PDF langsung. Periksa folder unduhan setelah selesai."
+              aria-description="Buka pengaturan cetak perangkat untuk memilih printer atau menyimpan ke PDF."
               className="solid"
-              onClick={download}
-              disabled={working}
+              onClick={() => save('pdf')}
             >
-              <DownloadSimple />
-              {working ? 'Menyiapkan…' : 'Unduh PDF'}
+              <Printer /> Pengaturan cetak
             </button>
-            {!native && (
-              <button
-                aria-description="Buka pengaturan cetak perangkat untuk memilih printer atau menyimpan ke PDF."
-                className="lined"
-                onClick={() => save('pdf')}
-              >
-                <Printer />
-                Pengaturan cetak
-              </button>
-            )}
-            {receipt && <p role={failed ? 'alert' : 'status'}>{receipt}</p>}
           </div>
           <Preview doc={doc} />
         </Modal>

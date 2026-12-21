@@ -62,7 +62,7 @@ const tools: Record<string, [typeof Rows, string, string?]> = {
   'Atur unit': [UsersThree, 'Papan', 'Tentukan unit syuting'],
   'Tambah banner': [Flag, 'Papan', 'Sisipkan penanda atau jeda'],
   'Edit banner': [Flag, 'Papan'],
-  'Tutup hari': [CalendarPlus, 'Papan', 'Akhiri hari setelah adegan ini'],
+  'Tutup hari': [CalendarPlus, 'Papan', 'Pilih adegan terakhir untuk hari syuting ini'],
   'Bagi hari otomatis': [CalendarCheck, 'Papan', 'Batasi durasi atau halaman'],
   'Urutkan strip': [ArrowsDownUp, 'Papan', 'Gunakan hingga tiga aturan'],
   'Cari dan ganti': [MagnifyingGlass, 'Naskah', 'Ubah teks di beberapa adegan'],
@@ -122,7 +122,7 @@ const explanations: Record<string, string> = {
   'Tambah banner':
     'Sisipkan penanda seperti istirahat atau pindah lokasi dan tentukan waktu tambahannya.',
   'Tutup hari':
-    'Akhiri hari syuting setelah adegan ini. Periksa tanggal dan durasi sebelum menyetujui.',
+    'Tandai adegan ini sebagai adegan terakhir hari syuting. Lihat perubahan tanggal dan jam sebelum menerapkannya.',
   'Bagi hari otomatis':
     'Usulkan batas hari berdasarkan target jam dan menit, panjang naskah atau durasi layar.',
   'Urutkan strip':
@@ -165,17 +165,18 @@ export function ToolMenu({
           <div>
             {entries.map((name) => {
               const [Icon, , detail] = toolInfo(name);
+              const label = name === 'Tutup hari' ? 'Akhiri hari' : name;
               return (
                 <button
                   data-command={name}
                   aria-description={toolHelp(name, detail ?? name)}
                   key={name}
-                  aria-label={name}
+                  aria-label={label}
                   onClick={() => request(name)}
                 >
                   <Icon weight="duotone" />
                   <span>
-                    {name}
+                    {label}
                     <small>{detail}</small>
                   </span>
                   <CaretRight />

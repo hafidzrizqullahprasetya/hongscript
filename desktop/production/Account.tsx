@@ -12,7 +12,7 @@ import './account.css';
 
 export const served =
   !native && ['http:', 'https:'].includes(location.protocol);
-export const requireGoogle = served && import.meta.env.PROD &&
+export const requireGoogle = served && (import.meta.env.PROD || !!document.querySelector('meta[name="hongfilms-ai"][content="auth-dev"]')) &&
   !document.querySelector('meta[name="hongfilms-ai"][content="local"]');
 export type Account = {
   ai?: boolean;
@@ -41,10 +41,19 @@ export async function post(path: string, body: unknown) {
   return data;
 }
 
+export async function signOut() {
+  await post('auth/sign-out', {});
+  remember('offline-account','');
+  window.location.replace('/');
+}
+
 export async function signIn(provider: string, chat = false) {
+  const back=new URL(location.href);
+  back.searchParams.delete('login');
+  if(chat) back.searchParams.set('tanya','1');
   const response = await post('auth/sign-in/social', {
     provider,
-    callbackURL: location.origin + (chat ? '/?tanya=1' : '/'),
+    callbackURL: back.href,
     errorCallbackURL: location.origin + '/?login=failed',
   });
   if (!response.url) throw Error('Tidak dapat membuka halaman masuk.');
@@ -171,10 +180,7 @@ export function AccountMenu({
     return (
       <div className="account-panel hs-local-mode">
         <h3>Penyimpanan lokal</h3>
-        <p>
-          Versi lokal bekerja tanpa koneksi akun. Simpan salinan JSON untuk memindahkan proyek ke
-          perangkat lain.
-        </p>
+        <p>Mode lokal aktif. Gunakan Cadangkan proyek untuk menyimpan salinan JSON.</p>
         <div className="actions">
           <button
             aria-description="Unduh salinan proyek sebelum berpindah perangkat atau menghapus data browser."
@@ -197,9 +203,7 @@ export function AccountMenu({
     <div className="account-panel">
       {!user ? (
         <>
-          <p className="account-lead">
-            Cadangkan jadwal di akun HongScript untuk membukanya di perangkat lain.
-          </p>
+          <p className="account-lead">Masuk untuk menyinkronkan proyek ke akun HongScript.</p>
           {dirty && <p role="alert">Tunggu hingga proyek tersimpan sebelum masuk.</p>}
           {account?.providers.length ? (
             account.providers.map((provider) => (
@@ -254,11 +258,7 @@ export function AccountMenu({
               title="Keluar"
               disabled={!!pending || dirty}
               onClick={() =>
-                run('logout', async () => {
-                  await post('auth/sign-out', {});
-                  remember('offline-account', '');
-                  location.reload();
-                })
+                run('logout', signOut)
               }
             >
               <SignOut size={19} /> Keluar
@@ -281,7 +281,7 @@ export function AccountMenu({
                     onChange={(e) => consent(e.target.checked)}
                   />
                   <span>
-                    Simpan proyek ini secara otomatis ke akun saya, termasuk catatan pribadi dan foto.
+                    Sinkronkan proyek ini ke akun (termasuk catatan pribadi dan foto).
                   </span>
                 </label>
                 <button
@@ -338,10 +338,6 @@ export function AccountMenu({
               <CloudArrowDown size={18} />
             </button>
           ))}
-          <p className="account-hint">
-            Salinan dibuka sebagai proyek lokal terpisah. Proyek di perangkat ini tetap ada setelah
-            keluar.
-          </p>
         </>
       )}
       {notice && <p role="status">{notice}</p>}

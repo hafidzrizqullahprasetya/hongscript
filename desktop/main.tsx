@@ -1,8 +1,11 @@
+import { currentAddress, useAddress, useBack, useBackGuard } from './production/useAddress';
+import { workspaceModal, type Address } from './production/routes';
 import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
 import { findInstructions, workflow } from './production/workflow';
 import { toolHelp, toolInfo } from './production/Tools';
 import { NewScene, NewProject, Bank } from './production/Workspace';
-import { addScene } from './production/projects';
+import { dot } from './production/schedule';
+import { addScene, type SceneSpec } from './production/projects';
 import { CloudProjects, bindProject, useProjectSync, visibleTo } from './production/cloud';
 import { AccountMenu, requireGoogle, served, signIn, useAccount } from './production/Account';
 import { Split, Details, SceneEdit } from './production/Editor';
@@ -49,10 +52,12 @@ import './production/finish.css';
 import './production/interface.css';
 import './production/tools.css';
 import './production/journey.css';
+import './production/skeuomorphic.css';
+import './production/agentPanel.css';
+import './production/agentResults.css';
 import './production/controls.css';
 import './production/choice.css';
 import { installChoices } from './production/choice';
-import { useControlTips } from './production/ControlHelp';
 import { AgentAccess } from './production/AgentPanel';
 import type { Result } from './production/agentPlan';
 import type { Fill } from './production/hongAgent';
@@ -87,6 +92,7 @@ const errors = (e: unknown) =>
       : String(e);
 function App() {
   const auth = useAccount();
+  const [visit, revisit] = useState(0);
   const { account, offline, refresh } = auth;
   const [last, keep] = useState(() => navigator.onLine ? null : read('offline-account'));
   useEffect(() => {
@@ -100,11 +106,10 @@ function App() {
     return <GoogleGate checking={!offline && !account} failed={new URL(location.href).searchParams.get('login') === 'failed'}
       login={account?.providers.includes('google') ? () => signIn('google') : undefined}
       retry={refresh} />;
-  return <Workspace key={owner ?? 'guest'} auth={auth} owner={owner} />;
+  return <Workspace key={JSON.stringify([owner,visit])} auth={auth} owner={owner} revisit={()=>revisit(n=>n+1)} />;
 }
 
-function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner: string | null }) {
-  useControlTips();
+function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnType<typeof useAccount>; owner: string | null }) {
   const [reveal, revealResult] = useState<{ scene: string; added?: boolean } | { chapter: number; step: number }>();
   const [firstScenes, introduce] = useState(false);
   const [ready, setReady] = useState(false);
@@ -159,6 +164,7 @@ function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner
   const saved = useRef(Promise.resolve());
   const writeId = useRef(0);
   const s = v?.scenes.find((sh) => sh.id === id) ?? v?.scenes[0];
+  useAddress({ key:v?.key==='volatile'?undefined:v?.key, scene:s?.id, modal:dialog||undefined },ready);
   const dirty = saving || !!saveError;
   const storageStatus = v?.key === 'volatile' ? 'Sementara'
     : saveError ? 'Gagal tersimpan' : saving ? 'Menyimpan…' : cloud.status;
@@ -180,7 +186,7 @@ function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner
     select(sh.id);
     close();
   }
-  function activate(view: View, first = false) {
+  function activate(view: View, first = false, scene?:string) {
     introduce(first);
     remember('recent-project', view.key);
     notify('');
@@ -190,7 +196,7 @@ function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner
     setSaveError('');
     undoStack([]);
     redoStack([]);
-    if (view.scenes.length) go(preferred(view));
+    if (view.scenes.length) go(view.scenes.find(row=>row.id===scene)??preferred(view));
     else {
       select('');
       close();
@@ -237,17 +243,45 @@ function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner
       activate(view);
     }
   }
+  function restoreModal(route:Address) {
+    const key=workspaceModal(route);
+    close();
+    if (key==='Proyek lokal') void library().catch(e=>warn(errors(e)));
+    else open(key);
+  }
+  useBackGuard(()=>{
+    if(!ready || (!dirty && storageStatus!=='Menyimpan ke akun…') || currentAddress().key===v?.key)return false;
+    notify('Tunggu hingga proyek tersimpan sebelum beralih.');
+    return true;
+  });
+  useBack(route=>{
+    if(!ready) return;
+    if(route.key===v?.key){
+      if(route.scene && v?.scenes.some(row=>row.id===route.scene)) select(route.scene);
+      restoreModal(route);
+      return;
+    }
+    // Cross-project history goes through the same ownership check as fresh links.
+    revisit();
+  });
   useEffect(() => {
     void run(async () => {
       try {
         const available = await list();
         setCopies(available);
-        if (served && new URL(location.href).searchParams.get('tanya') === '1') {
-          const key = sessionStorage.getItem('hongscript.chat-project');
-          sessionStorage.removeItem('hongscript.chat-project');
-          if (key && available.some((x) => x.key === key)) activate(await load(key));
+        const route=currentAddress();
+        if(route.key) {
+          if (!available.some(x=>x.key===route.key)) {
+            warn('Proyek ini tidak tersedia di browser atau akun ini.');
+            return;
+          }
+          const view=await load(route.key);
+          activate(view,false,route.scene);
+          if (!view.draft && (view.scenes.length || !route.page)) restoreModal(route);
           return;
         }
+        if(route.modal) {restoreModal(route);return;}
+        if (served && route.chat) return;
         const last = read(native ? 'last' : 'last-web');
         if (last && available.some((x) => x.key === last) && read('always') === 'yes')
           activate(await load(last));
@@ -801,18 +835,22 @@ function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner
                 sid = addScene(p, spec, day, after);
               });
               const next = reflect(v, doc);
+              const added = next.scenes.find((sh) => sh.id === sid)!;
+              const result = 'Adegan ' + added.no + ' ditambahkan · ' + (added.slot
+                ? 'Hari ' + added.slot.day + ' · ' + dot(added.slot.start) + '–' + dot(added.slot.end)
+                : 'Belum terjadwal');
               if (!s) {
                 void run(async () => {
                   await persist(next);
                   activate(next, true);
-                  notify('Adegan tersimpan di Belum terjadwal.');
+                  notify(result);
                 });
                 return;
               }
               commit(next);
-              go(next.scenes.find((sh) => sh.id === sid)!);
+              go(added);
               revealResult({ scene: sid, added: true });
-              notify('Adegan ditambahkan ke draf.');
+              notify(result);
             } catch (e) {
               warn(errors(e));
             }
@@ -893,10 +931,17 @@ function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner
       ? async () => {
           if (dirty || v?.key === 'volatile')
             throw Error('Simpan proyek di perangkat sebelum masuk dengan Google.');
-          sessionStorage.setItem('hongscript.chat-project', v?.key ?? '');
           await signIn('google', true);
         }
       : undefined,
+    appendScene: (spec: SceneSpec) => {
+      if (busy || !v) throw Error('Buka proyek dahulu.');
+      let sid = '';
+      const next = reflect(v, update(v.source, p => { sid = addScene(p, spec, 0); }));
+      commit(next);
+      select(sid);
+      notify('Adegan ditambahkan ke bagian belum terjadwal.');
+    },
     apply: (draft: Result) => {
       if (draft.original !== v?.source || busy || !draft.changed) return;
       if (!v) {
@@ -908,6 +953,7 @@ function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner
       }
       const next = reflect(v, draft.next);
       commit(next);
+      if (draft.sceneIds.length) select(draft.sceneIds.at(-1)!);
       notify('Usulan HongFilms AI diterapkan. Gunakan Urungkan untuk membatalkan.');
     },
   };
@@ -933,6 +979,7 @@ function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner
       <AgentAccess.Provider value={agent}>
         <Home
           signed={!!user}
+          google={!!account?.providers.includes('google')}
           prepare={prepare}
           busy={busy}
           copies={copies}
@@ -964,6 +1011,7 @@ function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner
       <Planner
         prepare={prepare}
         key={v.key}
+        accountName={user ? account?.name || account?.email || "Akun Google" : undefined}
         v={v}
         s={s}
         dirty={dirty}

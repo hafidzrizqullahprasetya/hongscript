@@ -40,6 +40,55 @@ export type PlanOp =
       by?: 'minutes' | 'pages' | 'screen';
       reset?: boolean;
     };
+export type SortOp = Extract<PlanOp, { kind: 'sort' }>;
+const sortCollator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' });
+const storyTimeOrder: Record<string, number> = {
+  dawn: 0, subuh: 0, sunrise: 1, morning: 1, pagi: 1,
+  day: 2, siang: 2, afternoon: 3, evening: 3, sore: 3,
+  dusk: 4, senja: 4, night: 5, malam: 5,
+};
+export function compareStripValues(key: SortRule['key'], a: string | number, b: string | number) {
+  if (key === 'dayNight') {
+    const left = storyTimeOrder[String(a).trim().toLowerCase()];
+    const right = storyTimeOrder[String(b).trim().toLowerCase()];
+    if (left !== undefined && right !== undefined) return left - right;
+    if (left !== undefined || right !== undefined) return left === undefined ? 1 : -1;
+  }
+  return sortCollator.compare(String(a), String(b));
+}
+
+export function stripSortValue(p: Doc, id: string, key: SortRule['key']) {
+  const sh = sheet(p, id);
+  return key === 'minutes' ? minutes(sh) : key === 'eigths' || key === 'scenes' ? sh[key] : name(p, sh[key]);
+}
+
+function sortSelection(p: Doc, op: SortOp) {
+  const { main } = board(p);
+  const schedule = days(p);
+  return op.scope === 'regroup'
+    ? main.strips.flatMap((st) => (st.sheet ? [st.sheet] : []))
+    : op.scope === 'free'
+      ? schedule.unscheduled
+      : op.scope === 'day'
+        ? schedule.list.find((d) => d.day === op.day)?.ids ?? []
+        : schedule.list.flatMap((d) => d.ids);
+}
+
+export function stripSortPreview(p: Doc, op: SortOp) {
+  const before = sortSelection(p, op);
+  const positions = new Map(before.map((id, i) => [id, i + 1]));
+  const dayOf = (doc: Doc) =>
+    new Map(days(doc).list.flatMap((d) => d.ids.map((id) => [id, d.day] as const)));
+  const oldDays = dayOf(p);
+  const next = structuredClone(p);
+  applyPlan(next, op);
+  const newDays = dayOf(next);
+  return board(next).main.strips.flatMap((st) =>
+    st.sheet && positions.has(st.sheet)
+      ? [{ id: st.sheet, from: positions.get(st.sheet)!, oldDay: oldDays.get(st.sheet), day: newDays.get(st.sheet) }]
+      : [],
+  );
+}
 export const iso = (d: string) => d.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
 export const compact = (d: string) => d.replaceAll('-', '');
 export const calendarTypes: Record<string, string> = {
@@ -49,6 +98,10 @@ export const calendarTypes: Record<string, string> = {
   holiday: 'Libur',
   hold: 'Siaga',
 };
+// Keep the old holiday value readable in existing projects, but offer only one Libur choice.
+export const calendarTypeOptions = Object.entries(calendarTypes).filter(
+  ([key]) => key !== 'holiday',
+);
 export const eventNames: Record<string, string> = {
   fitting: 'Fitting',
   rehearsal: 'Latihan',
@@ -146,29 +199,15 @@ export function applyPlan(q: Doc, op: PlanOp) {
     }
     case 'sort': {
       if (!op.rules.length || op.rules.length > 3) throw Error('Pilih satu hingga tiga aturan.');
-      const schedule = days(q);
-      const selected =
-        op.scope === 'regroup'
-          ? main.strips.flatMap((st) => (st.sheet ? [st.sheet] : []))
-          : op.scope === 'free'
-            ? schedule.unscheduled
-            : op.scope === 'day'
-              ? schedule.list.find((d) => d.day === op.day)?.ids
-              : schedule.list.flatMap((d) => d.ids);
-      const ids = new Set(selected);
+      const ids = new Set(sortSelection(q, op));
       const rows = main.strips.filter((x) => x.sheet && ids.has(x.sheet));
-      const value = (s: Strip, k: SortRule['key']) => {
-        const sh = sheet(q, s.sheet!);
-        return k === 'minutes'
-          ? minutes(sh)
-          : k === 'eigths' || k === 'scenes'
-            ? sh[k]
-            : name(q, sh[k]);
-      };
-      const collator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' });
       rows.sort((a, b) => {
         for (const { key, desc } of op.rules) {
-          const cmp = collator.compare(String(value(a, key)), String(value(b, key)));
+          const cmp = compareStripValues(
+            key,
+            stripSortValue(q, a.sheet!, key),
+            stripSortValue(q, b.sheet!, key),
+          );
           if (cmp) return desc ? -cmp : cmp;
         }
         return 0;
