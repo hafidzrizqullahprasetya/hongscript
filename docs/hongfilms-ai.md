@@ -85,3 +85,7 @@ Coba “Lokasi scene 1 tolong diganti ke Stasiun Solo ya”. Model bisa mengusul
 ## Uji pengembangan
 
 Dari akar repo, jalankan `pnpm --dir desktop test`, `pnpm --dir desktop run web`, lalu `pnpm --dir desktop run preview:offline`. Untuk uji lokal, tempatkan model dan runtime di luar repo, gunakan `HS_INFERENCE_FILE` dan `HS_INFERENCE_BIN` untuk path GGUF dan llama-completion. Jalankan `node scripts/hongfilms-ai.mjs` dan buka [pratinjau lokal](http://127.0.0.1:5197/ai). Ini hanya untuk pengembang. Untuk uji peramban, sediakan Playwright kemudian jalankan `HS_INFER=1 node scripts/check-hongfilms-ai.cjs` atau berikan URL HTML mandiri tanpa variabel HS_INFER untuk mode tanpa model. Gunakan `CHECK_WEBKIT=1` untuk WebKit.
+
+## Pemeriksaan image sebelum rilis
+
+Jalankan `docker build -f deploy/api.Dockerfile .` dari root. Setiap modul server baru yang disalin oleh Dockerfile perlu dicantumkan di `deploy/api.Dockerfile.dockerignore`, termasuk `server/qwenChat.mjs`. Verifikasi modul dapat diimpor tanpa kunci saat build. Kunci dan soket hanya dipasang ketika kontainer dijalankan.
