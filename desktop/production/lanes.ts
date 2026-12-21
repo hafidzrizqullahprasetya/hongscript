@@ -1,5 +1,5 @@
-import { prod, sheet, type Doc, type Segment, type LaneState } from './model.ts';
-import { board, days, laneKey, laneTitle } from './schedule.ts';
+import { prod, sheet, minutes, type Doc, type Segment, type LaneState } from './model.ts';
+import { board, days, laneKey, laneTitle, assertSchedulable } from './schedule.ts';
 import { checkDate } from './projects.ts';
 
 export function crewData(p: Doc): LaneState {
@@ -74,9 +74,22 @@ export function transfer(p: Doc, ids: string[], target: string, before = '', clo
   });
   const pos = before ? dest.strips.findIndex((s) => s.id === before) : dest.strips.length;
   if (pos < 0) throw Error('Batas tujuan tidak ditemukan.');
+  const next = [...dest.strips];
+  next.splice(pos, 0, ...strips);
+  if (close && dest !== reserve) next.push({ id: crypto.randomUUID(), type: 'day' });
+  if (dest !== reserve) {
+    for (const st of strips) {
+      const at = next.findIndex((item) => item.id === st.id);
+      if (
+        st.sheet &&
+        minutes(sheet(p, st.sheet)) < 1 &&
+        next.slice(at + 1).some((item) => item.type === 'day')
+      )
+        throw Error('Isi durasi lewat Breakdown → Edit sebelum menjadwalkan adegan.');
+    }
+  }
   for (const src of sources) src.strips = src.strips.filter((s) => !strips.includes(s));
-  dest.strips.splice(pos, 0, ...strips);
-  if (close && dest !== reserve) dest.strips.push({ id: crypto.randomUUID(), type: 'day' });
+  dest.strips = next;
   for (const g of lanes) days(p, g);
 }
 export function laneOf(p: Doc, id: string) {

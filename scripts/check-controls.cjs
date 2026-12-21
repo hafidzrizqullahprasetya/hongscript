@@ -154,14 +154,18 @@ async function check(browser, width) {
       await inspect(name, name === 'Papan' ? 'Tampilan strip' : undefined);
       if (name === 'Breakdown') {
         assert.equal(await button('Impor naskah').count(), 1);
+        for (const shortcut of [
+          'Jumlah & hitung harian',
+          'Info layar & cahaya',
+          'Detail pemakaian elemen',
+        ])
+          assert.equal(await button(shortcut).count(), 0, `${shortcut} tidak lagi menjadi pintasan`);
         for (const act of [
           'Tambah adegan',
           'Edit',
           'Salin',
           'Pecah',
           'Tambah elemen',
-          'Jumlah & hitung harian',
-          'Info layar & cahaya',
           'Impor naskah',
         ]) {
           await click(act);
@@ -179,19 +183,13 @@ async function check(browser, width) {
           }
           await dismiss();
         }
-        await page
-          .locator('.hp-detail:visible,.hs-side:visible')
-          .getByRole('button', { name: /pemakaian elemen/i })
-          .first()
-          .click();
-        await modal.waitFor();
-        await inspect('Pemakaian');
-        await dismiss();
         if (width > 800) {
           await click('Impor naskah');
           await modal.locator('textarea').fill('112 INT. DAPUR - PAGI\n113 EXT. HALTE - SIANG');
           await click('Tinjau naskah');
           await modal.locator('input[type=checkbox]').first().waitFor();
+          assert.equal(await modal.locator('.hs-duration').count(), 0, 'Impor tidak meminta durasi perkiraan');
+          assert.equal(await modal.getByLabel('Scene', { exact: true }).count(), 2, 'Impor memakai label Scene');
           await inspect('Tinjau naskah');
           await dismiss();
         }

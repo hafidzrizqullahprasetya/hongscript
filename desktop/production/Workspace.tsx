@@ -195,7 +195,7 @@ export function NewScene({
             {
               ...props,
               no: get('no'),
-              minutes: readDuration(data),
+              minutes: data.has('hours') ? readDuration(data) : 0,
               pages: +get('pages') * 8 + +get('part'),
               unit: seed?.unit ?? (active ? name(p, active.unit) : ''),
               players: '',
@@ -214,8 +214,8 @@ export function NewScene({
       <div className="hs-form-body">
         {seed && (
           <p className="hs-form-note">
-            Isian dari HongFilms AI. Periksa nomor, tempat, durasi dan elemen sebelum menambahkan
-            adegan.
+            Isian dari HongFilms AI. Periksa Scene, tempat, sinopsis dan elemen sebelum menambahkan
+            adegan. Atur durasi kemudian lewat Breakdown → Edit.
           </p>
         )}
         <SceneFields seed={seed} p={p} current={active} first={first} />

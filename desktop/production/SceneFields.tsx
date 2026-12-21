@@ -1,6 +1,7 @@
 import { SceneSchedule } from './SceneSchedule';
 import { SceneElements } from './SceneElements';
 import { ShootDuration } from './ShootDuration';
+import { days } from './schedule';
 import { useId, useState } from 'react';
 import { CaretDown, MapPin, SlidersHorizontal, Hash, FilmStrip } from '@phosphor-icons/react';
 import { castIds, category, minutes, name, type Doc, type Sheet } from './model';
@@ -40,7 +41,8 @@ export function SceneFields({
 }) {
   const scene = editing ? current : undefined;
   const groupId = useId();
-  const initial = scene ? minutes(scene) : (seed?.minutes ?? 60);
+  const initial = scene ? minutes(scene) : (seed?.minutes ?? 0);
+  const scheduled = scene ? days(p).list.some((day) => day.ids.includes(scene.id)) : false;
   const [duration, setDuration] = useState(initial);
   const [setName, setPlace] = useState(seed?.set ?? (scene ? name(p, scene.set) : ''));
   const [open, setOpen] = useState(
@@ -89,14 +91,14 @@ export function SceneFields({
     <>
       <div className="hs-scene-line">
         <label>
-          <span>Nomor</span>
+          <span>Scene</span>
           <span className="hs-control">
             <Hash />
             <input
-              data-example="12A"
-              aria-description="Ikuti nomor di naskah. Gunakan nomor yang berbeda untuk tiap adegan dalam satu episode."
+              data-example="17A"
+              aria-description="Isi nomor adegan dalam episode. Contoh 17A untuk nomor naskah 8.17A; isi Episode 8 terpisah di Detail produksi."
               name="no"
-              aria-label="Nomor adegan"
+              aria-label="Scene"
               required
               pattern=".*\S.*"
               defaultValue={seed?.no ?? scene?.scenes ?? (first ? '1' : '')}
@@ -120,7 +122,14 @@ export function SceneFields({
         />
       </label>
       <div className="hs-scene-numbers">
-        <ShootDuration initial={initial} title="Durasi syuting" onTotal={setDuration} />
+        {editing && (
+          <ShootDuration
+            initial={initial}
+            title="Durasi syuting per adegan"
+            onTotal={setDuration}
+            optional={initial === 0 && !scheduled}
+          />
+        )}
         <div className="hs-pages" role="group" aria-label="Panjang naskah">
           <span>Halaman naskah</span>
           <div className="hs-control">
@@ -152,7 +161,15 @@ export function SceneFields({
       </div>
       {!preview && (
         <>
-          <SceneSchedule p={p} scene={scene} first={first} duration={duration} set={setName} />
+          {duration > 0 ? (
+            <SceneSchedule p={p} scene={scene} first={first} duration={duration} set={setName} />
+          ) : (
+            <p className="desc">
+              {editing
+                ? 'Durasi belum diisi. Isi di atas sebelum menjadwalkan adegan.'
+                : 'Adegan ditambahkan tanpa jadwal. Isi durasi lewat Breakdown → Edit sebelum menjadwalkannya.'}
+            </p>
+          )}
           <SceneElements p={p} scene={scene} seed={seed?.players} />
         </>
       )}
@@ -224,7 +241,6 @@ export function SceneFields({
         <div id={groupId} hidden={!open}>
           <div className="hs-field-grid">
             {field('location', 'Lokasi syuting', 'Ruko Tebet')}
-            {preview && field('unit', 'Unit', 'Unit utama')}
             {field('sequence', 'Episode', 'Episode 1')}
             {field('scriptDay', 'Hari cerita', 'Hari 1')}
             {field('intExt', 'INT / EXT', 'INT')}

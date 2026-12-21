@@ -40,7 +40,7 @@ Pencarian perintah menerima istilah Inggris dan Indonesia. Sertakan legenda warn
 | CSV DaVinci Resolve | Jalur impor log take sudah ada | Pertahankan sebagai log kamera. Jangan menganggapnya jadwal atau rekap breakdown. |
 | CSV jadwal dan ekspor resmi Movie Magic yang diizinkan | Kandidat jalur masuk awal dari mitra | Dapatkan contoh anonim, petakan kolom, uji pemisah, angka ⅛, karakter non-ASCII dan nomor berawalan nol. |
 | Excel XLSX | Usulan lanjutan | Pilih sheet, petakan kolom, tampilkan nilai yang tak terbaca. Data formula tidak dieksekusi. |
-| Final Draft FDX dan PDF naskah | FDX dasar dapat ditinjau. PDF belum tersedia | Tinjau hasil pemisahan scene, episode, heading dan revisi. Naskah tidak memuat semua keputusan penjadwalan. PDF pindai perlu evaluasi tersendiri. |
+| Final Draft FDX dan PDF naskah | FDX dasar dan PDF berbasis teks dapat ditinjau | Periksa pemisahan adegan, episode, heading, karakter yang berdialog dan adegan OMITTED. Naskah tidak memuat semua keputusan penjadwalan. PDF pindai perlu dibaca manual. |
 | Proyek native `.mmsx` | Belum didukung langsung | Gunakan ekspor resmi yang dapat dibaca dan sudah diuji. Jika tidak tersedia, lanjutkan pada sumber lama. |
 
 Catat format, versi, asal contoh, cakupan bidang dan kegagalan tiap pengujian. Gunakan hanya contoh yang diizinkan. Data asli PH, catatan pribadi dan kredensial tidak masuk Git.

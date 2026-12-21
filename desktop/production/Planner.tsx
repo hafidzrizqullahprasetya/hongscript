@@ -542,7 +542,7 @@ export function Planner(props: Props) {
             </div>
             <div>
               <small>Durasi syuting</small>
-              <b>{duration(scene.minutes)}</b>
+              <b>{scene.minutes > 0 ? duration(scene.minutes) : 'Belum diisi'}</b>
             </div>
             <div>
               <small>Hari cerita</small>
@@ -618,42 +618,6 @@ export function Planner(props: Props) {
                 <b>{g.items.join(', ')}</b>
               </div>
             ))}
-            <button
-              aria-label="Jumlah & hitung harian"
-              aria-description="Isi jumlah per adegan. Rekap hasilnya ada di Laporan, Total per kategori."
-              className="hp-link"
-              onClick={() => dialog('Jumlah harian')}
-            >
-              <span>
-                <b>Jumlah & hitung harian</b>
-                <small>Rekap hasil: Laporan → Total per kategori</small>
-              </span>
-              <ArrowRight />
-            </button>
-            <button
-              aria-label="Info layar & cahaya"
-              aria-description="Catat durasi hasil dan waktu cahaya. Nilainya tampil di rincian adegan; durasi hasil juga dapat dipakai untuk Bagi hari otomatis."
-              className="hp-link"
-              onClick={() => dialog('Informasi tambahan')}
-            >
-              <span>
-                <b>Info layar & cahaya</b>
-                <small>Tampil di rincian adegan · durasi layar untuk Bagi hari otomatis</small>
-              </span>
-              <ArrowRight />
-            </button>
-            <button
-              aria-label="Detail pemakaian elemen"
-              aria-description="Catat pemakai, divisi, waktu persiapan dan kondisi. Rekap jumlah ada di Laporan, Pemakaian elemen; detail kru ada di Papan, arsip hari, lembar Departemen."
-              className="hp-link"
-              onClick={() => open('Pemakaian elemen')}
-            >
-              <span>
-                <b>Detail pemakaian elemen</b>
-                <small>Rekap: Laporan → Pemakaian elemen · detail kru: Papan → arsip hari → Departemen</small>
-              </span>
-              <ArrowRight />
-            </button>
           </div>
           <div className="hs-line wrap">
             <button
@@ -818,7 +782,9 @@ export function Planner(props: Props) {
       when(scene),
       cast.map((c) => c.boardId).join(', '),
       scene.pages,
-      Math.floor(scene.minutes / 60) + 'j ' + String(scene.minutes % 60).padStart(2, '0') + 'm',
+      scene.minutes > 0
+        ? Math.floor(scene.minutes / 60) + 'j ' + String(scene.minutes % 60).padStart(2, '0') + 'm'
+        : '–',
       scene.slot ? dot(scene.slot.start) + '–' + dot(scene.slot.end) : '–',
       scene.place,
     ];
@@ -894,9 +860,15 @@ export function Planner(props: Props) {
           <span
             key={k}
             className={k === 'Jam syuting' && scene.slot && scene.slot.end >= 1440 ? 'hs-overnight' : undefined}
-            title={k === 'Pemain' ? cast.map((c) => c.name).join(', ')
-              : k === 'Jam syuting' && !scene.slot ? dayKey(scene)
-              : cells[fields.indexOf(k)]}
+            title={
+              k === 'Durasi' && !scene.minutes
+                ? 'Durasi belum diisi'
+                : k === 'Pemain'
+                  ? cast.map((c) => c.name).join(', ')
+                  : k === 'Jam syuting' && !scene.slot
+                    ? dayKey(scene)
+                    : cells[fields.indexOf(k)]
+            }
           >
             {cells[fields.indexOf(k)] || '–'}
           </span>
@@ -1994,13 +1966,6 @@ export function Planner(props: Props) {
                   <Plus />
                   Tambah elemen
                 </button>
-                <button
-                  aria-description="Tentukan jumlah orang atau barang yang dihitung per hari syuting."
-                  className="lined"
-                  onClick={() => dialog('Jumlah harian')}
-                >
-                  <Hash /> Jumlah & hitung harian
-                </button>
               </div>
               <div className="hs-groups">
                 {!s.groups.length && (
@@ -2020,24 +1985,6 @@ export function Planner(props: Props) {
                     </ul>
                   </section>
                 ))}
-              </div>
-              <div className="hs-secondary-links">
-                <button
-                  aria-description="Rinci pemakai, divisi, kondisi, jumlah dan durasi tiap kebutuhan."
-                  onClick={() => open('Pemakaian elemen')}
-                >
-                  <ListChecks />
-                  Detail pemakaian elemen
-                  <CaretRight />
-                </button>
-                <button
-                  aria-description="Catat durasi layar serta waktu terbit dan terbenam matahari."
-                  onClick={() => dialog('Informasi tambahan')}
-                >
-                  <Clock />
-                  Info layar & cahaya
-                  <CaretRight />
-                </button>
               </div>
             </div>
           </div>

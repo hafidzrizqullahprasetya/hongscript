@@ -15,6 +15,7 @@ import {
   calendarDate,
   dayOffset,
   datedTime,
+  assertSchedulable,
 } from './schedule.ts';
 import { reports } from './outputs.ts';
 import { evidence } from './continuity.ts';
@@ -79,6 +80,7 @@ export function preview(
         throw Error('Batas hari sudah ada atau strip di cadangan.');
       main.strips.splice(i + 1, 0, { type: 'day', id });
     }
+    if (op.kind !== 'move' || !op.reserve) assertSchedulable(q);
   });
   const diffs: {
     day: number;

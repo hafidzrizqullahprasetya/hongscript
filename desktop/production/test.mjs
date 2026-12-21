@@ -420,6 +420,22 @@ test('Proyek baru, sisipan, ID dan pemisahan data', () => {
   sh.elements.invalid = true;
   assert.ok(reviewImport(fresh).issues.length);
 });
+test('Adegan tanpa durasi belum bisa dijadwalkan', () => {
+  const q = newProject(raw, 'QC tanpa durasi', '2027-01-11');
+  const active = addScene(q, { ...spec, no: '1', minutes: 60 }, -1);
+  const blank = addScene(q, { ...spec, no: '2', minutes: 0 }, 0);
+  assert.equal(minutes(sheet(q, blank)), 0);
+  assert.deepEqual(days(q).unscheduled, [blank]);
+  assert.throws(() => addScene(q, { ...spec, no: '3', minutes: 0 }, 1), /Isi durasi/);
+  assert.throws(() => move(q, blank, days(q).list[0].boundary, false), /Isi durasi/);
+  assert.throws(() => preview(q, propose(q, { kind: 'break', sid: blank })), /Isi durasi/);
+  move(q, blank, '', true);
+  assert.deepEqual(days(q).reserve, [blank]);
+  assert.deepEqual(days(q).list[0].ids, [active]);
+  const secondLane = addLane(q, 'Unit QC', '2027-01-12');
+  assert.throws(() => transfer(q, [blank], secondLane, '', true), /Isi durasi/);
+  assert.deepEqual(days(q).reserve, [blank]);
+});
 test('Bukti terikat proyek, scene, draf, waktu SRT dan izin sumber', () => {
   const doc = initialize(raw),
     id = scene('29B').id;

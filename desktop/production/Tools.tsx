@@ -47,7 +47,7 @@ const tools: Record<string, [typeof Rows, string, string?]> = {
   'Proyek lokal': [FolderOpen, 'Proyek', 'Buka salinan atau cadangan'],
   'Proyek baru': [FolderPlus, 'HongScript'],
   Pemulihan: [ClockCounterClockwise, 'Proyek'],
-  'Impor naskah': [FileArrowUp, 'Naskah', 'FDX, Fountain atau teks'],
+  'Impor naskah': [FileArrowUp, 'Naskah', 'PDF, FDX, Fountain atau teks'],
   'Gunakan sebagai templat': [FilePlus, 'Proyek', 'Buat proyek dari pengaturan ini'],
   'Kelola papan': [Rows, 'Jadwal', 'Simpan dan bandingkan alternatif'],
   'Ruang kerja': [Cloud, 'Akun', 'Akun dan salinan daring'],
@@ -105,7 +105,7 @@ const explanations: Record<string, string> = {
     'Masukkan nomor dan isi adegan baru. Tentukan urutan cerita dan posisi di jadwal.',
   'Edit adegan': 'Perbarui rincian adegan yang dipilih, misalnya set, durasi atau waktu cerita.',
   'Impor naskah':
-    'Baca berkas FDX, Fountain atau teks. Periksa daftar adegan sebelum menambahkannya.',
+    'Baca berkas PDF, FDX, Fountain atau teks. Periksa daftar adegan sebelum menambahkannya.',
   'Gunakan sebagai templat':
     'Salin pengaturan ke proyek baru tanpa membawa naskah, pemeran atau kontak.',
   'Kelola papan':

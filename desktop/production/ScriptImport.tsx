@@ -1,86 +1,27 @@
-import { ShootDuration } from './ShootDuration';
 import { useState } from 'react';
 import { FileArrowUp, ArrowRight } from '@phosphor-icons/react';
 import { type Doc, sheets, name } from './model';
 import { addScene } from './projects';
 import { move } from './schedule';
-
-type Draft = {
-  no: string;
-  ie: string;
-  set: string;
-  time: string;
-  players: string;
-  selected: boolean;
-  synopsis: string;
-};
-function parseScript(text: string, fdx: boolean) {
-  const rows: Draft[] = [];
-  const heading = (raw: string, no = '') => {
-    const line = raw.trim().replace(/\s+#([^#]+)#\s*$/, (_, id) => {
-      no ||= id;
-      return '';
-    });
-    const match = line.match(
-      /^(?:(\d+[A-Z0-9-]*)[. ]+\s*)?(INT\.?\/EXT|INT|EXT|I\/E|DALAM|LUAR)\.?\s+(.+?)(?:\s+[-–—]\s+(.+))?$/i,
-    );
-    if (!match && !fdx) return false;
-    const ie = match?.[2].toUpperCase() || '';
-    rows.push({
-      no: no || match?.[1] || String(rows.length + 1),
-      ie: ie === 'DALAM' ? 'INT' : ie === 'LUAR' ? 'EXT' : ie,
-      set: match?.[3] || line,
-      time: match?.[4] || '',
-      players: '',
-      selected: true,
-      synopsis: '',
-    });
-    return true;
-  };
-  if (fdx) {
-    if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw Error('Deklarasi eksternal tidak didukung.');
-    const doc = new DOMParser().parseFromString(text, 'application/xml');
-    if (doc.querySelector('parsererror') || doc.documentElement.localName !== 'FinalDraft')
-      throw Error('Berkas FDX tidak valid.');
-    for (const node of doc.querySelectorAll('FinalDraft > Content > Paragraph')) {
-      const line = Array.from(node.querySelectorAll('Text'))
-        .map((n) => n.textContent)
-        .join('')
-        .trim();
-      if (!line) continue;
-      const kind = node.getAttribute('Type');
-      if (kind === 'Scene Heading') heading(line, node.getAttribute('Number') || '');
-      else if (kind === 'Character' && rows.length) {
-        const row = rows.at(-1)!;
-        row.players = [
-          ...new Set(
-            [...row.players.split(', '), line.replace(/\s*\([^)]*\)$/, '').trim()].filter(Boolean),
-          ),
-        ].join(', ');
-      }
-    }
-  } else for (const line of text.split(/\r?\n/)) heading(line);
-  if (!rows.length)
-    throw Error(
-      'Tidak ada judul adegan yang dikenali. Gunakan baris seperti 12 INT. KEDAI RATIH - SIANG.',
-    );
-  return rows;
-}
+import { parseFinalDraft, parseScriptText, type ScriptDraft } from './scriptReader';
 export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => void) => void }) {
   const [source, setSource] = useState(''),
-    [rows, setRows] = useState<Draft[]>([]),
+    [rows, setRows] = useState<ScriptDraft[]>([]),
     [error, say] = useState('');
+  const [omitted, omit] = useState(0);
   const [episode, ep] = useState(''),
-    [mins, duration] = useState(60),
-    [parking, park] = useState(() => sheets(p).length > 0);
+    [parking, park] = useState(false);
   function read(text: string, fdx = false) {
-    if (!validMinutes) duration(60);
     say('');
     try {
-      setRows(parseScript(text, fdx));
+      const parsed = fdx ? parseFinalDraft(text) : parseScriptText(text);
+      setRows(parsed.rows);
+      omit(parsed.omitted);
+      ep(parsed.episode || '');
     } catch (err) {
       say((err as Error).message);
       setRows([]);
+      omit(0);
     }
   }
   const keys = new Set(
@@ -92,13 +33,12 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
   rows.forEach((r, i) => {
     if (!r.selected) return;
     const key = r.no.trim().toLowerCase();
-    if (!key) bad.set(i, 'Isi nomor adegan sesuai naskah.');
+    if (!key) bad.set(i, 'Isi Scene sesuai naskah.');
     else if (keys.has(key))
-      bad.set(i, 'Nomor sudah digunakan di episode ini. Ubah nomor atau hilangkan centang.');
-    else if (!r.set.trim()) bad.set(i, 'Isi tempat adegan pada kolom Set.');
+      bad.set(i, 'Scene sudah digunakan di episode ini. Ubah Scene atau hilangkan centang.');
+    else if (!r.set.trim()) bad.set(i, 'Isi tempat adegan pada kolom Tempat dalam cerita.');
     keys.add(key);
   });
-  const validMinutes = Number.isInteger(mins) && mins >= 1 && mins <= 1440;
   const count = rows.filter((r) => r.selected).length;
   return (
     <div className="hs-import">
@@ -106,31 +46,38 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
         <FileArrowUp weight="duotone" />
         <span>
           <b>{rows.length ? 'Pilih berkas lain' : 'Pilih berkas naskah'}</b>
-          <small>Final Draft (.fdx), Fountain atau TXT · Maks. 8 MB</small>
+          <small>PDF, Final Draft, Fountain atau TXT · Maks. 8 MB</small>
         </span>
         <input
           data-example="Senja.fdx"
-          aria-description="Pilih naskah FDX, Fountain atau TXT untuk diperiksa sebelum masuk ke proyek."
+          aria-description="Pilih naskah PDF, FDX, Fountain atau TXT untuk diperiksa sebelum masuk ke proyek."
           type="file"
           aria-label="Berkas naskah"
-          accept=".fdx,.txt,.fountain"
+          accept=".pdf,.fdx,.txt,.fountain"
           onChange={async (e) => {
             const f = e.target.files?.[0];
             e.target.value = '';
             if (!f) return;
             setRows([]);
+            omit(0);
             try {
               if (f.size > 8000000) throw Error('Gunakan naskah di bawah 8 MB.');
-              read(await f.text(), /\.fdx$/i.test(f.name));
+              if (/\.pdf$/i.test(f.name)) {
+                const { parsePdfScript } = await import('./scriptPdfReader');
+                const parsed = await parsePdfScript(new Uint8Array(await f.arrayBuffer()));
+                setRows(parsed.rows);
+                omit(parsed.omitted);
+                ep(parsed.episode || '');
+              } else read(await f.text(), /\.fdx$/i.test(f.name));
             } catch (err) {
-              say(String(err));
+              say(err instanceof Error ? err.message : String(err));
             }
           }}
         />
       </label>
       <p className="desc">
-        Periksa kembali judul adegan dan pemain. Untuk berkas FDX, hanya tokoh yang berdialog yang
-        terdeteksi.
+        Periksa nomor, ruang, tempat dalam cerita, waktu cerita dan karakter. Karakter yang terbaca masuk ke Elemen
+        kategori pemain; cek lagi karakter yang tidak berdialog.
       </p>
       {!rows.length ? (
         <>
@@ -157,7 +104,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
         </>
       ) : (
         <>
-          <div className="grid3">
+          <div className="grid2">
             <label>
               Episode
               <input
@@ -168,7 +115,6 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
                 onChange={(e) => ep(e.target.value)}
               />
             </label>
-            <ShootDuration title="Estimasi per adegan" initial={mins || 60} onTotal={duration} />
             <label>
               Tujuan
               <select
@@ -185,14 +131,22 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           </div>
           <p className="desc">
             {parking
-              ? 'Cadangan menyisihkan adegan. Pilih Belum terjadwal jika adegan ini siap masuk jadwal.'
-              : 'Adegan akan masuk Papan tanpa tanggal. Setelah memeriksa Breakdown, tentukan hari syuting di Papan.'}
+              ? 'Adegan masuk Cadangan. Isi durasi lewat Breakdown → Edit sebelum memindahkannya ke jadwal.'
+              : 'Adegan masuk Belum terjadwal. Isi durasi lewat Breakdown → Edit sebelum menjadwalkannya.'}
           </p>
-          {!validMinutes && (
-            <p role="alert">
-              Isi jam dan menit dengan angka bulat. Durasi minimal 1 menit dan maksimal 24 jam.
+          {omitted > 0 && (
+            <p className="desc" role="status">
+              {omitted} nomor adegan berstatus OMITTED dilewati dan tidak akan dibuat.
             </p>
           )}
+          <p className="desc">
+            Durasi dibiarkan kosong karena naskah tidak mencantumkan estimasi syuting. Setelah diisi
+            lewat Breakdown → Edit, jam mulai dan selesai bisa dihitung saat adegan dijadwalkan.
+          </p>
+          <p className="desc">
+            Sinopsis, halaman naskah, alamat syuting, dan hari cerita tidak ditebak dari PDF. Lengkapi
+            bila diperlukan setelah impor di Breakdown → Edit.
+          </p>
           <p role="status" className={bad.size ? 'hs-import-issue' : undefined}>
             {count} dari {rows.length} adegan dipilih.{' '}
             {bad.size
@@ -214,7 +168,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
               />
               {(['no', 'ie', 'set', 'time', 'players'] as const).map((key, k) => (
                 <label key={key}>
-                  {['Nomor', 'Ruang', 'Set', 'Waktu', 'Pemain'][k]}
+          {['Scene', 'INT / EXT', 'Tempat dalam cerita', 'Waktu cerita', 'Karakter (elemen)'][k]}
                   <input
                     data-example={['12A', 'INT', 'Kedai Ratih', 'Pagi', 'Nara, Bima'][k]}
                     required={r.selected && (key === 'no' || key === 'set')}
@@ -225,11 +179,11 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
                         set: 'Cocokkan tempat dalam cerita dengan kepala adegan di naskah.',
                         time: 'Periksa kapan peristiwa terjadi dalam cerita, misalnya pagi atau malam.',
                         players:
-                          'Periksa daftar karakter dan pisahkan namanya dengan koma. Tambahkan juga tokoh tanpa dialog.',
+                          'Pisahkan nama dengan koma. Karakter akan masuk sebagai elemen kategori pemain; tambahkan juga tokoh tanpa dialog.',
                       }[key]
                     }
                     data-help-group={
-                      ['Nomor', 'Ruang', 'Set', 'Waktu', 'Pemain'][k] + ' hasil impor'
+                      ['Scene', 'INT / EXT', 'Tempat dalam cerita', 'Waktu cerita', 'Karakter'][k] + ' hasil impor'
                     }
                     value={r[key]}
                     onChange={(e) =>
@@ -244,17 +198,14 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           <div className="actions hs-import-actions">
             <button
               aria-description="Kembali memeriksa sumber naskah sebelum mengimpor."
-              onClick={() => {
-                if (!validMinutes) duration(60);
-                setRows([]);
-              }}
+              onClick={() => setRows([])}
             >
               Kembali
             </button>
             <button
               aria-description="Masukkan baris yang dicentang. Perbaiki semua baris merah agar tombol aktif."
               className="solid"
-              disabled={!!bad.size || !count || !validMinutes}
+              disabled={!!bad.size || !count}
               onClick={() =>
                 apply((doc) => {
                   for (const r of rows)
@@ -271,8 +222,8 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
                           location: '',
                           scriptDay: '',
                           unit: '',
-                          synopsis: '',
-                          minutes: mins,
+                          synopsis: r.synopsis,
+                          minutes: 0,
                           pages: 0,
                         },
                         0,

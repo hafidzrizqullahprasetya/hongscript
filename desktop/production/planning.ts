@@ -12,7 +12,7 @@ import {
   setUse,
 } from './model.ts';
 import { activateLane } from './lanes.ts';
-import { board, days, move, laneKey } from './schedule.ts';
+import { board, days, move, laneKey, assertSchedulable } from './schedule.ts';
 import { checkDate, addScene, element, newProject, type SceneSpec } from './projects.ts';
 
 export const sortFields = {
@@ -292,6 +292,7 @@ export function applyPlan(q: Doc, op: PlanOp) {
       break;
     }
   }
+  assertSchedulable(q);
 }
 export function addBanner(
   p: Doc,

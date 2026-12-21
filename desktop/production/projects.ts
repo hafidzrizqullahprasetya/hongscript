@@ -247,12 +247,15 @@ export function previewSceneTime(
 export function addScene(p: Doc, r: SceneSpec, day: number, after = '') {
   if (
     !r.no.trim() ||
-    r.minutes <= 0 ||
+    r.minutes < 0 ||
+    r.minutes > 1440 ||
     !Number.isInteger(r.minutes) ||
     r.pages < 0 ||
     !Number.isInteger(r.pages)
   )
-    throw Error('Periksa nomor, estimasi dan halaman.');
+    throw Error('Periksa nomor, durasi dan halaman.');
+  if (r.minutes === 0 && day !== 0)
+    throw Error('Isi durasi lewat Breakdown → Edit sebelum menjadwalkan adegan.');
   const row = sceneRow(r);
   const { id } = row;
   for (const k of dimensions) if (r[k].trim()) row[k] = resolve(p, k, r[k]);

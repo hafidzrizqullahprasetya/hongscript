@@ -88,6 +88,13 @@ export const symbols: Record<string, string> = {
   K: 'Kegiatan',
   X: 'Tidak tersedia',
 };
+export const doodSymbols = { S: 'Mulai', W: 'Kerja', F: 'Selesai' } as const;
+export function doodCode(raw: string) {
+  return [...raw].filter((code) => Object.hasOwn(doodSymbols, code)).join('');
+}
+export function displayDoodCode(p: Doc, raw: string) {
+  return displayCode(p, doodCode(raw));
+}
 export function displayCode(p: Doc, raw: string) {
   const codes = prod(p).codes;
   if (!codes) return raw;
@@ -168,7 +175,11 @@ export function planReport(
   const cal = board(p).main.calendar;
   const heading = options.numericMinutes ? 'Menit' : 'Estimasi';
   const estimate = (sh: Sheet) =>
-    options.numericMinutes ? String(minutes(sh)) : durationLabel(minutes(sh));
+    minutes(sh) < 1
+      ? 'Belum diisi'
+      : options.numericMinutes
+        ? String(minutes(sh))
+        : durationLabel(minutes(sh));
   const inRange = (date: string) => (!from || date >= from) && (!to || date <= to);
   const list = days(p).list.filter((d) => inRange(d.date));
   const section = (title: string, headers: string[], rows: string[][]) => {
@@ -326,7 +337,7 @@ export function planReport(
           ['Halaman', fraction(s.eigths)],
           ['Halaman naskah', pr.sceneInfo?.[s.id]?.pages || '–'],
           ['Durasi layar', pr.sceneInfo?.[s.id]?.screen || '–'],
-          ['Estimasi syuting', durationLabel(minutes(s))],
+          ['Estimasi syuting', minutes(s) > 0 ? durationLabel(minutes(s)) : 'Belum diisi'],
           ['Sinopsis', s.synopsis],
           ['Kebutuhan', labels(s)],
           ['Instruksi bersama', pr.details[s.id].shared],
@@ -369,12 +380,14 @@ export function planReport(
   }
   if (which === 5 || which === 6) {
     const g = grid(p, cid, unit),
-      cols = g.columns.map((c, i) => ({ ...c, i })).filter((c) => inRange(c.date));
+      cols = g.columns
+        .map((c, i) => ({ ...c, i }))
+        .filter((c) => c.day > 0 && inRange(c.date));
     if (!cols.length) return doc;
     if (which === 5 && g.rows.length)
       doc.subtitle +=
         ' · ' +
-        Object.entries(symbols)
+        Object.entries(doodSymbols)
           .map(([k, v]) => displayCode(p, k) + ' = ' + v)
           .join(', ');
     if (which === 5)
@@ -383,23 +396,17 @@ export function planReport(
         section(
           cat + ' · ' + shortDate(chunk[0].date),
           ['Elemen', ...chunk.map((c) => shortDate(c.date))],
-          g.rows.map((r) => [r.name, ...chunk.map((c) => displayCode(p, r.cells[c.i]) || '–')]),
+          g.rows.map((r) => [r.name, ...chunk.map((c) => displayDoodCode(p, r.cells[c.i]) || '–')]),
         );
       }
     else
       section(
         cat,
-        ['Elemen', 'Kerja', 'Tunggu', 'Perjalanan', 'Fitting', 'Latihan'],
+        ['Elemen', 'Mulai (S)', 'Kerja (W)', 'Selesai (F)'],
         g.rows.map((r) => [
           r.name,
-          ...['W', 'H', 'TR', 'FT', 'R'].map((code) =>
-            String(
-              cols.filter((c) =>
-                r.cells[c.i]
-                  .split(' · ')
-                  .some((value) => (code === 'W' ? value.includes('W') : value === code)),
-              ).length,
-            ),
+          ...['S', 'W', 'F'].map((code) =>
+            String(cols.filter((c) => doodCode(r.days[c.day - 1] || '').includes(code)).length),
           ),
         ]),
       );

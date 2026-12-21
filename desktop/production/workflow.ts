@@ -49,19 +49,19 @@ export const workflow: Chapter[] = [
     steps: [
       [
         'Ketik adegan',
-        'Pilih saat membaca naskah cetak, PDF atau catatan. Salin informasi satu adegan ke formulir di bab berikut. PDF pindai perlu dibaca manual.',
+        'Pilih saat membaca naskah cetak, PDF atau catatan. Isi Scene, tempat dalam cerita, sinopsis, halaman dan elemen. Jika nomor naskah 8.17A, isi Scene 17A dan Episode 8 di Detail produksi. PDF pindai perlu dibaca manual.',
       ],
       [
         'Impor naskah → Pilih berkas naskah',
-        'Untuk banyak adegan sekaligus, pilih FDX, Fountain atau TXT hingga 8 MB. FDX dapat membawa karakter yang berdialog. Periksa lagi karakter yang hanya terlihat di gambar.',
+        'Untuk banyak adegan sekaligus, pilih PDF, FDX, Fountain atau TXT hingga 8 MB. PDF teks dan FDX dapat membawa karakter yang terlihat sebagai cue dialog. PDF pindai dan karakter yang tidak berdialog perlu diperiksa manual.',
       ],
       [
         'Atau tempel judul adegan → Tinjau naskah',
         'Tempel satu judul per baris, misalnya “1 INT. KEDAI RATIH - PAGI”. Awalan INT, EXT, DALAM dan LUAR membantu pembaca teks mengenali adegan.',
       ],
       [
-        'Pratinjau impor → Episode dan estimasi',
-        'Centang hanya adegan yang diperlukan. Koreksi nomor ganda, set kosong, waktu dan pemain. Gunakan episode agar adegan 1 pada dua episode bisa dibedakan. Isi jam dan menit per adegan. Sesuaikan tiap adegan di Breakdown setelah impor.',
+        'Pratinjau impor → Episode dan tujuan',
+        'Centang hanya adegan yang diperlukan. Koreksi nomor ganda, INT/EXT, tempat dalam cerita, waktu cerita dan karakter. Nomor berformat 8.1 otomatis menjadi adegan 1 di Episode 8. Durasi dikosongkan; adegan tetap belum terjadwal sampai durasi diisi melalui Breakdown → Edit.',
       ],
       [
         'Tujuan → Cadangan atau Belum terjadwal',
@@ -82,15 +82,15 @@ export const workflow: Chapter[] = [
     steps: [
       [
         'Ketik adegan atau Papan → + Adegan',
-        'Gunakan nomor naskah, misalnya 1 atau 3A. Isi Tempat dalam cerita dengan Halte Glodok. Nomor dan tempat wajib ada agar strip bisa dikenali setelah urutan syuting berubah.',
+        'Gunakan Scene dari naskah, misalnya 1 atau 3A. Isi Tempat dalam cerita dengan Halte Glodok. Durasi dibiarkan kosong; isi lewat Breakdown → Edit sebelum menjadwalkan adegan.',
       ],
       [
         'Sinopsis',
         'Tuliskan tindakan utama, misalnya “Nara menunggu bus pertama”. Sinopsis membantu astrada membedakan dua adegan yang berada di tempat sama.',
       ],
       [
-        'Durasi syuting → jam dan menit',
-        'Isi lama syuting adegan. Persiapan awal, pindah set dan istirahat dihitung terpisah. Jika kru masuk pukul 06.00 dengan persiapan 30 menit, durasi 1 jam 30 menit menghasilkan jam syuting 06.30–08.00.',
+        'Breakdown → Edit → Durasi syuting',
+        'Isi perkiraan lama syuting setelah meninjau adegan. Adegan belum bisa dijadwalkan sebelum durasi terisi. Persiapan awal, pindah set dan istirahat dihitung terpisah. Jika kru masuk pukul 06.00 dengan persiapan 30 menit, durasi 1 jam 30 menit menghasilkan jam syuting 06.30–08.00.',
       ],
       [
         'Halaman naskah → angka utuh dan pecahan',

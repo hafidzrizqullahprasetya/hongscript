@@ -236,7 +236,7 @@ export function Home({
                   <small>Masukkan nomor, tempat dan estimasi waktu syuting.</small>
                 </button>
                 <button
-                  aria-description="Tinjau naskah dari FDX, Fountain atau TXT, atau tempel teks untuk memilih adegan."
+                  aria-description="Tinjau naskah PDF, FDX, Fountain atau TXT, atau tempel teks untuk memilih adegan."
                   aria-label="Impor naskah"
                   onClick={() => open('Impor naskah')}
                   disabled={busy}
@@ -247,7 +247,7 @@ export function Home({
                   <strong>
                     Impor naskah <ArrowRight />
                   </strong>
-                  <small>Buka FDX, Fountain, atau TXT. Kamu juga bisa menempelkan teks.</small>
+                  <small>Buka PDF, FDX, Fountain, atau TXT. Kamu juga bisa menempelkan teks.</small>
                 </button>
               </div>
             </div>

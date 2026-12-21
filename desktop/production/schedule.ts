@@ -92,10 +92,15 @@ export function move(p: Doc, sid: string, before: string, parking: boolean) {
   const target = parking ? reserve : main;
   const old = source.strips.findIndex((st) => st.sheet === sid);
   if (source.strips[old].id === before) return;
-  const [strip] = source.strips.splice(old, 1);
-  const dest = before ? target.strips.findIndex((st) => st.id === before) : target.strips.length;
+  const strip = source.strips[old];
+  const next = target.strips.filter((_, i) => source !== target || i !== old);
+  const dest = before ? next.findIndex((st) => st.id === before) : next.length;
   if (dest < 0) throw Error('Tujuan tidak ditemukan.');
-  target.strips.splice(dest, 0, strip);
+  next.splice(dest, 0, strip);
+  if (!parking && minutes(sheet(p, sid)) < 1 && next.slice(dest).some((st) => st.type === 'day'))
+    throw Error('Isi durasi lewat Breakdown → Edit sebelum menjadwalkan adegan.');
+  if (source !== target) source.strips.splice(old, 1);
+  target.strips = next;
 }
 export function days(p: Doc, segment?: Segment) {
   const { main: active, reserve } = board(p),
@@ -128,6 +133,10 @@ export function days(p: Doc, segment?: Segment) {
     unscheduled: ids,
     reserve: reserve.strips.flatMap((st) => (st.sheet ? [st.sheet] : [])),
   };
+}
+export function assertSchedulable(p: Doc, segment?: Segment) {
+  const id = days(p, segment).list.flatMap((d) => d.ids).find((sid) => minutes(sheet(p, sid)) < 1);
+  if (id) throw Error('Isi durasi adegan ' + sheet(p, id).scenes + ' lewat Breakdown → Edit sebelum menjadwalkan.');
 }
 export const dot = (n: number | null) => {
   if (n === null) return 'Belum pasti';
