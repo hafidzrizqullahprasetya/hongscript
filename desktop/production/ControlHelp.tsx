@@ -153,7 +153,7 @@ export function ControlHelp({ context, compact = false }: { context: string; com
         aria-haspopup="dialog"
         aria-description="Cari arti tombol dan kolom di layar ini. Pilih salah satu untuk melihat letaknya tanpa menjalankannya."
         onClick={(e) => {
-          const root = e.currentTarget.closest<HTMLElement>('.popup,.hp-app,.hs-home');
+          const root = e.currentTarget.closest<HTMLElement>('.popup,.hp-app,.hs-home,.hai-panel');
           if (!root) return;
           target.current = null;
           search('');
@@ -170,7 +170,9 @@ export function ControlHelp({ context, compact = false }: { context: string; com
             if (!open) list(null);
           }}
         >
-          <Dialog.Portal>
+          <Dialog.Portal
+            container={opener.current?.closest<HTMLElement>('.hai-panel') ?? undefined}
+          >
             <Dialog.Backdrop className="hc-shade" />
             <Dialog.Popup
               className="hc-sheet"

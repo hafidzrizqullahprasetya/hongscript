@@ -16,7 +16,7 @@ Periksa isi paket dengan `node scripts/check-panduan-bergambar.mjs`.
 
 Pilih **Buat proyek**, lalu **Ketik adegan** atau **Impor naskah**. Buka **Panduan** untuk memilih petunjuk saat bekerja. [Panduan penjadwalan](docs/ruang-jadwal.md) membahas keenam tab dan 12 laporan. **Buka proyek → Contoh serial** membuka salinan Zona Merah.
 
-Pilih **HongFilms AI** untuk membuat beberapa adegan, menjadwalkan syuting, memeriksa kendala dan mengunduh PDF dari satu perintah. Baca [contoh, privasi dan pemasangan server](docs/hongfilms-ai.md).
+Pilih **Tanya HongFilms** untuk membuat beberapa adegan, menjadwalkan syuting, memeriksa kendala dan mengunduh PDF dari satu perintah. Baca [contoh, privasi dan pemasangan server](docs/hongfilms-ai.md).
 
 ## Menjalankan aplikasi
 

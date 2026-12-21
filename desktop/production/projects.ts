@@ -33,7 +33,7 @@ export type SceneSpec = Record<(typeof dimensions)[number], string> & {
   synopsis: string;
   players: string;
 };
-function resolve(p: Doc, key: string, label: string) {
+export function resolve(p: Doc, key: string, label: string) {
   const group = Object.entries(p.contents.category).find(([, c]) => c.code === key);
   if (!group) throw Error('Kategori belum ada: ' + key);
   return element(p, group[0], label);

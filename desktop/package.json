@@ -7,6 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "desktop": "tauri build --bundles deb",
     "dev": "vite --host localhost",
+    "dev:qwen": "node --env-file=../server/.env qwen-dev.mjs",
     "preview:offline": "node standalone.mjs",
     "web": "node --test production/testPdf.mjs && tsc --noEmit && vite build && node src/web/offline.mjs",
     "mac": "tauri build --bundles app,dmg",

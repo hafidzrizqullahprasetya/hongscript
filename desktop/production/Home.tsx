@@ -99,9 +99,11 @@ export function Home({
   };
   const agent = (
     <HongAgent
+      key={project?.key ?? "home"}
       p={project?.source}
       busy={busy}
       run={(action) => {
+        if (action.kind === 'tool' && action.name === 'Proyek lokal') { library(); return; }
         if (action.kind === 'topic') {
           setTopic(action);
           show(true);
