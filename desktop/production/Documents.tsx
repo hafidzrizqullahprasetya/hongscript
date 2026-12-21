@@ -224,7 +224,7 @@ export function Documents({
             onClick={() =>
               change(
                 (q) => (prod(q).template = template),
-                'Templat diubah. Simpan proyek untuk mempertahankannya.',
+                'Templat diubah.',
               )
             }
           >

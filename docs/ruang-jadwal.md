@@ -4,6 +4,16 @@
 
 Di beranda, **Buat proyek** memulai produksi baru. **Buka proyek** menampilkan berkas lokal, pilihan memulihkan berkas dan contoh serial. Setelah naskah dimasukkan, enam tahap di **Urutan kerja kru** membantu memilih pekerjaan berikutnya. Klik nama tahap untuk membaca caranya.
 
+### Penyimpanan otomatis
+
+Setiap perubahan yang diterapkan langsung tersimpan di perangkat, termasuk **Urungkan** dan **Ulangi**. Formulir dan usulan HongFilms AI tetap menunggu konfirmasi. Membatalkan pratinjau tidak mengubah jadwal. Tunggu status **Tersimpan lokal** sebelum menutup aplikasi. Di ponsel, lihat status lengkap di **Menu proyek**.
+
+Jika muncul **Belum tersimpan**, biarkan proyek terbuka. Pilih **Unduh salinan → Unduh cadangan JSON** untuk mengamankan pekerjaan, lalu **Coba lagi** setelah ruang penyimpanan tersedia. Jika browser hanya bisa bekerja dalam mode **Sementara**, unduh salinan sebelum keluar. Simpan JSON secara pribadi karena catatan internal dan foto ikut disalin.
+
+Saat membuka proyek dari versi lama, **Pulihkan draf** membuat salinan terpisah. Jika memilih **Nanti**, draf tetap tersedia di **Buka proyek** setelah proyek tersimpan otomatis.
+
+Penyimpanan otomatis tidak mengunggah data ke akun atau membagikannya kepada kru. Gunakan **Menu proyek → Cadangkan proyek** untuk memindahkan salinan ke perangkat lain.
+
 ### Saat belum tahu fungsi sebuah tombol
 
 - Di komputer, arahkan kursor ke tombol atau gunakan Tab. Tekan Esc untuk menyembunyikan petunjuk.
@@ -43,7 +53,7 @@ Klik kolom atau tekan Tab untuk melihat kegunaan dan contoh isian. Pada dialog p
 
 | Yang ingin diubah | Langkah di HongScript |
 |---|---|
-| Judul dan salinan lokal | Pilih **Menu proyek → Ubah judul proyek**. Untuk menyisihkan salinan, simpan dan tutup dulu. Di **Buka proyek**, pilih **Pindahkan ke Sampah** lalu konfirmasi. Gunakan **Sampah → Pulihkan proyek** untuk mengembalikannya. Penanda di penyimpanan lokal menyembunyikan proyek beserta draf dan cadangannya. Berkas dan salinan di akun tetap tersimpan. |
+| Judul dan salinan lokal | Pilih **Menu proyek → Ubah judul proyek**. Untuk menyisihkan salinan, tunggu status **Tersimpan lokal** lalu pilih **Tutup proyek → Kembali ke beranda**. Di **Buka proyek**, pilih **Pindahkan ke Sampah** lalu konfirmasi. Gunakan **Sampah → Pulihkan proyek** untuk mengembalikannya. Penanda di penyimpanan lokal menyembunyikan proyek beserta draf dan cadangannya. Berkas dan salinan di akun tetap tersimpan. |
 | Adegan dan pemeran | Di **Breakdown → Edit**, perbaiki nomor, sinopsis, karakter, estimasi dan halaman. Buka **Detail produksi** untuk mengubah episode atau lokasi. Kosongkan isian opsional yang tidak berlaku. Klik **Terapkan**. Hapus satu nama karakter untuk melepasnya dari adegan ini saja. |
 | Seluruh adegan | **Breakdown → Hapus adegan** melepas strip di semua papan dan alternatif. Catatan serta rincian kebutuhan di lembar itu ikut terhapus. Elemen tetap ada di katalog. Setelah menghapus adegan terakhir, gunakan **Urungkan hapus adegan** untuk mengembalikannya. Adegan yang terkait take, acuan, reservasi atau catatan produksi dilindungi. |
 | Kategori dan elemen | Pilih kategori di **Elemen**. Gunakan ikon pengaturan untuk mengubah nama atau menghapus kategori kosong. Kategori yang diperlukan formulir tetap tersedia. **Edit** mengubah nama elemen di seluruh proyek. **Hapus elemen** berdampak ke semua pemakaian. Periksa dulu agenda, Red Flag dan tautannya. |
@@ -58,7 +68,7 @@ Klik kolom atau tekan Tab untuk melihat kegunaan dan contoh isian. Pada dialog p
 
 1. Setelah menambahkan adegan, lihat status **Belum terjadwal**. Ini berarti adegan sudah ada di naskah dan masih memerlukan hari syuting.
 2. Setelah meninjau Breakdown, Elemen dan Kalender, pilih strip terakhir hari itu di Papan dan klik **Tutup hari**. Untuk membagi beberapa hari berdasarkan kapasitas, buka **Lainnya → Bagi hari otomatis** atau **Laporan → Jadwalkan adegan**. Isi tanggal pertama dan target jam serta menit syuting per hari. Untuk enam jam isi 6 jam dan 0 menit. Waktu persiapan dan pindah tempat bisa membuat hari kerja lebih panjang.
-3. Biarkan opsi susun ulang kosong agar batas hari yang sudah ada tetap dipakai. Pilih **Tinjau jadwal**, periksa jam mulai dan selesai, lalu pilih **Terapkan ke draf**. Buka **DOOD** untuk memeriksa pemain. Klik **Simpan** di bagian atas.
+3. Biarkan opsi susun ulang kosong agar batas hari yang sudah ada tetap dipakai. Pilih **Tinjau jadwal**, periksa jam mulai dan selesai, lalu pilih **Terapkan ke draf**. Buka **DOOD** untuk memeriksa pemain. Pastikan statusnya **Tersimpan lokal**.
 4. Buka **Laporan** dan pilih **Jadwal ringkas**. Kosongkan kedua tanggal untuk melihat semua hari. Periksa setiap baris. Jika ada adegan yang belum terjadwal, masukkan dulu ke hari yang sesuai agar ikut muncul di laporan.
 5. Pilih **Cetak / PDF → Unduh PDF**. Lihat berkas di folder unduhan. Di browser, gunakan **Pengaturan cetak** jika ingin memilih printer. PDF adalah salinan untuk dibaca. Simpan cadangan JSON secara terpisah bila perlu melanjutkan pekerjaan di perangkat lain.
 
@@ -110,7 +120,7 @@ Buka ikon buku **Panduan**. Gunakan pencarian fitur atau pilih bab. Klik **Ikuti
 4. **Kalender** — Pilih tanggal, lalu **Hari kerja** untuk meninjau tanggal mulai dan hari libur. Gunakan **Agenda** untuk kegiatan seperti fitting.
 5. **Papan** — Pilih strip, lalu **Pindah**. Pilih strip terakhir untuk setiap hari dan klik **Tutup hari**. Tinjau sebelum menerapkan. Pilih **Lainnya → Bagi hari otomatis** bila diperlukan.
 6. **DOOD** — Periksa hari kerja pemain. Klik kode kerja untuk melihat adegan terkait. X menunjukkan ketidaktersediaan. Periksa kendala di Papan.
-7. **Laporan** — Pilih jenis, tanggal dan unit. Periksa pratinjau, lalu pilih **Excel**, **CSV** atau **Cetak / PDF → Unduh PDF**. Pilih **Simpan**. Buka menu proyek untuk menyimpan cadangan JSON.
+7. **Laporan** — Pilih jenis, tanggal dan unit. Periksa pratinjau, lalu pilih **Excel**, **CSV** atau **Cetak / PDF → Unduh PDF**. Periksa status **Tersimpan lokal**. Buka menu proyek untuk menyimpan cadangan JSON.
 
 ![Papan jadwal dan breakdown yang terhubung](penjadwalan/papan.png)
 

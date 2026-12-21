@@ -55,7 +55,7 @@ const tools: Record<string, [typeof Rows, string, string?]> = {
   'Cadangkan proyek': [DownloadSimple, 'Proyek', 'Unduh salinan JSON'],
   'Alur adegan': [ListChecks, 'HongScript'],
   'Panduan penjadwalan': [BookOpen, 'HongScript', 'Petunjuk dari naskah sampai ekspor'],
-  'Simpan dan tutup': [SignOut, 'Proyek', 'Kembali ke halaman awal'],
+  'Tutup proyek': [SignOut, 'Proyek', 'Kembali ke halaman awal'],
   'Cari perintah atau scene': [MagnifyingGlass, 'Pencarian'],
   'Aksi strip': [Wrench, 'Papan'],
   'Pindahkan strip': [ArrowRight, 'Papan', 'Pilih hari atau posisi tujuan'],
@@ -116,7 +116,7 @@ const explanations: Record<string, string> = {
     'Masuk ke akun untuk menyimpan cadangan daring atau membuka salinannya di perangkat lain.',
   'Cadangkan proyek':
     'Unduh berkas JSON agar proyek bisa diedit kembali. Simpan secara pribadi karena catatan dan foto ikut disalin.',
-  'Simpan dan tutup': 'Periksa status simpan, lalu tutup proyek dan kembali ke beranda.',
+  'Tutup proyek': 'Kembali ke beranda setelah perubahan tersimpan otomatis.',
   'Pindahkan strip':
     'Pilih hari atau posisi baru untuk baris yang dipilih. Tinjau perubahan sebelum menerapkan.',
   Subpapan: 'Pisahkan jadwal per tim atau blok syuting agar masing-masing bisa diatur sendiri.',
@@ -142,7 +142,7 @@ const project = [
   [
     ...(served ? ['Penyimpanan dan akun', 'Ruang kerja'] : ['Penyimpanan']),
     'Cadangkan proyek',
-    'Simpan dan tutup',
+    'Tutup proyek',
   ],
 ];
 const strip = [

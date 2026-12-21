@@ -137,7 +137,7 @@ async function check(browser, width, examples) {
       await nav('DOOD');
       await page.locator('.hs-matrix').waitFor();
       assert.match(await page.locator('.hs-matrix').innerText(), /Nara/);
-      await tap('Simpan');
+      await page.locator('.hp-state[data-state="Tersimpan lokal"]').waitFor({ state: 'attached' });
       await ask('unduh PDF hari kerja');
       await tap('Buka Laporan', modal);
       await page.locator('.hs-preview').waitFor();

@@ -1526,8 +1526,10 @@ test('Koreksi agenda, tanggal dan Red Flag tanpa data ganda, termasuk entri lawa
   const events = board(q).main.calendar.events;
   addEvent(q, 'meeting', '2027-01-01', '2027-01-02', ids, 'Awal');
   const id = events[0].id;
+  events[0].divisions = ['Kamera'];
   addEvent(q, 'fitting', '2027-02-01', '2027-02-01', ids, 'Ubah', '#123456', { index: 0 });
   assert.equal(events[0].id, id);
+  assert.deepEqual(events[0].divisions, ['Kamera']);
   assert.equal(events[0].startDate, '20270201');
   delete events[0].id;
   assert.throws(() =>

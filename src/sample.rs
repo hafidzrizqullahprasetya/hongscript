@@ -105,8 +105,8 @@ pub fn empty_schedule(name: &str) -> Schedule {
             name: "Default Stripboard".into(),
             description: String::new(),
             segments: vec![
-                Segment { id: new_id(), name: "Utama".into(), kind: "normal".into(), strips: vec![], calendar: cal.clone() },
-                Segment { id: new_id(), name: "Cadangan".into(), kind: "boneyard".into(), strips: vec![], calendar: cal },
+                Segment { id: new_id(), name: "Utama".into(), kind: "normal".into(), strips: vec![], calendar: cal.clone(), ..Default::default() },
+                Segment { id: new_id(), name: "Cadangan".into(), kind: "boneyard".into(), strips: vec![], calendar: cal, ..Default::default() },
             ],
         },
     );
@@ -266,8 +266,8 @@ pub fn hongfilms_demo() -> Schedule {
             name: "Urutan Scene".into(),
             description: String::new(),
             segments: vec![
-                Segment { id: new_id(), name: "Utama".into(), kind: "normal".into(), strips: all_ids.iter().map(|i| Strip::breakdown(i)).collect(), calendar: cal.clone() },
-                Segment { id: new_id(), name: "Cadangan".into(), kind: "boneyard".into(), strips: vec![], calendar: cal },
+                Segment { id: new_id(), name: "Utama".into(), kind: "normal".into(), strips: all_ids.iter().map(|i| Strip::breakdown(i)).collect(), calendar: cal.clone(), ..Default::default() },
+                Segment { id: new_id(), name: "Cadangan".into(), kind: "boneyard".into(), strips: vec![], calendar: cal, ..Default::default() },
             ],
         },
     );
@@ -489,7 +489,7 @@ pub fn zona_merah() -> Schedule {
     cal.prod_start = "20261026".into();
     cal.days_off = DEFAULT_DAYS_OFF;
     cal.special_days.insert("20261030".into(), "travel".into());
-    let ev = |kind: &str, from: &str, to: &str, note: &str, els: Vec<String>| Event { id: new_id(), start_date: from.into(), end_date: to.into(), note: note.into(), kind: kind.into(), event_name: String::new(), color: String::new(), elements: els };
+    let ev = |kind: &str, from: &str, to: &str, note: &str, els: Vec<String>| Event { id: new_id(), start_date: from.into(), end_date: to.into(), note: note.into(), kind: kind.into(), event_name: String::new(), color: String::new(), elements: els, divisions: None };
     cal.events = vec![
         ev("fitting", "20261021", "20261021", "Fitting kostum & tes prostetik Ning Narok", vec![cast_ids[0].clone(), cast_ids[4].clone()]),
         ev("rehearsal", "20261022", "20261022", "Reading naskah Ep 4-5 bersama sutradara", cast_ids[..5].to_vec()),
@@ -527,8 +527,8 @@ pub fn zona_merah() -> Schedule {
             name: "Urutan Naskah".into(),
             description: "Semua scene menurut urutan naskah, tanpa hari syuting.".into(),
             segments: vec![
-                Segment { id: new_id(), name: "Utama".into(), kind: "normal".into(), strips: script_order.iter().map(|i| Strip::breakdown(i)).collect(), calendar: cal.clone() },
-                Segment { id: new_id(), name: "Cadangan".into(), kind: "boneyard".into(), strips: vec![], calendar: cal },
+                Segment { id: new_id(), name: "Utama".into(), kind: "normal".into(), strips: script_order.iter().map(|i| Strip::breakdown(i)).collect(), calendar: cal.clone(), ..Default::default() },
+                Segment { id: new_id(), name: "Cadangan".into(), kind: "boneyard".into(), strips: vec![], calendar: cal, ..Default::default() },
             ],
         },
     );

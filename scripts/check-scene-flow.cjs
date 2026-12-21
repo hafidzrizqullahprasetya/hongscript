@@ -65,7 +65,7 @@ async function check(browser, width) {
     await shot('flowDood');
     await click('Buka DOOD', popup);
     await page.locator('.hs-matrix').waitFor();
-    assert.equal(await button('Simpan').isDisabled(), true);
+    assert.equal(await button('Simpan').count(), 0);
     await open();
     await click('Buka Kendala jadwal', popup);
     await popup.getByText(/H4 .*ADI/).waitFor();

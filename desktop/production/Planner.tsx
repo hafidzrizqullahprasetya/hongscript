@@ -8,7 +8,6 @@ import {
   Hash,
   FilmSlate,
   CalendarBlank,
-  FloppyDisk,
   ArrowCounterClockwise,
   ArrowClockwise,
   CaretDown,
@@ -104,7 +103,7 @@ type Props = {
   apply: (doc: Doc, note?: string) => void;
   dirty: boolean;
   busy: boolean;
-  store: () => void;
+  storageStatus: string;
   leave: () => void;
   undo: () => void;
   redo: () => void;
@@ -146,7 +145,7 @@ const widths = [
   '68px',
 ];
 export function Planner(props: Props) {
-  const { v, s, pick, open, store, leave, dirty, canUndo, canRedo, undo, redo, busy } = props;
+  const { v, s, pick, open, storageStatus, leave, dirty, canUndo, canRedo, undo, redo, busy } = props;
   const p = v.source,
     pr = prod(p),
     calendar = days(p),
@@ -1063,7 +1062,7 @@ export function Planner(props: Props) {
           const row = sheet(q, action.sid);
           row.estHours = Math.floor(action.value / 60);
           row.estMinutes = action.value % 60;
-        }, 'Durasi diubah di draf. Periksa jadwal lalu klik Simpan.');
+        }, 'Durasi diubah. Periksa kembali jadwal.');
         return;
       case 'page':
         if (action.sid) {
@@ -1105,7 +1104,7 @@ export function Planner(props: Props) {
           HongScript
         </div>
         <button
-          aria-description="Buka daftar proyek di perangkat, cadangan dan contoh. Simpan draf sebelum berganti proyek."
+          aria-description="Buka daftar proyek di perangkat, cadangan dan contoh. Perubahan tersimpan otomatis."
           className="hp-project"
           onClick={() => request('Proyek lokal')}
           aria-label="Buka proyek"
@@ -1129,15 +1128,13 @@ export function Planner(props: Props) {
         {pr.example && <small className="hp-sample">Contoh</small>}
         <span className="hs-grow" />
         <HongAgent screen={page} p={p} sid={s.id} run={runAgent} busy={busy} />
-        <small className="hp-state" data-unsaved={dirty}>
-          Draf {pr.revision} ·{' '}
-          {v.key === 'volatile' ? 'Sementara' : dirty ? 'Belum disimpan' : 'Tersimpan lokal'}
+        <small className="hp-state" role="status" data-unsaved={dirty} data-state={storageStatus}>
+          <span>Draf {pr.revision} · </span>{storageStatus}
         </small>
         <button
           aria-description={
             'Batalkan perubahan draf terakhir dengan ' + mod + '+Z. Aktif setelah ada perubahan.'
           }
-
           aria-label="Urungkan"
           disabled={!canUndo}
           onClick={undo}
@@ -1155,25 +1152,7 @@ export function Planner(props: Props) {
           <ArrowClockwise />
         </button>
         <button
-          aria-description={
-            dirty
-              ? 'Simpan perubahan di perangkat dengan ' +
-                mod +
-                '+S. Untuk memindahkan proyek, unduh cadangan.'
-              : 'Semua perubahan sudah tersimpan. Tombol aktif setelah draf berubah.'
-          }
-          className="hp-save"
-          onClick={store}
-          disabled={!dirty || busy}
-
-          aria-label="Simpan"
-        >
-          <FloppyDisk weight="bold" />
-          <span>Simpan</span>
-        </button>
-        <button
           aria-description="Baca alur lengkap, cari nama fitur atau lanjutkan langkah di proyek ini."
-
           aria-label="Panduan penjadwalan"
           onClick={() => dialog('Panduan penjadwalan')}
         >
@@ -1304,7 +1283,7 @@ export function Planner(props: Props) {
           <button
             aria-description={
               tip === workflow.length - 1 && lesson === chapter.steps.length - 1
-                ? 'Akhiri petunjuk. Simpan draf sebelum menutup proyek.'
+                ? 'Akhiri petunjuk. Perubahan tersimpan otomatis.'
                 : 'Buka langkah berikutnya setelah memeriksa pekerjaan saat ini. Data tetap bisa diedit.'
             }
             onClick={() => advance(1)}
@@ -1747,7 +1726,14 @@ export function Planner(props: Props) {
       </div>
       <div className="hp-status">
         <span className={props.notice ? 'hs-feedback' : undefined} role="status">
-          {props.notice || (marked ? group.length + ' strip dipilih' : activeIds.size + ' adegan')}
+          {props.notice || (marked ? group.length + ' strip dipilih' : (
+            <>
+              <span className="hs-scene-count">{activeIds.size} adegan</span>
+              <span className="hs-mobile-storage">
+                {storageStatus === 'Tersimpan lokal' ? 'Tersimpan' : storageStatus}
+              </span>
+            </>
+          ))}
         </span>
         <span>{calendar.list.length} hari</span>
         <span>{calendar.unscheduled.length} belum terjadwal</span>
@@ -1789,9 +1775,9 @@ export function Planner(props: Props) {
         <button
           aria-description="Kembali ke beranda setelah menyimpan pekerjaan di perangkat."
           className="hs-exit"
-          onClick={() => dialog('Simpan dan tutup')}
+          onClick={() => dialog('Tutup proyek')}
         >
-          Simpan dan tutup
+          Tutup proyek
         </button>
       </div>
       {error && !modal && (
@@ -1996,7 +1982,7 @@ export function Planner(props: Props) {
           {modal === 'Menu proyek' && (
             <>
               <p className="desc">
-                {v.name} · Draf {pr.revision} · {dirty ? 'Belum disimpan' : 'Salinan lokal'}
+                {v.name} · Draf {pr.revision} · {storageStatus}
               </p>
               <button
                 aria-description="Temukan adegan atau perintah dengan mengetik nama, lokasi atau nomor."
@@ -2018,21 +2004,21 @@ export function Planner(props: Props) {
               <ToolMenu request={request} />
             </>
           )}
-          {modal === 'Simpan dan tutup' && (
+          {modal === 'Tutup proyek' && (
             <>
               <p className="desc">
-                Simpan proyek di perangkat ini sebelum kembali ke halaman awal.
+                Draf {pr.revision} · {storageStatus}. Perubahan yang diterapkan tersimpan otomatis di perangkat ini.
               </p>
               <button
-                aria-description="Simpan jika ada perubahan lalu kembali ke beranda."
+                aria-description="Kembali ke beranda setelah penyimpanan selesai."
                 className="solid"
-                disabled={busy}
+                disabled={busy || storageStatus === 'Menyimpan…'}
                 onClick={() => {
                   close();
                   leave();
                 }}
               >
-                {dirty ? 'Simpan dan tutup' : 'Tutup proyek'}
+                {storageStatus === 'Menyimpan…' ? storageStatus : dirty ? 'Unduh salinan' : 'Kembali ke beranda'}
               </button>
             </>
           )}
@@ -2040,7 +2026,7 @@ export function Planner(props: Props) {
             <SceneFlow
               v={v}
               s={s}
-              dirty={dirty}
+              storageStatus={storageStatus}
               issues={issueList.length}
               step={flowStep}
               select={selectFlow}
@@ -2107,9 +2093,9 @@ export function Planner(props: Props) {
                   type="date"
                 />
               </label>
-              {dirty && <p role="alert">Simpan proyek aktif dahulu.</p>}
+              {dirty && <p role="alert">Tunggu hingga proyek aktif tersimpan.</p>}
               <button
-                aria-description="Salin pengaturan ke proyek baru tanpa membawa naskah lama. Simpan draf lebih dahulu."
+                aria-description="Salin pengaturan ke proyek baru tanpa membawa naskah lama."
                 className="solid"
                 disabled={dirty || busy}
               >
@@ -2746,7 +2732,7 @@ export function Planner(props: Props) {
                       ? 'Periksa tanggal, jam dan kendala dalam pratinjau sebelum menerapkan usulan.'
                       : modal === 'Cari dan ganti'
                         ? 'Ganti teks pada adegan terpilih. Isi kolom pencarian hingga ada kecocokan.'
-                        : 'Masukkan perubahan ke draf aktif. Periksa hasilnya sebelum menekan Simpan.'
+                        : 'Masukkan perubahan ke draf aktif. Perubahan tersimpan otomatis setelah diterapkan.'
                 }
                 disabled={
                   modal === 'Cari dan ganti' &&

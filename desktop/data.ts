@@ -137,7 +137,7 @@ export async function load(key?: string, recovery?: string): Promise<View> {
   remember('last', project.key);
   return hydrate(project, project.source);
 }
-export async function save(v: View, draft: boolean) {
-  if (native) await invoke('store', { key: v.key, source: v.source, draft });
-  else await writeProject(v.key, v.source, draft);
+export async function save(v: View) {
+  if (native) await invoke('store', { key: v.key, source: v.source });
+  else await writeProject(v.key, v.source);
 }

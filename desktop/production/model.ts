@@ -37,6 +37,7 @@ export type Calendar = {
     startDate: string;
     endDate: string;
     elements: string[];
+    divisions?: string[];
     note: string;
     color?: string;
   }[];

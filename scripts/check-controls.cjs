@@ -325,7 +325,7 @@ async function check(browser, width) {
       'Kelola papan',
       ...(hasAccount ? ['Ruang kerja'] : []),
       'Cadangkan proyek',
-      'Simpan dan tutup',
+      'Tutup proyek',
     ]) {
       await click('Menu proyek');
       if (action === 'Kelola papan') {

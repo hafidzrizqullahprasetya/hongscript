@@ -346,9 +346,7 @@ export function HongAgent({
                         <button
                           aria-description={
                             p
-                              ? result.save
-                                ? 'Terapkan hasil yang sudah diperiksa lalu simpan perubahan proyek.'
-                                : 'Masukkan usulan ke draf. Gunakan Urungkan jika ingin membatalkannya.'
+                              ? 'Terapkan usulan ke draf. Proyek tersimpan otomatis. Gunakan Urungkan untuk membatalkan.'
                               : 'Simpan usulan ini sebagai proyek baru dan buka papannya.'
                           }
                           disabled={busy || p !== result.original}
@@ -359,9 +357,7 @@ export function HongAgent({
                           }}
                         >
                           {p
-                            ? result.save
-                              ? 'Terapkan dan simpan'
-                              : 'Terapkan ke draf'
+                            ? 'Terapkan ke draf'
                             : 'Simpan dan buka proyek'}{' '}
                           <ArrowRight />
                         </button>

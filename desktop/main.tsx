@@ -92,7 +92,8 @@ function App() {
     [info, notify] = useState('');
   const [history, undoStack] = useState<View[]>([]),
     [redo, redoStack] = useState<View[]>([]);
-  const [base, baseline] = useState<View>();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [projectSearch, setProjectSearch] = useState('');
   const [trash, setTrash] = useState<Copy[]>([]);
   const [removing, confirmRemove] = useState('');
@@ -112,9 +113,11 @@ function App() {
     }
   }, []);
   const saved = useRef(Promise.resolve());
-  const pendingDraft = useRef<string | null>(null);
+  const writeId = useRef(0);
   const s = v?.scenes.find((sh) => sh.id === id) ?? v?.scenes[0];
-  const dirty = v !== base;
+  const dirty = saving || !!saveError;
+  const storageStatus = v?.key === 'volatile' ? 'Sementara'
+    : saveError ? 'Gagal tersimpan' : saving ? 'Menyimpan…' : 'Tersimpan lokal';
   const [seed, setSeed] = useState<Fill>();
   function prepare(fill: Fill) {
     setSeed(fill);
@@ -138,7 +141,9 @@ function App() {
     remember('recent-project', view.key);
     notify('');
     setView(view);
-    baseline(view);
+    writeId.current++;
+    setSaving(false);
+    setSaveError('');
     undoStack([]);
     redoStack([]);
     if (view.scenes.length) go(preferred(view));
@@ -229,6 +234,7 @@ function App() {
     select(target?.id || '');
 
     setView(next);
+    autosave(next);
     close();
   }
   function revert(forward: boolean) {
@@ -251,51 +257,60 @@ function App() {
     select(target?.id || '');
 
     setView(next);
+    autosave(next);
     notify(forward ? 'Perubahan diterapkan kembali.' : 'Perubahan terakhir diurungkan.');
   }
-  // Serialize draft and explicit writes. An older draft must never win over Save.
-  function persist(view: View, draft: boolean) {
-    const result = saved.current.then(() => save(view, draft));
+  // Queue immutable snapshots in edit order, including undo and redo. Only the newest
+  // completion may report the state of the active project.
+  function persist(view: View) {
+    const result = saved.current.then(() => save(view));
     saved.current = result.catch(() => {});
     return result;
   }
+  function autosave(view: View) {
+    const seq = ++writeId.current;
+    if (view.key === 'volatile') {
+      setSaveError('Penyimpanan browser terkunci. Unduh salinan sebelum keluar.');
+      return;
+    }
+    setSaving(true);
+    setSaveError('');
+    void persist(view).then(
+      () => {
+        if (seq === writeId.current) setSaving(false);
+      },
+      (e) => {
+        if (seq !== writeId.current) return;
+        setSaving(false);
+        const reason = errors(e);
+        setSaveError(
+          /Tidak terpetakan|Nilai berubah|Jumlah baris berubah/.test(reason)
+            ? 'Ada data yang belum bisa disimpan utuh. Unduh salinan sebelum keluar.'
+            : 'Perubahan masih terbuka. ' + reason.slice(0, 155),
+        );
+      },
+    );
+  }
   useEffect(() => {
-    if (!v || v.key === 'volatile' || (!dirty && pendingDraft.current !== v.key)) return;
-    pendingDraft.current = dirty ? v.key : null;
-    persist(v, true).catch((e) => warn('Draf gagal disimpan. ' + errors(e)));
-  }, [v, dirty]);
+    if (!dirty) return;
+    function protect(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', protect);
+    return () => window.removeEventListener('beforeunload', protect);
+  }, [dirty]);
   function leave() {
-    if (!v || busy) return;
-    if (v.key === 'volatile' && dirty) {
+    if (!v || busy || saving) return;
+    if (saveError) {
       open('Cadangkan proyek');
       return;
     }
     void run(async () => {
-      if (dirty) await persist(v, false);
-      pendingDraft.current = null;
       remember(native ? 'last' : 'last-web', '');
       setView(undefined);
-      baseline(undefined);
-
       close();
       setCopies(await list());
-    });
-  }
-  function store() {
-    if (!v || !dirty) return;
-    if (v.key === 'volatile') {
-      open('Cadangkan proyek');
-      return;
-    }
-    void run(async () => {
-      try {
-        await persist(v, false);
-      } catch (e) {
-        throw Error('Gagal menyimpan. Perubahan masih terbuka. ' + errors(e));
-      }
-      pendingDraft.current = null;
-      baseline(v);
-      notify(native ? 'Salinan tersimpan di perangkat.' : 'Perubahan tersimpan di browser ini.');
     });
   }
   useEffect(() => {
@@ -309,7 +324,7 @@ function App() {
       }
       if (key === 's') {
         e.preventDefault();
-        store();
+        if (saveError) autosave(v);
       }
       if (
         key === 'z' &&
@@ -329,7 +344,7 @@ function App() {
       return;
     }
     if (command === 'Proyek baru' && dirty) {
-      notify('Simpan perubahan dahulu.');
+      notify('Tunggu hingga proyek tersimpan sebelum beralih.');
       return;
     }
     open(command);
@@ -377,7 +392,7 @@ function App() {
     c.name.toLowerCase().includes(projectSearch.trim().toLowerCase()),
   );
   const anyChanges = v && dirty && (
-    <p className="alert">Simpan perubahan sebelum berganti proyek.</p>
+    <p className="alert">Tunggu hingga proyek tersimpan sebelum beralih.</p>
   );
   async function inspect(file: File) {
     const text = await file.text();
@@ -410,7 +425,7 @@ function App() {
           apply={(fn) =>
             run(async () => {
               const next = reflect(v, update(v.source, fn));
-              await persist(next, false);
+              await persist(next);
               activate(next, true);
               notify('Adegan hasil impor tersimpan.');
             })
@@ -577,7 +592,7 @@ function App() {
                       ))}
                     {c.draft && (
                       <button
-                        aria-description="Buka perubahan terakhir yang belum sempat disimpan. Periksa dahulu sebelum menyimpan."
+                        aria-description="Buka draf pemulihan sebagai salinan terpisah agar proyek saat ini tetap utuh."
                         onClick={() => run(async () => activate(await load(c.key, 'draft')))}
                       >
                         Pulihkan draf
@@ -632,7 +647,7 @@ function App() {
       {dialog === 'Pemulihan' && v && (
         <>
           <p className="desc">
-            Ada draf lokal yang belum disimpan. Pemulihan membuat salinan terpisah.
+            Ada draf pemulihan dari versi sebelumnya. Pulihkan sebagai salinan terpisah, atau pilih Nanti untuk tetap memakai proyek ini. Draf tetap ada di Buka proyek.
           </p>
           <div className="actions">
             <button
@@ -734,7 +749,7 @@ function App() {
               const next = reflect(v, doc);
               if (!s) {
                 void run(async () => {
-                  await persist(next, false);
+                  await persist(next);
                   activate(next, true);
                   notify('Adegan tersimpan di Belum terjadwal.');
                 });
@@ -750,47 +765,49 @@ function App() {
           }}
         />
       )}
+      {v && dialog === 'Cadangkan proyek' && (
+        <>
+          <p className="desc">
+            Cadangan menyertakan foto dan catatan pribadi. Simpan berkas ini di tempat yang
+            aman.
+          </p>
+          <button
+            aria-description="Simpan seluruh proyek sebagai berkas pribadi yang bisa dibuka kembali melalui Buka proyek."
+            className="solid next"
+            onClick={() =>
+              run(async () => {
+                if (native) {
+                  const dest = saveError
+                    ? await invoke<string>('recovery_json', { source: v.source })
+                    : await invoke<string>('export', {
+                      key: v.key,
+                      source: v.source,
+                      scene: s?.id || '',
+                      format: 'json',
+                    });
+                  notify('Diekspor ke ' + dest);
+                } else {
+                  const a = document.createElement('a');
+                  a.download = 'HongScript-draf-' + prod(v.source).revision + '.json';
+                  a.href = URL.createObjectURL(
+                    new Blob([JSON.stringify(v.source)], { type: 'application/json' }),
+                  );
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 2500);
+                }
+                close();
+              })
+            }
+          >
+            Unduh cadangan JSON
+          </button>
+        </>
+      )}
       {v && s && (
         <>
           {dialog === 'Edit scene' && <SceneEdit p={v.source} id={id} change={change} />}
           {dialog === 'Pecah scene' && <Split p={v.source} id={id} change={change} />}
           {dialog === 'Pemakaian elemen' && <Details p={v.source} id={id} change={change} />}
-          {dialog === 'Cadangkan proyek' && (
-            <>
-              <p className="desc">
-                Cadangan menyertakan foto dan catatan pribadi. Simpan berkas ini di tempat yang
-                aman.
-              </p>
-              <button
-                aria-description="Simpan seluruh proyek sebagai berkas pribadi yang bisa dibuka kembali melalui Buka proyek."
-                className="solid next"
-                onClick={() =>
-                  run(async () => {
-                    if (native) {
-                      const dest = await invoke<string>('export', {
-                        key: v.key,
-                        source: v.source,
-                        scene: s.id,
-                        format: 'json',
-                      });
-                      notify('Diekspor ke ' + dest);
-                    } else {
-                      const a = document.createElement('a');
-                      a.download = 'HongScript-draf-' + prod(v.source).revision + '.json';
-                      a.href = URL.createObjectURL(
-                        new Blob([JSON.stringify(v.source)], { type: 'application/json' }),
-                      );
-                      a.click();
-                      setTimeout(() => URL.revokeObjectURL(a.href), 2500);
-                    }
-                    close();
-                  })
-                }
-              >
-                Unduh cadangan JSON
-              </button>
-            </>
-          )}
           {dialog === 'Element Manager' && <Bank v={v} s={s} change={change} open={open} go={go} />}
           {dialog === 'Ruang kerja' && (
             <AccountMenu
@@ -806,7 +823,7 @@ function App() {
                 if (check.issues.length) throw Error(check.issues[0]);
                 const key = crypto.randomUUID();
                 const copy = reflect({ ...v, key, name: doc.name }, doc);
-                await persist(copy, false);
+                await persist(copy);
                 rememberRevision(key);
                 activate(await load(key));
                 notify('Salinan akun dibuka di perangkat ini.');
@@ -833,20 +850,18 @@ function App() {
       }
       const next = reflect(v, draft.next);
       commit(next);
-      if (!draft.save) {
-        notify('Draf HongFilms AI diterapkan. Pilih Simpan atau Urungkan.');
-      } else if (v.key === 'volatile') {
-        open('Cadangkan proyek');
-      } else {
-        void run(async () => {
-          await persist(next, false);
-          pendingDraft.current = null;
-          baseline(next);
-          notify('Perubahan HongFilms AI tersimpan di perangkat ini.');
-        });
-      }
+      notify('Usulan HongFilms AI diterapkan. Gunakan Urungkan untuk membatalkan.');
     },
   };
+  const saveWarning = v && saveError && !dialog && (
+    <div role="alert" className="hs-save-warning">
+      <span><b>Belum tersimpan.</b> {saveError}</span>
+      {v.key !== 'volatile' && (
+        <button aria-description="Coba tulis kembali perubahan terbaru ke perangkat ini." onClick={() => autosave(v)}>Coba lagi</button>
+      )}
+      <button aria-description="Unduh proyek yang masih terbuka sebagai salinan JSON pribadi." onClick={() => open('Cadangkan proyek')}>Unduh salinan</button>
+    </div>
+  );
   if (!v || !s)
     return (
       <AgentAccess.Provider value={agent}>
@@ -861,8 +876,10 @@ function App() {
           library={() => void run(library)}
           start={(key) => void run(async () => activate(await load(key)))}
           leave={leave}
+          storageStatus={storageStatus}
         />
         {popup}
+        {saveWarning}
         {!dialog && error && (
           <button
             aria-description="Tutup pesan ini setelah membaca penyebabnya. Perubahan yang gagal belum diterapkan."
@@ -884,7 +901,7 @@ function App() {
         s={s}
         dirty={dirty}
         busy={busy}
-        store={store}
+        storageStatus={storageStatus}
         leave={leave}
         canUndo={!!history.length}
         canRedo={!!redo.length}
@@ -911,6 +928,7 @@ function App() {
         }}
       />
       {popup}
+      {saveWarning}
       {!dialog && error && (
         <button
           aria-description="Tutup pesan ini setelah membaca penyebabnya. Perubahan yang gagal belum diterapkan."

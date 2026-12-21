@@ -193,7 +193,7 @@ export function AccountMenu({
           <p className="account-lead">
             Cadangkan jadwal di akun HongScript untuk membukanya di perangkat lain.
           </p>
-          {dirty && <p role="alert">Simpan perubahan di perangkat sebelum masuk.</p>}
+          {dirty && <p role="alert">Tunggu hingga proyek tersimpan sebelum masuk.</p>}
           {account?.providers.length ? (
             account.providers.map((provider) => (
               <button
@@ -242,7 +242,7 @@ export function AccountMenu({
               <small>{account?.email}</small>
             </div>
             <button
-              aria-description="Akhiri sesi akun di perangkat ini. Simpan perubahan lokal terlebih dahulu."
+              aria-description="Akhiri sesi akun di perangkat ini. Tunggu hingga perubahan tersimpan di perangkat."
               aria-label="Keluar"
               title="Keluar"
               disabled={!!pending || dirty}
@@ -303,7 +303,7 @@ export function AccountMenu({
               Muat ulang
             </button>
           </div>
-          {dirty && <p>Simpan perubahan lokal sebelum membuka proyek lain atau keluar.</p>}
+          {dirty && <p>Tunggu hingga perubahan tersimpan sebelum membuka proyek lain atau keluar.</p>}
           {!projects && !error && <small>Memuat proyek…</small>}
           {projects?.length === 0 && <p>Belum ada cadangan di akun ini.</p>}
           {projects?.map((row) => (

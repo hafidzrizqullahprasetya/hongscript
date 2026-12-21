@@ -376,7 +376,7 @@ export function assist(input: string, p?: Doc, sid?: string, screen?: Screen): R
   }
   const rows = sheets(p);
   if (tag === 'project')
-    return { text: 'Simpan dan tutup proyek ini. Pilih Buat proyek di beranda.' };
+    return { text: 'Tunggu status Tersimpan lokal, lalu tutup proyek ini. Pilih Buat proyek di beranda.' };
   if (tag === 'scene') return fillScene(raw, p, no);
   if (!rows.length)
     return {

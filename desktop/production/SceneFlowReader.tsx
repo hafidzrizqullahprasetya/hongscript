@@ -18,7 +18,7 @@ type Props = {
   v: View;
   s: Scene;
   issues: number;
-  dirty: boolean;
+  storageStatus: string;
   step: number;
   select: (step: number) => void;
   launch: (destination: Destination) => void;
@@ -26,7 +26,7 @@ type Props = {
 };
 
 // Show observations, never infer that a department has approved a scene.
-function sceneStatus({ v, s, issues, dirty }: Props, stage: StageId) {
+function sceneStatus({ v, s, issues, storageStatus }: Props, stage: StageId) {
   const p = v.source,
     data = prod(p),
     item = sheet(p, s.id);
@@ -207,12 +207,7 @@ function sceneStatus({ v, s, issues, dirty }: Props, stage: StageId) {
       return [position, totals + ' · ' + issues + ' kendala pada papan aktif'];
     case 'save':
       return [
-        'Draf ' +
-          data.revision +
-          ' · ' +
-          (dirty
-            ? 'Ada perubahan yang belum disimpan.'
-            : 'Tidak ada perubahan yang menunggu disimpan.'),
+        'Draf ' + data.revision + ' · ' + storageStatus,
         totals + ' · ' + issues + ' kendala pada papan aktif',
       ];
   }

@@ -36,6 +36,7 @@ type HomeProps = {
   open: (name: string) => void;
   library: () => void;
   start: (key: string) => void;
+  storageStatus: string;
   leave: () => void;
 };
 
@@ -86,6 +87,7 @@ export function Home({
   open,
   library,
   start,
+  storageStatus,
   leave,
   prepare,
 }: HomeProps) {
@@ -134,14 +136,15 @@ export function Home({
               HongScript
             </div>
             {agent}
+            <small role="status">{storageStatus}</small>
             <button
-              aria-description="Simpan proyek di perangkat ini lalu kembali ke beranda."
+              aria-description="Kembali ke beranda setelah proyek tersimpan otomatis."
               className="hs-back"
               onClick={leave}
-              disabled={busy}
+              disabled={busy || storageStatus === 'Menyimpan…'}
             >
               <ArrowLeft />
-              Simpan dan tutup
+              Tutup proyek
             </button>
           </div>
         </header>

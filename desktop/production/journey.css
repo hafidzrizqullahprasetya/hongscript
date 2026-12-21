@@ -1141,3 +1141,59 @@
     display: none;
   }
 }
+
+/* Keep the local save result visible even when a second board is active. */
+@media screen {
+  .hp-app .hp-top .hp-state[data-state] {
+    display: inline-block;
+    flex: none;
+    font-size: 12px;
+    color: #e0e1e7;
+    margin-inline: 4px;
+  }
+  .hp-top .hp-state[data-state="Gagal tersimpan"]::before,
+  .hp-top .hp-state[data-state="Sementara"]::before {
+    background: #ff8e97;
+  }
+  .hs-save-warning {
+    position: fixed;
+    z-index: 200;
+    bottom: 46px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: min(680px, calc(100% - 24px));
+    padding: 12px 16px;
+    color: #681321;
+    background: #fff5f5;
+    border: 1px solid #ec9da7;
+    border-radius: 12px;
+    box-shadow: 0 5px 30px #16182126;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .hs-save-warning span {
+    flex: 1 1 280px;
+  }
+  .hs-save-warning button {
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: white;
+    color: #91142a;
+    border: 1px solid #dfacb2;
+    font-weight: 600;
+  }
+}
+@media screen and (max-width: 1200px) {
+  .hp-app .hp-top .hp-state[data-state] > span { display: none; }
+}
+.hs-mobile-storage { display: none; }
+@media screen and (max-width: 700px) {
+  .hp-app .hp-top .hp-state[data-state],
+  .hp-status .hs-scene-count { display: none; }
+  .hp-status .hs-mobile-storage { display: inline; }
+}

@@ -93,7 +93,7 @@ export const sceneFlow = [
     example:
       'Di 29B, pilih prostetik mayit → jumlah 1 → 180 menit → NING NAROK → Makeup FX. Untuk blocking 17.00, rias harus mulai paling lambat 14.00. Durasi persiapan pada penampilan pertama membantu mengecek kecukupan waktu. Jam panggilan tidak otomatis maju.',
     check:
-      'Buka kembali elemennya dan cek pemakai. Pakai panah Adegan berikutnya untuk mengulangi dua langkah awal pada setiap nomor, lalu Simpan.',
+      'Buka kembali elemennya dan cek pemakai. Pakai panah Adegan berikutnya untuk mengulangi dua langkah awal pada setiap nomor. Perubahan tersimpan otomatis.',
   },
   {
     id: 'identity',
@@ -231,7 +231,7 @@ export const sceneFlow = [
       ],
       [
         'Batal atau Terapkan ke draf',
-        'Batalkan jika ada masalah. Ubah tanggal batas di Kalender hanya setelah mendapat konfirmasi baru. Bila jadwal sudah masuk akal, terapkan, periksa kedua hari lagi lalu Simpan. Urungkan tersedia untuk mengoreksi draf.',
+        'Batalkan jika ada masalah. Ubah tanggal batas di Kalender hanya setelah mendapat konfirmasi baru. Bila jadwal sudah masuk akal, terapkan, periksa kedua hari lagi dan tunggu status Tersimpan lokal. Urungkan tersedia untuk mengoreksi draf.',
         'Kalender',
       ],
     ],
@@ -331,13 +331,13 @@ export const sceneFlow = [
   },
   {
     id: 'save',
-    title: 'Simpan dan ekspor',
+    title: 'Cek salinan dan ekspor',
     scope: 'Proyek · Setiap versi',
-    task: 'Simpan proyek yang bisa diedit dan periksa berkas yang akan dibagikan.',
+    task: 'Periksa salinan lokal dan periksa berkas yang akan dibagikan.',
     steps: [
       [
-        'Simpan → periksa status',
-        'Klik Simpan atau Cmd/Ctrl + S. Tunggu konfirmasi. Sebelum membagikan, cocokkan judul, versi draf, zona waktu, tanggal, adegan pertama dan terakhir, serta pastikan isian bebas aman dibaca penerima.',
+        'Periksa status Tersimpan lokal',
+        'Setiap perubahan yang diterapkan tersimpan otomatis di perangkat. Jika gagal, pilih Coba lagi atau Unduh salinan sebelum keluar. Sebelum membagikan, cocokkan judul, versi draf, zona waktu, tanggal, adegan pertama dan terakhir, serta pastikan isian bebas aman dibaca penerima.',
       ],
       [
         'Laporan → Cetak / PDF, Excel atau CSV',

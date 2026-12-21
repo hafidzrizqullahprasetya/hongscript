@@ -214,27 +214,11 @@ fn work(source: Schedule) -> Result<Value> {
     Ok(json!({"work":work,"labels":dood.day_labels}))
 }
 #[tauri::command]
-fn store(app: AppHandle, key: String, source: Value, draft: bool) -> Result<()> {
+fn store(app: AppHandle, key: String, source: Value) -> Result<()> {
     let p = path(&app, &key)?;
     let s = validated(&app, &key, source)?;
-    if draft {
-        let data = project::encode(&s).map_err(err)?;
-        if data == project::encode(&project::load_project(&p)?).map_err(err)? {
-            let draft = project::companion(&p, "draft");
-            if draft.is_file() {
-                fs::remove_file(draft).map_err(err)?;
-            }
-        } else {
-            project::sidecar(&p, "draft", &data, &s.id).map_err(err)?;
-        }
-    } else {
-        project::save(&p, &s, false).map_err(err)?;
-        let temp = project::companion(&p, "draft");
-        if temp.is_file() {
-            fs::remove_file(temp).map_err(err)?;
-        }
-    }
-    Ok(())
+    // Leave legacy .draft files intact when the user postpones recovery.
+    project::save(&p, &s, false).map_err(err)
 }
 fn export_dir(app: &AppHandle) -> Result<PathBuf> {
     #[cfg(target_os = "ios")]
@@ -243,6 +227,15 @@ fn export_dir(app: &AppHandle) -> Result<PathBuf> {
     let root = app.path().download_dir().map_err(err)?;
     fs::create_dir_all(&root).map_err(err)?;
     Ok(root)
+}
+// Preserve the in-memory document even if the strict project round trip rejected
+// an unfamiliar field. This never replaces a project or relaxes import checks.
+#[tauri::command]
+fn recovery_json(app: AppHandle, source: Value) -> Result<String> {
+    let dest = export_dir(&app)?.join(format!("HongScript-pemulihan-{}.json", new_id()));
+    project::publish(&dest, &serde_json::to_vec_pretty(&source).map_err(err)?, true)
+        .map_err(err)?;
+    Ok(dest.display().to_string())
 }
 #[tauri::command]
 fn export(
@@ -363,6 +356,7 @@ pub fn run() {
             duplicate,
             open,
             store,
+            recovery_json,
             export,
             work,
             download,

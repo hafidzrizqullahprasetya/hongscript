@@ -17,7 +17,7 @@ Di HongScript web dan antarmuka Tauri, pilih **Buat proyek**, **Buka proyek** at
 - Masukkan 45 menit perjalanan dan 15 menit persiapan. Batas jemput menjadi 12.00. Batalkan untuk kembali tanpa mengubah jadwal.
 - Di **Papan jadwal**, tinjau perpindahan 29B ke akhir Hari 4. Periksa adegan yang maju, pemain yang tetap dibutuhkan, kendala lama dan perjalanan Jumat. Jam 00.45 jatuh pada 30 Oktober meskipun masih dalam Hari 4. Batalkan simulasi.
 - Ulangi perbaikan panggilan. Konfirmasi kesiapan tim lebih awal hanya jika sudah diperiksa. Simpan ke draf. **Urungkan** dan **Ulangi** berlaku untuk perubahan draf.
-- Tetapkan revisi Hari 3 sesudah kendala pemblokir selesai. Penetapan mencakup semua unit di hari itu. Nomor revisi mengikuti urutan draf proyek. Tekan **Simpan** untuk menulis proyek beserta arsip terbaru.
+- Tetapkan revisi Hari 3 sesudah kendala pemblokir selesai. Penetapan mencakup semua unit di hari itu. Nomor revisi mengikuti urutan draf proyek. Proyek beserta arsip terbaru tersimpan otomatis di perangkat.
 
 ## Memeriksa penerima
 

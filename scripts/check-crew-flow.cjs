@@ -106,8 +106,7 @@ async function run(browser, width) {
     await click('Terapkan ke draf');
     await modal.waitFor({ state: 'detached' });
     assert.match(await p.locator('.hp-count').innerText(), /[1-9]\d* kendala/);
-    await click('Simpan');
-    await button('Simpan').evaluate((b) => b.blur());
+    await p.locator('.hp-state[data-state="Tersimpan lokal"]').waitFor({ state: 'attached' });
     await tab('Kalender');
     await click('Hari kerja');
     await field('start').fill('2027-01-13');
@@ -131,16 +130,15 @@ async function run(browser, width) {
     assert.equal(pdf.toString('ascii', 0, 5), '%PDF-');
     await close();
     phase = 'Cadangan dan pemulihan';
-    await click('Simpan');
-    await p.locator('.hp-save:disabled').waitFor();
+    await p.locator('.hp-state[data-state="Tersimpan lokal"]').waitFor({ state: 'attached' });
     await click('Menu proyek');
     await click('Cadangkan proyek', modal);
     const backup = await download(() => click('Unduh cadangan JSON', modal), 'json');
     assert.ok(JSON.parse(backup.toString('utf8')));
     if (await modal.isVisible()) await close();
     await click('Menu proyek');
-    await click('Simpan dan tutup', modal);
     await click('Tutup proyek', modal);
+    await click('Kembali ke beranda', modal);
     await click('Buka proyek');
     await modal.locator('input[type=file]:enabled').waitFor({ state: 'attached' });
     await modal

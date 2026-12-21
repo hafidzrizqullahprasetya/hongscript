@@ -24,7 +24,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Beranda → Buka proyek → Cari',
-        'Untuk melanjutkan pekerjaan, cari judul dan cocokkan salinan lokal. Di dalam proyek, klik judul di atas untuk beralih. Untuk mengganti judul, buka Menu proyek → Ubah judul proyek. Simpan draf sebelum beralih.',
+        'Untuk melanjutkan pekerjaan, cari judul dan cocokkan salinan lokal. Di dalam proyek, klik judul di atas untuk beralih. Untuk mengganti judul, buka Menu proyek → Ubah judul proyek. Tunggu status Tersimpan lokal sebelum beralih.',
       ],
       [
         'Buka cadangan (.json / .mmsj) → Buat salinan baru',
@@ -32,7 +32,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Menu proyek → Gunakan sebagai templat',
-        'Untuk episode baru dengan pengaturan yang sama, simpan proyek lama, beri judul dan tanggal baru, lalu klik Buat dari templat. Periksa kategori dan hari libur. Naskah lama tidak ikut disalin.',
+        'Untuk episode baru dengan pengaturan yang sama, pastikan proyek lama tersimpan, beri judul dan tanggal baru, lalu klik Buat dari templat. Periksa kategori dan hari libur. Naskah lama tidak ikut disalin.',
       ],
       [
         'Buka proyek → Contoh serial',
@@ -332,7 +332,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Papan utama atau Menu proyek → Kelola papan',
-        'Sebelum mencoba skenario hujan, simpan alternatif dengan nama jelas. Opsi Mulai kosong meletakkan semua adegan di cadangan alternatif. Gunakan Kelola alternatif untuk mengganti nama atau menghapus versi itu. Simpan proyek untuk mempertahankan perubahan.',
+        'Sebelum mencoba skenario hujan, simpan alternatif dengan nama jelas. Opsi Mulai kosong meletakkan semua adegan di cadangan alternatif. Gunakan Kelola alternatif untuk mengganti nama atau menghapus versi itu. Perubahan tersimpan otomatis.',
       ],
       [
         'Kelola papan → Bandingkan',
@@ -340,7 +340,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Kelola papan → Pakai → Tinjau jadwal',
-        'Pakai memulihkan susunan yang dipilih. Periksa perubahan lalu Terapkan ke draf hanya jika kamu akan memakai rencana itu. Simpan kembali.',
+        'Pakai memulihkan susunan yang dipilih. Periksa perubahan lalu Terapkan ke draf hanya jika kamu akan memakai rencana itu.',
       ],
     ],
     check:
@@ -410,7 +410,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Papan + kalender → pilih hari',
-        'Pastikan adegan dan tanggal cocok di kedua panel. Gunakan Lihat kalender dari rincian adegan yang sudah dijadwalkan. Simpan draf.',
+        'Pastikan adegan dan tanggal cocok di kedua panel. Gunakan Lihat kalender dari rincian adegan yang sudah dijadwalkan.',
       ],
     ],
     check:
@@ -467,8 +467,8 @@ export const workflow: Chapter[] = [
         'Cek hari asal, hari tujuan dan jam adegan lain. Jika memindahkan pemain menciptakan kendala baru, batalkan dan uji pilihan lain. Jika aman, Terapkan ke draf.',
       ],
       [
-        'Urungkan atau Ulangi → Simpan',
-        'Gunakan panah untuk membalik atau menerapkan kembali perubahan draf. Periksa angka kendala, agenda dan halaman Kalender setiap unit sebelum menyimpan. Nol kendala hanya mencakup data yang sudah dimasukkan.',
+        'Urungkan atau Ulangi',
+        'Gunakan panah untuk membalik atau menerapkan kembali perubahan draf. Periksa angka kendala, agenda dan halaman Kalender setiap unit. Hasilnya tersimpan otomatis. Nol kendala hanya mencakup data yang sudah dimasukkan.',
       ],
       [
         'Jika naskah direvisi → Kelola papan dan Cadangkan proyek',
@@ -508,8 +508,8 @@ export const workflow: Chapter[] = [
         'Bila tim menggunakan singkatan lain, atur kode yang berbeda untuk setiap status. Periksa legenda dan hasil cetak. Perubahan sebutan kode tidak mengubah hitungan hari kerja.',
       ],
       [
-        'Periksa total → Simpan',
-        'Bandingkan jumlah kerja, hari tunggu dan kegiatan dengan persetujuan pemain. Jika tidak sesuai, kembali ke Papan atau Kalender. Simpan setelah semua unit selesai diperiksa.',
+        'Periksa total',
+        'Bandingkan jumlah kerja, hari tunggu dan kegiatan dengan persetujuan pemain. Jika tidak sesuai, kembali ke Papan atau Kalender.',
       ],
     ],
     check:
@@ -592,7 +592,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Jika laporan kosong',
-        'Periksa tanggal dan kategori. Untuk jadwal tanpa hari, buka Papan dan cek strip setelah penutup terakhir. Buka Cadangan untuk adegan yang belum masuk papan. Jadwalkan adegan, terapkan, simpan dan kembali ke Laporan.',
+        'Periksa tanggal dan kategori. Untuk jadwal tanpa hari, buka Papan dan cek strip setelah penutup terakhir. Buka Cadangan untuk adegan yang belum masuk papan. Jadwalkan adegan, terapkan perubahan lalu kembali ke Laporan.',
       ],
       [
         'Periksa pratinjau',
@@ -624,8 +624,8 @@ export const workflow: Chapter[] = [
     why: 'PDF tidak memuat seluruh data kerja. Jaga salinan proyek yang bisa diedit agar revisi berikutnya tidak harus dimulai dari awal.',
     steps: [
       [
-        'Simpan atau Ctrl/Cmd + S',
-        'Tunggu status Tersimpan lokal. Salinan web tersimpan di penyimpanan browser saat ini. Berpindah profil, menghapus data browser atau berganti perangkat bisa memutus akses ke salinan lokal.',
+        'Periksa status penyimpanan otomatis',
+        'Setiap perubahan yang diterapkan tersimpan otomatis. Tunggu status Tersimpan lokal. Jika gagal, pilih Coba lagi atau Unduh salinan. Salinan web tersimpan di penyimpanan browser saat ini. Berpindah profil, menghapus data browser atau berganti perangkat bisa memutus akses ke salinan lokal.',
       ],
       [
         'Menu proyek → Cadangkan proyek → Unduh cadangan JSON',
@@ -636,8 +636,8 @@ export const workflow: Chapter[] = [
         'Pada layanan daring yang terhubung, pilih akun yang tersedia, lalu simpan atau perbarui cadangan. Muat ulang untuk melihat daftar, Buka salinan untuk melanjutkan dan Keluar saat selesai. Di versi lokal, gunakan Cadangkan proyek untuk menyimpan berkas JSON.',
       ],
       [
-        'Simpan dan tutup → Tutup proyek',
-        'Selesaikan penyimpanan bila diminta. Kembali melalui daftar proyek di beranda. Pulihkan draf jika diperlukan. Untuk menyisihkan salinan lokal, pilih Pindahkan ke Sampah dan konfirmasi. Buka Sampah → Pulihkan proyek untuk mengembalikannya.',
+        'Tutup proyek → Kembali ke beranda',
+        'Kembali melalui daftar proyek di beranda. Pulihkan draf jika diperlukan. Untuk menyisihkan salinan lokal, pilih Pindahkan ke Sampah dan konfirmasi. Buka Sampah → Pulihkan proyek untuk mengembalikannya.',
       ],
       [
         'Ketika ada revisi',

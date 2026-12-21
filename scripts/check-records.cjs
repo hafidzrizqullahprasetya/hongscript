@@ -191,8 +191,8 @@ async function check(browser, width) {
     await menu('Ubah judul proyek');
     await fill('title', 'Glodok revisi');
     await save();
-    await menu('Simpan dan tutup');
-    await click('Simpan dan tutup', modal);
+    await menu('Tutup proyek');
+    await click('Kembali ke beranda', modal);
     await click('Buka proyek');
     await modal.getByText('Glodok revisi', { exact: true }).waitFor();
     await click('Pindahkan ke Sampah');

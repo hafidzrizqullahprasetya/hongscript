@@ -104,7 +104,7 @@ export function ReviewPanel({
           Batal
         </button>
         <button
-          aria-description="Masukkan usulan ke draf aktif. Periksa kembali kendala sebelum menekan Simpan."
+          aria-description="Periksa kendala sebelum menerapkan usulan. Perubahan tersimpan otomatis di draf aktif."
           className="solid"
           onClick={() => apply(preview(p, proposal, true, 'schedule').next)}
         >
