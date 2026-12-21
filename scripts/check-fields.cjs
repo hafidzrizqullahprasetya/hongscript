@@ -82,6 +82,12 @@ async function verify(browser, width, height) {
     await field('part').selectOption('4');
     assert.equal(await field('day').inputValue(), '-1');
     await field('day').selectOption('0');
+    const properties = field('elementCategory').locator('option', { hasText: 'Properti' });
+    assert.equal(await field('elementCategory').inputValue(), await properties.getAttribute('value'));
+    await checkField('elementName', /Payung merah/);
+    await field('elementCategory').focus();
+    await field('elementCategory').selectOption({ label: 'Pemain' });
+    await field('elementCategory').press('Tab');
     await checkField('elementName', /Nara, Bima/);
     await field('elementName').fill('Nara, Bima');
     await click('Ringkas petunjuk isian');

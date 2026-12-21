@@ -37,6 +37,7 @@ async function check(browser, width) {
     await click('Buat proyek', modal);
     await click('Ketik adegan');
     await fill('set', 'Kedai');
+    await field('elementCategory').selectOption({ label: 'Pemain' });
     await fill('elementName', 'Nara, Bima');
     await modal.getByLabel(/^Sinopsis/).fill('Nara datang.');
     await fill('hours', '1');
@@ -49,6 +50,7 @@ async function check(browser, width) {
     assert.equal(await field('minutes').inputValue(), '30');
     await fill('synopsis', 'Nara pulang.');
     await click('Lepas Bima dari Pemain', modal);
+    await field('elementCategory').selectOption({ label: 'Pemain' });
     await fill('elementName', 'Rani');
     await click('Detail produksi');
     await fill('sequence', 'Episode 2');

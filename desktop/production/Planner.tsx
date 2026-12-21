@@ -68,7 +68,7 @@ import { elementGroups } from './ElementPicker';
 import './boardControls.css';
 import { LanePanel } from './LanePanel';
 import { laneOf, transfer } from './lanes';
-import { element, sceneCategories } from './projects';
+import { defaultSceneElementCategory, element, sceneCategories } from './projects';
 import { days, board, boardRows, calendarDate, dot, planningIssues, laneTitle, laneKey } from './schedule';
 import { type Operation, type Proposal, propose } from './revisions';
 import {
@@ -1524,13 +1524,13 @@ export function Planner(props: Props) {
                 Banner
               </button>
               <button
-                aria-description="Akhiri hari syuting setelah adegan ini. Periksa total waktu dan tanggal sebelum menerapkan."
+                aria-description="Tandai adegan terpilih sebagai adegan terakhir hari ini. Lihat perubahan jadwal sebelum menerapkannya."
                 data-hint="end"
                 className="hp-more-tools"
                 onClick={() => request('Tutup hari')}
               >
                 <CalendarPlus />
-                Tutup hari
+                Akhiri hari
               </button>
               <button
                 aria-description="Urutkan baris dengan sampai tiga aturan, misalnya lokasi lalu waktu cerita."
@@ -3018,7 +3018,11 @@ export function Planner(props: Props) {
                       </p>
                     </>
                   ) : (
-                    <p>Hari 1 mencakup adegan pertama sampai adegan {s.no}. Periksa tanggal dan jam sebelum menerapkan.</p>
+                    <p>
+                      Adegan {s.no} menjadi adegan terakhir Hari 1. Berikutnya kamu melihat tanggal,
+                      jam mulai dan selesai, serta adegan yang ikut berubah. Jadwal belum berubah
+                      sampai kamu memilih Terapkan ke draf.
+                    </p>
                   )}
                 </>
               )}
@@ -3039,7 +3043,9 @@ export function Planner(props: Props) {
                 className="solid next"
               >
                 {['Tutup hari', 'Urutkan strip', 'Bagi hari otomatis'].includes(modal)
-                  ? 'Tinjau jadwal'
+                  ? modal === 'Tutup hari'
+                    ? 'Lihat perubahan hari'
+                    : 'Tinjau jadwal'
                   : modal === 'Kelola papan'
                     ? 'Simpan alternatif'
                     : 'Terapkan ke draf'}
@@ -3055,9 +3061,7 @@ export function Planner(props: Props) {
 
 function QuickElement({ p }: { p: Doc }) {
   const categories = sceneCategories(p);
-  const [group, select] = useState(
-    categories.find(([, c]) => c.code === 'castMember')?.[0] || categories[0]?.[0] || '',
-  );
+  const [group, select] = useState(defaultSceneElementCategory(p));
   return (
     <>
       <label>

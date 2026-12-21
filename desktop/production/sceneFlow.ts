@@ -193,8 +193,8 @@ export const sceneFlow = [
     task: 'Tentukan adegan terakhir tiap hari atau bagi berdasarkan kapasitas.',
     steps: [
       [
-        'Papan → pilih strip terakhir → Tutup hari',
-        'Untuk pembagian manual, pilih adegan terakhir yang sanggup direkam. Tutup hari mengumpulkan semua strip sejak batas sebelumnya sampai pilihan itu. Tinjau, terapkan, lalu ulangi untuk hari berikutnya. Judul hari ada di atas adegannya. Sisa strip masuk Belum terjadwal.',
+        'Papan → pilih strip terakhir → Akhiri hari',
+        'Untuk pembagian manual, pilih adegan terakhir yang sanggup direkam. Akhiri hari mengumpulkan semua strip sejak batas sebelumnya sampai pilihan itu. Lihat perubahan tanggal, jam dan adegan terdampak. Terapkan jika sudah benar, lalu ulangi untuk hari berikutnya. Judul hari ada di atas adegannya. Sisa strip masuk Belum terjadwal.',
         'Papan',
       ],
       [
@@ -236,7 +236,7 @@ export const sceneFlow = [
       ],
     ],
     example:
-      'Saat Tutup hari dipilih setelah 29B, Hari 3 yang tadinya selesai Kamis 01.00 menjadi Rabu 19.00. Cek istirahat yang turun dari 60 ke 0 menit. Hari 4 tetap bentrok untuk ADI. Adegan 4 pindah ke Hari 5, tetapi 29C yang masuk ke Hari 4 juga memerlukan ADI.',
+      'Saat Akhiri hari dipilih setelah 29B, Hari 3 yang tadinya selesai Kamis 01.00 menjadi Rabu 19.00. Cek istirahat yang turun dari 60 ke 0 menit. Hari 4 tetap bentrok untuk ADI. Adegan 4 pindah ke Hari 5, tetapi 29C yang masuk ke Hari 4 juga memerlukan ADI.',
     check:
       'Cek tiap subpapan. Angka nol hanya mencakup kendala yang sudah dicatat. Konfirmasi ulang dengan pemilik lokasi dan koordinator pemain.',
   },

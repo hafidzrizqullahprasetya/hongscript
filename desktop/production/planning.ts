@@ -98,6 +98,10 @@ export const calendarTypes: Record<string, string> = {
   holiday: 'Libur',
   hold: 'Siaga',
 };
+// Keep the old holiday value readable in existing projects, but offer only one Libur choice.
+export const calendarTypeOptions = Object.entries(calendarTypes).filter(
+  ([key]) => key !== 'holiday',
+);
 export const eventNames: Record<string, string> = {
   fitting: 'Fitting',
   rehearsal: 'Latihan',

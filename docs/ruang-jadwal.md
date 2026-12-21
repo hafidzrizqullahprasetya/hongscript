@@ -69,7 +69,7 @@ Klik kolom atau tekan Tab untuk melihat kegunaan dan contoh isian. Pada dialog p
 ## Bagaimana satu adegan masuk laporan
 
 1. Setelah menambahkan adegan, lihat petunjuk di atas ruang kerja. **Buat Hari 1** memberi tanggal untuk satu adegan. **Bagi per hari** menawarkan pembagian untuk beberapa adegan. Pilih **Alur adegan** untuk membuka petunjuk kembali.
-2. Setelah meninjau Breakdown, Elemen dan Kalender, pilih strip terakhir hari itu di Papan dan klik **Tutup hari**. Untuk membagi beberapa hari berdasarkan kapasitas, buka **Lainnya → Bagi hari otomatis** atau **Laporan → Jadwalkan adegan**. Isi tanggal pertama dan target jam serta menit syuting per hari. Untuk enam jam isi 6 jam dan 0 menit. Waktu persiapan dan pindah tempat bisa membuat hari kerja lebih panjang.
+2. Setelah meninjau Breakdown, Elemen dan Kalender, pilih strip terakhir hari itu di Papan dan klik **Akhiri hari**. HongScript menampilkan pratinjau tanggal, jam serta adegan yang ikut berubah. Perubahan baru masuk setelah klik **Terapkan ke draf**. Untuk membagi beberapa hari berdasarkan kapasitas, buka **Lainnya → Bagi hari otomatis** atau **Laporan → Jadwalkan adegan**. Isi tanggal pertama dan target jam serta menit syuting per hari. Untuk enam jam isi 6 jam dan 0 menit. Waktu persiapan dan pindah tempat bisa membuat hari kerja lebih panjang.
 3. Biarkan opsi susun ulang kosong agar batas hari yang sudah ada tetap dipakai. Pilih **Tinjau jadwal**, periksa jam mulai dan selesai, lalu pilih **Terapkan ke draf**. Buka **DOOD** untuk memeriksa pemain. Pastikan statusnya **Tersimpan lokal**.
 4. Buka **Laporan** dan pilih **Jadwal ringkas**. Kosongkan kedua tanggal untuk melihat semua hari. Periksa setiap baris. Jika ada adegan yang belum terjadwal, masukkan dulu ke hari yang sesuai agar ikut muncul di laporan.
 5. Pilih **Unduh PDF**. Lihat berkas di folder unduhan. Di browser, gunakan **Pratinjau cetak → Pengaturan cetak** jika ingin memilih printer. PDF adalah salinan untuk dibaca. Simpan cadangan JSON secara terpisah bila perlu melanjutkan pekerjaan di perangkat lain.
@@ -108,7 +108,7 @@ Begitu adegan pertama masuk, Breakdown menampilkan **Alur adegan**. Klik untuk m
 
 - Panel merah muda membaca adegan atau papan aktif. Bagian **Contoh dari Zona Merah** merupakan ilustrasi tetap. Membaca panduan tidak mengubah draf. Penunjuk langkah tersimpan di perangkat per proyek. Menambah adegan atau mengimpor naskah baru memulai lagi dari pemeriksaan pertama. Membuka tujuan dari alur membersihkan filter dan pilihan strip agar tindakan menyasar adegan yang ditampilkan.
 - **Rinci pemakaian** menampilkan kebutuhan berdurasi dan waktu yang kurang untuk persiapan pemain pada penampilan pertama. Untuk 29B, blocking 17.00 memerlukan rias mulai paling lambat 14.00 bila persiapannya tiga jam. Panggilan 16.00 perlu dikonfirmasi ulang. Angka ini tidak otomatis memajukan panggilan.
-- **Tinjau perubahan** membedakan kondisi awal dengan usulan. Contohnya, coba **Tutup hari** setelah 29B dan lihat Hari 4. Peringatan **Sudah ada** untuk ADI mencantumkan **Adegan 4 → 29C**. Hari yang bermasalah tetap sama, tetapi adegan yang memerlukan pemain itu berubah. Gunakan **Batal** untuk menjaga jadwal semula.
+- **Tinjau perubahan** membedakan kondisi awal dengan usulan. Contohnya, coba **Akhiri hari** setelah 29B dan lihat Hari 4. Peringatan **Sudah ada** untuk ADI mencantumkan **Adegan 4 → 29C**. Hari yang bermasalah tetap sama, tetapi adegan yang memerlukan pemain itu berubah. Gunakan **Batal** untuk menjaga jadwal semula.
 - **Cek jumlah harian** menyebutkan nomor lain pada hari yang sama yang memakai elemen tersebut. Angka di **Pemakaian elemen** dan **Jumlah harian** tersimpan bersama. Centang hitung memengaruhi **Total per kategori**. Melepasnya tetap menjaga keterkaitan elemen dengan adegan dan DOOD.
 - **Baca DOOD** menyebutkan pemain yang dijadwalkan saat berhalangan pada papan aktif, tanggal dan nomor adegannya. Cek seluruh adegan yang terdampak. Setelah mengubah jadwal, periksa lagi hari asal, hari tujuan, jumlah harian dan laporan yang sudah beredar.
 
@@ -130,7 +130,7 @@ Buka ikon buku **Panduan**. Gunakan pencarian fitur atau pilih bab. Klik **Ikuti
 2. **Breakdown** — Pilih nomor adegan dan klik **Edit**. Lengkapi set, waktu, halaman dan durasi. Pilih **Tambah elemen** untuk pemain dan properti. Pakai nama yang sama untuk setiap kemunculan.
 3. **Elemen** — Pilih kategori dan nama. Catat ketidaktersediaan lewat **Red Flag**.
 4. **Kalender** — Pilih tanggal, lalu **Hari kerja** untuk meninjau tanggal mulai dan hari libur. Gunakan **Agenda** untuk kegiatan seperti fitting.
-5. **Papan** — Pilih strip, lalu **Pindah**. Pilih strip terakhir untuk setiap hari dan klik **Tutup hari**. Tinjau sebelum menerapkan. Pilih **Lainnya → Bagi hari otomatis** bila diperlukan.
+5. **Papan** — Pilih strip, lalu **Pindah**. Pilih strip terakhir untuk setiap hari dan klik **Akhiri hari**. Tinjau perubahan sebelum menerapkan. Pilih **Lainnya → Bagi hari otomatis** bila diperlukan.
 6. **DOOD** — Periksa hari kerja pemain. Klik kode kerja untuk melihat adegan terkait. X menunjukkan ketidaktersediaan. Periksa kendala di Papan.
 7. **Laporan** — Pilih jenis, tanggal dan unit. Periksa pratinjau, lalu pilih **Excel**, **CSV** atau **Unduh PDF**. Periksa status **Tersimpan lokal**. Buka menu proyek untuk menyimpan cadangan JSON.
 

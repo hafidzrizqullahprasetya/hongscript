@@ -378,15 +378,15 @@ export const workflow: Chapter[] = [
   {
     title: 'Buat batas hari syuting',
     screen: 'Papan',
-    why: 'Tutup hari menandai adegan terakhir yang direkam hari itu. Semua adegan sejak batas sebelumnya sampai pilihanmu masuk satu hari syuting.',
+    why: 'Akhiri hari menandai adegan terakhir yang direkam hari itu. Semua adegan sejak batas sebelumnya sampai pilihanmu masuk satu hari syuting.',
     steps: [
       [
         'Papan → pilih adegan terakhir hari pertama',
         'Misalnya adegan 1 dan 2 akan direkam Selasa. Pastikan urutannya 1 lalu 2 dan pilih baris 2. Periksa juga waktu perpindahan lokasi dan istirahat.',
       ],
       [
-        'Tutup hari → Tinjau jadwal',
-        'Klik Tutup hari, atau buka Lainnya di ponsel. Jika diminta, isi tanggal syuting pertama. Periksa tanggal dan jam, lalu klik Terapkan ke draf. Judul Hari 1 muncul di atas kelompok adegan 1 dan 2.',
+        'Akhiri hari → Lihat perubahan hari',
+        'Pilih Akhiri hari, atau buka Lainnya di ponsel. Jika diminta, isi tanggal syuting pertama. Periksa tanggal, jam dan adegan yang ikut berubah. Pratinjau tidak menerapkan perubahan. Klik Terapkan ke draf jika sudah benar. Judul Hari 1 muncul di atas kelompok adegan 1 dan 2.',
       ],
       [
         'Ulangi pada kelompok berikutnya',

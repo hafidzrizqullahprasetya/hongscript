@@ -112,7 +112,11 @@ export function Modal({
             <div className="hs-dialog-title">
               <small>{project && guard ? project : section}</small>
               <Dialog.Title>
-                {name === 'Cari perintah atau scene' ? 'Cari perintah atau adegan' : name}
+                {name === 'Cari perintah atau scene'
+                  ? 'Cari perintah atau adegan'
+                  : name === 'Tutup hari'
+                    ? 'Akhiri hari syuting'
+                    : name}
               </Dialog.Title>
             </div>
             <ControlHelp compact context={name} />

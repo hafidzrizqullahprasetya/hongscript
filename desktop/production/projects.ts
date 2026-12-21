@@ -44,6 +44,20 @@ export function sceneCategories(p: Doc) {
     .filter(([, c]) => !c.code || c.code === 'castMember')
     .sort((a, b) => a[1].sortOrder - b[1].sortOrder);
 }
+export function defaultSceneElementCategory(p: Doc) {
+  const categories = sceneCategories(p);
+  const nonCharacter = categories.filter(
+    ([, c]) =>
+      c.code !== 'castMember' && !/pemain|karakter|figuran|stunt|talent|cast/i.test(c.name),
+  );
+  return (
+    nonCharacter.find(([, c]) => /properti/i.test(c.name))?.[0] ||
+    nonCharacter[0]?.[0] ||
+    categories.find(([, c]) => c.code === 'castMember')?.[0] ||
+    categories[0]?.[0] ||
+    ''
+  );
+}
 export function resolve(p: Doc, key: string, label: string) {
   const group = Object.entries(p.contents.category).find(([, c]) => c.code === key);
   if (!group) throw Error('Kategori belum ada: ' + key);

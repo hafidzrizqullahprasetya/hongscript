@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { Plus, X } from '@phosphor-icons/react';
 import { members, type Doc, type Sheet } from './model';
-import { sceneCategories, type SceneElement } from './projects';
+import { defaultSceneElementCategory, sceneCategories, type SceneElement } from './projects';
 import './sceneForm.css';
 
 const normalize = (text: string) => text.trim().toLowerCase();
@@ -35,7 +35,12 @@ export function readSceneElements(p: Doc, data: FormData): SceneElement[] {
 export function SceneElements({ p, scene, seed }: { p: Doc; scene?: Sheet; seed?: string }) {
   const categories = sceneCategories(p);
   const cast = categories.find(([, c]) => c.code === 'castMember')?.[0];
-  const [group, select] = useState(cast || categories[0]?.[0] || '');
+  const firstGroup = defaultSceneElementCategory(p);
+  const hasCast =
+    !!cast &&
+    (!!seed?.trim() ||
+      (!!scene && members(scene).some((id) => p.contents.element[id]?.category_id === cast)));
+  const [group, select] = useState(hasCast ? cast! : firstGroup);
   const [value, type] = useState('');
   const [entries, setEntries] = useState<SceneElement[]>(() =>
     scene

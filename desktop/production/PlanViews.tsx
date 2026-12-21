@@ -38,6 +38,7 @@ import {
   iso,
   compact,
   calendarTypes,
+  calendarTypeOptions,
   eventNames,
   categoryIds,
   values,
@@ -475,10 +476,14 @@ export function CalendarPanel({
                   data-example="Kerja jika hari libur ini tetap dipakai syuting"
                   aria-description="Tetapkan pengecualian pada tanggal ini atau ikuti jadwal mingguan."
                   name="kind"
-                  defaultValue={cal.specialDays[compact(date)] || ''}
+                  defaultValue={
+                    cal.specialDays[compact(date)] === 'holiday'
+                      ? 'offday'
+                      : cal.specialDays[compact(date)] || ''
+                  }
                 >
                   <option value="">Ikuti minggu kerja</option>
-                  {Object.entries(calendarTypes).map(([key, title]) => (
+                  {calendarTypeOptions.map(([key, title]) => (
                     <option key={key} value={key}>
                       {title}
                     </option>

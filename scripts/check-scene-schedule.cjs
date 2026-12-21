@@ -60,6 +60,7 @@ async function verify(browser, width) {
     assert.equal(await preview.innerText(), '06.30–07.45 WIB');
     await preview.scrollIntoViewIfNeeded();
     await shot('waktu');
+    await field('elementCategory').selectOption({ label: 'Pemain' });
     await field('elementName').fill('Nara, Bima, nara');
     await click('Tambah elemen ke daftar');
     await field('elementCategory').selectOption({ label: 'Properti' });
@@ -101,6 +102,7 @@ async function verify(browser, width) {
       else assert.equal(await preview.count(), 0);
       if (no === '2')
         assert.match(await modal.locator('.hs-scene-time').innerText(), /Pindah set 30 menit/);
+      await field('elementCategory').selectOption({ label: 'Pemain' });
       await field('elementName').fill('nara');
       await submit();
     }

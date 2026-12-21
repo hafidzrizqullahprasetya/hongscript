@@ -241,7 +241,7 @@ async function check(browser, width) {
             'Pindahkan strip': 'Pindah',
             'Urutkan strip': 'Urutkan',
             'Tambah banner': 'Banner',
-            'Tutup hari': 'Tutup hari',
+            'Tutup hari': 'Akhiri hari',
             Subpapan: 'Subpapan',
           }[act];
           if (direct && (await button(direct).first().isVisible()))
@@ -249,7 +249,7 @@ async function check(browser, width) {
           else {
             await click('Aksi strip');
             if (act === 'Bagi hari otomatis') await inspect('Aksi strip');
-            await click(act, modal);
+            await click(act === 'Tutup hari' ? 'Akhiri hari' : act, modal);
           }
           await page.locator('.popup:not([data-tool="Aksi strip"])').waitFor();
           await inspect(act);
