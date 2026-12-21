@@ -1142,3 +1142,10 @@ main.hs-home {
     height: 42px;
   }
 }
+@media screen {
+  .hp-app .hs-calendar.small .hs-side button.hs-row[aria-current='true'] {
+    background: #fff2f3;
+    border-color: #cc1732;
+    color: #a3132b;
+  }
+}

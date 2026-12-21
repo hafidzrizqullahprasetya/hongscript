@@ -84,7 +84,7 @@
       font-size: 12px;
     }
     select:open::picker-icon {
-      rotate: 180deg;
+      transform: translateY(-50%) rotate(180deg);
     }
     select::picker(select) {
       margin-block: 5px;

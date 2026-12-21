@@ -116,6 +116,7 @@ Begitu adegan pertama masuk, Breakdown menampilkan **Alur adegan**. Klik untuk m
 - **Jumlah harian** mengelompokkan rincian per kategori. Buka kategori untuk mengubah jumlah dan pilihan hitung. Pada **Tambah cepat**, pilih kategori sebelum mencari atau mengetik nama.
 - Saat menambah agenda di **Kalender**, buka kategori untuk memilih elemen terkait. Pencarian mencocokkan nama elemen dan kategori. Pilihan tetap terlihat di bagian atas.
 - Di **Papan → Tampilan**, atur susunan panel, warna, kepadatan dan kolom langsung di papan. Di komputer, seret pembagi di antara panel atau gunakan tombol panah saat pembagi mendapat fokus. Di layar kecil, gunakan **Panel** untuk membuka panel kedua di bawah papan. Pengaturan tampilan disimpan di perangkat.
+- Pilih **Papan + kalender** untuk menghubungkan pilihan strip dengan tanggal di kalender. Memilih strip membuka bulan dan tanggal syutingnya. Memilih tanggal yang berisi adegan menyorot strip terkait. Tanggal kosong dapat dibuka tanpa mengubah pilihan adegan. Strip yang belum terjadwal atau berada di Cadangan ditandai di panel kalender.
 
 ### Mencari satu fitur
 
@@ -210,6 +211,8 @@ Skrip Playwright memakai profil sementara. Verifikasi akun daring nyata dan peng
 ## Pengujian perubahan data
 
 Untuk menguji tampilan papan dan pemilihan elemen, jalankan `node scripts/check-frontend-layout.cjs http://localhost:5188` dari akar repositori dengan Playwright dan Chromium. Ulangi dengan `CHECK_WEBKIT=1` untuk WebKit. Skrip memeriksa tujuh lebar layar, pembagi panel, penyimpanan pengaturan, perpindahan kategori dan isian, serta pencarian elemen kalender.
+
+Jalankan `node scripts/check-calendar-sync.cjs http://localhost:5188` untuk memeriksa hubungan strip dan kalender, perpindahan bulan, tanggal kosong, Cadangan, serta posisi panah pilihan. Gunakan `CHECK_WEBKIT=1` untuk WebKit.
 
 Jalankan `node scripts/check-records.cjs http://localhost:5188` dengan Playwright. Ulangi dengan `CHECK_WEBKIT=1`. Pada lebar 1366, 390 dan 320 piksel, pengujian membuat proyek sementara dan memeriksa edit adegan, pembatalan penghapusan, pemulihan adegan terakhir, properti, kategori berisi data, elemen, agenda lintas bulan, Red Flag, subpapan, alternatif serta pemulihan proyek setelah muat ulang.
 

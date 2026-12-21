@@ -3,7 +3,7 @@ import { ElementPicker, elementGroups } from './ElementPicker';
 import { manageCategory, removeElement } from './manage';
 import type { Action } from './Documents';
 import type { EventTarget } from './planning';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   Check,
   X,
@@ -93,12 +93,30 @@ export function CalendarPanel({
   pick,
   show,
   compactView = false,
-}: PlannerProps & { compactView?: boolean }) {
+  boardFocus = 0,
+}: PlannerProps & { compactView?: boolean; boardFocus?: number }) {
   const p = v.source,
     cal = board(p).main.calendar,
     list = days(p).list;
   const activeDate = s.slot?.date || list[0]?.date || iso(cal.prodStart) || now();
-  const [date, select] = useState(activeDate);
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const [date, setDate] = useState(activeDate);
+  const [withoutDate, setWithoutDate] = useState(compactView && !s.slot);
+  const select = (next: string) => {
+    setDate(next);
+    setWithoutDate(false);
+  };
+  // The board can reselect the same scene after the calendar was browsed.
+  useLayoutEffect(() => {
+    if (!compactView) return;
+    if (calendarRef.current) calendarRef.current.scrollTop = 0;
+    if (s.slot?.date) {
+      setDate(s.slot.date);
+      setWithoutDate(false);
+    } else {
+      setWithoutDate(true);
+    }
+  }, [compactView, s.id, s.slot?.date, boardFocus]);
   const [modal, setModal] = useState(''),
     [person, setPerson] = useState(''),
     [filter, setFilter] = useState('all');
@@ -132,7 +150,7 @@ export function CalendarPanel({
   };
   const issues = d && ['all', 'alert'].includes(filter) ? issuesAt(d.day) : [];
   return (
-    <div className={'hs-calendar' + (compactView ? ' small' : '')}>
+    <div ref={calendarRef} className={'hs-calendar' + (compactView ? ' small' : '')}>
       <div className="hs-month">
         <div className="hs-line">
           <button
@@ -240,11 +258,13 @@ export function CalendarPanel({
                   if (day && v.scenes.some((s) => s.id === sid))
                     review({ kind: 'move', sid, before: day.boundary, reserve: false });
                 }}
-                aria-pressed={date === key}
+                aria-pressed={!withoutDate && date === key}
                 className={kind === 'Libur' ? 'holiday' : ''}
                 onClick={() => {
                   select(key);
-                  if (day?.ids.some(hit)) pick(day.ids.find(hit)!);
+                  const candidates = day?.ids.filter(hit) ?? [];
+                  if (candidates.length && (compactView || !candidates.includes(s.id)))
+                    pick(candidates.includes(s.id) ? s.id : candidates[0]);
                 }}
               >
                 <b>{number}</b>
@@ -285,130 +305,140 @@ export function CalendarPanel({
         </div>
       </div>
       <div className="hs-side">
-        <div className="hs-pane-title">
-          <h2>{calendarDate(date)}</h2>
-          <small>
-            {d
-              ? 'Hari ' + d.day + ' · ' + d.ids.filter(hit).length + ' adegan'
-              : calendarTypes[cal.specialDays[compact(date)]] || 'Tidak ada adegan terjadwal'}
-          </small>
-        </div>
-        <div className="hs-line wrap">
-          <button
-            aria-description="Catat fitting, perjalanan, rapat atau waktu ketika pemain dan kebutuhan tidak tersedia."
-            className="primary"
-            data-agent-tool="Tambah agenda"
-            onClick={() => setModal('Tambah agenda')}
-          >
-            <Plus /> Agenda
-          </button>
-          <button
-            aria-description="Tentukan awal produksi, hari libur rutin dan pengecualian tanggal."
-            data-hint="calendar"
-            className="lined"
-            data-agent-tool="Atur kalender"
-            onClick={() => setModal('Atur kalender')}
-          >
-            <SlidersHorizontal /> Hari kerja
-          </button>
-        </div>
-        {issues.map((x) => (
-          <button
-            aria-description="Telusuri adegan atau kebutuhan yang menyebabkan bentrok."
-            data-help-group="Peringatan di kalender"
-            className="hs-problem"
-            key={x.key}
-            onClick={() => {
-              if (x.key.startsWith('sub/')) {
-                pick(x.key.split('/')[1]);
-                show('Breakdown');
-                return;
-              }
-              const sid =
-                d?.ids.find((id) => assigned(sheet(p, id), x.key.split('/')[1])) ?? d?.ids[0];
-              if (sid) pick(sid);
-              show('Breakdown');
-            }}
-          >
-            <Warning />
-            {x.text}
-          </button>
-        ))}
-        {['all', 'alert'].includes(filter) && flagsAt(compact(date)).map(([key, f]) => (
-          <div className="hs-row" key={key}>
-            <span>
-              <b>{name(p, f.elementId)}</b> Tidak tersedia
-              <br />
-              {f.note}
-            </span>
-            <EditEvent p={p} editing={{ flag: key }} change={change} select={select} />
-            <button
-              aria-description="Cabut larangan pada tanggal terkait. Periksa lagi kendala di Papan."
-              aria-label="Hapus batas"
-              onClick={() =>
-                change((q) => {
-                  delete q.contents.redflag[key];
-                })
-              }
-            >
-              <Trash />
-            </button>
+        {withoutDate ? (
+          <div className="hs-pane-title">
+            <h2>Adegan {s.no}</h2>
+            <small>{s.reserve ? 'Di Cadangan' : 'Belum terjadwal'}</small>
           </div>
-        ))}
-        {['all', 'extra'].includes(filter) && eventsAt(compact(date)).map((e, i) => (
-          <div key={i} className="hs-row">
-            <span>
-              <b>{eventNames[e.type] || e.type}</b> · {e.note}
-              <br />
-              {e.elements.map((id) => name(p, id)).join(', ')}
-            </span>
-            <EditEvent
-              p={p}
-              editing={{ index: cal.events.indexOf(e) }}
-              change={change}
-              select={select}
-            />
-            <button
-              aria-description="Keluarkan kegiatan ini dari kalender. Gunakan Urungkan jika salah."
-              aria-label="Hapus agenda"
-              onClick={() =>
-                change((q) => {
-                  board(q).main.calendar.events.splice(cal.events.indexOf(e), 1);
-                })
-              }
-            >
-              <Trash />
-            </button>
-          </div>
-        ))}
-        {d && ['all', 'shoot'].includes(filter) &&
-          slots(p, d.day)
-            .timed.filter((x) => hit(x.s.id))
-            .map((t) => (
+        ) : (
+          <>
+            <div className="hs-pane-title">
+              <h2>{calendarDate(date)}</h2>
+              <small>
+                {d
+                  ? 'Hari ' + d.day + ' · ' + d.ids.filter(hit).length + ' adegan'
+                  : calendarTypes[cal.specialDays[compact(date)]] || 'Tidak ada adegan terjadwal'}
+              </small>
+            </div>
+            <div className="hs-line wrap">
               <button
-                aria-description="Buka adegan yang dipilih di Papan untuk memeriksa atau mengubah urutannya."
-                data-help-group="Jadwal pada tanggal ini"
-                className="hs-row"
-                key={t.s.id}
+                aria-description="Catat fitting, perjalanan, rapat atau waktu ketika pemain dan kebutuhan tidak tersedia."
+                className="primary"
+                data-agent-tool="Tambah agenda"
+                onClick={() => setModal('Tambah agenda')}
+              >
+                <Plus /> Agenda
+              </button>
+              <button
+                aria-description="Tentukan awal produksi, hari libur rutin dan pengecualian tanggal."
+                data-hint="calendar"
+                className="lined"
+                data-agent-tool="Atur kalender"
+                onClick={() => setModal('Atur kalender')}
+              >
+                <SlidersHorizontal /> Hari kerja
+              </button>
+            </div>
+            {issues.map((x) => (
+              <button
+                aria-description="Telusuri adegan atau kebutuhan yang menyebabkan bentrok."
+                data-help-group="Peringatan di kalender"
+                className="hs-problem"
+                key={x.key}
                 onClick={() => {
-                  pick(t.s.id);
-                  show('Papan');
+                  if (x.key.startsWith('sub/')) {
+                    pick(x.key.split('/')[1]);
+                    show('Breakdown');
+                    return;
+                  }
+                  const sid =
+                    d?.ids.find((id) => assigned(sheet(p, id), x.key.split('/')[1])) ?? d?.ids[0];
+                  if (sid) pick(sid);
+                  show('Breakdown');
                 }}
               >
-                <b>{dot(t.start)}</b>
-                <span>
-                  {t.s.scenes} · {name(p, t.s.set)}
-                </span>
-                <ArrowRight />
+                <Warning />
+                {x.text}
               </button>
             ))}
-        {!d && (
-          <button
-            aria-description="Buka Papan untuk menentukan adegan dan batas hari syuting."
-            onClick={() => show('Papan')}
-          >
-            Susun dari papan <ArrowRight />
-          </button>
+            {['all', 'alert'].includes(filter) && flagsAt(compact(date)).map(([key, f]) => (
+              <div className="hs-row" key={key}>
+                <span>
+                  <b>{name(p, f.elementId)}</b> Tidak tersedia
+                  <br />
+                  {f.note}
+                </span>
+                <EditEvent p={p} editing={{ flag: key }} change={change} select={select} />
+                <button
+                  aria-description="Cabut larangan pada tanggal terkait. Periksa lagi kendala di Papan."
+                  aria-label="Hapus batas"
+                  onClick={() =>
+                    change((q) => {
+                      delete q.contents.redflag[key];
+                    })
+                  }
+                >
+                  <Trash />
+                </button>
+              </div>
+            ))}
+            {['all', 'extra'].includes(filter) && eventsAt(compact(date)).map((e, i) => (
+              <div key={i} className="hs-row">
+                <span>
+                  <b>{eventNames[e.type] || e.type}</b> · {e.note}
+                  <br />
+                  {e.elements.map((id) => name(p, id)).join(', ')}
+                </span>
+                <EditEvent
+                  p={p}
+                  editing={{ index: cal.events.indexOf(e) }}
+                  change={change}
+                  select={select}
+                />
+                <button
+                  aria-description="Keluarkan kegiatan ini dari kalender. Gunakan Urungkan jika salah."
+                  aria-label="Hapus agenda"
+                  onClick={() =>
+                    change((q) => {
+                      board(q).main.calendar.events.splice(cal.events.indexOf(e), 1);
+                    })
+                  }
+                >
+                  <Trash />
+                </button>
+              </div>
+            ))}
+            {d && ['all', 'shoot'].includes(filter) &&
+              slots(p, d.day)
+                .timed.filter((x) => hit(x.s.id))
+                .map((t) => (
+                  <button
+                    aria-description="Buka adegan yang dipilih di Papan untuk memeriksa atau mengubah urutannya."
+                    data-help-group="Jadwal pada tanggal ini"
+                    className="hs-row"
+                    aria-current={t.s.id === s.id ? 'true' : undefined}
+                    key={t.s.id}
+                    onClick={() => {
+                      pick(t.s.id);
+                      show('Papan');
+                    }}
+                  >
+                    <b>{dot(t.start)}</b>
+                    <span>
+                      {t.s.scenes} · {name(p, t.s.set)}
+                    </span>
+                    <ArrowRight />
+                  </button>
+                ))}
+            {!d && (
+              <button
+                aria-description="Buka Papan untuk menentukan adegan dan batas hari syuting."
+                onClick={() => show('Papan')}
+              >
+                Susun dari papan <ArrowRight />
+              </button>
+            )}
+          </>
         )}
       </div>
       {modal && (

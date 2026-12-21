@@ -192,6 +192,7 @@ export function Planner(props: Props) {
     [span, resize] = useState(Math.max(28, Math.min(52, Number(read('planSize')) || 34))),
     [viewOpen, setViewOpen] = useState(false),
     [mobilePanel, setMobilePanel] = useState(false),
+    [boardFocus, refocusBoard] = useState(0),
     [visible, columns] = useState(
       (read('planColumns') ?? fields.slice(0, 5).join('|')).split('|').filter(Boolean),
     ),
@@ -250,11 +251,18 @@ export function Planner(props: Props) {
   };
   const go = (id: string) => {
     pick(id);
-    if (scope !== 'Semua' && !filtered.some((x) => x.id === id)) scopeSet('Semua');
+    const target = v.scenes.find((x) => x.id === id);
+    if (target && !filtered.some((x) => x.id === id)) {
+      if (scope !== 'Semua') scopeSet('Semua');
+      if (unit && target.unit !== unit) filter('');
+      if (query && !matches(target, query)) search('');
+    }
   };
   const choose = (id: string) => {
     go(id);
     select([]);
+    refocusBoard((n) => n + 1);
+    if (layout === 'Kalender' && window.innerWidth < 850) setMobilePanel(true);
   };
   const switchLayout = (key: string) => {
     layoutSet(key);
@@ -411,7 +419,7 @@ export function Planner(props: Props) {
         ];
       if (anchor) wrap.scrollTop += anchor.getBoundingClientRect().top - w.top - 34;
     }
-  }, [s.id, page, layout, scope]);
+  }, [s.id, page, layout, scope, boardFocus]);
   useEffect(() => {
     select([]);
   }, [v.source]);
@@ -783,7 +791,7 @@ export function Planner(props: Props) {
               return;
             }
             choose(scene.id);
-            if (window.innerWidth < 850) navigate('Breakdown');
+            if (window.innerWidth < 850 && layout !== 'Kalender') navigate('Breakdown');
           }}
           onKeyDown={(e) => {
             if (!e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
@@ -1653,7 +1661,9 @@ export function Planner(props: Props) {
               />
             )}
             {layout === 'Rincian' && side(s)}
-            {layout === 'Kalender' && <CalendarPanel {...viewProps} compactView />}
+            {layout === 'Kalender' && (
+              <CalendarPanel {...viewProps} pick={choose} compactView boardFocus={boardFocus} />
+            )}
             {layout === 'Dua papan' && (
               <div className="hp-compare" ref={selectionRef} aria-label="Papan pembanding">
                 <div className="hs-line">
