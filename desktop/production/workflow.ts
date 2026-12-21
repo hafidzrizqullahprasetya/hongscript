@@ -261,8 +261,8 @@ export const workflow: Chapter[] = [
         'Geser pembagi sesuai kebutuhan. Pilih Warna lembut, Kontras atau Monokrom. Baca legenda ruang dan waktu. Pilih Strip satu baris untuk merapatkan daftar yang panjang.',
       ],
       [
-        'Tampilan → Kolom strip → Selesai',
-        'Centang informasi yang ingin dibaca, termasuk lokasi, unit dan jam. Di ponsel geser tabel mendatar. Menyembunyikan kolom tetap mempertahankan datanya.',
+        'Tampilan → Kolom strip → Tutup tampilan',
+        'Centang informasi yang ingin dibaca, termasuk lokasi, unit dan jam. Perubahan langsung terlihat di papan. Di ponsel buka Panel untuk melihat rincian di bawah papan.',
       ],
       [
         'Lainnya atau klik kanan strip → Aksi strip',

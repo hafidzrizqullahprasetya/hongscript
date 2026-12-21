@@ -110,6 +110,13 @@ Begitu adegan pertama masuk, Breakdown menampilkan **Alur adegan**. Klik untuk m
 - **Cek jumlah harian** menyebutkan nomor lain pada hari yang sama yang memakai elemen tersebut. Angka di **Pemakaian elemen** dan **Jumlah harian** tersimpan bersama. Centang hitung memengaruhi **Total per kategori**. Melepasnya tetap menjaga keterkaitan elemen dengan adegan dan DOOD.
 - **Baca DOOD** menyebutkan pemain yang dijadwalkan saat berhalangan pada papan aktif, tanggal dan nomor adegannya. Cek seluruh adegan yang terdampak. Setelah mengubah jadwal, periksa lagi hari asal, hari tujuan, jumlah harian dan laporan yang sudah beredar.
 
+### Kategori elemen dan tampilan papan
+
+- Di **Breakdown → Pemakaian elemen**, pilih kategori atau divisi dahulu, lalu pilih elemen. Tanda centang pada nama menunjukkan elemen yang sudah dipakai. Perubahan pada beberapa elemen tetap tersedia saat berpindah pilihan. Pilih **Simpan pemakaian** untuk menerapkannya.
+- **Jumlah harian** mengelompokkan rincian per kategori. Buka kategori untuk mengubah jumlah dan pilihan hitung. Pada **Tambah cepat**, pilih kategori sebelum mencari atau mengetik nama.
+- Saat menambah agenda di **Kalender**, buka kategori untuk memilih elemen terkait. Pencarian mencocokkan nama elemen dan kategori. Pilihan tetap terlihat di bagian atas.
+- Di **Papan → Tampilan**, atur susunan panel, warna, kepadatan dan kolom langsung di papan. Di komputer, seret pembagi di antara panel atau gunakan tombol panah saat pembagi mendapat fokus. Di layar kecil, gunakan **Panel** untuk membuka panel kedua di bawah papan. Pengaturan tampilan disimpan di perangkat.
+
 ### Mencari satu fitur
 
 Buka ikon buku **Panduan**. Gunakan pencarian fitur atau pilih bab. Klik **Ikuti di proyek** untuk membuka tab dan menampilkan langkah yang dipilih. **Berikutnya** dan panah kiri menelusuri isi setiap bab. Tombol buku bernomor membuka bab aktif. **×** menutup petunjuk tanpa mengubah isi proyek. Dari asisten, coba “kenapa ada fitur banner?” untuk membaca penjelasan dan langsung membuka bab terkait.
@@ -201,6 +208,8 @@ Jalankan dari akar repositori setelah memasang dependensi desktop. Gunakan lingk
 Skrip Playwright memakai profil sementara. Verifikasi akun daring nyata dan pengalaman kru di lokasi memerlukan sesi terpisah.
 
 ## Pengujian perubahan data
+
+Untuk menguji tampilan papan dan pemilihan elemen, jalankan `node scripts/check-frontend-layout.cjs http://localhost:5188` dari akar repositori dengan Playwright dan Chromium. Ulangi dengan `CHECK_WEBKIT=1` untuk WebKit. Skrip memeriksa tujuh lebar layar, pembagi panel, penyimpanan pengaturan, perpindahan kategori dan isian, serta pencarian elemen kalender.
 
 Jalankan `node scripts/check-records.cjs http://localhost:5188` dengan Playwright. Ulangi dengan `CHECK_WEBKIT=1`. Pada lebar 1366, 390 dan 320 piksel, pengujian membuat proyek sementara dan memeriksa edit adegan, pembatalan penghapusan, pemulihan adegan terakhir, properti, kategori berisi data, elemen, agenda lintas bulan, Red Flag, subpapan, alternatif serta pemulihan proyek setelah muat ulang.
 

@@ -1,4 +1,5 @@
 import { RecordActions } from './RecordActions';
+import { ElementPicker, elementGroups } from './ElementPicker';
 import { manageCategory, removeElement } from './manage';
 import type { Action } from './Documents';
 import type { EventTarget } from './planning';
@@ -547,17 +548,23 @@ function EventElements({ p, initial }: { p: Doc; initial: string[] }) {
   const [choice, select] = useState<string[]>(initial);
   const [term, query] = useState('');
   const search = term.toLowerCase().trim();
-  const entries = categoryIds(p)
-    .flatMap((cid) =>
-      values(p, cid).map((x) => ({
-        id: x.id,
-        title: x.name,
-        category: p.contents.category[cid].name,
-        cast: p.contents.category[cid].code === 'castMember',
-      })),
-    )
-    .filter((x) => (x.title + ' ' + x.category).toLowerCase().includes(search))
-    .sort((a, b) => Number(b.cast) - Number(a.cast));
+  const groups = elementGroups(p, Object.keys(p.contents.element))
+    .map((g) => ({
+      ...g,
+      elements: g.elements.filter((x) => (x.name + ' ' + g.title).toLowerCase().includes(search)),
+    }))
+    .filter((g) => g.elements.length)
+    .sort(
+      (a, b) =>
+        Number(p.contents.category[b.id].code === 'castMember') -
+        Number(p.contents.category[a.id].code === 'castMember'),
+    );
+  const [expanded, expand] = useState(
+    p.contents.element[initial[0]]?.category_id ||
+      groups.find((g) => p.contents.category[g.id].code === 'castMember')?.id ||
+      groups[0]?.id ||
+      '',
+  );
   const remove = (key: string) => select((prev) => prev.filter((x) => x !== key));
   return (
     <fieldset className="hs-associated">
@@ -592,27 +599,49 @@ function EventElements({ p, initial }: { p: Doc; initial: string[] }) {
         aria-label="Cari elemen terkait"
         placeholder="Cari pemain, properti atau kategori"
         value={term}
-        onChange={(e) => query(e.target.value)}
+        onChange={(e) => {
+          query(e.target.value);
+          expand('');
+        }}
       />
-      <div className="hs-associated-list" key={term}>
-        {entries.map((x) => (
-          <label key={x.id}>
-            <input
-              data-example="Centang semua pemeran yang ikut fitting."
-              aria-description="Pilih nama yang terlibat agar kegiatan muncul di jadwalnya."
-              data-help-group="Peserta dan kebutuhan"
-              type="checkbox"
-              aria-label={x.title}
-              checked={choice.includes(x.id)}
-              onChange={(e) =>
-                e.target.checked ? select((prev) => [...prev, x.id]) : remove(x.id)
-              }
-            />
-            <span>{x.title}</span>
-            <small>{x.category}</small>
-          </label>
-        ))}
-        {!entries.length && <p>Tidak ada hasil. Coba nama atau kategori lain.</p>}
+      <div className="hs-associated-list">
+        {groups.map((g) => {
+          const open = expanded === g.id || (!!search && !expanded && groups[0]?.id === g.id);
+          return (
+            <div key={g.id} className="hs-element-group">
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-description="Buka kategori untuk memilih elemen terkait."
+                onClick={() => expand(open ? '-' : g.id)}
+              >
+                <span>{g.title}</span>
+                <small>
+                  {g.elements.filter((x) => choice.includes(x.id)).length} dipilih ·{' '}
+                  {g.elements.length} elemen
+                </small>
+              </button>
+              {open &&
+                g.elements.map((x) => (
+                  <label key={x.id}>
+                    <input
+                      data-example="Centang semua pemeran yang ikut fitting."
+                      aria-description="Pilih nama yang terlibat agar kegiatan muncul di jadwalnya."
+                      data-help-group="Peserta dan kebutuhan"
+                      type="checkbox"
+                      aria-label={x.name}
+                      checked={choice.includes(x.id)}
+                      onChange={(e) =>
+                        e.target.checked ? select((prev) => [...prev, x.id]) : remove(x.id)
+                      }
+                    />
+                    <span>{x.name}</span>
+                  </label>
+                ))}
+            </div>
+          );
+        })}
+        {!groups.length && <p>Tidak ada hasil. Coba nama atau kategori lain.</p>}
       </div>
     </fieldset>
   );
@@ -1654,26 +1683,22 @@ export function ElementsView({ v, s, change, pick, show }: PlannerProps) {
                 Tambahkan kebutuhan ini ke semua adegan yang memakai {item.name} dan setiap kali
                 elemen ini ditambahkan ke adegan baru.
               </p>
-              <label>
-                Elemen pendamping
-                <select
-                  data-example="Helm untuk setiap adegan dengan motor"
-                  aria-description="Pilih barang atau orang yang harus disertakan bersama kebutuhan utama."
-                  name="target"
-                  required
-                >
-                  {Object.values(p.contents.element)
-                    .filter((e) => e.id !== id && !category(p, e.id).code)
-                    .map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {category(p, e.id).name} · {e.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
+              <ElementPicker
+                p={p}
+                ids={Object.values(p.contents.element)
+                  .filter((e) => e.id !== id && !category(p, e.id).code)
+                  .map((e) => e.id)}
+                label="Elemen pendamping"
+                fieldName="target"
+              />
               <button
                 aria-description="Hubungkan kebutuhan dan tambahkan ke adegan yang memakai elemen utama."
                 className="solid"
+                disabled={
+                  !Object.values(p.contents.element).some(
+                    (e) => e.id !== id && !category(p, e.id).code,
+                  )
+                }
               >
                 Tautkan ke adegan
               </button>

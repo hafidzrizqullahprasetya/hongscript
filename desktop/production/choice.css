@@ -71,12 +71,16 @@
       justify-content: space-between;
       white-space: nowrap;
       background-image: none;
-      padding-right: 10px;
+      position: relative;
+      padding-right: 26px;
     }
     select::picker-icon {
       flex: none;
       color: #62636e;
-      margin-left: 6px;
+      position: absolute;
+      inset: 50% 9px auto auto;
+      transform: translateY(-50%);
+      margin: 0;
       font-size: 12px;
     }
     select:open::picker-icon {

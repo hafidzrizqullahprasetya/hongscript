@@ -12,6 +12,9 @@ Pengujian memakai proyek contoh dan profil browser sementara. Perubahan uji tida
 
 ## Perbaikan yang diuji
 
+- Pemilihan pemakaian dan kebutuhan dikelompokkan per kategori. Perubahan rincian tetap ada saat berpindah elemen. Agenda kalender mendukung pencarian dan pembukaan kategori.
+- Panah pilihan berada di dalam kontrol. Filter unit dan tombol subpapan tetap tersedia di layar kecil. Pengaturan tampilan ada langsung di Papan, dengan pembagi panel yang dapat diseret atau diatur memakai papan ketik.
+- `check-frontend-layout.cjs` memeriksa tujuh lebar layar pada Chromium dan WebKit, perubahan pengaturan, panel ponsel serta penyimpanan pemakaian lintas kategori.
 - Urutan dan kode DOOD tersimpan di proyek saat berpindah menu dan memuat ulang.
 - DOOD menampilkan tanggal batas ketersediaan di luar hari syuting, termasuk rentang lintas tahun. Laporan Ketersediaan mencakup agenda Tidak tersedia dan Red Flag.
 - Aturan lepas dan panggil kembali berlaku untuk setiap jeda yang memenuhi batas, termasuk saat Hold dimatikan.
