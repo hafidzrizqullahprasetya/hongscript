@@ -6,6 +6,12 @@ Saat mengisi formulir produksi, pilih kolom untuk membaca fungsi dan contoh di b
 
 HongScript membantu astrada membedah naskah, menyusun jadwal syuting dan memeriksa ketersediaan pemain.
 
+## Panduan bergambar
+
+Buka [Panduan semua fitur](docs/HongScript-Panduan-Semua-Fitur.html) setelah mengunduh berkas HTML. Panduan berjalan luring dan memuat gambar interaktif, pencarian, latihan, serta aplikasi latihan yang dapat diunduh. Fitur akun daring ditampilkan sebagai simulasi.
+
+Periksa isi paket dengan `node scripts/check-panduan-bergambar.mjs`.
+
 ## Mulai menyusun jadwal
 
 Pilih **Buat proyek**, lalu **Ketik adegan** atau **Impor naskah**. Buka **Panduan** untuk memilih petunjuk saat bekerja. [Panduan penjadwalan](docs/ruang-jadwal.md) membahas keenam tab dan 12 laporan. **Buka proyek → Contoh serial** membuka salinan Zona Merah.
