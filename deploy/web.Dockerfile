@@ -1,10 +1,11 @@
 FROM node:24-alpine AS builder
 WORKDIR /app
-COPY desktop/package.json desktop/package-lock.json desktop/
-RUN npm --prefix desktop ci --no-audit --no-fund
+RUN npm install --global pnpm@12.21.0 --no-audit --no-fund
+COPY desktop/package.json desktop/pnpm-lock.yaml desktop/pnpm-workspace.yaml desktop/
+RUN pnpm --dir desktop install --frozen-lockfile
 COPY assets/app-icon.png assets/app-icon.png
 COPY desktop/ desktop/
-RUN npm --prefix desktop run web
+RUN pnpm --dir desktop run web
 
 FROM nginx:1.27-alpine
 COPY deploy/web.conf /etc/nginx/conf.d/default.conf

@@ -28,13 +28,13 @@ Uji teknis pada 19 Desember 2026, cabang `hafidz`. [PRD](prd.md) · [Roadmap](ro
 
 ## Tiga jalur sumber
 
-Gunakan lockfile npm di [desktop](../desktop/package.json). Jalankan `npm ci` dan `npm run build` sebelum perintah paket native. Di mesin hub ganti npm dengan `~/.local/bin/npm-real`.
+Gunakan lockfile pnpm di [desktop](../desktop/package.json). Jalankan `pnpm install --frozen-lockfile` dan `pnpm run build` sebelum perintah paket native.
 
 | Target | Perintah di desktop | Status |
 |---|---|---|
-| [Web](../desktop/src/web/index.ts) | `npm run web` untuk PWA, atau `npm run build && npm run preview:offline` untuk HTML mandiri | Chrome diuji dengan server dimatikan setelah cache siap. Gunakan localhost atau HTTPS untuk service worker. HTML mandiri tidak memakai backend. |
-| [Desktop](../desktop/src/desktop/index.ts) | `npm run linux`, `npm run mac` atau `npm run windows` pada OS tujuan | Debian amd64 dibuka, diedit, disimpan dan dibuka ulang. Paket macOS dan Windows belum dibangun atau ditandatangani. |
-| [iPad](../desktop/src/ipad/index.ts) | `npm run ipad:init` sekali, lalu `npm run ipad` di Mac dengan Xcode dan tim penandatanganan | Tata letak diuji di Chrome pada 768×1024 dan 1024×768. Build iOS dan uji perangkat asli masih terbuka. |
+| [Web](../desktop/src/web/index.ts) | `pnpm run web` untuk PWA, atau `pnpm run build && pnpm run preview:offline` untuk HTML mandiri | Chrome diuji dengan server dimatikan setelah cache siap. Gunakan localhost atau HTTPS untuk service worker. HTML mandiri tidak memakai backend. |
+| [Desktop](../desktop/src/desktop/index.ts) | `pnpm run linux`, `pnpm run mac` atau `pnpm run windows` pada OS tujuan | Debian amd64 dibuka, diedit, disimpan dan dibuka ulang. Paket macOS dan Windows belum dibangun atau ditandatangani. |
+| [iPad](../desktop/src/ipad/index.ts) | `pnpm run ipad:init` sekali, lalu `pnpm run ipad` di Mac dengan Xcode dan tim penandatanganan | Tata letak diuji di Chrome pada 768×1024 dan 1024×768. Build iOS dan uji perangkat asli masih terbuka. |
 
 ## Deployment
 

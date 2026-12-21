@@ -6,7 +6,9 @@ HongScript membantu astrada membedah naskah, mengatur hari syuting dan meninjau 
 
 Baca [hasil pengujian, batas pilot dan panduan rilis](docs/hasil-m2-m7.md). Mulai dari 29B di **Modern**. Garis merah di panel gelap menandai scene aktif. Untuk mencoba revisi tanpa mengubah jadwal, buka **Tanya** dan ketik “Pindahkan hari 3 ke 30 Oktober 2026”. Hari perjalanan akan ditolak.
 
-Di `desktop/`, jalankan `npm ci`, lalu `npm run web` untuk web atau `npm run build` diikuti `npm run linux` untuk Linux. Pakai `~/.local/bin/npm-real` di mesin hub. Perintah `npm run preview:offline` sesudah `npm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.
+Gunakan Node.js 24 dan pnpm 12.21.0. Setiap paket punya `pnpm-lock.yaml` sendiri. Untuk API, jalankan `pnpm --dir server install --frozen-lockfile` dari root.
+
+Di `desktop/`, jalankan `pnpm install --frozen-lockfile`, lalu `pnpm run web` untuk web atau `pnpm run build` diikuti `pnpm run linux` untuk Linux. Perintah `pnpm run preview:offline` sesudah `pnpm run build` menghasilkan HTML mandiri. Jalankan build web terpisah sesudahnya karena Vite membersihkan direktori keluaran.
 
 ## Desktop M1 untuk astrada
 
