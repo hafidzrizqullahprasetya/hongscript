@@ -76,7 +76,6 @@ import {
   fromTemplate,
   assignUnit,
   addBanner,
-  assigned,
   duplicateSheet,
 } from './planning';
 import { shortDate, timeName } from './planReports';
@@ -92,6 +91,8 @@ import type { Fill, Intent } from './hongAgent';
 type Page = keyof typeof screens;
 import { workflow } from './workflow';
 import { ControlHelp, screens, workspaceTabs } from './ControlHelp';
+import { SceneFlow } from './SceneFlowReader';
+import { sceneFlow, type Destination } from './sceneFlow';
 import { WorkflowReader } from './WorkflowReader';
 type Props = {
   prepare: (seed: Fill) => void;
@@ -110,7 +111,7 @@ type Props = {
   canUndo: boolean;
   canRedo: boolean;
   firstScenes: boolean;
-  reveal?: { scene: string } | { chapter: number; step: number };
+  reveal?: { scene: string; added?: boolean } | { chapter: number; step: number };
   notice: string;
 };
 export type PlannerProps = Props & {
@@ -173,7 +174,15 @@ export function Planner(props: Props) {
     [layout, layoutSet] = useState(read('planLayout') || 'Rincian'),
     [selected, select] = useState<string[]>([]),
     [op, preview] = useState<Proposal>(),
-    [tip, setTip] = useState(props.firstScenes ? 3 : -1),
+    [tip, setTip] = useState(-1),
+    [showFlow, pinFlow] = useState(props.firstScenes),
+    [flowStep, setFlowStep] = useState(() => {
+      const saved = props.firstScenes ? null : read('flow-' + v.key);
+      return Math.max(
+        0,
+        sceneFlow.findIndex((stage) => stage.id === saved),
+      );
+    }),
     [lesson, part] = useState(0),
     [plan, compare] = useState(''),
     [compactRows, density] = useState(read('planCompact') === 'yes'),
@@ -307,6 +316,7 @@ export function Planner(props: Props) {
   const currentStep = chapter?.steps[lesson];
   const nextTip = (n: number, index = 0) => {
     close();
+    pinFlow(false);
     const next = workflow[n];
     if (!next) {
       setTip(-1);
@@ -957,6 +967,47 @@ export function Planner(props: Props) {
     </button>
   );
   const [topic, setTopic] = useState<{ chapter: number; step: number }>();
+  function selectFlow(index: number) {
+    setFlowStep(index);
+    remember('flow-' + v.key, sceneFlow[index].id);
+  }
+  function startFlow() {
+    setTip(-1);
+    selectFlow(0);
+    pinFlow(true);
+  }
+  function readFlow() {
+    setTip(-1);
+    pinFlow(true);
+    dialog('Alur adegan');
+  }
+  function launchFlow(target: Destination) {
+    close();
+    // Actions launched from the guide address the displayed scene, never a hidden selection.
+    clear();
+    if (typeof target === 'number') {
+      requestReport((prev) => ({ number: target, request: prev.request + 1 }));
+      show('Laporan');
+    } else if (target in screens) {
+      show(target as Page);
+    } else if (
+      target === 'Edit scene' ||
+      target === 'Element Manager' ||
+      target === 'Pemakaian elemen'
+    ) {
+      show('Breakdown');
+      open(target);
+    } else if (target === 'Cadangkan proyek') {
+      open(target);
+    } else if (target === 'Jumlah harian' || target === 'Informasi tambahan') {
+      show('Breakdown');
+      request(target);
+    } else {
+      show('Papan');
+      if (target === 'Bagi hari otomatis') schedule();
+      else request(target);
+    }
+  }
   const lastReveal = useRef(props.reveal);
   useEffect(() => {
     const result = props.reveal;
@@ -967,7 +1018,8 @@ export function Planner(props: Props) {
       dialog('Panduan penjadwalan');
     } else {
       clear();
-      navigate('Breakdown');
+      if (result.added) startFlow();
+      else navigate('Breakdown');
     }
   }, [props.reveal]);
   const [reportRequest, requestReport] = useState({ number: 0, request: 0 });
@@ -1175,6 +1227,47 @@ export function Planner(props: Props) {
           Impor naskah
         </button>
       </div>
+      {showFlow && !modal && (
+        <div className="hs-task hf-route">
+          <button
+            aria-label="Alur adegan"
+            aria-description="Baca cara memakai fitur pada adegan ini, dampaknya dan langkah berikutnya."
+            onClick={readFlow}
+          >
+            <ListChecks weight="bold" /> Alur adegan{' '}
+            <span>
+              {flowStep + 1}/{sceneFlow.length}
+            </span>
+          </button>
+          <div>
+            <strong>
+              Adegan {s.no} · {sceneFlow[flowStep].title}
+            </strong>
+            <p>{sceneFlow[flowStep].task}</p>
+          </div>
+          {flowStep < sceneFlow.length - 1 && (
+            <button
+              className="hf-read"
+              aria-description={
+                'Lanjut ke ' + sceneFlow[flowStep + 1].title + ' tanpa mengubah data.'
+              }
+              onClick={() => {
+                selectFlow(flowStep + 1);
+                readFlow();
+              }}
+            >
+              Langkah berikutnya <ArrowRight />
+            </button>
+          )}
+          <button
+            aria-label="Tutup petunjuk"
+            aria-description="Sembunyikan petunjuk. Alur adegan tetap bisa dibuka di bilah bawah."
+            onClick={() => pinFlow(false)}
+          >
+            <X />
+          </button>
+        </div>
+      )}
       {!modal && currentStep && (
         <div className="hs-task hf-task">
           <button
@@ -1682,6 +1775,16 @@ export function Planner(props: Props) {
             Pindah
           </button>
         )}
+        {!showFlow && (
+          <button
+            className="hf-open-flow"
+            aria-label="Alur adegan"
+            aria-description="Baca urutan kerja setelah menambahkan adegan, dari pemain sampai laporan kru."
+            onClick={readFlow}
+          >
+            <ListChecks /> Alur adegan
+          </button>
+        )}
         <ControlHelp context={page} />
         <button
           aria-description="Kembali ke beranda setelah menyimpan pekerjaan di perangkat."
@@ -1750,8 +1853,9 @@ export function Planner(props: Props) {
               }}
             >
               <p className="desc">
-                Adegan {s.no} · Centang untuk menghitung jumlah hari ini. Jika enam orang yang sama
-                hadir di dua adegan, hitung sekali saja.
+                Adegan {s.no} · Jumlah dan centang ini juga tampil di Pemakaian elemen. Hitung
+                barang yang dipakai ulang sekali per hari. Cek hasilnya di Laporan → Total per
+                kategori.
               </p>
               <div className="hs-quantity">
                 {members(sheet(p, s.id)).map((id) => (
@@ -1873,8 +1977,19 @@ export function Planner(props: Props) {
             <ScriptImport
               p={p}
               apply={(fn) => {
-                saveChange(fn);
-                clear();
+                let first = '';
+                const error = saveChange((q) => {
+                  const existing = new Set(sheets(q).map((row) => row.id));
+                  fn(q);
+                  first = sheets(q).find((row) => !existing.has(row.id))?.id || '';
+                });
+                if (!error) {
+                  clear();
+                  if (first) {
+                    pick(first);
+                    startFlow();
+                  }
+                }
               }}
             />
           )}
@@ -1920,6 +2035,22 @@ export function Planner(props: Props) {
                 {dirty ? 'Simpan dan tutup' : 'Tutup proyek'}
               </button>
             </>
+          )}
+          {modal === 'Alur adegan' && (
+            <SceneFlow
+              v={v}
+              s={s}
+              dirty={dirty}
+              issues={issueList.length}
+              step={flowStep}
+              select={selectFlow}
+              launch={launchFlow}
+              finish={() => {
+                close();
+                pinFlow(false);
+                selectFlow(0);
+              }}
+            />
           )}
           {modal === 'Panduan penjadwalan' && (
             <WorkflowReader
@@ -2092,8 +2223,7 @@ export function Planner(props: Props) {
                       navigate('Breakdown');
                       return;
                     }
-                    const sid =
-                      d.ids.find((id) => assigned(sheet(p, id), x.key.split('/')[1])) ?? d.ids[0];
+                    const sid = x.sceneIds?.[0] ?? d.ids[0];
                     if (sid) pick(sid);
                     close();
                     navigate('Kalender');
@@ -2452,7 +2582,7 @@ export function Planner(props: Props) {
                   Halaman naskah
                   <input
                     data-example="15–17"
-                    aria-description="Catat letak adegan di naskah agar kru dapat menemukan halaman aslinya."
+                    aria-description="Catat letak adegan di naskah. Isi panjang adegan dalam perdelapan halaman di Edit."
                     name="pages"
                     maxLength={55}
                     placeholder="15–17"
@@ -2471,7 +2601,7 @@ export function Planner(props: Props) {
                         }
                         aria-description={
                           i
-                            ? 'Catat jam setempat untuk merencanakan cahaya alami di lokasi.'
+                            ? 'Catat jam setempat sebagai acuan cahaya. Periksa sendiri jam syuting di Papan.'
                             : 'Perkirakan panjang adegan setelah disunting dalam menit dan detik, misalnya 01:30. Waktu ini terpisah dari durasi syuting.'
                         }
                         name={key}

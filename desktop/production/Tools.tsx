@@ -53,6 +53,7 @@ const tools: Record<string, [typeof Rows, string, string?]> = {
   'Kelola papan': [Rows, 'Jadwal', 'Simpan dan bandingkan alternatif'],
   'Ruang kerja': [Cloud, 'Akun', 'Akun dan salinan daring'],
   'Cadangkan proyek': [DownloadSimple, 'Proyek', 'Unduh salinan JSON'],
+  'Alur adegan': [ListChecks, 'HongScript'],
   'Panduan penjadwalan': [BookOpen, 'HongScript', 'Petunjuk dari naskah sampai ekspor'],
   'Simpan dan tutup': [SignOut, 'Proyek', 'Kembali ke halaman awal'],
   'Cari perintah atau scene': [MagnifyingGlass, 'Pencarian'],

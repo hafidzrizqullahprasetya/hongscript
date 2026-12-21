@@ -599,6 +599,15 @@ test('Pindah 29B menjaga relasi dan membedakan kendala lama dari hari perjalanan
   assert.deepEqual(prod(result.next).details, prod(doc).details);
   assert.equal(JSON.stringify(doc), before);
 });
+test('Tutup hari sesudah 29B memperlihatkan perubahan adegan di balik bentrok ADI', () => {
+  const doc = initialize(raw);
+  const op = propose(doc, { kind: 'break', sid: scene('29B', doc).id });
+  const result = preview(doc, op, true, 'schedule');
+  const notes = result.diffs.find((d) => d.day === 4).notes;
+  assert.match(notes.join(' '), /Sudah ada · ADI.*Adegan 4 → 29C/);
+  assert.equal(days(doc).list.length, 5);
+  assert.equal(days(result.next).list.length, 6);
+});
 test('Tinjauan penjadwalan menjaga data lama tanpa peringatan continuity', () => {
   const doc = initialize(raw);
   seedCues(doc);

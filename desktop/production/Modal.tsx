@@ -89,6 +89,7 @@ export function Modal({
               'Menu produksi',
               'Impor naskah',
               'Tinjau jadwal',
+              'Alur adegan',
               'Panduan penjadwalan',
               'Alur kerja HongScript',
               'Pratinjau laporan',
@@ -124,6 +125,7 @@ export function Modal({
           </div>
           {![
             'Alur kerja HongScript',
+            'Alur adegan',
             'Panduan penjadwalan',
             'HongFilms AI',
             'Cari perintah atau scene',

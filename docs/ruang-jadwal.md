@@ -90,7 +90,19 @@ Perintah terstruktur berjalan di perangkat. Penulisan cerita dari ide bebas pada
 
 Pada layar selebar 1150 piksel atau lebih, enam tab ada di sisi kiri. Di layar yang lebih sempit, cari tab di bagian atas. Di ponsel, setiap baris laporan tampil sebagai kartu dengan label kolom. Hasil cetak tetap berupa tabel.
 
-Breakdown terbuka bersama petunjuk saat adegan pertama masuk. Buka kembali lewat ikon buku **Panduan**. Gunakan pencarian fitur atau pilih bab. Klik **Ikuti di proyek** untuk membuka tab dan menampilkan langkah yang dipilih. **Berikutnya** dan panah kiri menelusuri isi setiap bab. Tombol buku bernomor membuka bab aktif. **×** menutup petunjuk tanpa mengubah isi proyek. Dari asisten, coba “kenapa ada fitur banner?” untuk membaca penjelasan dan langsung membuka bab terkait.
+### Setelah menambah adegan
+
+Begitu adegan pertama masuk, Breakdown menampilkan **Alur adegan**. Klik untuk membuka 11 langkah dari pemeriksaan naskah sampai cadangan JSON. Pada proyek yang sudah berisi adegan, pilih satu nomor dan klik **Alur adegan** di bilah bawah. Pilih tahap di sisi kiri atau dari daftar di bagian atas pada ponsel. Gunakan **Buka** untuk menuju formulir, tab atau laporan. Setelah memeriksa atau menyimpan isian, buka **Alur adegan** lagi untuk melanjutkan.
+
+- Panel merah muda membaca adegan atau papan aktif. Bagian **Contoh dari Zona Merah** merupakan ilustrasi tetap. Membaca panduan tidak mengubah draf. Penunjuk langkah tersimpan di perangkat per proyek. Menambah adegan atau mengimpor naskah baru memulai lagi dari pemeriksaan pertama. Membuka tujuan dari alur membersihkan filter dan pilihan strip agar tindakan menyasar adegan yang ditampilkan.
+- **Rinci pemakaian** menampilkan kebutuhan berdurasi dan waktu yang kurang untuk persiapan pemain pada penampilan pertama. Untuk 29B, blocking 17.00 memerlukan rias mulai paling lambat 14.00 bila persiapannya tiga jam. Panggilan 16.00 perlu dikonfirmasi ulang. Angka ini tidak otomatis memajukan panggilan.
+- **Tinjau perubahan** membedakan kondisi awal dengan usulan. Contohnya, coba **Tutup hari** setelah 29B dan lihat Hari 4. Peringatan **Sudah ada** untuk ADI mencantumkan **Adegan 4 → 29C**. Hari yang bermasalah tetap sama, tetapi adegan yang memerlukan pemain itu berubah. Gunakan **Batal** untuk menjaga jadwal semula.
+- **Cek jumlah harian** menyebutkan nomor lain pada hari yang sama yang memakai elemen tersebut. Angka di **Pemakaian elemen** dan **Jumlah harian** tersimpan bersama. Centang hitung memengaruhi **Total per kategori**. Melepasnya tetap menjaga keterkaitan elemen dengan adegan dan DOOD.
+- **Baca DOOD** menyebutkan pemain yang dijadwalkan saat berhalangan pada papan aktif, tanggal dan nomor adegannya. Cek seluruh adegan yang terdampak. Setelah mengubah jadwal, periksa lagi hari asal, hari tujuan, jumlah harian dan laporan yang sudah beredar.
+
+### Mencari satu fitur
+
+Buka ikon buku **Panduan**. Gunakan pencarian fitur atau pilih bab. Klik **Ikuti di proyek** untuk membuka tab dan menampilkan langkah yang dipilih. **Berikutnya** dan panah kiri menelusuri isi setiap bab. Tombol buku bernomor membuka bab aktif. **×** menutup petunjuk tanpa mengubah isi proyek. Dari asisten, coba “kenapa ada fitur banner?” untuk membaca penjelasan dan langsung membuka bab terkait.
 
 1. **Masukkan naskah** — Pilih **Ketik adegan** atau **Impor naskah** saat proyek kosong. Periksa nomor ganda sebelum menyelesaikan impor. Untuk menambah adegan, klik **+ Adegan**.
 2. **Breakdown** — Pilih nomor adegan dan klik **Edit**. Lengkapi set, waktu, halaman dan durasi. Pilih **Tambah elemen** untuk pemain dan properti. Pakai nama yang sama untuk setiap kemunculan.
@@ -170,9 +182,10 @@ Jalankan dari akar repositori setelah memasang dependensi desktop. Gunakan lingk
 | Kontrol aktif | `npm --prefix desktop test` | Tes TypeScript mengikuti komponen dari main.tsx. Setiap tombol, kolom, pilihan dan pembuka rincian yang dirujuk harus memiliki penjelasan. |
 | Bantuan | `node scripts/check-controls.cjs http://localhost:5188` | Tautan dari beranda, pencarian, sorotan aman, formulir, enam tab, menu kontekstual, 12 laporan dan perubahan ukuran layar. |
 | Isian dan bulan | `node scripts/check-fields.cjs http://localhost:5188` | Perubahan fokus dan contoh, validasi, pratinjau dan koreksi banner, navigasi kalender utama dan panel kecil hingga Februari 2028. |
+| Alur adegan | `node scripts/check-scene-flow.cjs http://localhost:5188` | Sebelas langkah di komputer dan ponsel, waktu persiapan, bentrok, jumlah harian, laporan, pembatalan, tambah adegan dan impor. |
 | Satu produksi | `node scripts/check-crew-flow.cjs http://localhost:5188` | Impor teks dan FDX, koreksi nomor, pembatalan, pemain berhalangan, penjadwalan, koreksi tanggal, DOOD, PDF, Excel, CSV serta pemulihan dari JSON. |
 
-Kedua skrip Playwright memakai profil sementara. Verifikasi akun daring nyata dan pengalaman kru di lokasi memerlukan sesi terpisah.
+Skrip Playwright memakai profil sementara. Verifikasi akun daring nyata dan pengalaman kru di lokasi memerlukan sesi terpisah.
 
 ## Pengujian perubahan data
 

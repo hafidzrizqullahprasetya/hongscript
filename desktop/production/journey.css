@@ -959,3 +959,185 @@
     white-space: normal;
   }
 }
+
+@media screen {
+  .hp-app .hp-status .hf-open-flow {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #a5102a;
+    font-weight: 650;
+    white-space: nowrap;
+    flex: none;
+  }
+  .hp-app .hp-status .hf-open-flow svg {
+    width: 17px;
+    height: 17px;
+  }
+  .hp-app .hs-task.hf-route {
+    display: flex;
+    padding: 9px 21px;
+    gap: 13px;
+    align-items: center;
+    min-width: 0;
+  }
+  .hp-app .hf-route button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .hp-app .hf-route .hf-read {
+    color: #ac112c;
+    margin-left: auto;
+  }
+  .hp-app .hf-route strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .hp-app .hf-route p {
+    margin: 1px 0 0;
+  }
+  .hf-flow .hf-reader-body h3 {
+    font-size: clamp(19px, 2.1vw, 24px);
+    letter-spacing: -0.035em;
+    text-wrap: pretty;
+    margin-bottom: 17px;
+  }
+  .hf-flow .hf-decision {
+    padding: 13px 0;
+    border-bottom: 1px solid #eeeef2;
+  }
+  .hf-flow .hf-decision h4 {
+    margin: 0 0 4px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.015em;
+    color: #20202b;
+  }
+  .hf-flow .hf-current, .hf-flow .hf-case {
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: #f5f6fa;
+    overflow-wrap: anywhere;
+  }
+  .hf-flow .hf-current {
+    border-left: 3px solid #c51b32;
+    background: #fff5f6;
+    color: #991329;
+    margin-bottom: 4px;
+  }
+  .hf-flow .hf-case {
+    margin: 15px 0 8px;
+  }
+  .hf-flow :is(.hf-current,.hf-case) p {
+    font-size: 13px;
+    margin-top: 3px;
+    color: #444451;
+  }
+  .popup .hf-flow .hf-decision button {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    background: white;
+    border: 1px solid #e4c5ca;
+    border-radius: 8px;
+    padding: 6px 11px;
+    min-height: 34px;
+    width: auto;
+    font-weight: 650;
+    color: #a31129;
+    margin: 9px 0 0;
+    gap: 7px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+  .popup .hf-flow .hf-decision button:hover {
+    background: #fff5f6;
+    border-color: #b51b34;
+  }
+  .hf-flow button svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .popup .hf-flow footer button {
+    margin: 0;
+    width: auto;
+    white-space: normal;
+    min-width: 0;
+    gap: 5px;
+  }
+}
+@media screen and (max-width: 1050px) {
+  .hp-app .hp-status {
+    gap: 5px;
+    padding-inline: 10px;
+  }
+  .hp-app .hp-status:has(.hf-open-flow) > span:nth-child(5) {
+    display: none;
+  }
+}
+@media screen and (max-width: 920px) {
+  .hp-app .hp-status:has(.hf-open-flow) > span:nth-child(4) {
+    display: none;
+  }
+}
+@media screen and (max-width: 800px) {
+  .hp-app .hs-task.hf-route {
+    padding: 7px 10px;
+    gap: 8px;
+  }
+  .hp-app .hf-route button:first-child {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .hp-app .hf-route button.hf-read {
+    display: none;
+  }
+  .hp-app .hf-route strong {
+    font-size: 13px;
+  }
+  .hp-app .hf-route button[aria-label='Tutup petunjuk'] {
+    padding-inline: 5px;
+  }
+}
+@media screen and (max-width: 540px) {
+  .hp-app .hs-task.hf-route {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    row-gap: 3px;
+    padding: 7px 11px;
+  }
+  .hp-app .hf-route div {
+    grid-row: 1;
+    grid-column: 1/-1;
+  }
+  .hp-app .hf-route button[aria-label='Tutup petunjuk'] {
+    grid-column: 3;
+  }
+  .hp-app .hf-route p {
+    font-size: 12px;
+  }
+  .hp-app .hp-status .hf-open-flow {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .hp-app .hp-status > span:first-child {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    min-width: 0;
+  }
+  .hf-flow .hf-decision h4 {
+    font-size: 14px;
+  }
+  .popup .hf-flow footer button:first-of-type {
+    flex: none;
+  }
+}
+@media screen and (max-width: 365px) {
+  .hp-app .hp-status .hf-open-flow svg {
+    display: none;
+  }
+}

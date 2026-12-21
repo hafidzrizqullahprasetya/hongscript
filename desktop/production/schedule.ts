@@ -383,6 +383,7 @@ export function dailyWork(p: Doc, selected?: string[], unit = '') {
 
 export type DayIssue = {
   key: string;
+  sceneIds?: string[];
   text: string;
   target: 'Jam kerja' | 'Bentrok' | 'Lintas unit' | 'Panggilan';
   person?: string;
@@ -408,12 +409,20 @@ export function planningIssues(p: Doc, day: number) {
         sheet(p, other).scenes +
         ')',
     });
-  for (const x of conflicts(p, day))
+  for (const x of conflicts(p, day)) {
+    const key = 'conflict/' + x.element + '/' + x.note;
+    const scenes = result.get(key)?.sceneIds;
+    if (scenes) {
+      if (!scenes.includes(x.scene)) scenes.push(x.scene);
+      continue;
+    }
     add({
-      key: 'conflict/' + x.element + '/' + x.note,
+      key,
+      sceneIds: [x.scene],
       text: x.note.startsWith(x.who + ' ') ? x.note : x.who + ' · ' + x.note,
       target: 'Bentrok',
     });
+  }
   return [...result.values()];
 }
 export function dayIssues(p: Doc, day: number) {

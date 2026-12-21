@@ -988,8 +988,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
         </button>
       </div>
       <p className="hs-hint">
-        DOOD menunjukkan hari kerja tiap pemain atau kebutuhan. Klik kode untuk melihat adegannya. X
-        berarti tidak tersedia.
+        Klik kode kerja untuk membuka adegan di Papan. Jika muncul {displayCode(p, 'W · X')}, pemain atau barang dijadwalkan saat tidak tersedia. Periksa juga Kalender.
       </p>
       <div className="hs-matrix" tabIndex={0} role="region" aria-label="Tabel hari kerja">
         <table>

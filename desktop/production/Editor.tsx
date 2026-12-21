@@ -182,7 +182,7 @@ export function Details({ p, id, change }: EditorProps) {
           Elemen bersama
           <select
             data-example="Kamera"
-            aria-description="Pilih kebutuhan yang ingin dirinci untuk adegan ini."
+            aria-description="Tanda • berarti sudah dipakai, + berarti bisa ditambahkan. Jumlah dan centang harian juga tampil di Jumlah harian."
             value={key}
             onChange={(e) => choose(e.target.value)}
           >
@@ -201,7 +201,7 @@ export function Details({ p, id, change }: EditorProps) {
             <label className="inline">
               <input
                 data-example="Centang bila barang dibawa ke set."
-                aria-description="Centang jika kebutuhan ini dipakai di adegan yang sedang dibuka."
+                aria-description="Centang agar kebutuhan terhubung ke adegan ini. Lepas centang lalu simpan untuk mengeluarkannya dari adegan."
                 type="checkbox"
                 name="include"
                 defaultChecked={!!sh.elements[key]}
@@ -239,7 +239,7 @@ export function Details({ p, id, change }: EditorProps) {
                 Durasi (menit)
                 <input
                   data-example="45 untuk 45 menit"
-                  aria-description="Catat waktu pemakaian kebutuhan ini dalam menit."
+                  aria-description="Pilih Pemakai. Durasi di adegan pertamanya hari itu dipakai untuk mengecek waktu persiapan. Jam panggilan tidak otomatis maju."
                   type="number"
                   min={0}
                   max={1440}

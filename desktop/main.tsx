@@ -83,7 +83,7 @@ const errors = (e: unknown) =>
       : String(e);
 function App() {
   useControlTips();
-  const [reveal, revealResult] = useState<{ scene: string } | { chapter: number; step: number }>();
+  const [reveal, revealResult] = useState<{ scene: string; added?: boolean } | { chapter: number; step: number }>();
   const [firstScenes, introduce] = useState(false);
   const [ready, setReady] = useState(false);
   const [v, setView] = useState<View>(),
@@ -742,6 +742,7 @@ function App() {
               }
               commit(next);
               go(next.scenes.find((sh) => sh.id === sid)!);
+              revealResult({ scene: sid, added: true });
               notify('Adegan ditambahkan ke draf.');
             } catch (e) {
               warn(errors(e));
@@ -904,8 +905,9 @@ function App() {
           notify(note || 'Perubahan diterapkan ke draf.');
         }}
         pick={(sid) => {
-          const scene = v.scenes.find((r) => r.id === sid);
-          if (scene) go(scene);
+          // An import may select a new scene in the same render as its draft.
+          select(sid);
+          close();
         }}
       />
       {popup}

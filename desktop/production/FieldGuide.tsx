@@ -70,7 +70,11 @@ export function FieldGuide() {
     }
     function focus(e: Event) {
       const el = e.target;
-      if (el instanceof HTMLElement && el.matches(selector)) display(el as Field);
+      if (!(el instanceof HTMLElement) || !el.matches(selector)) return;
+      // A taller hint between pointer down and click can move a small checkbox out
+      // from under the pointer. Its input event will refresh the hint after the click.
+      if (e.type === 'focus' && el.matches('input:is([type=checkbox],[type=radio]):active')) return;
+      display(el as Field);
     }
     function invalid(e: Event) {
       const field = e.target as Field;

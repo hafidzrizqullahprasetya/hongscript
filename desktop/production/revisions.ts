@@ -116,9 +116,15 @@ export function preview(
     const existing = old ? issues(p, d.day) : [];
     const current = issues(next, d.day);
     const notes = [
-      ...current.map(
-        (n) => (existing.some((item) => item.key === n.key) ? 'Sudah ada · ' : 'Baru · ') + n.text,
-      ),
+      ...current.map((n) => {
+        const prior = existing.find((item) => item.key === n.key);
+        const message = (prior ? 'Sudah ada · ' : 'Baru · ') + n.text;
+        if (!n.sceneIds || scope !== 'schedule') return message;
+        // The same person can still be unavailable but for a different scene after a move.
+        const now = n.sceneIds.map((id) => sheet(next, id).scenes).join(', ');
+        const was = prior?.sceneIds?.map((id) => sheet(p, id).scenes).join(', ');
+        return message + ' · Adegan ' + (was && now !== was ? was + ' → ' : '') + now;
+      }),
       ...existing
         .filter((n) => !current.some((item) => item.key === n.key))
         .map((n) => 'Selesai · ' + n.text),
