@@ -88,7 +88,6 @@ async function check(browser) {
     assert.ok(await calendar.isVisible());
     assert.equal(await page.locator('.hp-nav [aria-current="page"]').textContent(), 'Papan');
     assert.equal(await page.locator('.hp-state').textContent(), status);
-    assert.deepEqual(errors, []);
 
     // Open the native customizable picker where available and verify its arrow stays centered.
     await page.setViewportSize({ width: 1366, height: 900 });
@@ -105,6 +104,17 @@ async function check(browser) {
       assert.ok(icon.y < 0 && icon.scaleY < 0, 'Panah terbuka harus tetap di tengah');
     }
     await page.keyboard.press('Escape');
+
+    // Clicking a scheduled scene from the Calendar menu opens its Breakdown detail.
+    await page.locator('.hp-nav').getByRole('button', { name: 'Kalender', exact: true }).click();
+    const fullCalendar = page.locator('.hs-calendar:not(.small)').first();
+    await fullCalendar.waitFor();
+    await fullCalendar.getByRole('button', { name: /26 Okt 2026/ }).click();
+    const agenda = fullCalendar.locator('.hs-row').filter({ hasText: 'JALAN SETAPAK DESA' });
+    await agenda.click();
+    await page.locator('.hp-app[data-screen="Breakdown"]').waitFor();
+    assert.equal(await page.locator('.hp-detail h2').innerText(), 'Jalan Setapak Desa');
+    assert.deepEqual(errors, []);
     console.log(browser.browserType().name(), 'Sinkronisasi Papan dan kalender lulus');
   } finally {
     await page.close();

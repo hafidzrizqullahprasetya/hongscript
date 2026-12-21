@@ -435,14 +435,14 @@ export function CalendarPanel({
                 .timed.filter((x) => hit(x.s.id))
                 .map((t) => (
                   <button
-                    aria-description="Buka adegan yang dipilih di Papan untuk memeriksa atau mengubah urutannya."
+                    aria-description="Buka rincian adegan ini di Breakdown."
                     data-help-group="Jadwal pada tanggal ini"
                     className="hs-row"
                     aria-current={t.s.id === s.id ? 'true' : undefined}
                     key={t.s.id}
                     onClick={() => {
                       pick(t.s.id);
-                      show('Papan');
+                      show('Breakdown');
                     }}
                   >
                     <b>{dot(t.start)}</b>
