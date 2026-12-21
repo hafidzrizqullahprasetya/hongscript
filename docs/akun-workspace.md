@@ -25,6 +25,6 @@ Jalankan API di loopback. Jika API berada di host pengembangan, teruskan port me
 
 ## Sesi Tanya HongFilms
 
-Setelah login Google, API menyimpan hingga 20 pasang pesan per sesi. Daftar sesi menampilkan judul dari pertanyaan pertama yang masih tersimpan. ID sesi aktif diingat di tab browser untuk setiap akun dan proyek. Riwayat lama tetap dapat dibuka. Menghapus sesi memerlukan konfirmasi dan hanya memengaruhi sesi tersebut. Perubahan proyek yang sudah diterapkan tetap ada.
+Setelah login Google, API menyimpan hingga 20 pasang pesan per sesi, termasuk bidang opsional `destination` yang divalidasi terhadap daftar tujuan resmi HongScript (tujuan tidak valid atau bukan teks ditolak dengan status 400). Penyimpanan `destination` memungkinkan tindak lanjut seperti **Buka yang tadi** dan **Versi Excel juga** tetap konsisten setelah halaman dimuat ulang. Daftar sesi menampilkan judul dari pertanyaan pertama yang masih tersimpan. ID sesi aktif diingat di tab browser untuk setiap akun dan proyek. Riwayat lama tetap dapat dibuka. Menghapus sesi memerlukan konfirmasi dan hanya memengaruhi sesi tersebut. Perubahan proyek yang sudah diterapkan tetap ada.
 
 Mode pengujian Qwen tanpa akun menyimpan riwayat di tab browser. Gunakan proyek contoh untuk pengujian ini. Konteks model dibatasi hingga enam giliran terakhir dan tidak menyertakan jawaban yang dihitung langsung dari data proyek.

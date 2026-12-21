@@ -38,7 +38,13 @@ try {
   const scoped = { ...log, question: 'Pesan baru', session };
   const call = async (data, account = 'owner') => chat(db, account, { ...scoped, account, ...data });
   assert.equal((await call({session:'home:proyek'}))[0], 400);
+  assert.equal((await call({destination:'Tab Palsu'}))[0], 400);
+  assert.equal((await call({destination:123}))[0], 400);
+  assert.equal((await call({destination:'Laporan Hari kerja'}))[0], 200);
+  assert.equal((await call({action:'read'}))[1].turns[0].destination, 'Laporan Hari kerja');
+  assert.equal((await call({action:'delete',confirm:true}))[1].deleted, true);
   assert.equal((await call({}))[0], 200);
+  assert.equal(Object.hasOwn((await call({action:'read'}))[1].turns[0], 'destination'), false);
   assert.equal((await call({}, 'reader'))[0], 200);
   assert.equal((await call({scope:'project-abc'}))[0], 200);
   assert.equal((await call({scope:'project-ab'}))[0], 200);

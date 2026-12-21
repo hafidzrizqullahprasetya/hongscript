@@ -2271,3 +2271,194 @@ test('Elemen satu adegan memakai ID per kategori, menjaga rincian dan melindungi
   assert.deepEqual(row.elements, {});
   assert.equal(name(q, item), 'Nara');
 });
+
+import { readSessionMemory, writeSessionMemory } from './agentMemory.ts';
+import { reportPdf } from './reportPdf.ts';
+
+test('Navigasi tab terpisah dari mutasi strip, lihat papan merangkum data aktif, dan tindak lanjut tab bersih', async () => {
+  const doc = initialize(raw), sid = scene('1', doc).id;
+  const never = async () => assert.fail('Navigasi deterministik tidak boleh memanggil model');
+
+  const viewBoard = await askHongFilms('lihat papan sekarang', doc, sid, 'Breakdown', never);
+  assert.deepEqual(viewBoard.route?.map((s) => [s.kind, s.page]), [['page', 'Papan']]);
+  assert.equal(viewBoard.destination, 'Papan');
+  assert.match(viewBoard.reply.text, /## Papan Utama/i);
+  assert.match(viewBoard.reply.text, /14 adegan terjadwal/);
+
+  const boardRead = await askHongFilms('ada apa aja di papan', doc, sid, 'Breakdown', never);
+  assert.equal(boardRead.route, undefined);
+  assert.equal(boardRead.destination, 'Papan');
+  assert.equal(boardRead.reply.text, (await askHongFilms('dipapan ada apa', doc, sid, 'Breakdown', never)).reply.text);
+
+  for (const [prompt, page] of [
+    ['pindah tab papan sekarang', 'Papan'],
+    ['pindah ke tab Kalender', 'Kalender'],
+    ['tolong bukain tab DOOD dong', 'DOOD'],
+  ]) {
+    const out = await askHongFilms(prompt, doc, sid, 'Breakdown', never);
+    assert.deepEqual(out.route?.map((s) => [s.kind, s.page]), [['page', page]], prompt);
+    assert.equal(out.destination, page, prompt);
+    assert.equal(out.result, undefined, prompt);
+  }
+
+  const askTab = await askHongFilms('pindah tab', doc, sid, 'Papan', never);
+  assert.equal(askTab.question?.request, 'Buka tab');
+  assert.ok(askTab.question?.choices.includes('Elemen'));
+  const pickedTab = await askHongFilms('Elemen', doc, sid, 'Papan', never, undefined, [], askTab);
+  assert.deepEqual(pickedTab.route?.map((s) => [s.kind, s.page]), [['page', 'Elemen']]);
+  assert.equal(pickedTab.destination, 'Elemen');
+  assert.equal(pickedTab.question, undefined);
+  const pickedWithKe = await askHongFilms('ke Kalender', doc, sid, 'Papan', never, undefined, [], askTab);
+  assert.deepEqual(pickedWithKe.route?.map((s) => [s.kind, s.page]), [['page', 'Kalender']]);
+  assert.equal(pickedWithKe.question, undefined);
+
+  const moveScene = await askHongFilms('pindah adegan 1 ke hari 2', doc, sid, 'Papan', async () => ({
+    tool: { name: 'pindah_strip', adegan: '1', tujuan: '2' },
+  }));
+  assert.equal(moveScene.route, undefined);
+  assert.equal(moveScene.result?.changed, true);
+});
+
+test('Ekspor semua 12 laporan dalam PDF, Excel, CSV, tindak lanjut lintas sesi, dan penjaga filter', async () => {
+  const doc = initialize(raw), sid = scene('1', doc).id;
+  const never = async () => assert.fail('Ekspor langsung tidak boleh memanggil model');
+  const turns = [];
+  const run = async (text, screen = 'Papan', options = undefined, prior = undefined) => {
+    const out = await askHongFilms(text, doc, sid, screen, never, undefined, turns, prior, undefined, undefined, options);
+    turns.push({ question: text, answer: out.reply.text, destination: out.destination, recall: receipt(out) });
+    return out;
+  };
+
+  const first = await run('buka papan lalu ekspor PDF', 'Breakdown');
+  assert.deepEqual(first.route?.map((s) => [s.kind, s.page]), [['page', 'Papan']]);
+  assert.equal(first.destination, 'Laporan Jadwal ringkas');
+  assert.equal(first.result?.reports[0].report.title, 'Jadwal ringkas');
+  assert.equal(first.result?.reports[0].format, 'pdf');
+  assert.equal(first.result?.download, true);
+
+  const second = await run('versi Excel juga', 'Papan');
+  assert.equal(second.result?.reports[0].report.title, 'Jadwal ringkas');
+  assert.equal(second.result?.reports[0].format, 'excel');
+  assert.equal(second.result?.download, true);
+
+  const third = await run('unduh CSV', 'Papan');
+  assert.equal(third.result?.reports[0].report.title, 'Jadwal ringkas');
+  assert.equal(third.result?.reports[0].format, 'csv');
+  assert.equal(third.result?.download, true);
+
+  // Active report on Laporan tab overrides stale Papan destination.
+  const activeExport = await run('unduh PDF', 'Laporan', { activeReport: 7 });
+  assert.equal(activeExport.result?.reports[0].report.title, reportNames[7][0]);
+  assert.equal(activeExport.result?.download, true);
+
+  // Ask-then-format flow for Hari kerja.
+  const askFmt = await run('ekspor laporan hari kerja', 'Papan');
+  assert.equal(askFmt.question?.choices.includes('Excel'), true);
+  const doneFmt = await run('Excel', 'Papan', undefined, askFmt);
+  assert.equal(doneFmt.result?.reports[0].report.title, 'Hari kerja');
+  assert.equal(doneFmt.result?.reports[0].format, 'excel');
+  assert.equal(doneFmt.result?.download, true);
+
+  // Filtered exports rejected; "semua unit" allowed.
+  for (const filtered of ['unduh PDF hari 1', 'ekspor excel unit B', 'unduh PDF tanggal 2027-01-12']) {
+    const denied = await askHongFilms(filtered, doc, sid, 'Laporan', never);
+    assert.equal(denied.result, undefined, filtered);
+    assert.match(denied.reply.text, /filter tanggal atau unit/i, filtered);
+  }
+  const allUnits = await askHongFilms('unduh PDF semua unit', doc, sid, 'Papan', never);
+  assert.equal(allUnits.result?.reports[0].format, 'pdf');
+  assert.equal(allUnits.result?.download, true);
+
+  // Verify all 12 reports produce valid non-empty PDF, XLSX, and CSV output.
+  for (const [idx, [title]] of reportNames.entries()) {
+    for (const fmt of ['pdf', 'excel', 'csv']) {
+      const out = await askHongFilms('Unduh ' + fmt + ' ' + title, doc, sid, 'Laporan', never, undefined, [], undefined, undefined, undefined, { activeReport: idx });
+      assert.equal(out.result?.reports.length, 1, title + ' ' + fmt);
+      const item = out.result.reports[0];
+      assert.equal(item.report.title, title, title + ' ' + fmt);
+      assert.equal(item.format, fmt, title + ' ' + fmt);
+      if (fmt === 'pdf') {
+        const bytes = new Uint8Array(await reportPdf(item.report, prod(out.result.next).template.paper));
+        assert.ok(bytes.length > 500 && String.fromCharCode(...bytes.slice(0, 4)) === '%PDF', title + ' PDF');
+      } else if (fmt === 'excel') {
+        const bytes = new Uint8Array(await workbook([item.report]).arrayBuffer());
+        assert.ok(bytes.length > 500 && bytes[0] === 0x50 && bytes[1] === 0x4b, title + ' XLSX');
+      } else {
+        const text = csv(item.report);
+        assert.ok(text.length > 40, title + ' CSV');
+      }
+    }
+  }
+});
+
+test('Hermes tool repair, deduplikasi panggilan identik, read-tool model, dan SessionMemory tervalidasi', async () => {
+  const doc = initialize(raw), sid = scene('1', doc).id;
+  const makeAgent = (toolCalls) =>
+    qwenAgent('qa', async () =>
+      Response.json({
+        choices: [{ message: { tool_calls: toolCalls.map((c) => ({ type: 'function', ...c })) } }],
+      }),
+    );
+
+  // Case/alias repair + duplicate identical call deduplication.
+  const dupAgent = makeAgent([
+    { function: { name: 'baca_kalender', arguments: JSON.stringify({ tanggal: 'BESOK' }) } },
+    { function: { name: 'baca_kalender', arguments: JSON.stringify({ tanggal: 'besok' }) } },
+  ]);
+  const [st1, body1] = await dupAgent.run('qa', { consent: true, mode: 'ask', text: 'agenda besok' }, new AbortController().signal);
+  assert.equal(st1, 200);
+  assert.deepEqual(body1.tool, { name: 'baca_kalender', tanggal: 'tomorrow' });
+
+  // siapkan_laporan accepts empty format (for clarification) and repairs xlsx -> excel.
+  const emptyFmtAgent = makeAgent([
+    { function: { name: 'siapkan_laporan', arguments: JSON.stringify({ laporan: 'hari kerja', format: '' }) } },
+  ]);
+  const [st2, body2] = await emptyFmtAgent.run('qa', { consent: true, mode: 'ask', text: 'laporan hari kerja' }, new AbortController().signal);
+  assert.equal(st2, 200);
+  assert.deepEqual(body2.tool, { name: 'siapkan_laporan', laporan: 'Hari kerja', format: '' });
+
+  const xlsxAgent = makeAgent([
+    { function: { name: 'siapkan_laporan', arguments: JSON.stringify({ laporan: 'jadwal ringkas', format: 'XLSX' }) } },
+  ]);
+  const [st3, body3] = await xlsxAgent.run('qa', { consent: true, mode: 'ask', text: 'excel jadwal ringkas' }, new AbortController().signal);
+  assert.equal(st3, 200);
+  assert.deepEqual(body3.tool, { name: 'siapkan_laporan', laporan: 'Jadwal ringkas', format: 'excel' });
+
+  // askHongFilms dispatches model baca_papan, baca_kalender, and empty-format siapkan_laporan cleanly.
+  const boardTool = await askHongFilms('kondisi papan gimana ya', doc, sid, 'Breakdown', async () => ({
+    tool: { name: 'baca_papan' },
+  }));
+  assert.match(boardTool.reply.text, /## Papan Utama/i);
+  const calTool = await askHongFilms('ada acara tanggal 22 desember 2026', doc, sid, 'Papan', async () => ({
+    tool: { name: 'baca_kalender', tanggal: '2026-12-22' },
+  }));
+  assert.match(calTool.reply.text, /22 Des 2026/);
+  const repAsk = await askHongFilms('tolong bikinin rekap hari kerja', doc, sid, 'Papan', async () => ({
+    tool: { name: 'siapkan_laporan', laporan: 'Hari kerja', format: '' },
+  }));
+  assert.equal(repAsk.question?.choices.includes('PDF'), true);
+  // Model-only siapkan_laporan never triggers auto download.
+  const repReady = await askHongFilms('tolong bikinin rekap hari kerja pdf', doc, sid, 'Papan', async () => ({
+    tool: { name: 'siapkan_laporan', laporan: 'Hari kerja', format: 'pdf' },
+  }));
+  assert.equal(repReady.result?.download, false);
+
+  // SessionMemory validates references against live Doc and drops stale entries after deletion/undo.
+  const mem = writeSessionMemory('mem-test', { sceneId: sid, reportIndex: 5, destination: 'DOOD', date: '2027-01-12' }, doc);
+  assert.equal(mem.sceneId, sid);
+  assert.equal(mem.reportIndex, 5);
+  assert.equal(mem.destination, 'DOOD');
+  const edited = await askHongFilms('ubah durasi adegan tadi jadi 50 menit', doc, undefined, 'Papan', async () => ({ answer: 'Baik.' }), undefined, [], undefined, undefined, undefined, { sessionMemory: mem });
+  assert.equal(minutes(sheet(edited.result.next, sid)), 50);
+
+  const shrunk = newProject(raw, 'Kosong', '');
+  const cleaned = readSessionMemory('mem-test', shrunk);
+  assert.equal(cleaned.sceneId, undefined);
+
+  // AbortSignal cancels before model call.
+  const abort = new AbortController();
+  abort.abort();
+  await assert.rejects(
+    askHongFilms('ringkas proyek ini', doc, sid, 'Papan', async () => assert.fail('aborted'), undefined, [], undefined, undefined, undefined, { signal: abort.signal }),
+  );
+});

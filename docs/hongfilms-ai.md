@@ -4,8 +4,9 @@ Di web, masuk dengan Google. Pilih **Tanya HongFilms** di beranda atau di proyek
 
 ## Mendampingi proyek aktif
 
-- **Di papan ada apa?** merangkum papan aktif, jumlah adegan terjadwal, estimasi, urutan tiap hari, cadangan dan kendala. Angka berasal dari draf saat pertanyaan dikirim.
-- **Cek tanggal hari ini ada agenda apa** membaca kalender sesuai zona produksi. Agenda yang berlangsung beberapa hari tetap muncul pada tanggal tanpa syuting. Coba lanjutkan dengan **kalau besok?**
+- **Di papan ada apa?** atau **Ada apa aja di papan?** merangkum papan aktif, jumlah adegan terjadwal, estimasi, urutan tiap hari, cadangan, dan kendala langsung dari draf aktif tanpa memindahkan tab. **Lihat papan sekarang** membuka tab Papan sekaligus merangkum isinya.
+- **Cek tanggal hari ini ada agenda apa** membaca kalender sesuai zona produksi. Agenda yang berlangsung beberapa hari dan batas ketersediaan (Red Flag) tetap muncul pada tanggal tanpa syuting. Lanjutkan dengan **kalau besok?** untuk memeriksa hari berikutnya.
+- **Pindah ke tab Kalender** atau **Tolong bukain tab DOOD dong** memindahkan tab setelah memverifikasi tujuan pada DOM aktif. **Pindah tab** menampilkan daftar pilihan tab dan membersihkan pertanyaan begitu tab dipilih. Perintah mutasi seperti **Pindah adegan 1 ke hari 2** tetap diproses sebagai pratinjau perpindahan strip, bukan navigasi tab.
 
 - **Ringkas proyek ini** menampilkan jumlah adegan, total estimasi, hari syuting, adegan yang belum dijadwalkan, cadangan dan kendala. Jika sedang meninjau usulan, ringkasan memakai draf usulan.
 - **Ganti judul proyek jadi Senja** menyiapkan judul baru.
@@ -42,7 +43,7 @@ Periksa jam pertama 07.00, perpindahan set 30 menit dan jam kedua 08.30. Laporan
 
 Untuk merevisi sebelum menyetujui, ketik **Ubah durasi adegan 1 menjadi 80 menit** di percakapan yang sama. Cek apakah adegan kedua bergeser ke 08.50 dan isi PDF ikut berubah. Pilih **Simpan dan buka proyek** untuk menyimpan proyek baru. Untuk proyek yang sedang terbuka, pilih **Terapkan ke draf**. Perubahan langsung tersimpan di perangkat. Seluruh rangkaian perubahan dapat diurungkan sekaligus. Saat memuat ulang, panel mengambil kembali teks percakapan dari akun. Usulan yang belum diterapkan dan lampiran perlu dibuat ulang. Berkas yang sudah diunduh tetap ada di perangkat.
 
-Untuk membuat tiga berkas dari laporan yang sama, ketik **Siapkan PDF, Excel dan CSV hari kerja**. Untuk laporan berbeda, sebutkan nama masing-masing, misalnya **Siapkan PDF hari kerja dan Excel urutan syuting**. Jika hanya perlu hari atau unit tertentu, atur filter di tab **Laporan**. Ekspor cepat akan menolak permintaan seperti **Unduh PDF jadwal ringkas hari 1** agar seluruh jadwal tidak ikut terunduh.
+Untuk membuat tiga berkas dari laporan yang sama, ketik **Siapkan PDF, Excel dan CSV hari kerja**. Untuk laporan berbeda, sebutkan nama masing-masing, misalnya **Siapkan PDF hari kerja dan Excel urutan syuting**. Alur berantai seperti **Buka papan lalu ekspor PDF** → **Versi Excel juga** → **Unduh CSV** mengingat laporan terakhir sepanjang sesi (termasuk setelah muat ulang halaman) dan mengikuti laporan aktif saat berada di tab **Laporan**. Ketik **Ekspor laporan hari kerja** tanpa format untuk memilih PDF, Excel, atau CSV terlebih dahulu. **Siapkan** serta saran laporan dari model hanya membuat lampiran tanpa unduhan otomatis. Jika hanya perlu hari atau unit tertentu, atur filter di tab **Laporan**; ekspor cepat menolak filter parsial seperti **Unduh PDF hari 1** atau **Ekspor Excel unit B**, namun tetap mengizinkan **Unduh PDF semua unit**.
 
 Jika perintah ditolak, usulan dan lampiran sebelumnya tetap tersedia. Kamu bisa melanjutkan revisi atau memilih **Buang usulan dan mulai lagi**.
 
@@ -100,7 +101,7 @@ Coba “Lokasi scene 1 tolong diganti ke Stasiun Solo ya”. Model bisa mengusul
 
 Untuk memisahkan pengujian, jalankan profil Google di port 5174 sesuai [panduan akun](akun-workspace.md). Untuk mencoba Qwen tanpa akun dengan proyek contoh di penyimpanan terpisah, jalankan `HONGSCRIPT_DEV_PORT=5175 pnpm --dir desktop run dev:qwen`. Uji dengan `node scripts/check-chat-preview.cjs http://localhost:5175` dan `node scripts/check-routes.cjs http://localhost:5175/`.
 
-Pola pengisian jawaban per pertanyaan diadaptasi dari `approval/clarify_batch.py` milik Hermes Agent ([lisensi MIT](licenses/hermes-agent.txt)). HongScript memeriksa operasi yang diizinkan di aplikasi. Model tidak menjalankan perintah terminal.
+Pola pengisian jawaban per pertanyaan, validasi dan perbaikan argumen panggilan alat (normalisasi huruf/alias serta deduplikasi panggilan identik), batas loop bertahap, serta penyaringan konteks sesi diadaptasi dari Hermes Agent (`approval/clarify_batch.py`, `agent/turn_tool_validation.py`, `agent/conversation_loop.py`, `agent/memory_context.py`, [lisensi MIT](licenses/hermes-agent.txt)). Memori kerja sesi (`SessionMemory`) selalu divalidasi ulang terhadap draf aktif sehingga elemen atau adegan yang sudah diurungkan atau dihapus otomatis dibersihkan. HongScript memeriksa operasi yang diizinkan di aplikasi; model tidak menjalankan perintah terminal atau mengakses basis data.
 
 ## Uji pengembangan
 
@@ -114,7 +115,7 @@ Jalankan `docker build -f deploy/api.Dockerfile .` dari root. Setiap modul serve
 
 Ketik **Bisa di breakdown hari ini ada apa aja?** atau **Breakdown hari ke-3**. Asisten membaca jadwal dari papan aktif, termasuk draf yang masih ditinjau. Hari ini mengikuti zona produksi. Jika belum diatur, aplikasi memakai tanggal perangkat. Bila tidak ada syuting hari ini, jadwal adegan yang dipilih ditampilkan terpisah dengan tanggal aslinya. Jam kru, estimasi selesai, waktu adegan, lokasi, unit dan pemain dihitung di perangkat.
 
-Selama tugas berjalan, panel menampilkan langkah seperti membuka kalender, memeriksa tanggal, dan menyiapkan pratinjau. Pilih **Hentikan** untuk membatalkan proses. Panel menampilkan teks per beberapa huruf setelah respons diterima dan divalidasi. Pilih **Tampilkan jawaban lengkap** untuk melewati animasi. Daftar pilihan dan formulir muncul setelah teksnya. Saat Kurangi Gerakan aktif, teks tetap muncul bertahap tanpa kursor berkedip. Perpindahan panel lebih pendek dan titik status berubah terang secara perlahan. Riwayat tidak diketik ulang.
+Selama tugas berjalan, panel menampilkan jejak langkah yang dijalankan (membuka tab, memeriksa kalender, menyiapkan pratinjau) disertai skeleton loading pada kartu jawaban hingga respons selesai divalidasi. Pilih **Hentikan** untuk membatalkan proses dan memutus permintaan jaringan lewat `AbortSignal`. Saat panel memeriksa akun atau memuat riwayat sesi, skeleton loading tampil sampai data siap. Panel memverifikasi tujuan DOM nyata untuk 6 tab, 41 formulir (`data-tool`), dan 12 laporan (desktop dan picker seluler) sebelum melaporkan hasil; saat membuka formulir, panel melaporkan bahwa formulir terbuka untuk dilengkapi, bukan bahwa tindakan sudah tersimpan. Panel menampilkan teks bertahap setelah respons diterima dan divalidasi. Pilih **Tampilkan jawaban lengkap** untuk melewati animasi. Daftar pilihan dan formulir muncul setelah teksnya. Saat Kurangi Gerakan aktif, animasi skeleton dan transisi disederhanakan tanpa kursor berkedip. Riwayat tidak diketik ulang.
 
 Coba **Ubah lokasi adegan 1 jadi Pasar Solo. Ubah unit adegan 1 jadi Unit B.** Buka **Pratinjau isian** untuk mengikuti sorotan di salinan formulir. Pakai panah untuk meninjau nilai lama dan baru, atau putar ulang. Di ponsel pratinjau berada di dalam percakapan. Pilih **Terapkan ke draf** untuk menyimpan atau **Buang usulan dan mulai lagi** untuk membatalkan. Tindakan ini tidak memberi model akses ke layar atau aplikasi lain.
 
