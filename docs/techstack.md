@@ -2,6 +2,10 @@
 
 **Usulan desain · 19 Desember 2026** · [PRD](prd.md) · [Roadmap](roadmap.md) · [Rencana validasi](../tasks/plan.md)
 
+## Paket JavaScript
+
+Gunakan Node.js 24 dan pnpm 12.21.0. Direktori `desktop/`, `server/` dan `spikes/m0/` masing-masing memakai `pnpm-lock.yaml`. Jalankan `pnpm install --frozen-lockfile` di paket yang diperlukan. Skrip `scripts/check-team.sh` dan `deploy/landing/build.sh` masih menggunakan npm untuk arsip eksternal monorepo lama yang memiliki `package-lock.json`.
+
 ## Titik awal
 
 | Lingkungan | Yang ditemukan | Yang belum terbukti |

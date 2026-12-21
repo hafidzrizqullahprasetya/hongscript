@@ -1,4 +1,5 @@
 {
+  "packageManager": "pnpm@12.21.0",
   "name": "hongscript-m0",
   "private": true,
   "type": "module",

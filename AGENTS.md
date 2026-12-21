@@ -31,7 +31,7 @@ cargo test --release --all-targets --locked
 
 # 2. Domain produksi, RAG lokal, dan typecheck frontend
 node --test desktop/production/test.mjs
-(cd desktop && npx tsc --noEmit && npm run web)
+(cd desktop && pnpm exec tsc --noEmit && pnpm run web)
 
 # 3. Tauri Rust backend
 cargo test --release --locked --features custom-protocol --manifest-path desktop/src-tauri/Cargo.toml
@@ -43,7 +43,7 @@ python3 -B scripts/test_worksheet.py
 bash scripts/check-field.sh
 ```
 
-> Jika di mesin lokal `npm`/`npx` di-shim ke `pnpm`, gunakan `~/.local/bin/npm-real` dan `~/.local/bin/npx-real`.
+> Gunakan Node.js 24 dan pnpm 12.21.0. Jalankan `pnpm install --frozen-lockfile` di setiap paket yang diuji.
 
 ## Kontrak Penting
 

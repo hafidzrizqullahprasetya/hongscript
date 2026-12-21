@@ -48,7 +48,7 @@ Lima pengamatan sampai jendela pertama terlihat memberi median 559 ms untuk egui
 
 ## Mengulang dari root HongScript
 
-Lingkungan uji Linux Mint 22.3 x86_64, Rust 1.98.1, WebKitGTK 2.52.6, GTK 3, Tauri 2.13.1 dan React 19. Instalasi lokal memerlukan toolchain Tauri Linux, Node dan npm, Python 3, Poppler, dpkg-deb, Xvfb dan xauth. Gunakan npm asli lewat `NPM_BIN` jika npm di mesin dialihkan.
+Lingkungan uji Linux Mint 22.3 x86_64, Rust 1.98.1, WebKitGTK 2.52.6, GTK 3, Tauri 2.13.1 dan React 19. Instalasi lokal memerlukan toolchain Tauri Linux, Node.js 24 dan pnpm 12.21.0, Python 3, Poppler, dpkg-deb, Xvfb dan xauth.
 
 ```sh
 spikes/m0/check-desktop.sh
