@@ -1,6 +1,8 @@
 *
 !deploy/web.conf
 !assets/app-icon.png
+!assets/fonts/Cousine-Regular.ttf
+!assets/fonts/OFL.txt
 !desktop/
 desktop/node_modules
 desktop/dist
