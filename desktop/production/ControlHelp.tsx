@@ -53,7 +53,14 @@ export const screens = {
   },
 } satisfies Record<Screen, { Icon: typeof Rows; title: string; purpose: string; chapter: number }>;
 
-export const workspaceTabs = Object.keys(screens) as Screen[];
+export const workspaceTabs: Screen[] = [
+  'Breakdown',
+  'Papan',
+  'Elemen',
+  'Kalender',
+  'DOOD',
+  'Laporan',
+];
 type Entry = { name: string; text: string; node: HTMLElement; disabled: boolean };
 const selector = '[aria-description]';
 

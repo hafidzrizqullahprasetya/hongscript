@@ -120,6 +120,7 @@ async function check(browser, width) {
       assert.match(await button('Buat proyek').getAttribute('aria-description'), /zona waktu/);
     }
     const stages = ['Breakdown', 'Elemen', 'Papan', 'Kalender', 'DOOD', 'Laporan'];
+    const navOrder = ['Breakdown', 'Papan', 'Elemen', 'Kalender', 'DOOD', 'Laporan'];
     for (const [i, n] of stages.entries()) {
       await click(n, page.locator('.hc-route'));
       assert.match(
@@ -140,7 +141,15 @@ async function check(browser, width) {
     await inspect('Proyek lokal');
     await click('Contoh serial', modal);
     await nav.waitFor();
-    for (const name of stages) {
+    assert.deepEqual(
+      await nav.locator('button').evaluateAll(
+        (buttons, count) => buttons.slice(0, count).map((button) => button.textContent.trim()),
+        navOrder.length,
+      ),
+      navOrder,
+      'Urutan navigasi harus menempatkan Papan sebelum Elemen',
+    );
+    for (const name of navOrder) {
       await tab(name);
       await inspect(name, name === 'Papan' ? 'Tampilan strip' : undefined);
       if (name === 'Breakdown') {
