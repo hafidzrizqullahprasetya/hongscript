@@ -45,7 +45,7 @@ Periksa nama tokoh, tempat, tindakan dan kesinambungan adegan. Isi yang dihasilk
 
 ## Pengoperasian layanan web untuk pengelola
 
-Layanan inferensi bersifat opsional dan dimatikan pada instalasi standar. Profil Compose `hongfilms-ai` menjalankan llama.cpp di jaringan internal tanpa port publik. API memerlukan sesi Better Auth, origin aplikasi, JSON yang diizinkan dan persetujuan pemrosesan. Hanya teks pertanyaan atau gagasan yang diketik dan jumlah adegan yang diteruskan. Model tidak menerima objek proyek, data kontak, arsip atau kolom catatan pribadi dari aplikasi. Jawaban divalidasi dan diperlakukan sebagai data. Teks hasil generatif tidak pernah dijalankan sebagai instruksi sistem. Percakapan tidak disimpan di basis data aplikasi.
+Layanan inferensi bersifat opsional. Compose mendeteksi koneksi privat Qwen saat API mulai. Langkah berikut hanya untuk pengelola yang memilih menjalankan mesin inferensi tersendiri. Profil Compose `hongfilms-ai` menjalankan llama.cpp di jaringan internal tanpa port publik. API memerlukan sesi Better Auth, origin aplikasi, JSON yang diizinkan dan persetujuan pemrosesan. Hanya teks pertanyaan atau gagasan yang diketik dan jumlah adegan yang diteruskan. Model tidak menerima objek proyek, data kontak, arsip atau kolom catatan pribadi dari aplikasi. Jawaban divalidasi dan diperlakukan sebagai data. Teks hasil generatif tidak pernah dijalankan sebagai instruksi sistem. Percakapan tidak disimpan di basis data aplikasi.
 
 1. Siapkan mesin Linux untuk inferensi. Batas awal layanan 3 CPU dan 3 GiB RAM. Sediakan ruang untuk aplikasi dan basis data secara terpisah. Jalankan pemasangan sebagai pengguna pemilik berkas di server. Paket dan SHA-256 sudah ditetapkan dalam [skrip pemasangan](../deploy/install-hongfilms-ai.sh).
 2. Atur variabel di layanan Compose yang sama seperti di bawah. Jika direktori model berbeda dari bawaan, gunakan path absolut yang sama pada pemasangan dan Compose. Variabel profil dan pengaktifan perlu diatur pada tingkat Compose, di luar berkas OAuth.
@@ -70,9 +70,9 @@ Sesudah layanan aktif, uji lewat akun QA dan proyek fiktif. Periksa pembatalan, 
 
 ## Akses fitur dan Qwen di server
 
-Ketik **Daftar fitur** pada proyek yang sudah memiliki adegan. Gunakan **Buka** disusul nama tab, alat, atau laporan. Misalnya **Buka Tambah agenda**, **Buka Atur unit**, **Buka DOOD**, atau **Buka Laporan Jadwal ringkas**. Sebagian alat memerlukan pilihan elemen yang sesuai. Periksa formulir sebelum menyimpan. Perubahan yang diterapkan tersimpan otomatis di perangkat, termasuk setelah Urungkan dan Ulangi.
+Ketik **Daftar fitur** pada proyek yang sudah memiliki adegan. Gunakan **Buka** disusul nama tab, alat, atau laporan. Misalnya **Buka Tambah agenda**, **Buka Atur unit**, **Buka DOOD**, atau **Buka Laporan Jadwal ringkas**. Gunakan **Buka Pemakaian elemen** untuk formulir adegan aktif dan **Buka laporan Pemakaian elemen** untuk rekap. Sebagian alat memerlukan pilihan elemen yang sesuai. Periksa formulir sebelum menyimpan. Perubahan yang diterapkan tersimpan otomatis di perangkat, termasuk setelah Urungkan dan Ulangi.
 
-Compose menggunakan `HONGFILMS_AI_ENABLED=socket` secara bawaan. API memakai koneksi privat HongScript ke `runtime/model.sock` dan rahasia `secrets/qwen` yang sudah terpasang. Tidak perlu membuka port baru. Masuk melalui Ruang kerja dan berikan izin pemrosesan teks di panel. Tanpa socket atau kunci saat mulai, fitur model dinonaktifkan dan perintah lokal tetap tersedia. Gunakan `0` untuk menonaktifkan atau `1` untuk memakai profil inference Compose yang dijelaskan di bawah.
+Compose menggunakan `HONGFILMS_AI_ENABLED=socket` secara bawaan. API memakai koneksi privat HongScript ke `runtime/model.sock` dan rahasia `secrets/qwen` yang sudah terpasang. Tidak perlu membuka port baru. Masuk melalui Ruang kerja dan berikan izin pemrosesan teks di panel. Tanpa socket atau kunci saat mulai, fitur model dinonaktifkan dan perintah lokal tetap tersedia. Gunakan `0` untuk menonaktifkan atau `1` untuk memakai profil inferensi Compose yang dijelaskan di atas.
 
 ## Qwen untuk debugging di Mac
 

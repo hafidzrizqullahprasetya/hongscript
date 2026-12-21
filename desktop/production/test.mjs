@@ -1666,11 +1666,11 @@ test('Qwen menerjemahkan satu revisi menjadi pratinjau dengan izin dan tanpa pro
     await assert.rejects(agentRun(text, doc, id, 'Papan', async () => ({ command })), /format/);
 });
 
-import { openTool, screensForTools } from './agentTools.ts';
+import { openTool, forms } from './agentTools.ts';
 test('Asisten membuka enam tab, alat produksi dan semua laporan tanpa menjalankan perubahan', () => {
   for (const name of ['Papan', 'Breakdown', 'Elemen', 'Kalender', 'DOOD', 'Laporan'])
     assert.equal(openTool('Buka ' + name, true, true).action.page, name);
-  for (const name of [...Object.keys(screensForTools), 'Tambah banner', 'Menu proyek', 'Cadangkan proyek'])
+  for (const name of forms)
     assert.deepEqual(openTool('Buka ' + name, true, true).action, { kind: 'tool', name });
   for (const [i, [name]] of reportNames.entries())
     assert.equal(openTool('Buka laporan ' + name, true, true).action.report, i);

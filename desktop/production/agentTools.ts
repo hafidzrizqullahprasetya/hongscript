@@ -18,7 +18,7 @@ export const screensForTools = {
   'Kode dan urutan DOOD': 'DOOD',
 } as const;
 const tabs: Screen[] = ['Breakdown', 'Elemen', 'Papan', 'Kalender', 'DOOD', 'Laporan'];
-const forms = [
+export const forms = [
   'Menu proyek',
   'Proyek lokal',
   'Impor naskah',
@@ -72,6 +72,13 @@ export function openTool(text: string, project: boolean, active: boolean): Reply
       label: 'Buka proyek lokal',
     };
   if (!project || !active) return;
+  const name = forms.find((name) => name.toLowerCase() === term);
+  if (name)
+    return {
+      text: 'Periksa pilihan di ' + name + ' sebelum meneruskan.',
+      label: 'Buka ' + name,
+      action: { kind: 'tool', name },
+    };
   const tab = tabs.find((name) => name.toLowerCase() === term);
   const report = reportNames.findIndex(
     ([name]) => name.toLowerCase() === term.replace(/^laporan /, ''),
@@ -85,11 +92,4 @@ export function openTool(text: string, project: boolean, active: boolean): Reply
       action: { kind: 'page', page, report: tab ? undefined : report },
     };
   }
-  const name = forms.find((name) => name.toLowerCase() === term);
-  if (!name) return;
-  return {
-    text: 'Periksa pilihan di ' + name + ' sebelum meneruskan.',
-    label: 'Buka ' + name,
-    action: { kind: 'tool', name },
-  };
 }
