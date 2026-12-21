@@ -65,11 +65,16 @@
       appearance: base-select;
     }
     body :is(.hs-home, .hp-app, .popup) select:not([multiple]) {
+      display: inline-flex;
+      flex-flow: row nowrap;
       align-items: center;
+      justify-content: space-between;
+      white-space: nowrap;
       background-image: none;
       padding-right: 10px;
     }
     select::picker-icon {
+      flex: none;
       color: #62636e;
       margin-left: 6px;
       font-size: 12px;

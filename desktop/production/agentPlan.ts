@@ -226,6 +226,43 @@ function editDetails(doc: Doc, match: RegExpMatchArray, steps: string[], sid?: s
   return next;
 }
 
+// All chat turns require inference. Only the text the user submitted goes to the
+// model. Project-aware tools calculate their own answers from the current draft.
+export async function askHongFilms(
+  text: string,
+  source: Doc | undefined,
+  sid: string | undefined,
+  screen: Screen | undefined,
+  think: Think,
+  previous?: Result,
+): Promise<Outcome> {
+  const raw = text.trim();
+  if (!raw || raw.length > 2400) throw Error('Gunakan 1 sampai 2.400 karakter.');
+  if (previous && previous.original !== source) throw Error('Proyek berubah. Buat pratinjau baru.');
+  if (restricted.test(raw))
+    return agentRun(raw, source, sid, screen, undefined, previous);
+  const parts = clauses(raw);
+  const first = parts[0] ?? '';
+  // Scene generation already calls the model with a dedicated response schema.
+  if (parts.some((part) => brainstorm.test(part)) && !raw.endsWith('?') && !queryOnly.test(first))
+    return agentRun(raw, source, sid, screen, think, previous);
+  const response = await think({ mode: 'ask', text: raw });
+  if (!response.answer?.trim()) throw Error('AI belum memberikan jawaban. Coba lagi.');
+  const structured = openTool(raw, !!source, !!sid) ||
+    /^(?:ringkas|status|rangkum|rekap|buka|jelaskan|kenapa ada fitur|apa fungsi|mulai dari mana)\b/i.test(first) ||
+    create.test(first) || namedScene.test(first) || schedule.test(first) || check.test(first) ||
+    projectEdit.test(first) || sceneEdit.test(first) || isReport(first) ||
+    /^(?:ubah|ganti|geser|pindahkan|tambah|buat|bikin|jadwalkan)\b/i.test(first) ||
+    /\b(?:adegan|scene|pemain|durasi|jadwal|jam kerja|jam panggilan)\b/i.test(first) &&
+      /^(?:berapa|kapan|siapa|di mana|lihat detail)\b/i.test(first);
+  if (!structured && (!response.command || queryOnly.test(first) || raw.endsWith('?')))
+    return { reply: { text: response.answer }, result: previous };
+  const outcome = await agentRun(raw, source, sid, screen, async () => response, previous);
+  if (!outcome.result && !outcome.reply.action && outcome.reply.text.startsWith('Saya belum paham'))
+    return { reply: { text: response.answer }, result: previous };
+  return outcome;
+}
+
 export async function agentRun(
   text: string,
   source?: Doc,
@@ -381,7 +418,7 @@ export async function agentRun(
           throw Error('Belum ada usulan yang dapat diperiksa.');
         return {
           ...proposal,
-          reply: { text: 'Usulan dari Qwen. Periksa perubahan berikut sebelum menerapkan.' },
+          reply: { text: 'Periksa usulan perubahan sebelum menerapkannya.' },
         };
       }
       if (!answer) throw Error('Belum mendapat jawaban. Coba ulangi dengan kalimat lebih pendek.');

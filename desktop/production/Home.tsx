@@ -7,6 +7,7 @@ import { WorkflowReader } from './WorkflowReader';
 import { Modal } from './Modal';
 import type { Fill } from './hongAgent';
 import {
+  GoogleLogo,
   ArrowRight,
   ArrowUpRight,
   CalendarBlank,
@@ -24,9 +25,11 @@ import {
   PencilLine,
 } from '@phosphor-icons/react';
 import logo from '../../assets/app-icon.png';
-import { read, type Copy, type View } from '../data';
+import { post } from './Account';
+import { read, remember, type Copy, type View } from '../data';
 
 type HomeProps = {
+  signed: boolean;
   prepare: (fill: Fill) => void;
   project?: View;
   change: Action;
@@ -79,6 +82,7 @@ function SampleBoard() {
 }
 
 export function Home({
+  signed,
   change,
   undo,
   project,
@@ -92,6 +96,14 @@ export function Home({
   prepare,
 }: HomeProps) {
   const [steps, show] = useState(false);
+  const [signOutError, warn] = useState('');
+  async function signOut() {
+    try {
+      await post('auth/sign-out', {});
+      remember('offline-account', '');
+      location.reload();
+    } catch { warn('Tidak bisa keluar. Periksa koneksi dan coba lagi.'); }
+  }
   const [topic, setTopic] = useState<{ chapter: number; step: number }>();
   const dismiss = () => {
     show(false);
@@ -258,13 +270,15 @@ export function Home({
           </div>
           {agent}
           <ControlHelp context="Beranda" />
-          <span className="hs-local">
-            <FloppyDisk /> Penyimpanan lokal
-          </span>
+          {signed ? (
+            <button className="hs-route" type="button" aria-description="Keluar dari akun Google di perangkat ini."
+              onClick={signOut}>Keluar</button>
+          ) : <span className="hs-local"><FloppyDisk /> Penyimpanan lokal</span>}
         </div>
       </header>
       {book}
       <div className="hs-desk">
+        {signOutError && <p role="alert">{signOutError}</p>}
         <section className="hs-cover">
           <div className="hs-cover-body">
             <div className="hs-kicker">
@@ -393,9 +407,62 @@ export function Home({
         </section>
         <div className="hs-home-tip">
           <CheckCircle weight="fill" />
-          Proyek tersimpan di perangkat ini. Unduh cadangan sebelum berpindah perangkat.
+          {signed ? 'Pilih Buka proyek untuk melihat versi yang tersimpan di akun Google.'
+            : 'Proyek tersimpan di perangkat ini. Unduh cadangan sebelum berpindah perangkat.'}
         </div>
       </div>
+    </main>
+  );
+}
+
+
+export function GoogleGate({ checking, login, retry, failed }: {
+  checking: boolean;
+  login?: () => Promise<void>;
+  retry: () => Promise<void>;
+  failed: boolean;
+}) {
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState('');
+  async function start() {
+    setOpening(true);
+    setError('');
+    try {
+      if (login) await login();
+      else await retry();
+    } catch {
+      setError('Gagal membuka Google. Coba lagi.');
+    } finally {
+      setOpening(false);
+    }
+  }
+  return (
+    <main className="hs-home hs-welcome">
+      <section className="hs-cover">
+        <div className="hs-cover-body">
+          <div className="hs-sign"><img src={logo} alt="" />HongScript</div>
+          <h1>Ruang produksi<span>.</span></h1>
+          <p>Masuk untuk membuka proyek, menyusun jadwal syuting dan mengobrol dengan Tanya HongFilms.</p>
+          {checking ? <p role="status">Memeriksa akun…</p> : (
+            <>
+              <div className="hs-home-actions">
+                <button type="button" className="hs-hot" disabled={opening}
+                  aria-description="Masuk dengan Google untuk mengakses proyek dan asisten HongFilms."
+                  onClick={start}>
+                  {login && <GoogleLogo weight="bold" />}
+                  {opening ? 'Tunggu sebentar…' : login ? 'Masuk dengan Google' : 'Coba lagi'}
+                </button>
+              </div>
+              <small role="status">
+                {error || (!login ? 'Koneksi ke layanan akun belum tersedia.'
+                  : failed ? 'Login dibatalkan atau gagal. Silakan coba lagi.'
+                  : 'Proyek baru, termasuk catatan dan foto, serta riwayat chat otomatis tersimpan di akun. AI hanya memproses pesan yang kamu kirim.')}
+              </small>
+            </>
+          )}
+        </div>
+        <SampleBoard />
+      </section>
     </main>
   );
 }

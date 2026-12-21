@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   Sparkle,
+  GoogleLogo,
   X,
   NotePencil,
   ArrowRight,
@@ -16,9 +17,10 @@ import {
   ArrowCounterClockwise,
 } from '@phosphor-icons/react';
 import { nextNumber, type Intent } from './hongAgent';
-import { agentRun, type Outcome, type Result, type Think } from './agentPlan';
+import { askHongFilms, type Outcome, type Result, type Think } from './agentPlan';
 import { prod, sheet, type Doc } from './model';
 import { days } from './schedule';
+import { post } from './Account';
 import { ControlHelp } from './ControlHelp';
 import { createPortal } from 'react-dom';
 import type { Screen } from './workflow';
@@ -27,10 +29,16 @@ import { csv } from './outputs';
 import { workbook } from './workbook';
 
 export const AgentAccess = createContext<{
+  user?: string | null;
+  checking: boolean;
+  login?: () => Promise<void>;
+  retry: () => Promise<void>;
   hosted: boolean;
   loggedIn: boolean;
   apply: (draft: Result) => void;
 }>({
+  checking: false,
+  retry: async () => {},
   hosted: false,
   loggedIn: false,
   apply: () => {
@@ -95,14 +103,37 @@ export function HongAgent({
   run: (action: Intent) => void;
   busy: boolean;
 }) {
-  const { hosted, loggedIn, apply } = useContext(AgentAccess);
-  const [visible, setVisible] = useState(false);
+  const { hosted, loggedIn, apply, login, checking, retry, user } = useContext(AgentAccess);
+  const [visible, setVisible] = useState(() => new URL(location.href).searchParams.get('tanya') === '1');
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (url.searchParams.get('tanya') === '1') {
+      url.searchParams.delete('tanya');
+      window.history.replaceState(null, '', url);
+    }
+  }, []);
   const panel = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const latest = useRef<HTMLDivElement>(null);
   const [history, remember] = useState<{ question: string; answer: string }[]>([]);
   const [query, type] = useState('');
-  const [consent, allow] = useState(false);
+  const scope = p ? 'project-' + p.id : 'home';
+  const [historyError, historyWarning] = useState('');
+  const loaded = useRef(false);
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (!visible || !user || loaded.current) return;
+    let active = true;
+    post('chat', {account:user, action:'read', scope}).then(data => {
+      if (!active) return;
+      loaded.current = true;
+      if (!submitted.current) remember(data.turns);
+    }).catch(() => {
+      if (active) historyWarning('Riwayat belum dapat dimuat.');
+    });
+    return () => { active = false; };
+  }, [user, scope, visible]);
+  const [signingIn, setSigningIn] = useState(false);
   const [message, set] = useState<{
     question: string;
     source?: Doc;
@@ -116,7 +147,7 @@ export function HongAgent({
   const field = useRef<HTMLTextAreaElement>(null);
   const result = message?.outcome.result,
     action = message?.outcome.reply.action;
-  const enabled = local || ((qwen || (hosted && loggedIn)) && consent);
+  const enabled = local || qwen || (hosted && loggedIn);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     const node = panel.current;
@@ -151,13 +182,15 @@ export function HongAgent({
   function reset() {
     stop();
     type('');
-    remember([]);
+    if (!user) remember([]);
+    else if (message) remember(items => [...items.slice(-19), {
+      question:message.question, answer:message.outcome.reply.text,
+    }]);
     set(undefined);
     fail('');
   }
   function close() {
     stop();
-    allow(false);
     setVisible(false);
     trigger.current?.focus();
   }
@@ -216,7 +249,7 @@ export function HongAgent({
   ];
   async function send(value: string) {
     const question = value.trim();
-    if (!question || controller.current) return;
+    if (!enabled || !question || controller.current) return;
     const handle = new AbortController();
     controller.current = handle;
     const { signal } = handle;
@@ -234,23 +267,24 @@ export function HongAgent({
         redirect: 'error',
         body: JSON.stringify(local ? data : { ...data, consent: true }),
       });
+      if (response.status === 401 || response.status === 403) void retry();
       if (!response.ok)
         throw Error(
           response.status === 429
             ? 'Sedang sibuk. Coba lagi sebentar.'
             : response.status === 401
               ? 'Masuk ke akun HongScript lalu coba lagi.'
-              : 'Belum berhasil menyusun jawaban. Coba lagi atau isi rincian adegan secara langsung.',
+              : 'AI belum tersambung. Kirim ulang pesan ini untuk mencoba lagi.',
         );
       return await response.json();
     };
     try {
-      const outcome = await agentRun(
+      const outcome = await askHongFilms(
         question,
         p,
         sid,
         screen,
-        enabled ? think : undefined,
+        think,
         result?.changed ? result : undefined,
       );
       if (signal.aborted) return;
@@ -269,7 +303,12 @@ export function HongAgent({
           ...items.slice(-19),
           { question: message.question, answer: message.outcome.reply.text },
         ]);
+      submitted.current = true;
       set({ source: p, question, outcome, files, downloaded });
+      if (user && !outcome.reply.text.startsWith('Saya tidak menjalankan permintaan ini')) {
+        void post('chat', { account:user, scope, action:'append', question, answer:outcome.reply.text })
+          .catch(() => historyWarning('Pesan belum tersimpan di akun.'));
+      }
     } catch (e) {
       if (!signal.aborted)
         fail(
@@ -342,7 +381,7 @@ export function HongAgent({
             </div>
             <div className="hs-chat">
               <div className="hai-scroll">
-                {history.map((item, index) => (
+                {enabled && history.map((item, index) => (
                   <div className="hs-chat-thread hai-past" key={index}>
                     <p>{item.question}</p>
                     <div>
@@ -352,7 +391,33 @@ export function HongAgent({
                   </div>
                 ))}
                 <div className="hai-latest" ref={latest}>
-                  {progress ? (
+                  {!enabled ? (
+                    <div className="hai-connect">
+                      <h3>{checking ? 'Memeriksa akun…' : !loggedIn && login ? 'Masuk untuk mulai mengobrol' : 'AI belum tersambung'}</h3>
+                      {!checking && (!loggedIn && login ? (
+                        <>
+                          <p>Tanya HongFilms bisa membantu menyusun adegan, memeriksa jadwal, dan menyiapkan laporan.</p>
+                          <button type="button" className="solid" disabled={signingIn || busy}
+                            aria-description="Masuk ke HongScript dengan akun Google untuk menggunakan asisten."
+                            onClick={async () => {
+                              setSigningIn(true);
+                              fail('');
+                              try { await login(); }
+                              catch (e) { fail(e instanceof Error ? e.message : 'Gagal masuk. Coba lagi.'); }
+                              finally { setSigningIn(false); }
+                            }}>
+                            <GoogleLogo />{signingIn ? 'Membuka Google…' : 'Masuk dengan Google'}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p>Periksa koneksi internet dan coba lagi. Kamu tetap bisa mengedit proyek.</p>
+                          <button type="button" className="solid" onClick={retry}
+                            aria-description="Periksa kembali koneksi ke asisten.">Coba lagi</button>
+                        </>
+                      ))}
+                    </div>
+                  ) : progress ? (
                     <div className="hai-wait" role="status">
                       <Sparkle weight="fill" />
                       <strong>{progressMessage(progress)}</strong>
@@ -496,13 +561,7 @@ export function HongAgent({
                   ) : (
                     <>
                       <h3>{p ? 'Mau mengubah apa?' : 'Mau mulai dari mana?'}</h3>
-                      <p>
-                        {enabled
-                          ? 'Ceritakan idemu atau tulis rincian adegan. Saya bisa menyusun draf, memeriksa bentrok dan membuat laporan sekaligus.'
-                          : p
-                            ? 'Ubah judul, lokasi, pemain atau jadwal. Kamu bisa memeriksa dan merevisi usulan sebelum menerapkannya.'
-                            : 'Sebutkan judul proyek dan rincian adegan. Saya akan siapkan draf jadwal untuk kamu periksa.'}
-                      </p>
+                      <p>Ceritakan idemu atau tulis rincian adegan. Saya bisa menyusun draf, memeriksa bentrok dan menyiapkan laporan.</p>
                       <div className="hs-examples hai-examples">
                         <b>Contoh perintah</b>
                         {examples.map(([Icon, label, value]) => (
@@ -530,25 +589,8 @@ export function HongAgent({
                   )}
                 </div>
               </div>
-              {(qwen || hosted) &&
-                !local &&
-                (qwen || loggedIn ? (
-                  <label className="hai-consent">
-                    <input
-                      data-example="Biarkan kosong untuk perintah lokal."
-                      aria-description="Izinkan pengolahan teks perintah oleh layanan AI. Perintah terstruktur tetap bisa dipakai tanpa izin ini."
-                      type="checkbox"
-                      checked={consent}
-                      disabled={!!progress}
-                      onChange={(e) => allow(e.target.checked)}
-                    />
-                    {qwen
-                      ? 'Izinkan Qwen memproses teks perintah untuk ide cerita dan usulan revisi.'
-                      : 'Izinkan HongFilms memproses teks perintah untuk ide cerita dan usulan revisi.'}
-                  </label>
-                ) : (
-                  <p>Masuk lewat Ruang kerja untuk menulis cerita dengan AI.</p>
-                ))}
+              {historyError && <small role="status">{historyError}</small>}
+              {enabled && <>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -579,7 +621,7 @@ export function HongAgent({
                   }}
                 />
                 <button
-                  aria-description="Jalankan perintah setelah teks terisi. Periksa hasil sebelum menerapkan perubahan proyek."
+                  aria-description="Kirim teks pesan ke AI. Periksa hasil sebelum menerapkan perubahan proyek."
                   type="submit"
                   disabled={!query.trim() || !!progress}
                   aria-label="Kirim perintah"
@@ -589,12 +631,9 @@ export function HongAgent({
               </form>
               <small>
                 <ShieldCheck />
-                {local
-                  ? 'AI di perangkat ini · Tanpa kredit API'
-                  : enabled
-                    ? 'Hanya teks perintah yang dikirim. Hindari informasi pribadi.'
-                    : 'Mode perintah lokal · Proyek tetap di perangkat'}
+                {local ? 'AI di perangkat ini' : 'Pesan dikirim ke AI. Hindari informasi pribadi.'}
               </small>
+              </>}
             </div>
           </dialog>,
           document.body,

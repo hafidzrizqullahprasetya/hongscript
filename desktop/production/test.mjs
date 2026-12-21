@@ -1677,3 +1677,25 @@ test('Asisten membuka enam tab, alat produksi dan semua laporan tanpa menjalanka
   assert.equal(openTool('Buka hapus proyek', true, true), undefined);
   assert.equal(openTool('Buka Edit elemen', false, false), undefined);
 });
+
+import { askHongFilms } from './agentPlan.ts';
+test('Tanya HongFilms meneruskan sapaan dan pertanyaan bebas ke AI, tanpa jawaban pengganti', async () => {
+  const source = practice(raw);
+  for (const text of ['halo', 'kamu bisa ngapain aja', 'Hai! Ada saran?']) {
+    let n = 0;
+    const result = await askHongFilms(text, source, sheets(source)[0].id, 'Papan', async (task) => {
+      assert.deepEqual(task, { mode: 'ask', text });
+      n++;
+      return { answer: 'Balasan model' };
+    });
+    assert.equal(n, 1);
+    assert.deepEqual(result.reply, { text: 'Balasan model' });
+  }
+  await assert.rejects(askHongFilms('halo', source, undefined, 'Papan', async () => {
+    throw Error('Layanan belum tersambung');
+  }), /tersambung/);
+  await assert.rejects(askHongFilms('halo', source, undefined, 'Papan', async () => ({})), /jawaban/);
+  const result = await askHongFilms('Ringkas proyek ini', source, undefined, 'Papan', async () => ({ answer: '12345 adegan' }));
+  assert.match(result.reply.text, new RegExp(sheets(source).length + ' adegan'));
+  assert.doesNotMatch(result.reply.text, /12345/);
+});

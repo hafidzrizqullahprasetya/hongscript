@@ -1,4 +1,4 @@
-import { workspace } from './workspace.mjs';
+import { workspace, chat, initializeChat } from './workspace.mjs';
 import { team, initializeTeam } from './team.mjs';
 import { betterAuth } from 'better-auth';
 import { toNodeHandler, fromNodeHeaders } from 'better-auth/node';
@@ -57,6 +57,7 @@ await pool.query(`CREATE TABLE IF NOT EXISTS workspace(
  key text NOT NULL,revision integer NOT NULL, payload jsonb NOT NULL,
  updated timestamptz DEFAULT now(),PRIMARY KEY(owner_id,key))`);
 await initializeTeam(pool);
+await initializeChat(pool);
 const handler = toNodeHandler(auth);
 const example = initialize(zona);
 const corpus = sources(
@@ -86,6 +87,13 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/api/auth/')) return await handler(req, res);
     const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
     const user = session?.user.id;
+    // A workspace session from another provider alone does not grant model access.
+    const googleAccount = user && (path === '/api/account' || path === '/api/hongfilms-ai' || path === '/api/chat')
+      ? (await pool.query(
+          'SELECT 1 FROM "account" WHERE "userId"=$1 AND "providerId"=$2 LIMIT 1',
+          [user, 'google'],
+        )).rowCount > 0
+      : false;
     if (req.method === 'GET' && path === '/api/account')
       return send(200, {
         providers: Object.keys(providers),
@@ -93,6 +101,7 @@ const server = createServer(async (req, res) => {
         email: session?.user.email || null,
         account: user || null,
         ai: agent.enabled,
+        googleAccount,
       });
     const localExample =
       path === '/api/example' &&
@@ -104,13 +113,15 @@ const server = createServer(async (req, res) => {
     )
       return send(403, { error: 'Permintaan tidak diizinkan.' });
     if (!user && path !== '/api/example') return send(401, { error: 'Masuk dahulu.' });
+    if ((path === '/api/hongfilms-ai' || path === '/api/chat') && !googleAccount)
+      return send(403, { error: 'Masuk dengan Google untuk memakai Tanya HongFilms.' });
     if (path === '/api/hongfilms-ai' && !agent.enabled)
       return send(503, { error: 'Fitur belum aktif.' });
     let body = '';
     req.setEncoding('utf8');
     for await (const chunk of req) {
       body += chunk;
-      if (body.length > (path === '/api/hongfilms-ai' ? 13000 : 8000000))
+      if (body.length > (path === '/api/hongfilms-ai' ? 13000 : path === '/api/chat' ? 40000 : 8000000))
         return send(413, { error: 'Berkas terlalu besar.' });
     }
     let data;
@@ -157,6 +168,10 @@ const server = createServer(async (req, res) => {
       } finally {
         busy = false;
       }
+    }
+    if (path === '/api/chat') {
+      const [code, result] = await chat(pool, user, data);
+      return send(code, result);
     }
     if (path === '/api/project') {
       const [code, result] = await workspace(pool, user, data);

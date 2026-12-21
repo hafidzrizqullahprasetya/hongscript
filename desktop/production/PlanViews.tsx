@@ -118,12 +118,18 @@ export function CalendarPanel({
     flags.filter(
       ([, f]) => (!person || f.elementId === person) && f.startDate <= k && f.endDate >= k,
     );
+  const issuesAt = (day: number) =>
+    planningIssues(p, day).filter((issue) => {
+      if (!person) return true;
+      const parts = issue.key.split('/');
+      return (parts[0] === 'sub' ? parts[3] : parts[1]) === person;
+    });
   const shift = (n: number) => {
     const x = new Date(first);
     x.setUTCMonth(x.getUTCMonth() + n);
     select(x.toISOString().slice(0, 10));
   };
-  const issues = d ? planningIssues(p, d.day) : [];
+  const issues = d && ['all', 'alert'].includes(filter) ? issuesAt(d.day) : [];
   return (
     <div className={'hs-calendar' + (compactView ? ' small' : '')}>
       <div className="hs-month">
@@ -212,7 +218,7 @@ export function CalendarPanel({
                 calendarTypes[special] || (!special && cal.daysOff & (1 << (i % 7)) ? 'Libur' : '');
             const events = eventsAt(k),
               count = flagsAt(k).length;
-            const clashes = day ? planningIssues(p, day.day).length : 0;
+            const clashes = day && ['all', 'alert'].includes(filter) ? issuesAt(day.day).length : 0;
             return (
               <button
                 aria-description="Pilih tanggal untuk melihat jadwal dan kendala. Klik kanan untuk menambah agenda."
@@ -327,7 +333,7 @@ export function CalendarPanel({
             {x.text}
           </button>
         ))}
-        {flagsAt(compact(date)).map(([key, f]) => (
+        {['all', 'alert'].includes(filter) && flagsAt(compact(date)).map(([key, f]) => (
           <div className="hs-row" key={key}>
             <span>
               <b>{name(p, f.elementId)}</b> Tidak tersedia
@@ -348,7 +354,7 @@ export function CalendarPanel({
             </button>
           </div>
         ))}
-        {eventsAt(compact(date)).map((e, i) => (
+        {['all', 'extra'].includes(filter) && eventsAt(compact(date)).map((e, i) => (
           <div key={i} className="hs-row">
             <span>
               <b>{eventNames[e.type] || e.type}</b> · {e.note}
@@ -374,7 +380,7 @@ export function CalendarPanel({
             </button>
           </div>
         ))}
-        {d &&
+        {d && ['all', 'shoot'].includes(filter) &&
           slots(p, d.day)
             .timed.filter((x) => hit(x.s.id))
             .map((t) => (
@@ -689,9 +695,9 @@ function EventForm({
           return;
         }
         const ids = f.getAll('element').map(String);
-        if (kind === 'flag' && !ids.length) {
+        if ((kind === 'flag' || kind === 'unavailable') && !ids.length) {
           say(
-            'Centang pemain atau kebutuhan di Elemen terkait agar Red Flag bisa mendeteksi bentrok.',
+            'Centang pemain atau kebutuhan di Elemen terkait agar ketidaktersediaan bisa diperiksa.',
           );
           return;
         }
@@ -785,15 +791,16 @@ function EventForm({
 export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerProps) {
   const p = v.source;
   const [cid, set] = useState(castGroup(p)),
-    [order, sort] = useState('name'),
     [id, edit] = useState(''),
     [vertical, flip] = useState(false);
   const rule = prod(p).dayRules?.[id],
     el = p.contents.element[id],
     cat = p.contents.category[cid];
   const g = grid(p, cid, unit);
-  const [custom, configure] = useState(false),
-    [extra, setExtra] = useState(['', '', '']);
+  const [custom, configure] = useState(false);
+  const savedSort = prod(p).doodSort ?? [];
+  const order = savedSort[0] || 'name';
+  const extra = [1, 2, 3].map((i) => savedSort[i] || '');
   const [invalid, explain] = useState('');
   const options = [
     ['name', 'Nama A–Z'],
@@ -893,7 +900,12 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           aria-description="Urutkan daftar nama untuk membaca tabel sesuai keperluan divisi."
           aria-label="Urutan DOOD"
           value={order}
-          onChange={(e) => sort(e.target.value)}
+          onChange={(e) => {
+            const primary = e.target.value;
+            change((q) => {
+              prod(q).doodSort = [primary, ...extra];
+            });
+          }}
         >
           {options.map(([k, title]) => (
             <option key={k} value={k}>
@@ -926,9 +938,10 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
                   explain('Gunakan kode yang berbeda untuk setiap status.');
                   return;
                 }
-                setExtra([1, 2, 3].map((i) => String(f.get('sort' + i))));
+                const nextSort = [order, ...[1, 2, 3].map((i) => String(f.get('sort' + i)))];
                 change((q) => {
                   prod(q).codes = Object.fromEntries(entries);
+                  prod(q).doodSort = nextSort;
                 });
                 configure(false);
               }}

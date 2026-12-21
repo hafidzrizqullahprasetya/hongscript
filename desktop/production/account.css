@@ -128,3 +128,18 @@
     font-size: 11px;
   }
 }
+
+.hs-cloud-library {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--hs-stroke);
+  gap: 8px;
+  max-height: min(34vh, 320px);
+  overflow: auto;
+}
+.hs-cloud-library .cloud-project {
+  white-space: normal;
+  border-radius: 8px;
+  background: var(--hs-subtle);
+  overflow-wrap: anywhere;
+}

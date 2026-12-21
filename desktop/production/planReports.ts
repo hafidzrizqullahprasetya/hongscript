@@ -98,6 +98,17 @@ export function displayCode(p: Doc, raw: string) {
     )
     .join(' · ');
 }
+function unavailable(p: Doc) {
+  const flags = Object.values(p.contents.redflag)
+    .filter((f) => f.flagType === 'unavailable')
+    .map(({ elementId, startDate, endDate }) => ({ elementId, startDate, endDate }));
+  const events = board(p).main.calendar.events
+    .filter((e) => e.type === 'unavailable')
+    .flatMap((e) =>
+      e.elements.map((elementId) => ({ elementId, startDate: e.startDate, endDate: e.endDate })),
+    );
+  return [...flags, ...events];
+}
 export function grid(p: Doc, cid: string, unit = '') {
   const el = values(p, cid);
   const work = dailyWork(
@@ -108,11 +119,18 @@ export function grid(p: Doc, cid: string, unit = '') {
   const cal = board(p).main.calendar;
   const list = days(p).list;
   const dates = new Map(list.map((d) => [d.date, d.day]));
-  for (const e of cal.events) {
-    if (!e.elements.some((id) => el.some((x) => x.id === id))) continue;
-    let day = iso(e.startDate);
-    for (let k = 0; k < 366 && day <= iso(e.endDate); k++, day = dayOffset(day, 1440))
+  const elementIds = new Set(el.map((e) => e.id));
+  const blocked = unavailable(p);
+  const ranges = [
+    ...cal.events.filter((e) => e.elements.some((id) => elementIds.has(id))),
+    ...blocked.filter((f) => elementIds.has(f.elementId)),
+  ];
+  for (const range of ranges) {
+    const end = iso(range.endDate);
+    for (let day = iso(range.startDate); day <= end; day = dayOffset(day, 1440)) {
       if (!dates.has(day)) dates.set(day, 0);
+      if (day === end) break;
+    }
   }
   const columns = Array.from(dates, ([date, day]) => ({ date, day })).sort((a, b) =>
     a.date.localeCompare(b.date),
@@ -123,15 +141,7 @@ export function grid(p: Doc, cid: string, unit = '') {
       const evts = cal.events
         .filter((e) => e.elements.includes(r.id) && e.startDate <= d && e.endDate >= d)
         .map((e) => extras[e.type] || 'K');
-      if (
-        Object.values(p.contents.redflag).some(
-          (f) =>
-            f.elementId === r.id &&
-            f.flagType === 'unavailable' &&
-            f.startDate <= d &&
-            f.endDate >= d,
-        )
-      )
+      if (blocked.some((f) => f.elementId === r.id && f.startDate <= d && f.endDate >= d))
         evts.push('X');
       return [...new Set([r.days[day - 1], ...evts].filter(Boolean))].join(' · ');
     });
@@ -489,7 +499,7 @@ export function planReport(
     section(
       'Elemen tidak tersedia',
       ['Elemen', 'Mulai', 'Selesai', 'Adegan terdampak'],
-      Object.values(p.contents.redflag)
+      unavailable(p)
         .filter((f) => (!from || iso(f.endDate) >= from) && (!to || iso(f.startDate) <= to))
         .filter(
           (f) =>

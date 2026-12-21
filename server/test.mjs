@@ -16,6 +16,8 @@ test('Better Auth session, unidentified workspace, consent and origin', async ()
   assert.equal(await session.json(), null);
   assert.equal((await post('project', { key: 'test', read: true })).status, 401);
   assert.equal((await post('ask', { question: 'test' })).status, 401);
+  assert.equal((await post('chat', { action: 'read', scope: 'home' })).status, 401);
+  assert.equal((await (await fetch(base + '/api/account')).json()).googleAccount, false);
   assert.equal(
     (await post('hongfilms-ai', { mode: 'ask', text: 'Tes', consent: true })).status,
     401,

@@ -151,7 +151,15 @@ export function ControlHelp({ context, compact = false }: { context: string; com
         className="hc-help"
         aria-label="Fungsi tombol"
         aria-haspopup="dialog"
+        aria-expanded={!!rows}
         aria-description="Cari arti tombol dan kolom di layar ini. Pilih salah satu untuk melihat letaknya tanpa menjalankannya."
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && rows) {
+            e.preventDefault();
+            e.stopPropagation();
+            list(null);
+          }
+        }}
         onClick={(e) => {
           const root = e.currentTarget.closest<HTMLElement>('.popup,.hp-app,.hs-home,.hai-panel');
           if (!root) return;

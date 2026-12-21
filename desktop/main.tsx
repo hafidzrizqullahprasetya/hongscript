@@ -3,7 +3,8 @@ import { findInstructions, workflow } from './production/workflow';
 import { toolHelp, toolInfo } from './production/Tools';
 import { NewScene, NewProject, Bank } from './production/Workspace';
 import { addScene } from './production/projects';
-import { AccountMenu, served, useAccount } from './production/Account';
+import { CloudProjects, bindProject, useProjectSync, visibleTo } from './production/cloud';
+import { AccountMenu, requireGoogle, served, signIn, useAccount } from './production/Account';
 import { Split, Details, SceneEdit } from './production/Editor';
 import type { Action } from './production/Documents';
 import { update, prod } from './production/model';
@@ -15,11 +16,11 @@ import { invoke } from '@tauri-apps/api/core';
 import {
   native,
   load,
-  create,
+  create as createLocal,
   matches,
   label,
   save,
-  list,
+  list as listLocal,
   projectLibrary,
   moveToTrash,
   read,
@@ -43,7 +44,7 @@ import './modern.css';
 import './crew.css';
 import { Planner } from './production/Planner';
 import { ScriptImport } from './production/ScriptImport';
-import { Home } from './production/Home';
+import { GoogleGate, Home } from './production/Home';
 import './production/finish.css';
 import './production/interface.css';
 import './production/tools.css';
@@ -85,6 +86,24 @@ const errors = (e: unknown) =>
       ? e.message
       : String(e);
 function App() {
+  const auth = useAccount();
+  const { account, offline, refresh } = auth;
+  const [last, keep] = useState(() => navigator.onLine ? null : read('offline-account'));
+  useEffect(() => {
+    if (!account) return;
+    const owner = account.googleAccount ? account.account : '';
+    keep(owner);
+    remember('offline-account', owner ?? '');
+  }, [account]);
+  const owner = account?.googleAccount ? account.account : offline ? last : null;
+  if (requireGoogle && !owner)
+    return <GoogleGate checking={!offline && !account} failed={new URL(location.href).searchParams.get('login') === 'failed'}
+      login={account?.providers.includes('google') ? () => signIn('google') : undefined}
+      retry={refresh} />;
+  return <Workspace key={owner ?? 'guest'} auth={auth} owner={owner} />;
+}
+
+function Workspace({ auth, owner }: { auth: ReturnType<typeof useAccount>; owner: string | null }) {
   useControlTips();
   const [reveal, revealResult] = useState<{ scene: string; added?: boolean } | { chapter: number; step: number }>();
   const [firstScenes, introduce] = useState(false);
@@ -106,7 +125,29 @@ function App() {
     [index, highlight] = useState(0),
     [busy, wait] = useState(false);
   const [error, warn] = useState('');
-  const { account, offline, refresh } = useAccount();
+  const { account, offline, refresh } = auth;
+  const user = account?.googleAccount ? account.account : null;
+  const cloud = useProjectSync(v, user);
+  const list = async () => (await listLocal()).filter(c => visibleTo(c.key, owner));
+  async function create(text?: string) {
+    const key = await createLocal(text);
+    if (owner) {
+      bindProject(key, owner);
+      cloud.saved(await load(key));
+    }
+    return key;
+  }
+  async function restore(doc: View['source'], revision: number) {
+    const check = await inspectJSON(JSON.stringify(doc));
+    if (check.issues.length) throw Error(check.issues[0]);
+    const key = await createLocal(JSON.stringify(doc));
+    const copy = await load(key);
+    copy.source.id = doc.id;
+    await save(copy);
+    cloud.link(copy, revision);
+    activate(copy);
+    notify('Proyek akun dibuka sebagai salinan terpisah.');
+  }
   useEffect(() => {
     if (!served) return;
     const url = new URL(location.href);
@@ -120,7 +161,7 @@ function App() {
   const s = v?.scenes.find((sh) => sh.id === id) ?? v?.scenes[0];
   const dirty = saving || !!saveError;
   const storageStatus = v?.key === 'volatile' ? 'Sementara'
-    : saveError ? 'Gagal tersimpan' : saving ? 'Menyimpan…' : 'Tersimpan lokal';
+    : saveError ? 'Gagal tersimpan' : saving ? 'Menyimpan…' : cloud.status;
   const [seed, setSeed] = useState<Fill>();
   function prepare(fill: Fill) {
     setSeed(fill);
@@ -174,8 +215,8 @@ function App() {
     open('Proyek lokal');
     confirmRemove('');
     const files = await projectLibrary();
-    setCopies(files.visible);
-    setTrash(files.trash);
+    setCopies(files.visible.filter(c => visibleTo(c.key, owner)));
+    setTrash(files.trash.filter(c => visibleTo(c.key, owner)));
   }
   function moveCopy(key: string, toTrash: boolean) {
     if (key === v?.key) return;
@@ -201,6 +242,12 @@ function App() {
       try {
         const available = await list();
         setCopies(available);
+        if (served && new URL(location.href).searchParams.get('tanya') === '1') {
+          const key = sessionStorage.getItem('hongscript.chat-project');
+          sessionStorage.removeItem('hongscript.chat-project');
+          if (key && available.some((x) => x.key === key)) activate(await load(key));
+          return;
+        }
         const last = read(native ? 'last' : 'last-web');
         if (last && available.some((x) => x.key === last) && read('always') === 'yes')
           activate(await load(last));
@@ -266,7 +313,10 @@ function App() {
   // Queue immutable snapshots in edit order, including undo and redo. Only the newest
   // completion may report the state of the active project.
   function persist(view: View) {
-    const result = saved.current.then(() => save(view));
+    const result = saved.current.then(async () => {
+      await save(view);
+      cloud.saved(view);
+    });
     saved.current = result.catch(() => {});
     return result;
   }
@@ -446,8 +496,8 @@ function App() {
         <>
           {anyChanges}
           <p className="desc">
-            Proyek disimpan di perangkat ini. Cadangkan JSON sebelum berganti perangkat atau
-            membersihkan data browser. Berkas kerja berisi data pribadi.
+            {user ? 'Buka salinan dari akun atau lanjutkan draf di perangkat ini.' :
+              'Cadangkan JSON sebelum berganti perangkat atau membersihkan data browser.'}
           </p>
           <fieldset className="hs-open-project" disabled={busy || (dirty && !!v)}>
             <div className="actions">
@@ -518,6 +568,7 @@ function App() {
               </>
             ) : (
               <>
+                {user && <CloudProjects key={user} user={user} restore={restore} />}
                 {copies.length > 0 && (
                   <div className="hs-library-find">
                     <label htmlFor="hs-find-file">
@@ -817,20 +868,13 @@ function App() {
               key={account?.account || 'guest'}
               view={v}
               account={account}
-              dirty={dirty}
+              dirty={dirty || storageStatus === 'Menyimpan ke akun…'}
               offline={offline}
               refresh={refresh}
               open={open}
-              restore={async (doc, rememberRevision) => {
-                const check = await inspectJSON(JSON.stringify(doc));
-                if (check.issues.length) throw Error(check.issues[0]);
-                const key = crypto.randomUUID();
-                const copy = reflect({ ...v, key, name: doc.name }, doc);
-                await persist(copy);
-                rememberRevision(key);
-                activate(await load(key));
-                notify('Salinan akun dibuka di perangkat ini.');
-              }}
+              restore={restore}
+              linked={cloud.linked}
+              link={(revision) => cloud.link(v, revision)}
             />
           )}
         </>
@@ -840,8 +884,19 @@ function App() {
   );
   if (!ready) return <main>Membuka proyek…</main>;
   const agent = {
+    user,
     hosted: !!account?.ai,
-    loggedIn: !!account?.account,
+    loggedIn: !!account?.googleAccount,
+    checking: served && !offline && !account,
+    retry: refresh,
+    login: account?.providers.includes('google')
+      ? async () => {
+          if (dirty || v?.key === 'volatile')
+            throw Error('Simpan proyek di perangkat sebelum masuk dengan Google.');
+          sessionStorage.setItem('hongscript.chat-project', v?.key ?? '');
+          await signIn('google', true);
+        }
+      : undefined,
     apply: (draft: Result) => {
       if (draft.original !== v?.source || busy || !draft.changed) return;
       if (!v) {
@@ -856,7 +911,15 @@ function App() {
       notify('Usulan HongFilms AI diterapkan. Gunakan Urungkan untuk membatalkan.');
     },
   };
-  const saveWarning = v && saveError && !dialog && (
+  const saveWarning = v && cloud.error && !saveError && !dialog ? (
+    <div role="alert" className="hs-save-warning">
+      <span><b>Tersimpan di perangkat.</b> {cloud.error}</span>
+      <button aria-description="Coba simpan perubahan di akun Google yang sama."
+        onClick={() => cloud.saved(v)}>Coba lagi</button>
+      <button aria-description="Bandingkan dengan versi di akun tanpa menimpa draf."
+        onClick={() => void run(library)}>Buka salinan akun</button>
+    </div>
+  ) : v && saveError && !dialog && (
     <div role="alert" className="hs-save-warning">
       <span><b>Belum tersimpan.</b> {saveError}</span>
       {v.key !== 'volatile' && (
@@ -869,6 +932,7 @@ function App() {
     return (
       <AgentAccess.Provider value={agent}>
         <Home
+          signed={!!user}
           prepare={prepare}
           busy={busy}
           copies={copies}

@@ -346,29 +346,18 @@ export function dailyWork(p: Doc, selected?: string[], unit = '') {
           : '',
     );
     if (rule?.drop ?? (cat.allowDrop || el.allowDrop)) {
-      let prev = first,
-        gap = 0,
-        a = -1,
-        b = -1;
+      let prev = -1;
+      const minimum = rule?.gap || el.minDropDays || cat.minDropDays || 1;
       jobs.forEach((works, i) => {
         if (works) {
-          if (i - prev > gap) {
-            gap = i - prev;
-            a = prev;
-            b = i;
+          if (prev >= 0 && i - prev - 1 >= minimum) {
+            codes[prev] += 'D';
+            codes[i] = 'P' + codes[i];
+            codes.fill('', prev + 1, i);
           }
           prev = i;
         }
       });
-      if (
-        a >= 0 &&
-        gap > (rule?.gap || el.minDropDays || cat.minDropDays || 1) &&
-        codes[a + 1] === 'H'
-      ) {
-        codes[a] += 'D';
-        codes[b] = 'P' + codes[b];
-        codes.fill('', a + 1, b);
-      }
     }
     return {
       id,
