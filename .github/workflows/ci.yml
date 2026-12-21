@@ -16,29 +16,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.21.0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
           cache-dependency-path: |
-            desktop/package-lock.json
-            server/package-lock.json
+            desktop/pnpm-lock.yaml
+            server/pnpm-lock.yaml
 
       - name: Install desktop and server dependencies
         run: |
-          npm --prefix desktop ci --no-audit --no-fund
-          npm --prefix server ci --no-audit --no-fund
+          pnpm --dir desktop install --frozen-lockfile
+          pnpm --dir server install --frozen-lockfile
 
       - name: Typecheck desktop
         working-directory: desktop
-        run: npx tsc --noEmit
+        run: pnpm exec tsc --noEmit
 
       - name: Run domain and RAG unit tests
         run: node --test desktop/production/test.mjs
 
       - name: Build web PWA bundle
         working-directory: desktop
-        run: npm run web
+        run: pnpm run web
 
   server-postgres:
     name: Server Team & Division Access (PostgreSQL 17)
@@ -60,15 +63,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.21.0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
 
       - name: Install server dependencies
         working-directory: server
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile
 
       - name: Run PostgreSQL team access test
         env:

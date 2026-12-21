@@ -33,10 +33,10 @@ Kedua preset memakai [komponen yang sama](../../desktop/Scenes.tsx). **Modern** 
 
 ## Cara mengulang
 
-Dari root gunakan Rust edisi 2024 dan lingkungan Tauri 2 Linux dengan WebKitGTK, GTK 3, Node, npm dan alat pembuat paket Debian. Skrip menjalankan tes Rust, pemeriksaan TypeScript, Vite, tes Rust desktop, pembuatan paket Linux dan pratinjau HTML.
+Dari root gunakan Rust edisi 2024 dan lingkungan Tauri 2 Linux dengan WebKitGTK, GTK 3, Node.js 24, pnpm 12.21.0 dan alat pembuat paket Debian. Skrip menjalankan tes Rust, pemeriksaan TypeScript, Vite, tes Rust desktop, pembuatan paket Linux dan pratinjau HTML.
 
 ```sh
-(cd desktop && ~/.local/bin/npm-real ci)
+(cd desktop && pnpm install --frozen-lockfile)
 scripts/check-m1.sh
 ```
 
