@@ -1,8 +1,20 @@
 .popup[data-tool='Urutkan strip'] .hs-sort-rule {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) minmax(70px, 96px) auto;
+  grid-template-columns: 28px minmax(0, 1fr) 156px auto;
   align-items: center;
   gap: 8px;
+}
+@media (max-width: 540px) {
+  .popup[data-tool='Urutkan strip'] .hs-sort-rule {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+  }
+  .popup[data-tool='Urutkan strip'] .hs-sort-rule select {
+    grid-column: 2;
+  }
+  .popup[data-tool='Urutkan strip'] .hs-sort-rule button {
+    grid-column: 3;
+    grid-row: 1;
+  }
 }
 .popup[data-tool='Urutkan strip'] .hs-sort-rule select {
   width: 100%;

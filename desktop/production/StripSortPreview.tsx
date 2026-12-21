@@ -4,6 +4,17 @@ import { sortFields, stripSortPreview, stripSortValue, type SortOp } from './pla
 import { timeName } from './planReports';
 import './stripSortPreview.css';
 
+export function sortDirections(key: keyof typeof sortFields) {
+  switch (key) {
+    case 'dayNight': return ['Subuh dulu', 'Malam dulu'];
+    case 'minutes': return ['Tersingkat', 'Terlama'];
+    case 'eigths': return ['Tersedikit', 'Terbanyak'];
+    case 'scenes':
+    case 'sequence': return ['Kecil ke besar', 'Besar ke kecil'];
+    default: return ['A–Z', 'Z–A'];
+  }
+}
+
 export function StripSortPreview({ p, op }: { p: Doc; op: SortOp }) {
   const rows = useMemo(() => stripSortPreview(p, op), [p, op.rules, op.scope, op.day]);
   const changed = rows.some((row, i) => row.from !== i + 1 || row.oldDay !== row.day);

@@ -310,7 +310,7 @@ async function check(browser, width) {
           else await page.locator('.hs-reports .hs-list button').nth(i).click();
           await inspect('Laporan ' + (i + 1));
         }
-        await click('Cetak / PDF');
+        await click('Pratinjau cetak');
         await modal.waitFor();
         await inspect('Pratinjau');
         await dismiss();

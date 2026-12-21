@@ -380,7 +380,9 @@ test('demo publik hanya menyertakan take simulasi dan kontak anonim', () => {
   assert.ok(raw.contents.takes.every((t) => t.file_name.startsWith('DEMO_')));
   assert.ok(raw.contents.meta.contacts.every((c) => c.phone === '—' && c.name.startsWith('Kru ')));
 });
-import { newProject, reviewImport, addScene, detach } from './projects.ts';
+import {
+  newProject, reviewImport, addScene, detach, previewSceneTime, setSceneElements, sceneCategories,
+} from './projects.ts';
 import { fieldCopy } from './field.ts';
 import { records } from './evidence.ts';
 import { search, permitted } from '../../server/rag.mjs';
@@ -1732,4 +1734,64 @@ test('Tanya HongFilms meneruskan sapaan dan pertanyaan bebas ke AI, tanpa jawaba
   const result = await askHongFilms('Ringkas proyek ini', source, undefined, 'Papan', async () => ({ answer: '12345 adegan' }));
   assert.match(result.reply.text, new RegExp(sheets(source).length + ' adegan'));
   assert.doesNotMatch(result.reply.text, /12345/);
+});
+
+test('Jam adegan pertama melewati hari libur dan tengah malam tanpa mengubah draf saat ditinjau', () => {
+  const q = newProject(raw, 'Malam', '');
+  board(q).main.calendar.daysOff = 96;
+  const before = structuredClone(q);
+  const newDay = { date: '2027-01-09', crew: 1320, prep: 60 };
+  const first = { ...spec, minutes: 90, newDay };
+  assert.equal(previewSceneTime(q, { ...first, day: 0 }), undefined);
+  assert.throws(() => previewSceneTime(q, { ...first, day: 2 }), /Hari tidak ditemukan/);
+  assert.throws(() => previewSceneTime(q, { ...first, day: -1, newDay: { ...newDay, prep: -1 } }), /persiapan/);
+  const plan = previewSceneTime(q, { ...first, day: -1 });
+  assert.deepEqual(q, before);
+  assert.deepEqual([plan.date, dot(plan.start), dot(plan.end)], ['2027-01-11', '23.00', '00.30 (+1)']);
+  const id = addScene(q, first, -1);
+  assert.equal(slots(q, 1).timed[0].end, plan.end);
+  assert.equal(settings(q, 1).crew, 1320);
+  prod(q).settings[1] = { ...settings(q, 1), pause: 1410, rest: 30 };
+  const adjusted = previewSceneTime(q, { id, day: 1, set: spec.set, minutes: 90 });
+  assert.equal(adjusted.gap, 30);
+  assert.equal(dot(adjusted.end), '01.00 (+1)');
+  assert.equal(slots(q, 1).timed[0].end, adjusted.end);
+});
+
+test('Pratinjau menghitung banner, pergantian dan pindah set seperti urutan syuting', () => {
+  const q = newProject(raw, 'Tes', '2027-01-12', spec);
+  const waiting = addScene(q, { ...spec, no: '4' }, 0);
+  board(q).main.strips.splice(1, 0, { id: 'jeda', type: 'banner', text: 'Rapat', duration: 15 });
+  prod(q).settings[1] = { ...settings(q, 1), change: 10 };
+  const same = previewSceneTime(q, { day: 1, set: ' KEDAI ', minutes: 60 });
+  const moved = previewSceneTime(q, { day: 1, set: 'Taman', minutes: 60 });
+  assert.equal(moved.start - same.start, 30);
+  assert.deepEqual(moved.before.map((b) => b.label), ['Rapat', 'Pergantian', 'Pindah set']);
+  const id = addScene(q, { ...spec, no: '5', set: 'Taman' }, 1);
+  const last = slots(q, 1).timed.at(-1);
+  assert.deepEqual([last.s.id, last.start, last.end], [id, moved.start, moved.end]);
+  assert.deepEqual(days(q).unscheduled, [waiting]);
+});
+
+test('Elemen satu adegan memakai ID per kategori, menjaga rincian dan melindungi pemakai', () => {
+  const q = newProject(raw, 'Tes', '');
+  const categories = sceneCategories(q);
+  const cast = categories.find(([, c]) => c.code === 'castMember')[0];
+  const prop = categories.find(([, c]) => c.name === 'Properti')[0];
+  const elements = [{ category: cast, name: 'Nara' }, { category: prop, name: 'Nara' }];
+  const id = addScene(q, { ...spec, players: '', elements }, 0);
+  const row = sheet(q, id);
+  const player = castIds(q, row)[0];
+  const item = Object.keys(row.elements).find((k) => k !== player);
+  const uses = prod(q).details[id].uses;
+  setUse(q, id, item, { ...uses[item], user: player, quantity: 3 });
+  setSceneElements(q, row, [...elements, { category: cast, name: ' nara ' }]);
+  assert.deepEqual(castIds(q, row), [player]);
+  assert.equal(Object.keys(row.elements).length, 2);
+  assert.equal(uses[item].quantity, 3);
+  assert.throws(() => setSceneElements(q, row, [elements[1]]), /masih dipakai/);
+  assert.throws(() => setSceneElements(q, row, [{ ...elements[1], id: player }]), /kategori/);
+  setSceneElements(q, row, []);
+  assert.deepEqual(row.elements, {});
+  assert.equal(name(q, item), 'Nara');
 });

@@ -41,16 +41,22 @@ export function ReviewPanel({
       </div>
     );
   }
+  const boundary = proposal.op.kind === 'break' ? sheet(p, proposal.op.sid) : undefined;
+  const day = boundary && days(result.next).list.find((d) => d.ids.includes(boundary.id));
   return (
     <section className="board">
       <h3 ref={heading} tabIndex={-1}>
-        Periksa sebelum menerapkan
+        {day && boundary
+          ? 'Akhiri Hari ' + day.day + ' setelah adegan ' + boundary.scenes
+          : 'Periksa sebelum menerapkan'}
       </h3>
       <p className="desc">
-        Draf {proposal.version} · Periksa tanggal, urutan syuting, dan pemain yang terdampak. Urutan
-        di naskah tetap sama.
+        {day
+          ? formatDate(day.date) + ' · ' + day.ids.length +
+            ' adegan. Batas hari baru berlaku setelah kamu memilih Terapkan ke draf.'
+          : 'Draf ' + proposal.version + ' · Cek tanggal, urutan syuting dan pemain. Urutan naskah tetap sama.'}
       </p>
-      {['sort', 'restore', 'join', 'break', 'auto', 'calendar'].includes(proposal.op.kind) && (
+      {['sort', 'restore', 'join', 'auto', 'calendar'].includes(proposal.op.kind) && (
         <p className="summary">Periksa kembali jam mulai dan akhir setelah menerapkan perubahan.</p>
       )}
       {proposal.op.kind === 'move' && (

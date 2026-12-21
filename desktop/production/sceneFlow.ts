@@ -50,7 +50,7 @@ export const sceneFlow = [
     steps: [
       [
         'Breakdown → Edit',
-        'Baca ulang satu adegan. Periksa nomor, sinopsis, karakter yang hadir meski diam, panjang naskah dan estimasi syuting. Di Detail produksi, cocokkan set dalam cerita, lokasi syuting, ruang, waktu dan unit. Klik Terapkan bila ada koreksi.',
+        'Baca ulang satu adegan. Periksa nomor, sinopsis, karakter yang hadir meski diam, panjang naskah dan durasi syuting. Periksa jam mulai dan selesai. Di Detail produksi, cocokkan lokasi syuting, ruang dan waktu cerita. Klik Terapkan bila ada koreksi.',
         'Edit scene',
       ],
       [
@@ -67,7 +67,7 @@ export const sceneFlow = [
     example:
       'Di 29B, cek ELLA dan NING NAROK. Jika prostetik, mata putih, wire dan playback sudah tercantum, langsung periksa cara pemakaiannya.',
     check:
-      'Pemain dan barang muncul di Kebutuhan produksi. Estimasi syuting menentukan waktu di Papan. Pemain akan muncul pada hari kerjanya setelah adegan mendapat tanggal.',
+      'Pemain dan barang muncul di Kebutuhan produksi. Jam di Papan mengikuti durasi, urutan, persiapan, jeda dan perpindahan set. Pemain akan muncul pada hari kerjanya setelah adegan mendapat tanggal.',
   },
   {
     id: 'use',
@@ -176,7 +176,7 @@ export const sceneFlow = [
         'Pindahkan strip',
       ],
       [
-        'Atur unit atau Subpapan',
+        'Lainnya → Atur unit atau Subpapan',
         'Atur unit memberi label tim untuk penyaringan. Jika tim kedua menyusun jadwal sendiri, buat Subpapan lalu pilih Ke subpapan lain saat memindahkan strip. Cek kalender asal, tujuan dan pemakaian bersama.',
         'Subpapan',
       ],
@@ -194,7 +194,7 @@ export const sceneFlow = [
     steps: [
       [
         'Papan → pilih strip terakhir → Tutup hari',
-        'Untuk pembagian manual, pilih adegan terakhir yang sanggup direkam. Tutup hari mengumpulkan semua strip sejak batas sebelumnya sampai pilihan itu. Tinjau, terapkan, lalu ulangi untuk hari berikutnya. Strip di bawah batas terakhir masih menunggu.',
+        'Untuk pembagian manual, pilih adegan terakhir yang sanggup direkam. Tutup hari mengumpulkan semua strip sejak batas sebelumnya sampai pilihan itu. Tinjau, terapkan, lalu ulangi untuk hari berikutnya. Judul hari ada di atas adegannya. Sisa strip masuk Belum terjadwal.',
         'Papan',
       ],
       [
@@ -340,7 +340,7 @@ export const sceneFlow = [
         'Setiap perubahan yang diterapkan tersimpan otomatis di perangkat. Jika gagal, pilih Coba lagi atau Unduh salinan sebelum keluar. Sebelum membagikan, cocokkan judul, versi draf, zona waktu, tanggal, adegan pertama dan terakhir, serta pastikan isian bebas aman dibaca penerima.',
       ],
       [
-        'Laporan → Cetak / PDF, Excel atau CSV',
+        'Laporan → Unduh PDF, Excel atau CSV',
         'Unduh PDF untuk dibaca, Excel untuk disaring atau CSV untuk dipindahkan ke aplikasi lain. Buka berkasnya dan cek halaman terakhir. Perubahan pada berkas ekspor tidak kembali ke HongScript.',
         'Laporan',
       ],

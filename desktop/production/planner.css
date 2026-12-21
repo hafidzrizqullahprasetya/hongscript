@@ -1408,9 +1408,6 @@
   .hp-strip {
     grid-template-columns: 15px 20px 45px minmax(102px, 1fr) 40px 54px;
   }
-  .hp-board-head .hs-line select:nth-of-type(2) {
-    display: none;
-  }
   .hp-nav button {
     font-size: 10px;
     letter-spacing: -0.02em;
@@ -1659,11 +1656,6 @@
   border: 1px solid #f5d9b5;
   border-radius: 8px;
 }
-.hp-app .hp-board-head .hp-lane-button {
-  min-height: 31px;
-  padding: 4px 10px;
-  font-size: 12px;
-}
 .hp-app .hp-toolbar button:active,
 .hp-app .lined:active {
   box-shadow: inset 0 2px 4px #14161d24;
@@ -1758,9 +1750,6 @@
   }
 }
 @media (max-width: 980px) {
-  .hp-app .hp-board-head .hp-lane-button {
-    display: none;
-  }
   .hp-app .hp-toolbar {
     gap: 4px;
   }

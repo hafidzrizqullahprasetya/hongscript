@@ -2,7 +2,7 @@ import { screensForTools } from './agentTools';
 import { RecordActions } from './RecordActions';
 import { removeScene, manageAlternative } from './manage';
 import { readDuration, ShootDuration } from './ShootDuration';
-import { useState, useEffect, useRef, type CSSProperties } from 'react';
+import { Fragment, useState, useEffect, useRef, type CSSProperties } from 'react';
 import {
   ListChecks,
   Clock,
@@ -50,6 +50,7 @@ import {
 } from '../data';
 import {
   type Doc,
+  type Strip,
   setUse,
   defaultUse,
   name,
@@ -67,7 +68,7 @@ import { elementGroups } from './ElementPicker';
 import './boardControls.css';
 import { LanePanel } from './LanePanel';
 import { laneOf, transfer } from './lanes';
-import { element } from './projects';
+import { element, sceneCategories } from './projects';
 import { days, board, boardRows, calendarDate, dot, planningIssues, laneTitle, laneKey } from './schedule';
 import { type Operation, type Proposal, propose } from './revisions';
 import {
@@ -94,7 +95,8 @@ type Page = keyof typeof screens;
 import { workflow } from './workflow';
 import { ControlHelp, screens, workspaceTabs } from './ControlHelp';
 import { SceneFlow } from './SceneFlowReader';
-import { StripSortPreview } from './StripSortPreview';
+import { sortDirections, StripSortPreview } from './StripSortPreview';
+import { nextAction } from './nextAction';
 import { sceneFlow, type Destination } from './sceneFlow';
 import { WorkflowReader } from './WorkflowReader';
 type Props = {
@@ -137,16 +139,15 @@ const tone = (s: Scene) =>
           ? 'yellow'
           : 'hp-day';
 const when = (s: Scene) => timeName(s.time);
-const fields = ['Ruang', 'Waktu', 'Pemain', 'Halaman', 'Durasi', 'Lokasi', 'Unit', 'Jam'];
+const fields = ['Ruang', 'Waktu', 'Pemain', 'Halaman', 'Durasi', 'Jam syuting', 'Lokasi'];
 const widths = [
   '54px',
   '72px',
   'minmax(100px,1fr)',
   '58px',
   '68px',
+  '124px',
   'minmax(120px,1fr)',
-  '88px',
-  '68px',
 ];
 export function Planner(props: Props) {
   const { v, s, pick, open, storageStatus, leave, dirty, canUndo, canRedo, undo, redo, busy } = props;
@@ -187,7 +188,7 @@ export function Planner(props: Props) {
       );
     }),
     [lesson, part] = useState(0),
-    [plan, compare] = useState(''),
+    [plan, compare] = useState('schedule'),
     [compactRows, density] = useState(read('planCompact') === 'yes'),
     [color, palette] = useState(read('planColor') || 'Warna lembut'),
     [span, resize] = useState(Math.max(28, Math.min(52, Number(read('planSize')) || 34))),
@@ -195,7 +196,8 @@ export function Planner(props: Props) {
     [mobilePanel, setMobilePanel] = useState(false),
     [boardFocus, refocusBoard] = useState(0),
     [visible, columns] = useState(
-      (read('planColumns') ?? fields.slice(0, 5).join('|')).split('|').filter(Boolean),
+      () => (read('planColumns') ?? fields.slice(0, 6).join('|')).split('|')
+        .map((k) => k === 'Jam' ? 'Jam syuting' : k).filter((k) => fields.includes(k)),
     ),
     [sorts, rules] = useState<SortRule[]>([{ key: 'location', desc: false }]),
     [sortRange, setSortRange] = useState('all'),
@@ -269,6 +271,7 @@ export function Planner(props: Props) {
     if (layout === 'Kalender' && window.innerWidth < 850) setMobilePanel(true);
   };
   const switchLayout = (key: string) => {
+    if (key === 'Dua papan' && key !== layout) compare('schedule');
     layoutSet(key);
     setMobilePanel(key !== 'Papan penuh');
     remember('planLayout', key);
@@ -287,6 +290,7 @@ export function Planner(props: Props) {
     day: sortRange.startsWith('day:') ? Number(sortRange.slice(4)) : 1,
   };
   const ids = new Set(filtered.map((x) => x.id));
+  const waiting = calendar.unscheduled.filter((id) => ids.has(id));
   const matchesInScript =
     page === 'Breakdown'
       ? sheets(p)
@@ -303,9 +307,8 @@ export function Planner(props: Props) {
     'minmax(57px,1fr)',
     '56px',
     '57px',
+    '107px',
     'minmax(90px,1fr)',
-    '75px',
-    '57px',
   ];
   const narrowCols =
     '17px 19px 44px minmax(112px,1.5fr) ' +
@@ -318,6 +321,17 @@ export function Planner(props: Props) {
   const issueList = calendar.list.flatMap((d) =>
     planningIssues(p, d.day).map((issue) => ({ d, issue })),
   );
+  const next = nextAction({
+    page,
+    active: activeIds.has(s.id),
+    reserve: !!s.reserve,
+    scene: s.no,
+    day: s.slot?.day,
+    hasNeeds: s.groups.length > 0,
+    days: calendar.list.length,
+    pending: calendar.unscheduled.length,
+    issues: issueList.length,
+  });
   const move = (before: string, parking = false, ids = group) => {
     if (ids.length === 1) review({ kind: 'move', sid: ids[0], before, reserve: parking });
     else review({ kind: 'many', ids, before, reserve: parking });
@@ -408,7 +422,7 @@ export function Planner(props: Props) {
           list.scrollTop += box.top - view.top - (view.height - box.height) / 2;
       }
     }
-  }, [s.id, page, layout, plan, query]);
+  }, [s.id, page, layout, plan, query, scope, unit, boardFocus, pr.revision]);
   useEffect(() => {
     if (page !== 'Papan') return;
     const wrap = listRef.current,
@@ -418,7 +432,7 @@ export function Planner(props: Props) {
       w = wrap.getBoundingClientRect();
     if (r.top < w.top + 34 || r.bottom > w.bottom - 15) {
       const rows = Array.from(
-        wrap.querySelectorAll<HTMLElement>('.hp-strip, .hp-break, .hp-banner'),
+        wrap.querySelectorAll<HTMLElement>('.hp-strip, .hp-break, .hp-banner, .hs-unscheduled'),
       );
       const anchor =
         rows[
@@ -429,7 +443,7 @@ export function Planner(props: Props) {
         ];
       if (anchor) wrap.scrollTop += anchor.getBoundingClientRect().top - w.top - 34;
     }
-  }, [s.id, page, layout, scope, boardFocus]);
+  }, [s.id, page, layout, scope, boardFocus, pr.revision]);
   useEffect(() => {
     select([]);
   }, [v.source]);
@@ -514,7 +528,7 @@ export function Planner(props: Props) {
               <b>{scene.pages}</b>
             </div>
             <div>
-              <small>Estimasi</small>
+              <small>Durasi syuting</small>
               <b>{duration(scene.minutes)}</b>
             </div>
             <div>
@@ -537,7 +551,7 @@ export function Planner(props: Props) {
             <div className="hp-meta">
               <span>Lokasi</span>
               <b>{scene.place || 'Belum ditentukan'}</b>
-              <span>Jadwal</span>
+              <span>Jam syuting</span>
               <b>
                 {scene.slot
                   ? 'H' +
@@ -552,14 +566,6 @@ export function Planner(props: Props) {
                     ? 'Lihat ' + laneTitle(laneOf(p, scene.id)!)
                     : dayKey(scene)}
               </b>
-              <span>Unit</span>
-              <b>{name(p, sh.unit) || '–'}</b>
-              {lanes.length > 1 && (
-                <>
-                  <span>Subpapan</span>
-                  <b>{laneTitle(laneOf(p, scene.id) ?? main)}</b>
-                </>
-              )}
               {data?.pages && (
                 <>
                   <span>Hal. naskah</span>
@@ -645,18 +651,29 @@ export function Planner(props: Props) {
             />
           </div>
         </div>
-        <button
-          aria-description={
-            scene.slot
-              ? 'Buka tanggal syuting adegan ini untuk melihat agenda dan kendala.'
-              : 'Pilih posisi atau hari syuting. Jika belum ada hari, buat batas hari pertama.'
-          }
-          className="hp-call"
-          onClick={() => (scene.slot ? navigate('Kalender') : dialog('Pindahkan strip'))}
-        >
-          {scene.slot ? 'Lihat kalender · Hari ' + scene.slot.day : 'Masukkan ke jadwal'}
-          <ArrowRight />
-        </button>
+        {!(showFlow && next && (next.target === 'Tutup hari' || next.target === 'Pindahkan strip' ||
+          next.target === 'Bagi hari otomatis' || next.target === 'Kalender')) && (
+          <button
+            aria-description={
+              scene.slot
+                ? 'Buka tanggal syuting adegan ini untuk melihat agenda dan kendala.'
+                : 'Pilih posisi atau hari syuting. Jika belum ada hari, buat batas hari pertama.'
+            }
+            className="hp-call"
+            onClick={() => {
+              if (scene.slot) navigate('Kalender');
+              else if (!activeIds.has(scene.id)) dialog('Subpapan');
+              else if (!scene.reserve && !calendar.list.length) {
+                if (calendar.unscheduled.length === 1) launchFlow('Tutup hari');
+                else schedule();
+              } else launchFlow('Pindahkan strip');
+            }}
+          >
+            {scene.slot ? 'Lihat kalender · Hari ' + scene.slot.day
+              : !activeIds.has(scene.id) ? 'Buka subpapan' : 'Masukkan ke jadwal'}
+            <ArrowRight />
+          </button>
+        )}
       </div>
     );
   };
@@ -774,9 +791,8 @@ export function Planner(props: Props) {
       cast.map((c) => c.boardId).join(', '),
       scene.pages,
       Math.floor(scene.minutes / 60) + 'j ' + String(scene.minutes % 60).padStart(2, '0') + 'm',
+      scene.slot ? dot(scene.slot.start) + '–' + dot(scene.slot.end) : '–',
       scene.place,
-      name(p, scene.unit),
-      scene.slot ? dot(scene.slot.start) : '',
     ];
     const toggle = () =>
       select(multi.includes(scene.id) ? multi.filter((x) => x !== scene.id) : [...multi, scene.id]);
@@ -849,7 +865,10 @@ export function Planner(props: Props) {
         {allowed.map((k) => (
           <span
             key={k}
-            title={k === 'Pemain' ? cast.map((c) => c.name).join(', ') : cells[fields.indexOf(k)]}
+            className={k === 'Jam syuting' && scene.slot && scene.slot.end >= 1440 ? 'hs-overnight' : undefined}
+            title={k === 'Pemain' ? cast.map((c) => c.name).join(', ')
+              : k === 'Jam syuting' && !scene.slot ? dayKey(scene)
+              : cells[fields.indexOf(k)]}
           >
             {cells[fields.indexOf(k)] || '–'}
           </span>
@@ -903,7 +922,14 @@ export function Planner(props: Props) {
             </button>
           </div>
         )}
-        {boardRows(main.strips).map(({ strip: st, index }) => strip(st, index, false))}
+        {boardRows(main.strips).map(({ strip: st, index }) => (
+          <Fragment key={st.id}>
+            {st.sheet && st.sheet === waiting[0] && (
+              <div className="hp-bin hs-unscheduled">Belum terjadwal · {waiting.length} adegan</div>
+            )}
+            {strip(st, index, false)}
+          </Fragment>
+        ))}
         {scope === 'Semua' && !query && (
           <button
             aria-description="Pindahkan pilihan ke daftar aktif tanpa menentukan hari syuting."
@@ -964,16 +990,40 @@ export function Planner(props: Props) {
     dialog('Pindah antarbagian');
   };
   const alternate = proposals.find((b) => b.id === plan);
+  const comparison = sibling || alternate || plan === 'reserve' || plan === 'script' ? plan : 'schedule';
   const compared = new Map<string, string>();
-  if (alternate) {
-    let n = 1;
-    for (const st of alternate.main.strips) {
-      if (st.type === 'day') n++;
-      if (st.sheet) compared.set(st.sheet, 'Hari ' + n);
+  function comparisonRows(): Strip[] {
+    if (sibling) return sibling.strips;
+    if (comparison === 'reserve') return reserve.strips;
+    if (alternate) {
+      for (const lane of [alternate.main, ...(alternate.lanes ?? [])]) {
+        const schedule = days(p, lane);
+        for (const d of schedule.list)
+          for (const id of d.ids) compared.set(id, 'Hari ' + d.day);
+        for (const id of schedule.unscheduled) compared.set(id, 'Belum terjadwal');
+      }
+      for (const st of alternate.reserve.strips) if (st.sheet) compared.set(st.sheet, 'Cadangan');
+      return [
+        ...alternate.main.strips,
+        ...(alternate.lanes ?? []).flatMap((l) => l.strips),
+        ...alternate.reserve.strips,
+      ];
     }
-    for (const [id, caption] of compared)
-      if (caption === 'Hari ' + n) compared.set(id, 'Belum terjadwal');
-    for (const st of alternate.reserve.strips) if (st.sheet) compared.set(st.sheet, 'Cadangan');
+    if (comparison === 'script') return sheets(p).map(({ id }) => ({ id, sheet: id, type: 'breakdown' }));
+    const rows: Strip[] = [];
+    const addGroup = (id: string, title: string, group: string[], showEmpty = false) => {
+      const visible = group.filter((sid) => ids.has(sid));
+      if (!visible.length && !showEmpty) return;
+      rows.push({ id, type: 'heading', text: title + (visible.length ? '' : ' · 0 adegan') });
+      for (const sid of visible) rows.push({ id: sid, sheet: sid, type: 'breakdown' });
+    };
+    for (const d of calendar.list) {
+      addGroup(d.boundary, 'Hari ' + d.day + ' · ' + calendarDate(d.date), d.ids,
+        !query && !unit && scope === 'Semua');
+    }
+    addGroup('unscheduled', 'Belum terjadwal', calendar.unscheduled);
+    addGroup('reserve', 'Cadangan', calendar.reserve);
+    return rows;
   }
   const unitChoice = (
     <select
@@ -1036,14 +1086,19 @@ export function Planner(props: Props) {
   function startFlow() {
     setTip(-1);
     selectFlow(0);
-    pinFlow(true);
+    pinFlow(read('hideFlow-' + v.key) !== 'yes');
+  }
+  function hideFlow() {
+    remember('hideFlow-' + v.key, 'yes');
+    pinFlow(false);
   }
   function readFlow() {
+    remember('hideFlow-' + v.key, '');
     setTip(-1);
     pinFlow(true);
     dialog('Alur adegan');
   }
-  function launchFlow(target: Destination) {
+  function launchFlow(target: Destination | 'Tutup hari') {
     close();
     // Actions launched from the guide address the displayed scene, never a hidden selection.
     clear();
@@ -1295,42 +1350,30 @@ export function Planner(props: Props) {
           Impor naskah
         </button>
       </div>
-      {showFlow && !modal && (
+      {showFlow && next && !modal && (
         <div className="hs-task hf-route">
           <button
             aria-label="Alur adegan"
             aria-description="Baca cara memakai fitur pada adegan ini, dampaknya dan langkah berikutnya."
             onClick={readFlow}
           >
-            <ListChecks weight="bold" /> Alur adegan{' '}
-            <span>
-              {flowStep + 1}/{sceneFlow.length}
-            </span>
+            <ListChecks weight="bold" /> Alur adegan
           </button>
           <div>
-            <strong>
-              Adegan {s.no} · {sceneFlow[flowStep].title}
-            </strong>
-            <p>{sceneFlow[flowStep].task}</p>
+            <strong>{next.title}</strong>
+            <p>{next.detail}</p>
           </div>
-          {flowStep < sceneFlow.length - 1 && (
-            <button
-              className="hf-read"
-              aria-description={
-                'Lanjut ke ' + sceneFlow[flowStep + 1].title + ' tanpa mengubah data.'
-              }
-              onClick={() => {
-                selectFlow(flowStep + 1);
-                readFlow();
-              }}
-            >
-              Langkah berikutnya <ArrowRight />
-            </button>
-          )}
+          <button
+            className="hf-read"
+            aria-description={next.detail}
+            onClick={() => launchFlow(next.target)}
+          >
+            {next.label} <ArrowRight />
+          </button>
           <button
             aria-label="Tutup petunjuk"
             aria-description="Sembunyikan petunjuk. Alur adegan tetap bisa dibuka di bilah bawah."
-            onClick={() => pinFlow(false)}
+            onClick={hideFlow}
           >
             <X />
           </button>
@@ -1427,14 +1470,15 @@ export function Planner(props: Props) {
                   </option>
                 ))}
               </select>
-              {unitChoice}
-              <button
-                aria-description="Buka jadwal tim lain, buat subpapan atau pindahkan adegan antartim."
-                className="hp-lane-button lined"
-                onClick={() => dialog('Subpapan')}
-              >
-                <Columns /> Subpapan
-              </button>
+              {unit && (
+                <button
+                  className="lined"
+                  aria-description="Hapus filter unit untuk melihat semua strip."
+                  onClick={() => filter('')}
+                >
+                  {name(p, unit)} <X />
+                </button>
+              )}
               <div className="hs-grow" />
               <button
                 aria-description="Temukan jadwal yang bentrok dengan ketersediaan atau kebutuhan tim lain."
@@ -1707,12 +1751,13 @@ export function Planner(props: Props) {
                 <div className="hs-line">
                   <select
                     data-example="Rencana hujan"
-                    aria-description="Bandingkan susunan aktif dengan alternatif yang sudah disimpan."
+                    aria-description="Urutan syuting mengikuti hari dan filter di kiri. Pilih Urutan naskah untuk membandingkan urutan cerita."
                     aria-label="Bandingkan papan"
-                    value={plan}
+                    value={comparison}
                     onChange={(e) => compare(e.target.value)}
                   >
-                    <option value="">Urutan naskah</option>
+                    <option value="schedule">Urutan syuting</option>
+                    <option value="script">Urutan naskah</option>
                     <option value="reserve">Cadangan · Boneyard</option>
                     {lanes
                       .filter((g) => g !== main)
@@ -1746,23 +1791,11 @@ export function Planner(props: Props) {
                     Seret ke sini atau pilih tujuan
                   </button>
                 )}
-                {(sibling
-                  ? sibling.strips
-                  : plan === 'reserve'
-                    ? reserve.strips
-                    : plan && alternate
-                      ? [
-                          ...alternate.main.strips,
-                          ...(alternate.lanes ?? []).flatMap((l) => l.strips),
-                          ...alternate.reserve.strips,
-                        ]
-                      : sheets(p).map((x) => ({
-                          id: x.id,
-                          sheet: x.id,
-                          type: 'breakdown',
-                          text: '',
-                        }))
-                ).map((st) =>
+                {comparison === 'script' && (
+                  <p className="hs-compare-note">Urutan cerita di naskah. Hari syuting bisa berbeda urutan.</p>
+                )}
+                {comparison === 'schedule' && !filtered.length && <p className="hs-compare-note">Tidak ada strip yang cocok.</p>}
+                {comparisonRows().map((st) =>
                   st.sheet ? (
                     <button
                       aria-description="Pilih adegan di panel kedua untuk melihat atau memindahkannya."
@@ -1788,11 +1821,13 @@ export function Planner(props: Props) {
                         {sibling
                           ? laneTitle(sibling)
                           : compared.get(st.sheet) ||
-                            dayKey(v.scenes.find((x) => x.id === st.sheet)!)}
+                            (activeIds.has(st.sheet)
+                              ? dayKey(v.scenes.find((x) => x.id === st.sheet)!)
+                              : 'Di papan lain')}
                       </small>
                     </button>
                   ) : (
-                    <b className="hp-bin" key={st.id}>
+                    <b className={st.type === 'heading' ? 'hs-compare-day' : 'hp-bin'} key={st.id}>
                       {st.text || 'Akhir hari'}
                     </b>
                   ),
@@ -2019,7 +2054,7 @@ export function Planner(props: Props) {
             Pindah
           </button>
         )}
-        {!showFlow && (
+        {(!showFlow || !next) && (
           <button
             className="hf-open-flow"
             aria-label="Alur adegan"
@@ -2274,7 +2309,7 @@ export function Planner(props: Props) {
               launch={launchFlow}
               finish={() => {
                 close();
-                pinFlow(false);
+                hideFlow();
                 selectFlow(0);
               }}
             />
@@ -2622,7 +2657,7 @@ export function Planner(props: Props) {
                     </select>
                   </label>
                   <h3>2. Pilih aturan urutan</h3>
-                  <p className="desc">Gunakan contoh cepat atau atur sendiri. Aturan berikutnya berlaku saat nilainya sama. Waktu cerita diurutkan dari Subuh hingga Malam.</p>
+                  <p className="desc">Pilih contoh atau atur sendiri. Jika nilainya sama, aturan berikutnya menentukan urutan.</p>
                   <div className="hs-line wrap" aria-label="Contoh urutan">
                     <button type="button" aria-description="Urutkan berdasarkan nomor adegan dari kecil ke besar." onClick={() => rules([{ key: 'scenes', desc: false }])}>
                       Nomor adegan
@@ -2658,8 +2693,8 @@ export function Planner(props: Props) {
                         ))}
                       </select>
                       <select
-                        data-example="Naik untuk urutan A–Z"
-                        aria-description="Pilih urutan naik atau turun untuk aturan ini."
+                        data-example="A–Z untuk lokasi, Tersingkat untuk durasi"
+                        aria-description="Pilih nilai yang ingin ditampilkan lebih dulu."
                         data-help-group="Arah urutan"
                         aria-label={'Urutan ' + (i + 1)}
                         value={Number(r.desc)}
@@ -2671,8 +2706,9 @@ export function Planner(props: Props) {
                           )
                         }
                       >
-                        <option value="0">{r.key === 'dayNight' ? 'Awal dulu' : 'Naik'}</option>
-                        <option value="1">{r.key === 'dayNight' ? 'Akhir dulu' : 'Turun'}</option>
+                        {sortDirections(r.key).map((direction, index) => (
+                          <option key={index} value={index}>{direction}</option>
+                        ))}
                       </select>
                       {i > 0 && (
                         <button
@@ -2701,10 +2737,14 @@ export function Planner(props: Props) {
                     </button>
                   )}
                   <p className="desc">
-                    Semua strip dalam cakupan ikut diurutkan, termasuk yang tersembunyi. Hanya Susun
-                    dari awal yang menghapus batas hari dan banner unit, lalu memindahkan banner
-                    jadwal ke atas. Simpan alternatif jika ingin menyimpan susunan lama. Naik berarti
-                    A–Z atau angka kecil dahulu.
+                    {sortRange === 'regroup'
+                      ? 'Batas hari dan banner unit akan dihapus. Banner jadwal pindah ke atas. Simpan alternatif untuk menjaga susunan lama.'
+                      : sortRange === 'all'
+                        ? 'Adegan bisa berpindah hari. Batas hari tetap di tempatnya.'
+                        : sortRange === 'free'
+                          ? 'Adegan yang sudah punya hari tetap di tempatnya.'
+                          : 'Hanya urutan adegan dalam hari ini yang berubah.'}
+                    {(query || unit || scope !== 'Semua') && ' Strip yang tersembunyi oleh filter tetap ikut diurutkan.'}
                   </p>
                   <StripSortPreview p={p} op={sortOperation} />
                 </>
@@ -2978,7 +3018,7 @@ export function Planner(props: Props) {
                       </p>
                     </>
                   ) : (
-                    <p>Batasi hari setelah adegan {s.no}.</p>
+                    <p>Hari 1 mencakup adegan pertama sampai adegan {s.no}. Periksa tanggal dan jam sebelum menerapkan.</p>
                   )}
                 </>
               )}
@@ -3014,9 +3054,7 @@ export function Planner(props: Props) {
 }
 
 function QuickElement({ p }: { p: Doc }) {
-  const categories = Object.entries(p.contents.category)
-    .filter(([, c]) => !c.code || c.code === 'castMember')
-    .sort((a, b) => a[1].sortOrder - b[1].sortOrder);
+  const categories = sceneCategories(p);
   const [group, select] = useState(
     categories.find(([, c]) => c.code === 'castMember')?.[0] || categories[0]?.[0] || '',
   );

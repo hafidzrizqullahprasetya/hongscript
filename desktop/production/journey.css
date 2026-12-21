@@ -1062,7 +1062,11 @@
     font-size: 12px;
   }
   .hp-app .hf-route button.hf-read {
-    display: none;
+    display: inline-flex;
+    font-size: 12px;
+    padding: 5px 7px;
+    white-space: normal;
+    justify-content: center;
   }
   .hp-app .hf-route strong {
     font-size: 13px;
@@ -1084,6 +1088,9 @@
   }
   .hp-app .hf-route button[aria-label='Tutup petunjuk'] {
     grid-column: 3;
+  }
+  .hp-app .hf-route button.hf-read svg {
+    display: none;
   }
   .hp-app .hf-route p {
     font-size: 12px;
@@ -1384,4 +1391,21 @@
     color: #d9d9e0;
   }
   .hs-welcome .hs-cover-body h1 { font-size: clamp(32px, 4.6vw, 56px); }
+}
+@media screen {
+  .hp-app .hs-report-help button.hs-print-view {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    gap: 5px;
+    padding: 4px 6px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    color: #ab102b;
+  }
+  .hs-print-view svg {
+    height: 16px;
+    width: 16px;
+  }
 }

@@ -46,7 +46,15 @@ async function check(browser) {
     await button('Urutkan').click();
     const range = modal.locator('select[name="range"]');
     assert.equal(await range.inputValue(), 'day:3');
+    const directions = modal.getByLabel('Urutan 1', { exact: true }).locator('option');
+    assert.deepEqual(await directions.allTextContents(), ['A–Z', 'Z–A']);
+    await modal.getByLabel('Aturan 1', { exact: true }).selectOption('minutes');
+    assert.deepEqual(await directions.allTextContents(), ['Tersingkat', 'Terlama']);
+    await range.selectOption('regroup');
+    await modal.getByText(/Batas hari dan banner unit akan dihapus/).waitFor();
+    await range.selectOption('day:3');
     await button('Nomor adegan', modal).click();
+    assert.deepEqual(await directions.allTextContents(), ['Kecil ke besar', 'Besar ke kecil']);
     const preview = modal.getByRole('region', { name: 'Pratinjau urutan strip' });
     const list = preview.locator('li b');
     const ascending = await list.allTextContents();

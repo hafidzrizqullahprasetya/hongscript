@@ -26,6 +26,7 @@ export function ShootDuration({
       Number.isInteger(+h) &&
       Number.isInteger(+m) &&
       +h >= 0 &&
+      +h * 60 + +m <= 1440 &&
       +m >= 0 &&
       +m < 60;
     onTotal?.(valid ? +h * 60 + +m : 0);
@@ -47,7 +48,7 @@ export function ShootDuration({
             aria-description={
               daily
                 ? 'Isi kapasitas jam syuting per hari. Tambahkan sisa menit di sebelahnya.'
-                : 'Isi jumlah jam kerja kru, termasuk persiapan. Untuk durasi kurang dari satu jam, isi 0.'
+                : 'Isi lama syuting adegan. Persiapan awal, pergantian, pindah set dan jeda dihitung terpisah. Untuk kurang dari satu jam, isi 0.'
             }
             data-example={daily ? '8 jam 0 menit' : '1 jam 30 menit'}
             onChange={(e) => update(e.currentTarget.value, minutes)}

@@ -20,15 +20,21 @@ async function board(browser, width) {
   try {
     const head = page.locator('.hp-board-head');
     await head.waitFor();
+    assert.equal(await head.getByLabel('Filter unit').count(), 0);
+    assert.equal(await head.getByRole('button', { name: 'Subpapan' }).count(), 0);
+    await click('Aksi strip');
+    const menu = page.locator('.popup');
     for (const control of [
-      head.getByLabel('Bagian papan'),
-      head.getByLabel('Filter unit'),
-      head.getByRole('button', { name: 'Subpapan' }),
+      menu.getByLabel('Filter unit'),
+      menu.getByRole('button', { name: 'Subpapan' }),
     ]) {
       assert.ok(await control.isVisible(), 'Kontrol papan tersembunyi pada ' + width);
       const box = await control.boundingBox();
       assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1, 'Kontrol terpotong pada ' + width);
     }
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached' });
+    assert.ok(await head.getByLabel('Bagian papan').isVisible());
     const icons = await head.locator('select').evaluateAll((fields) =>
       fields.filter((field) => field.getClientRects().length).map((field) => {
         const style = getComputedStyle(field);
