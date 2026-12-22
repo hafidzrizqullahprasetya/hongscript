@@ -9,7 +9,9 @@ Dokumen ini menjadi acuan tunggal tech stack dan standarisasi UI HongScript untu
 1. **Satu UI untuk semua perangkat via Tauri 2 + Web PWA**: frontend React + Vite di `desktop/` melayani Web PWA, Desktop, Android (`tauri android`), dan iOS/iPadOS (`tauri ios`, butuh macOS + Xcode saat build). Mesin inti Rust (`src/`: `model`, `project`, `review`, `schedule`, `reports`, `pdf`, `callsheet`, `davinci`, `sample`) dipakai langsung sebagai backend native Tauri 2.
 2. **Backend & DB dipusatkan di `hongfilms-platform`**: autentikasi SSO (Better Auth), PostgreSQL 17 (Drizzle ORM), billing, file storage, dan proxy AI dipusatkan di repo saudara `hongfilms-platform` (All-in Dokploy). Folder `server/` di repo ini bersifat transisi dan dipensiunkan bertahap.
 3. **Online-capable + Offline Backup**: saat online, aplikasi membaca/menulis ke `api.hongfilms.com` lewat Hono RPC + TanStack Query. Saat offline, cache & draf disimpan secara lokal (IndexedDB di Web PWA, penyimpanan lokal/JSON di Tauri) sebagai backup yang disinkronkan kembali saat koneksi pulih.
-4. **Runtime & TypeScript**: gunakan **Node.js 24 LTS**, **pnpm 12.21.0**, dan **TypeScript `~6.0.3`** *(dikunci di 6.0.x karena `typescript-eslint@8.77.0` mensyaratkan `<6.1.0`, walau TS 7.1 sudah rilis)*.
+4. **Runtime & TypeScript**. Gunakan [Node.js 26.15.1 LTS](https://nodejs.org/en/blog/release/v26.15.1), **pnpm 12.21.0**, `@types/node@26`, dan **TypeScript `~6.0.3`**. TypeScript tetap di 6.0.x karena `typescript-eslint@8.77.0` mensyaratkan `<6.1.0`.
+
+   CI membaca [`.node-version`](../.node-version). Di `desktop/` dan `server/`, [`devEngines.runtime`](https://pnpm.io/package_json#devenginesruntime) mengunci versi Node untuk skrip pnpm. Saat menaikkan versi, selaraskan kedua `package.json`, kedua lockfile, dan image Node di Dockerfile web serta API. Build web di Docker memakai `--no-runtime` karena image sudah menyediakan versi yang sesuai.
 
 ---
 

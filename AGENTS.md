@@ -11,7 +11,7 @@ Aplikasi breakdown naskah, penjadwalan produksi film, continuity, rekap departem
 
 ## Tech Stack Standar (Terverifikasi Desember 2026)
 
-> Gunakan **Node.js 24 LTS**, **pnpm 12.21.0**, dan **TypeScript `~6.0.3`** *(dikunci di 6.0.x sampai `typescript-eslint` mendukung TS 7)*. Detail lengkap & sumber resmi ada di [docs/techstack.md](docs/techstack.md).
+> Gunakan **Node.js 26.15.1 LTS**, **pnpm 12.21.0**, dan **TypeScript `~6.0.3`** *(dikunci di 6.0.x sampai `typescript-eslint` mendukung TS 7)*. Detail lengkap & sumber resmi ada di [docs/techstack.md](docs/techstack.md).
 
 | Layer | Pustaka Standar |
 |---|---|
@@ -108,6 +108,8 @@ Mulai dari `origin/dev`. Nama dan cakupan branch kerja bebas (boleh satu branch 
 ## Perintah Dev, Debug, Build & Uji
 
 > Jalankan `pnpm --dir desktop install --frozen-lockfile` sekali sebelum mulai. Semua perintah di bawah dijalankan dari root repo.
+
+Skrip pnpm memakai Node.js yang dikunci lewat `devEngines.runtime`. Periksa dengan `pnpm --dir desktop exec node --version` atau `pnpm --dir server exec node --version` setelah instalasi paket terkait. Untuk perintah `node` langsung, ikuti [`.node-version`](.node-version) seperti CI.
 
 ### 1. Dev & Live Reload
 

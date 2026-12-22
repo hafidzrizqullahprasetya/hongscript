@@ -1,10 +1,10 @@
-FROM node:24-alpine AS deps
+FROM node:26.15.1-alpine AS deps
 WORKDIR /app/server
 RUN npm install --global pnpm@12.21.0 --no-audit --no-fund
 COPY server/package.json server/pnpm-lock.yaml ./
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 
-FROM node:24-alpine
+FROM node:26.15.1-alpine
 WORKDIR /app
 COPY --from=deps /app/server/node_modules server/node_modules
 COPY server/package.json server/

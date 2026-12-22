@@ -3,6 +3,16 @@
   "name": "hongscript-desktop",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "^26.15.1"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
@@ -23,7 +33,7 @@
     "ios": "tauri ios build",
     "ipad:init": "tauri ios init",
     "ipad": "tauri ios build",
-    "test": "node --experimental-strip-types --test src/domain/__tests__/test.mjs src/domain/__tests__/testPdf.mjs src/domain/__tests__/testControls.mjs src/domain/__tests__/testPlanningQc.mjs"
+    "test": "node --test src/domain/__tests__/test.mjs src/domain/__tests__/testPdf.mjs src/domain/__tests__/testControls.mjs src/domain/__tests__/testPlanningQc.mjs"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.212",
@@ -60,7 +70,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.1",
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
