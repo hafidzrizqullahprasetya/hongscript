@@ -91,6 +91,13 @@ hongscript/
         └── samples/                   # (Lokal, gitignored) Bahan mentah produksi (naskah, breakdown, DOOD, call sheet)
 ```
 
+## Navigasi kode dengan Graphify
+
+- Jika `graphify-out/graph.json` tersedia, gunakan graf untuk menelusuri hubungan antarmodul dan dampak perubahan. Dari root repo, coba `graphify def askHongFilms`, `graphify callers askHongFilms`, atau `graphify query "Schedule JSON v1"`.
+- Periksa kode sumber dan pengujian terkait sebelum mengubah perilaku. Graf dapat tertinggal dari kode atau melewatkan relasi. Jika indeks belum tersedia, gunakan `rg` untuk pencarian langsung.
+- Untuk membuat indeks lokal, jalankan `/graphify .` di Codex dengan skill Graphify. Setelah perubahan kode atau dokumentasi, gunakan `/graphify . --update`. Tetap kecualikan berkas rahasia serta `docs/references/ui/` dan `docs/references/samples/`.
+- Simpan hasil di `graphify-out/` hanya secara lokal. Folder ini diabaikan Git karena berisi indeks, cache, dan jalur spesifik mesin yang dapat dibuat ulang.
+
 ## Alur Branch & Commit
 
 Mulai dari `origin/dev`. Nama dan cakupan branch kerja bebas (boleh satu branch besar untuk banyak perubahan sekaligus), arahkan PR ke `dev`, lalu rilis lewat PR `dev` ke `main` (produksi). Lihat [alur branch](docs/branches.md).

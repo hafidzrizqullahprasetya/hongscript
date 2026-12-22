@@ -1,4 +1,5 @@
 /target/
+/graphify-out/
 /shots/
 .DS_Store
 .env
