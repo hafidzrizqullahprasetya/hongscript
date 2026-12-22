@@ -5,7 +5,7 @@ Aplikasi breakdown naskah, penjadwalan produksi film, continuity, rekap departem
 ## Arsitektur & Relasi Repo
 
 - **Frontend & App Shell (repo ini)**: `desktop/` (React + Vite + Tailwind CSS v4 + shadcn/ui Base UI) dibungkus **Tauri 2** (`desktop/src-tauri/`) + mesin inti Rust (`src/`) untuk kalkulasi jadwal dan ekspor PDF native. UI desktop lama **`egui`/`eframe` dihapus/dipensiunkan**.
-- **Backend & Database bersama (`../hongfilms-platform`)**: seluruh autentikasi SSO (Better Auth), PostgreSQL 17 (Drizzle ORM), billing, storage berkas, dan proxy AI dipusatkan di repo **`hongfilms-platform`** (Dokploy + Docker Compose) agar reusable lintas HongScript, HongLog (`log.hongfilms.com`), dan Landing (`hongfilms.com`).
+- **Backend & Database bersama (`../hongfilms-platform`)**: seluruh autentikasi SSO (Better Auth), PostgreSQL 17 (Drizzle ORM), billing, storage berkas, dan proxy AI dipusatkan di repo **`hongfilms-platform`** (Dokploy + Docker Compose) agar reusable lintas HongScript, HongLog (`log.hongfilms.com`), dan Landing (`hongfilms.com`). Kontrak integrasi & migrasi lengkap ada di [docs/backend-integration.md](docs/backend-integration.md).
 - **Transisi**: folder `server/` di repo ini bersifat warisan dan dipensiunkan bertahap setelah endpoint `workspace`, `chat_history`, `field_access`, dan AI pindah penuh ke `hongfilms-platform`.
 - **Mode kerja data**: **online-capable** ke `api.hongfilms.com` (Hono RPC + TanStack Query) dengan **offline sebagai backup lokal** (IndexedDB di Web PWA, penyimpanan lokal/JSON di Tauri) agar draf tetap aman saat tidak ada sinyal di lokasi syuting.
 
@@ -82,6 +82,7 @@ hongscript/
 └── docs/                              # Dokumentasi aktif
     ├── README.md                      # Indeks dokumentasi
     ├── workflow.md                    # Arsitektur & alur kerja lengkap sesuai kode aktif
+    ├── backend-integration.md         # Kontrak integrasi FE -> hongfilms-platform & migrasi server/
     ├── techstack.md                   # Standar pustaka & versi resmi
     ├── branches.md                    # Aturan branch & auto-deploy Dokploy
     ├── licenses/                      # Lisensi atribusi pihak ketiga

@@ -8,6 +8,7 @@ Berjalan lintas **Web PWA**, **Desktop (Linux/macOS/Windows)**, **iPadOS/iOS**, 
 
 - [Panduan kerja & perintah lengkap (AGENTS.md)](AGENTS.md)
 - [Arsitektur & alur kerja kode aktif](docs/workflow.md)
+- [Kontrak integrasi backend (`hongfilms-platform`)](docs/backend-integration.md)
 - [Indeks dokumentasi (docs/)](docs/README.md)
 - [Tech stack resmi](docs/techstack.md)
 - [Alur branch & rilis](docs/branches.md)
