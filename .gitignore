@@ -6,5 +6,7 @@
 *.fdx
 *.fdxt
 *.fountain
+/docs/references/samples/
+/docs/references/ui/
 
 /.craft-origin/
