@@ -1,0 +1,199 @@
+/* HongScript Tactile Skeuomorphic Design Tokens & Surface Utilities
+ * Palette derived from HongScript brand identity (#C4162F crimson, studio slate chassis)
+ * All text pairs verified >= 4.5:1 WCAG AA; interactive borders verified >= 3:1 WCAG 1.4.11.
+ */
+
+@font-face {
+  font-family: 'Cousine';
+  src: url('../../../assets/fonts/Cousine-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Studio chassis & raised/recessed surfaces */
+  --sk-chassis-top: #f5f6fa;
+  --sk-chassis-bot: #ebedf3;
+  --sk-surface-top: #ffffff;
+  --sk-surface-bot: #f6f7fa;
+  --sk-surface-hover-top: #ffffff;
+  --sk-surface-hover-bot: #f9f2f3;
+  --sk-well: #e9ecf1;
+  --sk-well-deep: #dfe3eb;
+  --sk-well-focus: #ffffff;
+
+  /* Structural dividers vs interactive control borders (3.19:1 on #fff) */
+  --sk-divider: #d4d8e2;
+  --sk-control-border: #8a90a2;
+  --sk-control-border-hover: #6d7386;
+
+  /* Typography inks (all >= 5.6:1 on surfaces & wells) */
+  --sk-ink: #191a20;
+  --sk-muted: #4d505e;
+  --sk-subtle: #595c6b;
+
+  /* HongFilms Crimson accent (4.95:1 white on top, 6.80:1 white on bot) */
+  --sk-accent: #c4162f;
+  --sk-accent-top: #d8243f;
+  --sk-accent-bot: #b5122b;
+  --sk-accent-border: #8f0f23;
+  --sk-accent-tint: #fdf2f4;
+  --sk-accent-edge: #e2a9b3;
+
+  /* Semantic statuses (always paired with icon + text) */
+  --sk-success: #0f6b47;
+  --sk-success-bg: #eef8f3;
+  --sk-success-edge: #9fd1ba;
+  --sk-warning: #8a4b00;
+  --sk-warning-bg: #fef7e8;
+  --sk-warning-edge: #e4c17a;
+  --sk-danger: #9e172a;
+  --sk-danger-bg: #fdf1f2;
+  --sk-danger-edge: #e5aeb6;
+
+  /* Tactile lighting, bevels & elevation markers */
+  --sk-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(20, 22, 32, 0.05);
+  --sk-shadow-control: 0 1px 2px rgba(20, 22, 32, 0.09), 0 2px 4px rgba(20, 22, 32, 0.04);
+  --sk-shadow-card: 0 1px 3px rgba(20, 22, 32, 0.07), 0 4px 10px rgba(20, 22, 32, 0.04);
+  --sk-shadow-floating: 0 8px 24px rgba(20, 22, 32, 0.14), 0 2px 6px rgba(20, 22, 32, 0.08);
+  --sk-shadow-inset: inset 0 1.5px 3px rgba(20, 22, 32, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  --sk-shadow-press: inset 0 1.5px 3px rgba(20, 22, 32, 0.16);
+  --sk-shadow-primary:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 2px rgba(130, 12, 30, 0.28),
+    0 2px 6px rgba(130, 12, 30, 0.14);
+  --sk-ring: 0 0 0 3px rgba(196, 22, 47, 0.22);
+
+  /* shadcn/ui semantic CSS variables mapped to HongScript tactile tokens */
+  --background: var(--sk-chassis-top);
+  --foreground: var(--sk-ink);
+  --card: var(--sk-surface-top);
+  --card-foreground: var(--sk-ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--sk-ink);
+  --primary: var(--sk-accent);
+  --primary-foreground: #ffffff;
+  --secondary: var(--sk-well);
+  --secondary-foreground: var(--sk-ink);
+  --muted: var(--sk-well);
+  --muted-foreground: var(--sk-muted);
+  --accent: var(--sk-accent-tint);
+  --accent-foreground: var(--sk-accent-bot);
+  --destructive: var(--sk-danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--sk-divider);
+  --input: var(--sk-control-border);
+  --ring: var(--sk-accent);
+  --radius: 0.5625rem;
+}
+
+/* Tactile physical surface classes used by src/components/ui/* primitives */
+.tactile-chassis {
+  background: linear-gradient(180deg, var(--sk-chassis-top) 0%, var(--sk-chassis-bot) 100%);
+  color: var(--sk-ink);
+}
+
+.tactile-surface {
+  background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+  border: 1px solid var(--sk-divider);
+  box-shadow: var(--sk-bevel), var(--sk-shadow-card);
+}
+
+.tactile-well {
+  background: var(--sk-well);
+  border: 1px solid var(--sk-divider);
+  box-shadow: var(--sk-shadow-inset);
+}
+
+.tactile-control {
+  background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+  border: 1px solid var(--sk-control-border);
+  box-shadow: var(--sk-bevel), var(--sk-shadow-control);
+  color: var(--sk-ink);
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 80ms ease;
+}
+
+.tactile-control:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--sk-surface-hover-top) 0%, var(--sk-surface-hover-bot) 100%);
+  border-color: var(--sk-control-border-hover);
+}
+
+.tactile-control:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: var(--sk-shadow-press);
+}
+
+.tactile-primary {
+  background: linear-gradient(180deg, var(--sk-accent-top) 0%, var(--sk-accent-bot) 100%);
+  border: 1px solid var(--sk-accent-border);
+  box-shadow: var(--sk-shadow-primary);
+  color: #ffffff;
+  transition: filter 140ms ease, box-shadow 140ms ease, transform 80ms ease;
+}
+
+.tactile-primary:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.tactile-primary:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 1.5px 3px rgba(80, 6, 18, 0.38);
+}
+
+.tactile-field {
+  background: var(--sk-well-focus);
+  border: 1px solid var(--sk-control-border);
+  color: var(--sk-ink);
+  box-shadow: inset 0 1px 2px rgba(20, 22, 32, 0.08);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.tactile-field:hover:not(:disabled) {
+  border-color: var(--sk-control-border-hover);
+}
+
+.tactile-field:focus,
+.tactile-field:focus-visible {
+  outline: none;
+  border-color: var(--sk-accent);
+  box-shadow: var(--sk-ring);
+}
+
+.tactile-floating {
+  background: #ffffff;
+  border: 1px solid var(--sk-divider);
+  box-shadow: var(--sk-bevel), var(--sk-shadow-floating);
+}
+
+@keyframes tactile-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.tactile-skeleton {
+  background: linear-gradient(90deg, #e2e6ef 25%, #f3f5f9 50%, #e2e6ef 75%);
+  background-size: 200% 100%;
+  box-shadow: inset 0 1px 1.5px rgba(20, 22, 32, 0.08);
+  animation: tactile-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tactile-control,
+  .tactile-primary,
+  .tactile-field {
+    transition: none;
+  }
+  .tactile-control:active:not(:disabled),
+  .tactile-primary:active:not(:disabled) {
+    transform: none;
+  }
+  .tactile-skeleton {
+    animation: none;
+    background: #e5e8f0;
+  }
+}

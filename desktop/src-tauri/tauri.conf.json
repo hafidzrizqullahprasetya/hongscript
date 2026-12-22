@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "identifier": "com.hongfilms.hongscript",
   "build": {
+    "beforeDevCommand": "pnpm run dev",
+    "beforeBuildCommand": "pnpm run build",
+    "devUrl": "http://localhost:5173",
     "frontendDist": "../dist"
   },
   "app": {

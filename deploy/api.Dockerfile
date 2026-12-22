@@ -9,7 +9,7 @@ WORKDIR /app
 COPY --from=deps /app/server/node_modules server/node_modules
 COPY server/package.json server/
 COPY server/qwenChat.mjs server/hongAI.mjs server/workspace.mjs server/app.mjs server/rag.mjs server/team.mjs server/qwen.mjs server/
-COPY desktop/production/*.ts desktop/production/zona.json desktop/production/questions.json desktop/production/
+COPY desktop/src/domain/ desktop/src/domain/
 USER node
 ENV HONG_RUNTIME=/run/hongscript
 CMD ["node","server/app.mjs"]

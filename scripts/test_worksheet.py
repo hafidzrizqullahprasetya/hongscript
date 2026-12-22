@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from worksheet import worksheet, openpyxl
 with TemporaryDirectory() as tmp:
-    src = Path('desktop/production/zona.json')
+    src = Path('desktop/src/domain/fixtures/zona.json')
     original = src.read_bytes()
     xlsx = Path(tmp)/'Zona.xlsx'
     dest = Path(tmp)/'salinan.json'

@@ -1,13 +1,13 @@
-import { isGreeting } from '../desktop/production/agentScope.ts';
+import { isGreeting } from '../desktop/src/domain/agent/agentScope.ts';
 import {
   actionFor,
   confirmation,
   operations,
   validateCall,
-} from '../desktop/production/agentActions.ts';
-import { workflow } from '../desktop/production/workflow.ts';
-import { destinations } from '../desktop/production/agentTools.ts';
-import { reportNames } from '../desktop/production/planReports.ts';
+} from '../desktop/src/domain/agent/agentActions.ts';
+import { workflow } from '../desktop/src/domain/workflow.ts';
+import { destinations } from '../desktop/src/domain/agent/agentTools.ts';
+import { reportNames } from '../desktop/src/domain/planReports.ts';
 import { request as http } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { decode, hostedAgent } from './hongAI.mjs';

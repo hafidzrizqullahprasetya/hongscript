@@ -1,20 +1,20 @@
-import { currentAddress, useAddress, useBack, useBackGuard } from './production/useAddress';
-import { workspaceModal, type Address } from './production/routes';
+import { currentAddress, useAddress, useBack, useBackGuard } from './src/lib/useAddress';
+import { workspaceModal, type Address } from './src/domain/routes';
 import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
-import { findInstructions, workflow } from './production/workflow';
-import { toolHelp, toolInfo } from './production/Tools';
-import { NewScene, NewProject, Bank } from './production/Workspace';
-import { dot } from './production/schedule';
-import { addScene, type SceneSpec } from './production/projects';
-import { CloudProjects, bindProject, useProjectSync, visibleTo } from './production/cloud';
-import { AccountMenu, requireGoogle, served, signIn, useAccount } from './production/Account';
-import { Split, Details, SceneEdit } from './production/Editor';
-import type { Action } from './production/Documents';
-import { update, prod } from './production/model';
-import { reflect } from './production/view';
+import { findInstructions, workflow } from './src/domain/workflow';
+import { toolHelp, toolInfo } from './src/features/workspace/Tools';
+import { NewScene, NewProject, Bank } from './src/features/workspace/Workspace';
+import { dot } from './src/domain/schedule';
+import { addScene, type SceneSpec } from './src/domain/projects';
+import { CloudProjects, bindProject, useProjectSync, visibleTo } from './src/features/account/cloud';
+import { AccountMenu, requireGoogle, served, signIn, useAccount } from './src/features/account/Account';
+import { Split, Details, SceneEdit } from './src/features/breakdown/Editor';
+import type { Action } from './src/features/workspace/Documents';
+import { update, prod } from './src/domain/model';
+import { reflect } from './src/domain/view';
 import { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Modal } from './production/Modal';
+import { Modal } from './src/features/workspace/Modal';
 import { invoke } from '@tauri-apps/api/core';
 import {
   native,
@@ -33,34 +33,19 @@ import {
   type View,
   type Preview,
   type Copy,
-} from './data';
-import './workspace.css';
-import './studio.css';
-import './app.css';
-import './production.css';
+} from './src/lib/data';
+import './src/styles/globals.css';
 
 import { configureDesktop } from './src/desktop';
 import { configureWeb } from './src/web';
 import { configurePad } from './src/ipad';
-import './src/ipad/pad.css';
-import './modern.css';
-import './crew.css';
-import { Planner } from './production/Planner';
-import { ScriptImport } from './production/ScriptImport';
-import { GoogleGate, Home } from './production/Home';
-import './production/finish.css';
-import './production/interface.css';
-import './production/tools.css';
-import './production/journey.css';
-import './production/skeuomorphic.css';
-import './production/agentPanel.css';
-import './production/agentResults.css';
-import './production/controls.css';
-import './production/choice.css';
-import { installChoices } from './production/choice';
-import { AgentAccess } from './production/AgentPanel';
-import type { Result } from './production/agentPlan';
-import type { Fill } from './production/hongAgent';
+import { Planner } from './src/features/planner/Planner';
+import { ScriptImport } from './src/features/breakdown/ScriptImport';
+import { GoogleGate, Home } from './src/features/home/Home';
+import { installChoices } from './src/lib/choice';
+import { AgentAccess } from './src/features/assistant/AgentPanel';
+import type { Result } from './src/domain/agent/agentPlan';
+import type { Fill } from './src/domain/agent/hongAgent';
 
 installChoices();
 if (native) configureDesktop();

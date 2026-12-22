@@ -1,6 +1,6 @@
 import { request } from 'node:http';
 import { homedir } from 'node:os';
-import { lexical, rank } from '../desktop/production/evidence.ts';
+import { lexical, rank } from '../desktop/src/domain/evidence.ts';
 import { ask } from './qwen.mjs';
 const root = process.env.HONG_RUNTIME || homedir() + '/.local/share/hongscript';
 async function embed(input) {
