@@ -30,16 +30,65 @@ Aplikasi breakdown naskah, penjadwalan produksi film, continuity, rekap departem
 | **AI Client** | **Vercel AI SDK** (`@ai-sdk/react` `useChat` + `DefaultChatTransport`) ke `hongfilms-platform` |
 | **Dokumen & Naskah** | `pdfjs-dist` (baca naskah PDF), `pdf-lib` (PDF web), eksportir Rust (Tauri), CSV/Excel |
 
-## Struktur Proyek
+## Struktur Proyek Lengkap
 
-| Folder | Isi |
-|---|---|
-| `src/` | Mesin inti Rust (`model`, `project`, `review`, `schedule`, `pdf`) — tanpa UI `egui` |
-| `desktop/` | Frontend multi-platform (Web PWA + Tauri 2 Desktop/iOS/iPad/Android): `src/domain/`, `src/features/`, `src/components/ui/`, `src/styles/`, `src-tauri/` |
-| `server/` | *(Warisan / transisi)* API lokal lama sebelum migrasi penuh ke `hongfilms-platform` |
-| `scripts/` | Skrip uji round-trip Excel (`worksheet.py`, `test_worksheet.py`) |
-| `deploy/` | Dockerfile web/api & konfigurasi Dokploy (`compose.yml`) |
-| `docs/` | Dokumentasi aktif: [techstack](docs/techstack.md), [alur branch](docs/branches.md), [referensi UI & sampel](docs/references/README.md) |
+> Peta arsitektur, alur layar, model data, 12 laporan, dan pipeline AI sesuai kode aktif ada di [docs/workflow.md](docs/workflow.md).
+
+```text
+hongscript/
+├── src/                               # Mesin inti Rust (edisi 2024, tanpa egui)
+│   ├── model.rs                       # Skema Schedule v1, kalender, auto day-break, DOOD
+│   ├── project.rs & review.rs         # Simpan atomik (.bak/.draft) & validasi round-trip ketat
+│   ├── schedule.rs & reports.rs       # Timeline harian, panggilan pemain, CSV/teks laporan
+│   ├── pdf.rs, pdf/, callsheet.rs     # Generator PDF native (Stripboard, Breakdown, Daily, Call Sheet)
+│   ├── davinci.rs & sample.rs         # Parser/writer CSV DaVinci Resolve & fixture Zona Merah
+│   └── main.rs & m0_test.rs           # CLI headless (--export-pdf, --write-demo) & uji inti
+├── desktop/                           # Satu frontend untuk Web PWA + Tauri 2 (Desktop/iOS/Android)
+│   ├── main.tsx & index.html          # Titik masuk React 19, state global, autosave, undo/redo, modal
+│   ├── components.json                # Konfigurasi shadcn/ui (Base UI + Phosphor Icons)
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── ui/                    # Primitif shadcn/ui Base UI + Tailwind v4 (Button, Dialog, Table, dll.)
+│   │   │   └── layout/                # AppShell responsif (siap pakai untuk rombak UI v2)
+│   │   ├── domain/                    # Logika domain murni TS (impor relatif .ts/.json, tanpa alias @/)
+│   │   │   ├── model.ts, schedule.ts, projects.ts, planning.ts, revisions.ts, lanes.ts
+│   │   │   ├── continuity.ts, units.ts, catalog.ts, manage.ts, field.ts, routes.ts
+│   │   │   ├── outputs.ts, planReports.ts, reportPdf.ts, workbook.ts, scriptReader.ts, scriptPdfReader.ts
+│   │   │   ├── workflow.ts, sceneFlow.ts, nextAction.ts, view.ts, practice.ts, pilot.ts, evidence.ts, assistant.ts, conversation.ts
+│   │   │   ├── agent/                 # Pipeline 25 operasi Tanya HongFilms (scope, loop, steps, clarify, changes, memory)
+│   │   │   ├── fixtures/              # zona.json, zona-demo.json, questions.json
+│   │   │   └── __tests__/             # test.mjs, testControls.mjs, testPdf.mjs, testPlanningQc.mjs, proof.mjs
+│   │   ├── features/                  # 12 modul layar & alur fitur UI
+│   │   │   ├── home/                  # Beranda, GoogleGate, onboarding proyek kosong
+│   │   │   ├── planner/               # Shell ruang kerja 6 tab + 18+ modal produksi (Planner, PlannerModals)
+│   │   │   ├── breakdown/             # Tab Breakdown, SceneInspector, Editor, ScriptImport, SceneFlowReader
+│   │   │   ├── stripboard/            # Tab Papan, Board, LanePanel, StripSortPreview, QuickElement, Day
+│   │   │   ├── elements/              # Tab Elemen (katalog, Red Flag, tautan, foto, gabung, kelola ID)
+│   │   │   ├── calendar/              # Tab Kalender & agenda/pengecualian hari
+│   │   │   ├── schedule/              # Tab DOOD & aturan kerja (hold/drop/gap)
+│   │   │   ├── reports/               # Tab Laporan (12 laporan perencanaan + ekspor PDF/Excel/CSV/cetak)
+│   │   │   ├── assistant/             # Panel Tanya HongFilms, sesi obrolan, pratinjau diff
+│   │   │   ├── account/               # Better Auth & sinkronisasi cloud proyek
+│   │   │   ├── workspace/             # Modal umum, NewProject, NewScene, Bank, ControlHelp, Documents, Tools
+│   │   │   └── guide/                 # WorkflowReader (17 bab) & FieldGuide (petunjuk isian langsung)
+│   │   ├── lib/                       # data.ts (jembatan Web/Tauri), useAddress.ts, choice.ts, utils.ts
+│   │   ├── styles/                    # globals.css (Tailwind v4), tactile.css, studio.css
+│   │   ├── web/, desktop/, ipad/      # Adaptor surface (IndexedDB + SW offline.mjs, Tauri drop guard, iPad viewport)
+│   └── src-tauri/                     # Backend Tauri 2 (src/lib.rs: 11 IPC command ke src/ Rust, icons/, tauri.conf.json)
+├── server/                            # (Warisan / transisi) API lokal sebelum pindah penuh ke ../hongfilms-platform
+├── scripts/                           # Uji round-trip Excel aktif di CI (worksheet.py, test_worksheet.py)
+├── deploy/                            # Dockerfile web/api, web.conf, dan compose.yml Dokploy
+├── assets/                            # app-icon.png (PDF & ikon) dan fonts/ (Cousine-Regular.ttf + OFL.txt)
+└── docs/                              # Dokumentasi aktif
+    ├── README.md                      # Indeks dokumentasi
+    ├── workflow.md                    # Arsitektur & alur kerja lengkap sesuai kode aktif
+    ├── techstack.md                   # Standar pustaka & versi resmi
+    ├── branches.md                    # Aturan branch & auto-deploy Dokploy
+    ├── licenses/                      # Lisensi atribusi pihak ketiga
+    └── references/                    # Referensi rombak v2 (README.md dilacak; ui/ & samples/ lokal & gitignored)
+        ├── ui/                        # (Lokal, gitignored) Gambar referensi desain layar baru
+        └── samples/                   # (Lokal, gitignored) Bahan mentah produksi (naskah, breakdown, DOOD, call sheet)
+```
 
 ## Alur Branch & Commit
 
@@ -123,9 +172,11 @@ python3 -B scripts/test_worksheet.py
 
 ## Kontrak Penting
 
-- **Standarisasi UI**: jangan menambah pustaka komponen UI lain (misal MUI, Ant Design, Radix manual, Bootstrap) di luar tabel **Tech Stack Standar** di atas. Semua komponen baru mengikuti shadcn/ui (Base UI) + Tailwind CSS v4 + Phosphor Icons.
-- **Offline backup & privasi**: selalu simpan draf lokal sebagai backup; catatan pribadi (`private`) tidak boleh masuk dokumen publik, ekspor call sheet, atau konteks pencarian AI.
-- **Kendali pengguna di AI**: perubahan jadwal lewat Tanya HongFilms wajib melalui pratinjau & konfirmasi; hitungan jam kerja/panggilan selalu dihitung deterministik dari data aktif; kutipan RAG diverifikasi terhadap sumber yang disetujui.
+- **Standarisasi UI**: jangan menambah pustaka komponen UI lain (misal MUI, Ant Design, Radix manual, Bootstrap) di luar tabel **Tech Stack Standar** di atas. Semua komponen baru mengikuti shadcn/ui (Base UI) + Tailwind CSS v4 + Phosphor Icons. Aturan gaya dasar di `studio.css` tetap dibungkus `@layer components` dengan spesifisitas rendah (`:where(...)`) agar utilitas Tailwind v4 selalu menang.
+- **Impor relatif di `desktop/src/domain/`**: seluruh impor antarberkas di dalam `desktop/src/domain/` wajib memakai jalur relatif dengan ekstensi eksplisit `.ts` / `.json` (jangan memakai alias `@/`) karena modul domain dijalankan langsung oleh `node --test` dan `server/*.mjs` tanpa bundler Vite.
+- **Kontrak aksesibilitas & petunjuk (`testControls.mjs`)**: setiap `<button>`, `<summary>`, `<input>` (selain `type="hidden"`), `<select>`, `<textarea>`, dan `<Dialog.Close>` yang terjangkau dari `desktop/main.tsx` wajib memiliki `aria-description` tidak kosong, dan setiap `<input>`, `<select>`, `<textarea>` wajib memiliki `data-example` agar `ControlHelp` & `FieldGuide` berfungsi.
+- **Offline backup & privasi**: selalu simpan draf lokal sebagai backup; catatan pribadi (`private`) tidak boleh masuk dokumen publik, ekspor call sheet, salinan lapangan, atau konteks pencarian AI. Folder referensi lokal `docs/references/ui/` dan `docs/references/samples/` tetap diabaikan di `.gitignore` agar berkas produksi rahasia tidak pernah ter-commit.
+- **Kendali pengguna di AI**: perubahan jadwal lewat Tanya HongFilms wajib melalui pratinjau & konfirmasi; hitungan jam kerja/panggilan selalu dihitung deterministik dari data aktif; kutipan RAG diverifikasi verbatim terhadap sumber yang disetujui.
 - **Dependensi & rahasia**: catat dependensi baru di [docs/techstack.md](docs/techstack.md); jangan pernah commit `.env`, `oauth.env`, token, atau kunci privat.
 
 ## CI/CD & Auto-Deploy Dokploy

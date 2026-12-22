@@ -7,6 +7,7 @@ Berjalan lintas **Web PWA**, **Desktop (Linux/macOS/Windows)**, **iPadOS/iOS**, 
 ## Dokumentasi
 
 - [Panduan kerja & perintah lengkap (AGENTS.md)](AGENTS.md)
+- [Arsitektur & alur kerja kode aktif](docs/workflow.md)
 - [Indeks dokumentasi (docs/)](docs/README.md)
 - [Tech stack resmi](docs/techstack.md)
 - [Alur branch & rilis](docs/branches.md)

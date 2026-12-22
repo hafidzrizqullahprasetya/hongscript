@@ -1,12 +1,12 @@
 # Teknologi HongScript
 
-**Standar aktif · 22 Desember 2026** · [PRD](prd.md) · [Roadmap](roadmap.md) · [Alur Branch](branches.md) · [Platform BE & DB](../../hongfilms-platform/docs/techstack.md)
+**Standar aktif · 22 Desember 2026** · [Alur Kerja](workflow.md) · [Alur Branch](branches.md) · [Platform BE & DB](../../hongfilms-platform/docs/techstack.md)
 
 Dokumen ini menjadi acuan tunggal tech stack dan standarisasi UI HongScript untuk perombakan lintas platform (**Web PWA**, **Desktop Linux/macOS/Windows**, **iPadOS/iOS**, dan **Android**). Seluruh versi diverifikasi dari dokumentasi resmi via Context7 dan npm registry pada Desember 2026.
 
 ## Keputusan Arsitektur Utama
 
-1. **Satu UI untuk semua perangkat via Tauri 2 + Web PWA**: UI desktop lama berbasis `egui`/`eframe` ([Cargo.toml](../Cargo.toml)) dihapus/dipensiunkan. Frontend React + Vite di `desktop/` melayani Web PWA, Desktop, Android (`tauri android`), dan iOS/iPadOS (`tauri ios`, butuh macOS + Xcode saat build). Mesin inti Rust (`src/`: `model`, `project`, `review`, `schedule`, `pdf`) dipertahankan sebagai backend native Tauri 2.
+1. **Satu UI untuk semua perangkat via Tauri 2 + Web PWA**: frontend React + Vite di `desktop/` melayani Web PWA, Desktop, Android (`tauri android`), dan iOS/iPadOS (`tauri ios`, butuh macOS + Xcode saat build). Mesin inti Rust (`src/`: `model`, `project`, `review`, `schedule`, `reports`, `pdf`, `callsheet`, `davinci`, `sample`) dipakai langsung sebagai backend native Tauri 2.
 2. **Backend & DB dipusatkan di `hongfilms-platform`**: autentikasi SSO (Better Auth), PostgreSQL 17 (Drizzle ORM), billing, file storage, dan proxy AI dipusatkan di repo saudara `hongfilms-platform` (All-in Dokploy). Folder `server/` di repo ini bersifat transisi dan dipensiunkan bertahap.
 3. **Online-capable + Offline Backup**: saat online, aplikasi membaca/menulis ke `api.hongfilms.com` lewat Hono RPC + TanStack Query. Saat offline, cache & draf disimpan secara lokal (IndexedDB di Web PWA, penyimpanan lokal/JSON di Tauri) sebagai backup yang disinkronkan kembali saat koneksi pulih.
 4. **Runtime & TypeScript**: gunakan **Node.js 24 LTS**, **pnpm 12.21.0**, dan **TypeScript `~6.0.3`** *(dikunci di 6.0.x karena `typescript-eslint@8.77.0` mensyaratkan `<6.1.0`, walau TS 7.1 sudah rilis)*.
@@ -58,12 +58,4 @@ Pertahankan aset [app-icon.png](../assets/app-icon.png) dan palet inti HongScrip
 | Permukaan baca & pemisah | `#F5F6F9`, `#FFFFFF`, `#E4E4EA` |
 | Tipografi | Font sistem / IBM Plex Sans; **Cousine** (`assets/fonts/Cousine-Regular.ttf`, lisensi `OFL.txt`) untuk jam, nomor scene, dan timecode |
 
-Prioritaskan kontras tema terang dan navigasi keyboard penuh; hindari efek kaca berlebihan pada permukaan baca utama.
-
----
-
-## Catatan Migrasi dari Versi Sebelumnya
-
-- **UI Rust `egui`/`eframe`**: dihapus dari `Cargo.toml` dan `src/app.rs` saat perombakan. Modul inti Rust (`model`, `project`, `review`, `schedule`, `pdf`) tetap dipertahankan untuk backend Tauri 2.
-- **Backend `hongscript/server/`**: selama masa transisi masih memakai `better-auth` + `pg` + `node:http` lokal; secara bertahap seluruh tabel (`workspace`, `chat_history`, `field_access`), autentikasi, dan endpoint AI dipindahkan ke **`hongfilms-platform`**.
-- **Build Docker web**: tetap menyertakan font `assets/fonts/Cousine-Regular.ttf` dan `assets/fonts/OFL.txt` agar tidak menghasilkan 404 saat cache kosong.
+Prioritaskan kontras tema terang dan navigasi keyboard penuh; hindari efek kaca berlebihan pada permukaan baca utama. Pastikan build Docker web selalu menyertakan `assets/fonts/Cousine-Regular.ttf` dan `assets/fonts/OFL.txt` agar tidak menghasilkan 404 saat cache kosong.
