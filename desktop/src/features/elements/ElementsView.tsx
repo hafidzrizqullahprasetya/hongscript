@@ -449,7 +449,7 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
                   defaultValue={item.boardId}
                 />
               </label>
-              <label className="inline">
+              <label className="hs-check">
                 <input
                   data-example="Kunci ID pemain yang sudah dicetak di jadwal."
                   aria-description="Pertahankan nomor ini bila kategori dinomori ulang."
@@ -459,7 +459,7 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
                 />
                 Kunci ID ini
               </label>
-              <label className="inline">
+              <label className="hs-check">
                 <input
                   data-example="Centang setelah memeriksa nomor yang dikunci."
                   aria-description="Atur kembali nomor dalam satu kategori. Nomor yang dikunci tetap sama."

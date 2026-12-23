@@ -32,7 +32,13 @@ export const date = (v: string | null) => (v ? calendarDate(v) : 'Belum bertangg
 export const title = (v: string) => v.toLowerCase().replace(/\b\w/g, (s) => s.toUpperCase());
 export const label = (s: Scene) =>
   s.set === 'RUMAH NING NAROK - KAMAR' ? 'Kamar Ning Narok' : title(s.set) || 'Tanpa set';
+export function sceneCode(s: Pick<Scene,'ep'|'no'>) {
+  const number = /^Episode (\d+)$/i.exec(s.ep)?.[1];
+  return number ? number + '.' + s.no : s.no;
+}
 export function matches(s: Scene, q: string) {
+  if (/^\d+\.\d+[a-z]?$/i.test(q.trim())) return sceneCode(s).toLowerCase() === q.trim().toLowerCase();
+  if (!q.trim()) return true;
   const text = [
     'scene',
     s.no,
@@ -102,7 +108,7 @@ export function read(key: string) {
     return null;
   }
 }
-export async function load(key?: string, recovery?: string): Promise<View> {
+export async function load(key?: string, recovery?: string, previewOnly = false): Promise<View> {
   if (!native) {
     key = key || read('last-web') || 'zona';
     if (recovery) {
@@ -117,7 +123,8 @@ export async function load(key?: string, recovery?: string): Promise<View> {
       if (key !== 'zona') throw e;
       return hydrate({ ...demo, key: 'volatile' } as unknown as View, raw as unknown as Project);
     }
-    if (!saved && key !== 'zona') throw Error('Proyek tidak ditemukan. Buka salinan lain.');
+    if (!saved && (key !== 'zona' || previewOnly))
+      throw Error('Proyek tidak ditemukan. Buka salinan lain.');
     const doc = saved ?? (raw as unknown as Project);
     const view = hydrate({ ...demo, name: doc.name, key } as unknown as View, doc);
     if (!saved) {
@@ -126,7 +133,7 @@ export async function load(key?: string, recovery?: string): Promise<View> {
       await writeProject(key, view.source);
     }
     const copy = (await projects()).find((x) => x.key === key);
-    remember('last-web', key);
+    if (!previewOnly) remember('last-web', key);
     return { ...view, ...copy };
   }
   if (!key) {
@@ -134,10 +141,21 @@ export async function load(key?: string, recovery?: string): Promise<View> {
     key = files.find((f) => f.key === read('last'))?.key ?? files[0]?.key ?? (await create());
   }
   const project = await invoke<View>('open', { key, recovery: recovery ?? null });
-  remember('last', project.key);
+  if (!previewOnly) remember('last', project.key);
   return hydrate(project, project.source);
 }
 export async function save(v: View) {
   if (native) await invoke('store', { key: v.key, source: v.source });
   else await writeProject(v.key, v.source);
+}
+
+// The sample on the start screen is a preview. Create a writable copy only on request.
+export function examplePreview(): View {
+  const preview = hydrate(
+    { ...demo, key: 'preview' } as unknown as View,
+    structuredClone(raw) as unknown as Project,
+  );
+  prod(preview.source).example = true;
+  prod(preview.source).zone = 'WIB';
+  return preview;
 }

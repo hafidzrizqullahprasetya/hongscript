@@ -1,5 +1,6 @@
+import { LoadingRows } from '../../components/layout/Loading';
 import { ClockCounterClockwise, Plus, Trash, Check } from '@phosphor-icons/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { post } from '../account/Account';
 
 type Entry = { session: string; title: string };
@@ -27,58 +28,45 @@ function localEntries(scope: string) {
   }
   return rows;
 }
-export function ChatSessions({ user, scope, session, current, locked, memoryKey, switchTo }: Controls) {
-  const [mode, open] = useState<'list' | 'delete' | ''>('');
+export function ChatSessions({
+  user,
+  scope,
+  session,
+  current,
+  locked,
+  memoryKey,
+  switchTo,
+}: Controls) {
+  const [search, setSearch] = useState('');
+  const [expanded, expand] = useState(false);
+  const [confirm, ask] = useState(false);
   const [rows, setRows] = useState<Entry[]>([]);
   const [pending, setPending] = useState(false);
   const [error, warn] = useState('');
-  const root = useRef<HTMLDivElement>(null);
-  const active = useRef(0);
-  function close() {
-    active.current++;
-    open('');
-    warn('');
-    setPending(false);
-  }
+
   useEffect(() => {
-    if (!mode) return;
-    const outside = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node) && !(mode === 'delete' && pending)) close();
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (!(mode === 'delete' && pending)) close();
-    };
-    document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('keydown', escape, true);
-    return () => {
-      document.removeEventListener('pointerdown', outside, true);
-      document.removeEventListener('keydown', escape, true);
-    };
-  }, [mode, pending]);
-  async function list() {
-    if (mode === 'list') {
-      close();
-      return;
-    }
-    const seq = ++active.current;
-    open('list');
-    setRows([]);
-    warn('');
+    let active = true;
     setPending(true);
-    try {
-      const data: Entry[] = user
-        ? (await post('chat', { account: user, scope, action: 'list' })).sessions
-        : localEntries(scope);
-      if (seq === active.current) setRows(data.filter((r) => r.session !== session));
-    } catch {
-      if (seq === active.current) warn('Riwayat belum bisa dimuat. Coba lagi.');
-    } finally {
-      if (seq === active.current) setPending(false);
+    async function load() {
+      try {
+        const data: Entry[] = user
+          ? (await post('chat', { account: user, scope, action: 'list' })).sessions
+          : localEntries(scope);
+        if (active) setRows(data.filter((row) => row.session !== session));
+      } catch {
+        if (active) warn('Riwayat belum bisa dimuat. Buka ulang halaman ini.');
+      } finally {
+        if (active) setPending(false);
+      }
     }
-  }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [scope, session, user]);
+  const matches = (value: string) =>
+    value.toLocaleLowerCase('id').includes(search.trim().toLocaleLowerCase('id'));
+  const results = rows.filter((row) => matches(row.title));
   async function remove() {
     if (locked || pending) return;
     setPending(true);
@@ -106,102 +94,113 @@ export function ChatSessions({ user, scope, session, current, locked, memoryKey,
     }
   }
   return (
-    <div ref={root} className="hai-sessions">
-      <button
-        type="button"
-        aria-description="Mulai percakapan kosong. Sesi sebelumnya tetap tersedia di Riwayat."
-        disabled={locked || pending || !current}
-        onClick={() => switchTo(crypto.randomUUID())}
-      >
-        <Plus /> Sesi baru
-      </button>
-      <button
-        type="button"
-        aria-description="Buka sesi chat lain di proyek ini."
-        aria-expanded={mode === 'list'}
-        disabled={locked || (pending && mode === 'delete')}
-        onClick={list}
-      >
-        <ClockCounterClockwise /> Riwayat
-      </button>
-      <button
-        type="button"
-        aria-label="Hapus sesi"
-        aria-description="Tinjau penghapusan sesi chat aktif saja."
-        aria-expanded={mode === 'delete'}
-        disabled={locked || pending || !current}
-        onClick={() => {
-          warn('');
-          open(mode === 'delete' ? '' : 'delete');
-        }}
-      >
-        <Trash />
-      </button>
-      {mode && (
-        <section
-          className="hai-session-menu"
-          aria-label={mode === 'list' ? 'Riwayat sesi' : 'Konfirmasi hapus sesi'}
+    <aside
+      className="hai-sessions"
+      data-expanded={expanded || undefined}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && (confirm || expanded)) {
+          e.stopPropagation();
+          ask(false);
+          expand(false);
+        }
+      }}
+    >
+      <div className="hai-history-head">
+        <h3>Riwayat percakapan</h3>
+        <button
+          className="hai-toggle"
+          type="button"
+          aria-description="Buka atau tutup daftar percakapan proyek."
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
         >
-          {mode === 'list' ? (
-            <>
-              <strong>Riwayat sesi</strong>
-              {current && (
-                <button
-                  type="button"
-                  aria-current="true"
-                  aria-description="Kembali ke sesi aktif."
-                  onClick={close}
-                >
-                  <span>{current}</span>
-                  <Check />
-                </button>
-              )}
-              {pending ? (
-                <p role="status">Memuat sesi…</p>
-              ) : !error && !rows.length ? (
-                <p>Belum ada sesi lain.</p>
-              ) : (
-                rows.map((row) => (
-                  <button
-                    key={row.session}
-                    type="button"
-                    aria-description="Tampilkan percakapan ini tanpa menjalankan ulang perintah."
-                    disabled={locked}
-                    onClick={() => switchTo(row.session)}
-                  >
-                    <span>{row.title}</span>
-                  </button>
-                ))
-              )}
-            </>
-          ) : (
-            <>
-              <strong>Hapus sesi ini?</strong>
-              <p>Riwayat chat ini akan dihapus permanen. Proyek dan sesi lain tetap tersimpan.</p>
-              <div>
-                <button
-                  type="button"
-                  aria-description="Pertahankan percakapan ini."
-                  onClick={close}
-                  disabled={pending}
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  className="hai-delete"
-                  aria-description="Hapus seluruh pesan di sesi ini secara permanen."
-                  onClick={remove}
-                  disabled={locked || pending}
-                >
-                  {pending ? 'Menghapus…' : 'Ya, hapus sesi'}
-                </button>
-              </div>
-            </>
-          )}
-          {error && <p role="alert">{error}</p>}
-        </section>
-      )}
-    </div>
+          <ClockCounterClockwise /> {expanded ? 'Kembali' : 'Riwayat'}
+        </button>
+        <button
+          type="button"
+          aria-label="Percakapan baru"
+          aria-description="Mulai percakapan kosong. Sesi sebelumnya tetap tersedia di Riwayat."
+          disabled={locked || pending || !current}
+          onClick={() => switchTo(crypto.randomUUID())}
+        >
+          <Plus /> Baru
+        </button>
+      </div>
+      <div className="hai-history-body">
+        <input
+          aria-label="Cari percakapan"
+          type="search"
+          placeholder="Cari percakapan"
+          data-example="Jadwal pemain"
+          aria-description="Saring judul percakapan di proyek ini."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {current && matches(current) && (
+          <div className="hai-session-active">
+            <button
+              type="button"
+              aria-current="true"
+              aria-description="Kembali ke percakapan aktif."
+              onClick={() => expand(false)}
+            >
+              <Check />
+              <span>{current}</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Hapus sesi"
+              aria-description="Tinjau penghapusan percakapan aktif."
+              disabled={locked || pending}
+              onClick={() => ask(true)}
+            >
+              <Trash />
+            </button>
+          </div>
+        )}
+        {confirm && (
+          <div className="hai-confirm" role="alert">
+            <strong>Hapus percakapan ini?</strong>
+            <p>Proyek dan percakapan lain tetap tersimpan.</p>
+            <button
+              type="button"
+              aria-description="Pertahankan percakapan ini."
+              disabled={pending}
+              onClick={() => ask(false)}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              aria-description="Hapus percakapan ini secara permanen."
+              className="hai-delete"
+              disabled={locked || pending}
+              onClick={remove}
+            >
+              {pending ? 'Menghapus…' : 'Hapus'}
+            </button>
+          </div>
+        )}
+        {pending ? (
+          <LoadingRows label="Memuat percakapan…" />
+        ) : (
+          results.map((row) => (
+            <button
+              key={row.session}
+              type="button"
+              aria-description="Baca percakapan ini tanpa menjalankan ulang perintah."
+              disabled={locked}
+              onClick={() => switchTo(row.session)}
+            >
+              <span>{row.title}</span>
+            </button>
+          ))
+        )}
+        {!error && !pending && !results.length && !(current && matches(current)) && (
+          <p>{search ? 'Percakapan tidak ditemukan.' : 'Belum ada percakapan.'}</p>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </div>
+    </aside>
   );
 }

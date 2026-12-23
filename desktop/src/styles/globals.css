@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "./tactile.css";
 @import "./studio.css";
+@import "./production.css";
+@import "./login.css";
+@import "./assistant.css";
 
 @theme inline {
   --color-background: var(--background);

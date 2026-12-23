@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import {
   CaretRight,
   Clock,
@@ -9,7 +9,8 @@ import {
   Plus,
   X,
 } from '@phosphor-icons/react';
-import { type Scene, dayKey, label } from '../../lib/data';
+import { type Scene, dayKey, label, sceneCode } from '../../lib/data';
+import { name, sheets } from '../../domain/model';
 import { SceneInspector, type SceneInspectorProps } from './SceneInspector';
 
 export type BreakdownViewProps = Omit<SceneInspectorProps, 'scene' | 'onBoard'> & {
@@ -24,28 +25,64 @@ export function BreakdownView({
   s,
   query,
   search,
-  matchesInScript,
+  matchesInScript: candidates,
   selectionRef,
   choose,
   open,
   dialog,
   ...inspectorProps
 }: BreakdownViewProps) {
+  const [filter, setFilter] = useState('');
+  const script = sheets(inspectorProps.p);
+  const episodes = new Map<string, string>();
+  for (const row of script) {
+    const episode = name(inspectorProps.p, row.sequence);
+    if (episode && !episodes.has(episode)) episodes.set(episode, row.id);
+  }
+  const activeEpisode = filter === s.ep ? filter : '';
+  const matchesInScript = activeEpisode
+    ? candidates.filter((r) => r.ep === activeEpisode)
+    : candidates;
   return (
     <div className="hp-breakdown">
       <div className="hs-panel">
         <h2 className="hs-list-title">
           <FilmSlate /> Daftar adegan <small>{matchesInScript.length}</small>
         </h2>
+        {episodes.size > 1 && (
+          <select
+            aria-label="Filter episode"
+            data-example="Episode 8"
+            aria-description="Tampilkan satu episode atau seluruh naskah tanpa mengubah urutan adegan."
+            value={activeEpisode}
+            onChange={(event) => {
+              const episode = event.target.value;
+              setFilter(episode);
+              search('');
+              const first = episodes.get(episode);
+              if (first) choose(first);
+            }}
+          >
+            <option value="">Semua episode</option>
+            {[...episodes.keys()].map((ep) => (
+              <option key={ep} value={ep}>
+                {ep}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="hs-line">
           <input
-            data-example="12A atau Nara"
+            data-example="8.17A atau Nara"
             aria-description="Cari nomor adegan, pemain atau tempat di seluruh naskah."
             type="search"
             aria-label="Cari di naskah"
             placeholder="Cari di naskah"
             value={query}
-            onChange={(e) => search(e.target.value)}
+            onChange={(e) => {
+              if (/^\d+\./.test(e.target.value)) setFilter('');
+              search(e.target.value);
+            }}
           />
           <button
             aria-description="Masukkan satu adegan baru dan tentukan posisinya dalam naskah."
@@ -70,7 +107,7 @@ export function BreakdownView({
               </option>
               {matchesInScript.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.no} · {label(r)} · {dayKey(r)}
+                  {sceneCode(r)} · {label(r)} · {dayKey(r)}
                 </option>
               ))}
             </select>
@@ -105,7 +142,7 @@ export function BreakdownView({
               key={r.id}
               onClick={() => choose(r.id)}
             >
-              <b>{r.no}</b>
+              <b>{sceneCode(r)}</b>
               <span>
                 {label(r)}
                 <small>
@@ -127,6 +164,7 @@ export function BreakdownView({
       </div>
       <SceneInspector
         {...inspectorProps}
+        episodeFilter={activeEpisode}
         scene={s}
         choose={choose}
         open={open}
@@ -134,7 +172,7 @@ export function BreakdownView({
       />
       <div className="hs-side">
         <div className="hs-pane-title hs-needs-title">
-          <small>Adegan {s.no}</small>
+          <small>Adegan {sceneCode(s)}</small>
           <h2>Kebutuhan produksi</h2>
         </div>
         <p>Gunakan nama elemen yang sama agar jumlahnya akurat.</p>

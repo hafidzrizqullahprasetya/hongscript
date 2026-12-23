@@ -22,6 +22,7 @@ export function reports(p: Doc, day: number, unit = '', dept = '', publishedAt =
   const pr = prod(p),
     plan = slots(p, day),
     team = calls(p, day, unit);
+  const calendar = days(p).list;
   const scope = plan.timed.filter((x) => !unit || x.s.unit === unit);
   const subtitle = [
     p.name,
@@ -37,7 +38,7 @@ export function reports(p: Doc, day: number, unit = '', dept = '', publishedAt =
         ' ' +
         pr.zone
       : 'DRAF • UNTUK DITINJAU · Draf ' + pr.revision,
-    'Hari ' + day,
+    'Hari ' + day + ' dari ' + calendar.length,
     plan.date + ' · ' + (pr.zone || 'Zona belum dikonfirmasi'),
     name(p, unit) ||
       (scope.length && scope.every((t) => t.s.unit === scope[0].s.unit)
@@ -56,7 +57,7 @@ export function reports(p: Doc, day: number, unit = '', dept = '', publishedAt =
     const sh = sheet(p, id);
     return name(p, sh.sequence) + ' / ' + sh.scenes;
   };
-  const next = days(p).list.find((d) => d.day === day + 1);
+  const next = calendar.find((d) => d.day === day + 1);
   const problems = conflicts(p, day, unit);
   const summary = [
     ['Kru', dot(plan.cfg.crew)],
@@ -74,6 +75,7 @@ export function reports(p: Doc, day: number, unit = '', dept = '', publishedAt =
           .map(ref)
           .join(', '),
     ]);
+  table(call, 'Tim produksi', ['Jabatan', 'Nama'], call.crew.credits ?? []);
   table(call, 'Hari kerja', ['Bagian', 'Rincian'], summary);
   table(
     call,

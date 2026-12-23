@@ -1,3 +1,4 @@
+import { LoadingRows } from '../../components/layout/Loading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CloudArrowDown,
@@ -9,12 +10,20 @@ import {
 } from '@phosphor-icons/react';
 import { native, read, remember, type View } from '../../lib/data';
 
-export const served =
-  !native && ['http:', 'https:'].includes(location.protocol);
-export const requireGoogle = served && (import.meta.env.PROD || !!document.querySelector('meta[name="hongfilms-ai"][content="auth-dev"]')) &&
+export const platformDev =
+  import.meta.env.DEV &&
+  !!document.querySelector('meta[name="hongscript-platform"][content="connected"]');
+export const accountOwner = (a?: Account) => (a?.googleAccount ? a.account : null);
+export const served = (!native || platformDev) && ['http:', 'https:'].includes(location.protocol);
+export const requireGoogle =
+  served &&
+  (platformDev ||
+    import.meta.env.PROD ||
+    !!document.querySelector('meta[name="hongfilms-ai"][content="auth-dev"]')) &&
   !document.querySelector('meta[name="hongfilms-ai"][content="local"]');
 export type Account = {
   ai?: boolean;
+  collaboration?: boolean;
   googleAccount?: boolean;
   name: string | null;
   email: string | null;
@@ -23,6 +32,13 @@ export type Account = {
 };
 type Copy = { key: string; name: string; revision: number; updated: string };
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Coba lagi saat terhubung.');
+export class AccountError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
 export async function post(path: string, body: unknown) {
   const r = await fetch('/api/' + path, {
     method: 'POST',
@@ -34,7 +50,8 @@ export async function post(path: string, body: unknown) {
   if (r.status === 413) throw Error('Proyek terlalu besar. Simpan salinan JSON di perangkat.');
   const data = await r.json().catch(() => null);
   if (!r.ok || !data)
-    throw Error(
+    throw new AccountError(
+      r.status,
       typeof data?.error === 'string' ? data.error : 'Layanan belum tersedia. Coba lagi.',
     );
   return data;
@@ -42,18 +59,25 @@ export async function post(path: string, body: unknown) {
 
 export async function signOut() {
   await post('auth/sign-out', {});
-  remember('offline-account','');
-  window.location.replace('/');
+  remember('offline-account', '');
+  if (location.pathname.startsWith('/akses/')) window.location.reload();
+  else window.location.replace('/');
 }
 
 export async function signIn(provider: string, chat = false) {
-  const back=new URL(location.href);
+  if (native && platformDev) {
+    window.dispatchEvent(new Event('hongscript-login'));
+    return;
+  }
+  const back = new URL(location.href);
   back.searchParams.delete('login');
-  if(chat) back.searchParams.set('tanya','1');
+  if (chat) back.searchParams.set('tanya', '1');
+  const failed = new URL(back);
+  failed.searchParams.set('login', 'failed');
   const response = await post('auth/sign-in/social', {
     provider,
     callbackURL: back.href,
-    errorCallbackURL: location.origin + '/?login=failed',
+    errorCallbackURL: failed.href,
   });
   if (!response.url) throw Error('Tidak dapat membuka halaman masuk.');
   location.assign(response.url);
@@ -97,7 +121,8 @@ export function useAccount() {
   return { account, offline, refresh };
 }
 
-export const revisionKey = (user: string, id: string, key: string) => ['cloud', user, id, key].join('.');
+export const revisionKey = (user: string, id: string, key: string) =>
+  ['cloud', user, id, key].join('.');
 export function AccountMenu({
   view,
   account,
@@ -212,7 +237,9 @@ export function AccountMenu({
             Masuk untuk menyinkronkan proyek ke akun HongScript.
           </p>
           {dirty && <p role="alert">Tunggu hingga proyek tersimpan sebelum masuk.</p>}
-          {account?.providers.length ? (
+          {!account && !offline ? (
+            <LoadingRows label="Memeriksa koneksi…" rows={1} />
+          ) : account?.providers.length ? (
             account.providers.map((provider) => (
               <button
                 type="button"
@@ -302,7 +329,7 @@ export function AccountMenu({
             ) : (
               !linked && (
                 <>
-                  <label className="inline flex cursor-pointer items-start gap-2.5 text-sm leading-snug text-[var(--sk-ink)]">
+                  <label className="hs-check flex cursor-pointer items-start gap-2.5 text-sm leading-snug text-[var(--sk-ink)]">
                     <input
                       data-example="Centang hanya jika salinan lengkap boleh dikirim."
                       aria-description="Izinkan pengiriman salinan proyek ke penyimpanan akun setelah memeriksa isinya."
@@ -310,9 +337,7 @@ export function AccountMenu({
                       checked={confirmed}
                       onChange={(e) => consent(e.target.checked)}
                     />
-                    <span>
-                      Sinkronkan proyek ini ke akun (termasuk catatan pribadi dan foto).
-                    </span>
+                    <span>Sinkronkan proyek ini ke akun (termasuk catatan pribadi dan foto).</span>
                   </label>
                   <button
                     type="button"
@@ -349,9 +374,7 @@ export function AccountMenu({
               Tunggu hingga perubahan tersimpan sebelum membuka proyek lain atau keluar.
             </p>
           )}
-          {!projects && !error && (
-            <small className="text-xs text-[var(--sk-muted)]">Memuat proyek…</small>
-          )}
+          {!projects && !error && <LoadingRows label="Memuat proyek…" />}
           {projects?.length === 0 && (
             <p className="text-sm text-[var(--sk-muted)]">Belum ada cadangan di akun ini.</p>
           )}
@@ -366,7 +389,11 @@ export function AccountMenu({
                 disabled={dirty || !!pending}
                 onClick={() => run(row.key, () => download(row))}
               >
-                <FolderOpen size={20} className="hidden shrink-0 text-[var(--sk-accent-bot)] sm:block" aria-hidden="true" />
+                <FolderOpen
+                  size={20}
+                  className="hidden shrink-0 text-[var(--sk-accent-bot)] sm:block"
+                  aria-hidden="true"
+                />
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate text-sm font-semibold text-[var(--sk-ink)]">
                     {row.name}
@@ -382,7 +409,11 @@ export function AccountMenu({
                 <span className="shrink-0 text-xs font-semibold text-[var(--sk-accent-bot)]">
                   {pending === row.key ? 'Membuka…' : 'Buka salinan'}
                 </span>
-                <CloudArrowDown size={18} className="shrink-0 text-[var(--sk-muted)]" aria-hidden="true" />
+                <CloudArrowDown
+                  size={18}
+                  className="shrink-0 text-[var(--sk-muted)]"
+                  aria-hidden="true"
+                />
               </button>
             ))}
           </div>

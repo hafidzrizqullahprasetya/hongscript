@@ -341,7 +341,7 @@ export function ReportView({
         ) : (
           <p className="hs-empty">
             {pending && !from && !to && [0, 1, 2, 4, 5, 6, 9].includes(which)
-              ? 'Setelah jadwal diterapkan, kembali ke Laporan untuk mengunduh PDF.'
+              ? 'Setelah jadwal diterapkan, kembali ke Ekspor di Menu proyek untuk mengunduh PDF.'
               : which === 10
                 ? 'Tidak ada kendala pada rentang ini.'
                 : 'Tidak ada baris pada pilihan ini. Periksa jadwal, kategori dan tanggal.'}

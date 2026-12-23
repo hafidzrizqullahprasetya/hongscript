@@ -1,3 +1,4 @@
+import { creditRows } from './credits.ts';
 import type { Report } from './outputs.ts';
 import { members, name, prod, type Doc } from './model.ts';
 import {
@@ -22,6 +23,7 @@ type Player = {
   times: Line[];
 };
 export type CrewData = {
+  credits?: string[][];
   players?: Player[];
   date: string;
   crew: string;
@@ -77,6 +79,7 @@ export function crewData(p: Doc, day: number, unit: string): CrewData {
     });
   const data: CrewData = {
     players,
+    credits: creditRows(p),
     date: plan.date,
     crew: at(plan.cfg.crew),
     meeting: pr.meeting?.[day] || '',
@@ -286,6 +289,7 @@ export function fieldCopy(
     ' · ' + data.date + ' · ',
     ' · ' + calendarDate(data.date) + ' · ',
   );
+  section('Tim produksi', data.credits ?? []);
   const attendance = data.attendance.find((t) => t.team === division)?.time;
   const pairs = (items: Line[]) => items.map((x) => [x.label, x.text]);
   section(player ? 'Jam pemain' : forTeam ? 'Ringkasan divisi' : 'Ringkasan hari', [

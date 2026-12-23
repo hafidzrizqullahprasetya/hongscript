@@ -1,6 +1,11 @@
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import pdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
-import { completeScript, parseSceneHeading, type ParsedScript, type ScriptDraft } from './scriptReader';
+import {
+  completeScript,
+  parseSceneHeading,
+  type ParsedScript,
+  type ScriptDraft,
+} from './scriptReader.ts';
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 
@@ -58,21 +63,28 @@ export async function parsePdfScript(data: Uint8Array): Promise<ParsedScript> {
         line.items.push(item);
       }
 
+      let pendingNumber = '';
       for (const line of lines) {
         const mainItems = line.items.filter(
           (item) => item.transform[4] >= width * 0.13 && item.transform[4] < width * 0.8,
         );
-        if (!mainItems.length) continue;
+        const margin = (left: boolean) =>
+          textOf(
+            line.items.filter((item) =>
+              left ? item.transform[4] < width * 0.13 : item.transform[4] >= width * 0.8,
+            ),
+          );
+        const id = /^(\d+(?:\.\d+)?[A-Z]?)$/i;
+        const number = id.exec(margin(true))?.[1] || id.exec(margin(false))?.[1];
+        // Some long sluglines start one line below the pair of scene numbers.
+        if (!mainItems.length) {
+          pendingNumber = number && margin(true) === margin(false) ? number : '';
+          continue;
+        }
         const main = textOf(mainItems);
-        const side = textOf(
-          line.items.filter((item) => item.transform[4] < width * 0.13 || item.transform[4] >= width * 0.8),
-        );
-        const number = side.match(/\b\d+\.\d+[A-Z]?\b/i)?.[0] || '';
-        // PDF page numbers and scene text can sit on the same baseline. For a
-        // screenplay PDF, only a scene identifier in the page margin is a
-        // reliable boundary; otherwise an action line beginning with a number
-        // or an in-story word such as "INT." can become a fake scene.
-        const found = number ? parseSceneHeading(number + ' ' + main) : undefined;
+        const sceneNumber = number || pendingNumber;
+        pendingNumber = '';
+        const found = sceneNumber ? parseSceneHeading(main, sceneNumber) : undefined;
         if (found && 'omitted' in found) {
           omitted++;
           continue;
@@ -104,6 +116,8 @@ export async function parsePdfScript(data: Uint8Array): Promise<ParsedScript> {
     await task.destroy();
   }
   if (!rows.length)
-    throw Error('Tidak ada judul adegan bertanda yang bisa dibaca. Gunakan PDF dengan teks yang dapat dipilih.');
+    throw Error(
+      'Tidak ada judul adegan bertanda yang bisa dibaca. Gunakan PDF dengan teks yang dapat dipilih.',
+    );
   return completeScript(rows, omitted);
 }

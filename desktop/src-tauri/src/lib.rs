@@ -336,6 +336,47 @@ async fn ask_local(payload: Value) -> Result<Value> {
     }
 }
 
+// Cinnamon samples a 96px window icon even when the panel shows a smaller button.
+// Scale from the original for each size so the shell can pick the closest match.
+#[cfg(target_os = "linux")]
+fn window_icons(icon: &tauri::image::Image<'_>) -> Vec<gtk::gdk_pixbuf::Pixbuf> {
+    use gtk::gdk_pixbuf::{Colorspace, InterpType, Pixbuf};
+
+    let width = icon.width() as i32;
+    let source = Pixbuf::from_mut_slice(
+        icon.rgba().to_vec(),
+        Colorspace::Rgb,
+        true,
+        8,
+        width,
+        icon.height() as i32,
+        width * 4,
+    );
+    let mut icons: Vec<_> = [16, 24, 32, 48, 64, 96, 128]
+        .into_iter()
+        .filter(|&size| size < width)
+        .filter_map(|size| source.scale_simple(size, size, InterpType::Hyper))
+        .collect();
+    icons.push(source);
+    icons
+}
+
+// The development WebView opens only the local verification page in the system browser.
+#[tauri::command]
+fn open_device_login(code: String) -> Result<()> {
+    if !cfg!(all(target_os = "linux", debug_assertions))
+        || code.len() != 8
+        || !code.bytes().all(|c| c.is_ascii_alphanumeric())
+    {
+        return Err("Kode perangkat tidak tersedia.".into());
+    }
+    std::process::Command::new("xdg-open")
+        .arg(format!("http://localhost:5174/perangkat?user_code={code}"))
+        .spawn()
+        .map_err(err)?;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     if std::env::args().nth(1).as_deref() == Some("--render-report") {
@@ -349,8 +390,20 @@ pub fn run() {
         println!("{}", snapshot(&sample::zona_merah()).unwrap());
         return;
     }
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "linux")]
+    let builder = builder.setup(|app| {
+        use gtk::prelude::GtkWindowExt;
+        if let (Some(window), Some(icon)) =
+            (app.get_webview_window("main"), app.default_window_icon())
+        {
+            window.gtk_window()?.set_icon_list(&window_icons(icon));
+        }
+        Ok(())
+    });
+    builder
         .invoke_handler(tauri::generate_handler![
+            open_device_login,
             list,
             preview,
             duplicate,
@@ -370,6 +423,20 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_icon_set_includes_panel_and_high_resolution_sizes() {
+        let context: tauri::Context<tauri::Wry> = tauri::generate_context!();
+        let icons = window_icons(context.default_window_icon().unwrap());
+        for icon in &icons {
+            assert_eq!(icon.width(), icon.height());
+            assert!(icon.has_alpha());
+        }
+        for size in [24, 96, 256] {
+            assert!(icons.iter().any(|i| i.width() == size));
+        }
+    }
+
     #[test]
     fn project_in_preparation_requires_an_explicit_flag() {
         let mut s = sample::zona_merah();

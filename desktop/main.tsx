@@ -1,4 +1,7 @@
-import { currentAddress, useAddress, useBack, useBackGuard } from './src/lib/useAddress';
+import { Notification,Notifications,SaveProgress } from './src/components/layout/Notification';
+import { WorkspaceSkeleton } from './src/components/layout/Loading';
+import { DesktopLogin, DeviceApproval } from './src/features/account/DeviceLogin';
+import { currentAddress, useAddress, useBack, useBackGuard, useRouteState } from './src/lib/useAddress';
 import { workspaceModal, type Address } from './src/domain/routes';
 import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
 import { findInstructions, workflow } from './src/domain/workflow';
@@ -7,11 +10,13 @@ import { NewScene, NewProject, Bank } from './src/features/workspace/Workspace';
 import { dot } from './src/domain/schedule';
 import { addScene, type SceneSpec } from './src/domain/projects';
 import { CloudProjects, bindProject, useProjectSync, visibleTo } from './src/features/account/cloud';
-import { AccountMenu, requireGoogle, served, signIn, useAccount } from './src/features/account/Account';
+import { SharedEntry, type SharedDraft } from './src/features/production/SharedEntry';
+import { SharingContext } from './src/features/production/ShareProject';
+import { post, revisionKey, AccountMenu, accountOwner, requireGoogle, served, signIn, useAccount, platformDev } from './src/features/account/Account';
 import { Split, Details, SceneEdit } from './src/features/breakdown/Editor';
 import type { Action } from './src/features/workspace/Documents';
 import { update, prod } from './src/domain/model';
-import { reflect } from './src/domain/view';
+import { reflect, hydrate } from './src/domain/view';
 import { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Modal } from './src/features/workspace/Modal';
@@ -39,22 +44,27 @@ import './src/styles/globals.css';
 import { configureDesktop } from './src/desktop';
 import { configureWeb } from './src/web';
 import { configurePad } from './src/ipad';
+import { examplePreview } from './src/lib/data';
 import { Planner } from './src/features/planner/Planner';
 import { ScriptImport } from './src/features/breakdown/ScriptImport';
-import { GoogleGate, Home } from './src/features/home/Home';
+import { Home } from './src/features/home/Home';
+import { GoogleGate } from './src/features/home/GoogleGate';
 import { installChoices } from './src/lib/choice';
 import { AgentAccess } from './src/features/assistant/AgentPanel';
 import type { Result } from './src/domain/agent/agentPlan';
 import type { Fill } from './src/domain/agent/hongAgent';
 
-installChoices();
-if (native) configureDesktop();
-else configureWeb();
-if (
-  /iPad/i.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-)
-  configurePad();
+function mountWorkspace() {
+  installChoices();
+  if (native) configureDesktop();
+  else configureWeb();
+  if (
+    /iPad/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  )
+    configurePad();
+  return createRoot(document.getElementById('root')!);
+}
 
 const commands = [
   ['Proyek lokal', 'Buka atau impor jadwal'],
@@ -75,35 +85,52 @@ const errors = (e: unknown) =>
     : e instanceof Error
       ? e.message
       : String(e);
-function App() {
+export function App() {
   const auth = useAccount();
   const [visit, revisit] = useState(0);
   const { account, offline, refresh } = auth;
   const [last, keep] = useState(() => navigator.onLine ? null : read('offline-account'));
   useEffect(() => {
     if (!account) return;
-    const owner = account.googleAccount ? account.account : '';
+    const owner = accountOwner(account) ?? '';
     keep(owner);
     remember('offline-account', owner ?? '');
   }, [account]);
-  const owner = account?.googleAccount ? account.account : offline ? last : null;
-  if (requireGoogle && !owner)
-    return <GoogleGate checking={!offline && !account} failed={new URL(location.href).searchParams.get('login') === 'failed'}
+  const owner = offline ? last : accountOwner(account);
+  const [local,workLocally]=useState(false);
+  if (requireGoogle && !owner && !(native && (local || offline)))
+    return <GoogleGate cloudChat={!!account?.ai} onLocal={native ? ()=>workLocally(true):undefined} checking={!offline && !account} failed={new URL(location.href).searchParams.get('login') === 'failed'}
       login={account?.providers.includes('google') ? () => signIn('google') : undefined}
       retry={refresh} />;
+  if(!native && location.pathname==='/perangkat' && account?.googleAccount)
+    return <DeviceApproval email={account.email??''}/>;
+  const grant = /^\/akses\/([a-f0-9-]{36})\/?$/i.exec(location.pathname)?.[1];
+  if(grant) return <SharedEntry key={JSON.stringify([owner,grant])} id={grant} account={account}
+    editor={shared=><Workspace auth={auth} owner={owner} shared={shared} revisit={()=>location.reload()}/>}/>;
   return <Workspace key={JSON.stringify([owner,visit])} auth={auth} owner={owner} revisit={()=>revisit(n=>n+1)} />;
 }
 
-function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnType<typeof useAccount>; owner: string | null }) {
+function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revisit:()=>void; auth: ReturnType<typeof useAccount>; owner: string | null }) {
   const [reveal, revealResult] = useState<{ scene: string; added?: boolean } | { chapter: number; step: number }>();
   const [firstScenes, introduce] = useState(false);
   const [ready, setReady] = useState(false);
   const [v, setView] = useState<View>(),
     [id, select] = useState(''),
-    [dialog, open] = useState(''),
-    [info, notify] = useState('');
+    [dialog, setDialog] = useState('');
+  const [message, setMessage] = useState<{text:string; target?: View}>();
+  const info = message?.text ?? '';
+  function notify(text:string, target?:View) {
+    setMessage(text ? {text,target} : undefined);
+  }
   const [history, undoStack] = useState<View[]>([]),
     [redo, redoStack] = useState<View[]>([]);
+  function open(name:string){
+    if(shared&&['Proyek lokal','Ruang kerja','Proyek baru'].includes(name)){
+      notify('Kembali ke beranda untuk membuka proyek atau akun lain.');
+      return;
+    }
+    setDialog(name);
+  }
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [projectSearch, setProjectSearch] = useState('');
@@ -116,10 +143,13 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
     [busy, wait] = useState(false);
   const [error, warn] = useState('');
   const { account, offline, refresh } = auth;
-  const user = account?.googleAccount ? account.account : null;
+  const user = accountOwner(account);
   const cloud = useProjectSync(v, user);
+  const [assistantOpen, showAssistant] = useRouteState(r => !!r.chat);
+  useAddress({ chat: assistantOpen }, ready);
   const list = async () => (await listLocal()).filter(c => visibleTo(c.key, owner));
   async function create(text?: string) {
+    if(shared)throw Error('Buat proyek baru dari beranda.');
     const key = await createLocal(text);
     if (owner) {
       bindProject(key, owner);
@@ -152,7 +182,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
   useAddress({ key:v?.key==='volatile'?undefined:v?.key, scene:s?.id, modal:dialog||undefined },ready);
   const dirty = saving || !!saveError;
   const storageStatus = v?.key === 'volatile' ? 'Sementara'
-    : saveError ? 'Gagal tersimpan' : saving ? 'Menyimpan…' : cloud.status;
+    : saveError ? 'Gagal tersimpan' : saving ? 'Menyimpan…' : shared?'Editor proyek · Tersimpan':cloud.status;
   const [seed, setSeed] = useState<Fill>();
   function prepare(fill: Fill) {
     setSeed(fill);
@@ -173,7 +203,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
   }
   function activate(view: View, first = false, scene?:string) {
     introduce(first);
-    remember('recent-project', view.key);
+    if(!shared)remember('recent-project', view.key);
     notify('');
     setView(view);
     writeId.current++;
@@ -203,6 +233,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
     }
   }
   async function library() {
+    if(shared){leave();return}
     open('Proyek lokal');
     confirmRemove('');
     const files = await projectLibrary();
@@ -252,6 +283,12 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
   useEffect(() => {
     void run(async () => {
       try {
+        if(shared) {
+          const view=hydrate({...examplePreview(),key:'shared-'+shared.id,scenes:[]},shared.payload);
+          activate(view);
+          if(shared.pending)setSaveError('Draf editor sebelumnya belum terkirim. Coba simpan atau unduh salinan.');
+          return;
+        }
         const available = await list();
         setCopies(available);
         const route=currentAddress();
@@ -281,22 +318,19 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
     if (!v || !s) return;
     remember('scene-' + v.key, s.id);
   }, [v?.key, s?.id]);
-  useEffect(() => {
-    if (!info) return;
-    const t = setTimeout(() => notify(''), 3200);
-    return () => clearTimeout(t);
-  }, [info]);
   const change: Action = (fn, note) => {
     if (!v) return;
     try {
-      commit(reflect(v, update(v.source, fn)));
-      if (note) notify(note);
+      const next=reflect(v,update(v.source,fn));
+      commit(next);
+      if (note) notify(note,next);
     } catch (e) {
       warn(errors(e));
     }
   };
   function commit(next: View) {
     if (!v) return;
+    notify('');
     undoStack([...history.slice(-79), v]);
     redoStack([]);
     const target = next.scenes.find((r) => r.id === id) ?? next.scenes[0];
@@ -333,8 +367,11 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
   // completion may report the state of the active project.
   function persist(view: View) {
     const result = saved.current.then(async () => {
-      await save(view);
-      cloud.saved(view);
+      if(shared)await shared.save(view.source);
+      else{
+        await save(view);
+        cloud.saved(view);
+      }
     });
     saved.current = result.catch(() => {});
     return result;
@@ -378,6 +415,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
       open('Cadangkan proyek');
       return;
     }
+    if(shared){location.assign('/');return;}
     void run(async () => {
       remember(native ? 'last' : 'last-web', '');
       setView(undefined);
@@ -389,7 +427,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
     function shortcut(e: KeyboardEvent) {
       if ((!e.metaKey && !e.ctrlKey) || document.querySelector('.hc-sheet')) return;
       const key = e.key.toLowerCase();
-      if (dialog || !v || !s || document.querySelector('.popup')) return;
+      if (dialog || !v || !s || document.querySelector('.popup, .hai-panel')) return;
       if (key === 'k') {
         e.preventDefault();
         open('Cari perintah atau scene');
@@ -835,7 +873,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
               commit(next);
               go(added);
               revealResult({ scene: sid, added: true });
-              notify(result);
+              notify(result,next);
             } catch (e) {
               warn(errors(e));
             }
@@ -866,6 +904,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
                 } else {
                   const a = document.createElement('a');
                   a.download = 'HongScript-draf-' + prod(v.source).revision + '.json';
+                  notify('Unduhan dimulai · ' + a.download);
                   a.href = URL.createObjectURL(
                     new Blob([JSON.stringify(v.source)], { type: 'application/json' }),
                   );
@@ -905,9 +944,13 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
       {error && <p role="alert">{error}</p>}
     </Modal>
   );
-  if (!ready) return <main>Membuka proyek…</main>;
+  if (!ready) return <WorkspaceSkeleton/>;
   const agent = {
-    user,
+    visible: assistantOpen,
+    setVisible: showAssistant,
+    localOwner: owner,
+    user: account?.googleAccount && account.ai ? user : null,
+    profile: account?.name,
     hosted: !!account?.ai,
     loggedIn: !!account?.googleAccount,
     checking: served && !offline && !account,
@@ -925,7 +968,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
       const next = reflect(v, update(v.source, p => { sid = addScene(p, spec, 0); }));
       commit(next);
       select(sid);
-      notify('Adegan ditambahkan ke bagian belum terjadwal.');
+      notify('Adegan ditambahkan ke bagian belum terjadwal.',next);
     },
     apply: (draft: Result) => {
       if (draft.original !== v?.source || busy || !draft.changed) return;
@@ -939,32 +982,30 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
       const next = reflect(v, draft.next);
       commit(next);
       if (draft.sceneIds.length) select(draft.sceneIds.at(-1)!);
-      notify('Usulan HongFilms AI diterapkan. Gunakan Urungkan untuk membatalkan.');
+      notify('Usulan Tanya HongFilms sudah diterapkan.',next);
     },
   };
-  const saveWarning = v && cloud.error && !saveError && !dialog ? (
-    <div role="alert" className="hs-save-warning">
-      <span><b>Tersimpan di perangkat.</b> {cloud.error}</span>
-      <button aria-description="Coba simpan perubahan di akun Google yang sama."
-        onClick={() => cloud.saved(v)}>Coba lagi</button>
-      <button aria-description="Bandingkan dengan versi di akun tanpa menimpa draf."
-        onClick={() => void run(library)}>Buka salinan akun</button>
-    </div>
-  ) : v && saveError && !dialog && (
-    <div role="alert" className="hs-save-warning">
-      <span><b>Belum tersimpan.</b> {saveError}</span>
-      {v.key !== 'volatile' && (
-        <button aria-description="Coba tulis kembali perubahan terbaru ke perangkat ini." onClick={() => autosave(v)}>Coba lagi</button>
-      )}
-      <button aria-description="Unduh proyek yang masih terbuka sebagai salinan JSON pribadi." onClick={() => open('Cadangkan proyek')}>Unduh salinan</button>
-    </div>
-  );
+  const failedSave = saveError || cloud.error;
+  const fileNotice = info.startsWith('Diekspor ke ') || info.startsWith('Unduhan dimulai');
+  const previous = history.at(-1);
+  const canUndoNotice = v && message?.target===v && previous?.scenes.length &&
+    (prod(previous.source).archives?.length??0)===(prod(v.source).archives?.length??0);
+  const feedback = !dialog && <>
+    <SaveProgress saving={saving} cloud={cloud.status==='Menyimpan ke akun…'} failed={!!failedSave}/>
+    {error ? <Notification kind="error" title="Tindakan gagal" detail={error} close={()=>warn('')}/> :
+     failedSave && v ? <Notification kind="error" title={saveError?'Draf belum tersimpan':'Akun belum tersinkron'} detail={failedSave}
+       action={{label:'Coba lagi',run:()=>saveError?autosave(v):cloud.saved(v)}}
+       secondary={saveError?{label:'Unduh salinan',run:()=>open('Cadangkan proyek')}:{label:'Buka salinan akun',run:()=>void run(library)}}/> :
+     info ? <Notification kind={fileNotice?'file':'info'} title={fileNotice?'Cadangan proyek':v?.name || 'HongScript'} detail={info}
+       action={canUndoNotice?{label:'Urungkan',run:()=>revert(false)}:undefined}
+       close={()=>notify('')}/> : null}
+  </>;
   if (!v || !s)
     return (
       <AgentAccess.Provider value={agent}>
         <Home
           signed={!!user}
-          google={!!account?.providers.includes('google')}
+          provider={account?.providers.find(p => p === 'google')}
           prepare={prepare}
           busy={busy}
           copies={copies}
@@ -973,27 +1014,30 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
           undo={history.at(-1)?.scenes.length ? () => revert(false) : undefined}
           open={open}
           library={() => void run(library)}
-          start={(key) => void run(async () => activate(await load(key)))}
+          sample={() => void run(example)}
+          start={(key, scene) => void run(async () => activate(await load(key), false, scene))}
           leave={leave}
           storageStatus={storageStatus}
         />
         {popup}
-        {saveWarning}
-        {!dialog && error && (
-          <button
-            aria-description="Tutup pesan ini setelah membaca penyebabnya. Perubahan yang gagal belum diterapkan."
-            className="toast"
-            role="alert"
-            onClick={() => warn('')}
-          >
-            {error}
-          </button>
-        )}
+        {feedback}
       </AgentAccess.Provider>
     );
   return (
     <AgentAccess.Provider value={agent}>
+      <SharingContext.Provider value={shared?null:{
+        key:v.source.id,
+        linked:!!user&&cloud.linked,ready:!dirty&&!cloud.error&&storageStatus!=='Menyimpan ke akun…',
+        available:!!account?.collaboration,
+        revision:user?Number(read(revisionKey(user,v.source.id,v.key))||0):0,
+        connect:()=>open('Ruang kerja'),
+        refresh:async()=>{
+          const result=await post('project',{action:'read',key:v.source.id,account:user});
+          await restore(result.payload,result.revision);
+        }
+      }}>
       <Planner
+        shared={!!shared}
         prepare={prepare}
         key={v.key}
         accountName={user ? account?.name || account?.email || "Akun Google" : undefined}
@@ -1009,7 +1053,6 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
         redo={() => revert(true)}
         firstScenes={firstScenes}
         reveal={reveal}
-        notice={info}
         open={(key) => {
           if (key === 'Proyek lokal') void run(library);
           else open(key);
@@ -1018,8 +1061,9 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
           void run(async () => activate(await load(await create(JSON.stringify(doc)))))
         }
         apply={(doc, note) => {
-          commit(reflect(v, doc));
-          notify(note || 'Perubahan diterapkan ke draf.');
+          const next=reflect(v,doc);
+          commit(next);
+          notify(note || 'Perubahan diterapkan ke draf.',next);
         }}
         pick={(sid) => {
           // An import may select a new scene in the same render as its draft.
@@ -1027,19 +1071,13 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
           close();
         }}
       />
+      </SharingContext.Provider>
       {popup}
-      {saveWarning}
-      {!dialog && error && (
-        <button
-          aria-description="Tutup pesan ini setelah membaca penyebabnya. Perubahan yang gagal belum diterapkan."
-          className="toast"
-          role="alert"
-          onClick={() => warn('')}
-        >
-          {error}
-        </button>
-      )}
+      {feedback}
     </AgentAccess.Provider>
   );
 }
-createRoot(document.getElementById('root')!).render(<App />);
+// Vite may evaluate this module again while the native WebView is still mounted.
+const root: ReturnType<typeof createRoot> = import.meta.hot?.data.root ?? mountWorkspace();
+if (import.meta.hot) import.meta.hot.data.root = root;
+root.render(<><Notifications/><App />{native && platformDev && <DesktopLogin/>}</>);

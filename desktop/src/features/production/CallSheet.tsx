@@ -1,0 +1,277 @@
+import { useMemo, useState } from 'react';
+import {
+  CheckCircle,
+  Copy,
+  FileText,
+  UserCircle,
+  UsersThree,
+  WarningCircle,
+} from '@phosphor-icons/react';
+import { Button } from '../../components/ui/button';
+import { divisions, fieldCopy } from '../../domain/field';
+import { prod, type Doc } from '../../domain/model';
+import { reports, message, type Report } from '../../domain/outputs';
+import { publish } from '../../domain/revisions';
+import { blockers } from '../../domain/schedule';
+import { ShareProject } from './ShareProject';
+import { Modal } from '../workspace/Modal';
+
+type Props = {
+  shared?: boolean;
+  p: Doc;
+  day: number;
+  apply: (doc: Doc, note: string) => void;
+  busy: boolean;
+  board: () => void;
+};
+
+// Recipient markup only accepts the public projection. Never pass the editor's full report.
+export function ReaderSheet({ sheet }: { sheet: Report }) {
+  return (
+    <article className="reader-sheet">
+      <h2>{sheet.title}</h2>
+      <p>{sheet.subtitle}</p>
+      {sheet.sections.map((section, index) => (
+        <section key={index}>
+          <h3>{section.name}</h3>
+          <dl>
+            {section.rows.map(([key, value], i) => (
+              <div key={i}>
+                <dt>{key}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </article>
+  );
+}
+
+export function CallSheet({ shared, p, day, apply, busy, board }: Props) {
+  const [version, setVersion] = useState('');
+  const [unit, setUnit] = useState('');
+  const [recipient, select] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const [notice, say] = useState('');
+  const pr = prod(p);
+  const versions = (pr.archives ?? []).filter((a) => a.day === day).reverse();
+  const archive = versions.find((a) => a.id === version);
+  const editable = !archive;
+  const prev = versions.find((a) => a.revision < (archive?.revision ?? pr.revision));
+  const draft = useMemo(() => reports(p, day), [p, day]);
+  const selectedUnit = archive?.units?.find((entry) => entry.id === unit);
+  const docs = selectedUnit?.docs ?? archive?.docs ?? draft;
+  const prior = selectedUnit ? prev?.units?.find((entry) => entry.id === unit)?.docs : prev?.docs;
+  const teams = divisions(docs);
+  const players = docs[0]?.crew?.players ?? [];
+  const options = [
+    ...teams.map((team) => ({
+      id: 'team/' + team,
+      label: team === 'Pembaca' ? 'Kru umum' : team,
+      team,
+      player: undefined,
+    })),
+    ...players.map((player) => ({
+      id: 'cast/' + player.id,
+      label: player.label,
+      team: 'Pembaca',
+      player: player.id,
+    })),
+  ];
+  const target = options.find((o) => o.id === recipient) ?? options[0];
+  const sheet = target && fieldCopy(docs, target.team, prior, prev?.revision, target.player)[0];
+  const issues = blockers(p, day);
+  const setRevision = (id: string) => {
+    setVersion(id);
+    setUnit('');
+    select('');
+    say('');
+  };
+  const establish = () => {
+    try {
+      const next = publish(p, day);
+      const saved = prod(next).archives!.at(-1)!;
+      apply(next, 'Call sheet hari ' + day + ' ditetapkan sebagai revisi ' + saved.revision + '.');
+      setVersion(saved.id);
+      say('');
+    } catch (e) {
+      say((e as Error).message);
+    }
+    setConfirm(false);
+  };
+  const copy = async () => {
+    if (!archive || !sheet) return;
+    try {
+      await navigator.clipboard.writeText(message(sheet));
+      say('Lembar ' + target.label + ' disalin.');
+    } catch {
+      say('Tidak bisa mengakses papan klip. Pilih teks lembar untuk menyalin.');
+    }
+  };
+  return (
+    <div className="call-layout">
+      <aside className="recipient-panel">
+        <h2>Pratinjau penerima</h2>
+        <label>
+          Versi
+          <select
+            aria-description="Bandingkan draf dengan lembar yang sudah ditetapkan."
+            data-example="Draf aktif"
+            value={archive?.id ?? ''}
+            onChange={(e) => setRevision(e.target.value)}
+          >
+            <option value="">Draf aktif · {pr.revision}</option>
+            {versions.map((a) => (
+              <option key={a.id} value={a.id}>
+                Revisi {a.revision} · Ditetapkan
+              </option>
+            ))}
+          </select>
+        </label>
+        {!!archive?.units?.length && (
+          <label>
+            Unit
+            <select
+              aria-description="Batasi lembar terbitan ke satu unit syuting."
+              data-example="Unit utama"
+              value={unit}
+              onChange={(e) => {
+                setUnit(e.target.value);
+                select('');
+                say('');
+              }}
+            >
+              <option value="">Semua unit</option>
+              {archive.units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div className="recipient-list">
+          {options.map((opt, i) => (
+            <div key={opt.id}>
+              {i === 0 && <h3>Kru & departemen</h3>}
+              {i === teams.length && <h3>Panggilan pribadi</h3>}
+              <Button
+                className="justify-start whitespace-normal sm:h-auto text-[13px] text-left px-2 py-2 font-medium text-[var(--hf-text)] aria-pressed:bg-[var(--sk-accent-tint)] aria-pressed:text-[var(--hf-text)]"
+                variant="ghost"
+                aria-pressed={opt === target}
+                aria-description="Tampilkan hanya rincian untuk penerima ini."
+                onClick={() => {
+                  select(opt.id);
+                  say('');
+                }}
+              >
+                {opt.player ? <UserCircle /> : <UsersThree />}
+                {opt.label}
+              </Button>
+            </div>
+          ))}
+        </div>
+        <select
+          className="recipient-select"
+          aria-label="Penerima"
+          aria-description="Pilih lembar umum, divisi, atau satu pemain."
+          data-example="Kostum"
+          value={target?.id ?? ''}
+          onChange={(e) => {
+            select(e.target.value);
+            say('');
+          }}
+        >
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.player ? 'Pemain · ' : ''}
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </aside>
+      <div className="call-paper">
+        <div className="call-tools">
+          <span>
+            {editable ? <FileText /> : <CheckCircle />}
+            {editable ? 'Pratinjau draf' : 'Revisi ' + archive.revision}
+          </span>
+          <ShareProject
+            archive={archive?.id}
+            division={target?.team}
+            player={target?.player}
+            unit={unit}
+            label={target?.label}
+          />
+          {shared ? (
+            <small>Penetapan oleh pemilik</small>
+          ) : editable ? (
+            <Button
+              variant="primary"
+              aria-description="Tinjau sebelum menyimpan salinan tetap untuk hari ini."
+              disabled={busy || !!issues.length || !draft[0]?.crew?.work.length}
+              onClick={() => setConfirm(true)}
+            >
+              Tetapkan Call Sheet
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              aria-description="Salin teks lembar penerima terpilih tanpa data pribadi editor."
+              disabled={!sheet}
+              onClick={copy}
+            >
+              <Copy />
+              Salin lembar
+            </Button>
+          )}
+        </div>
+        {editable && !!issues.length && (
+          <div className="call-issues">
+            <b>
+              <WarningCircle />
+              Perlu diperiksa sebelum menetapkan
+            </b>
+            {issues.map((issue, i) => (
+              <p key={i}>{issue}</p>
+            ))}
+            <Button
+              variant="ghost"
+              aria-description="Atur ulang hari, durasi dan kebutuhan di papan."
+              onClick={board}
+            >
+              Periksa papan
+            </Button>
+          </div>
+        )}
+        {notice && <p role="status">{notice}</p>}
+        {sheet ? <ReaderSheet sheet={sheet} /> : <p>Rincian untuk penerima ini belum tersedia.</p>}
+      </div>
+      {confirm && (
+        <Modal name="Tetapkan Call Sheet" close={() => setConfirm(false)}>
+          <p>
+            Simpan jadwal hari {day} dan seluruh lembar penerimanya sebagai revisi {pr.revision}?
+            Perubahan berikutnya masuk ke draf baru. Belum ada lembar yang dikirim.
+          </p>
+          <div className="flex justify-end gap-2 mt-5">
+            <Button
+              aria-description="Kembali ke pratinjau tanpa menetapkan jadwal."
+              onClick={() => setConfirm(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              aria-description="Simpan versi ini ke arsip proyek."
+              variant="primary"
+              disabled={busy}
+              onClick={establish}
+            >
+              Tetapkan revisi
+            </Button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}

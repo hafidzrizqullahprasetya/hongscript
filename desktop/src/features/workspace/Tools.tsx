@@ -68,7 +68,7 @@ const tools: Record<string, [typeof Rows, string, string?]> = {
   'Cari dan ganti': [MagnifyingGlass, 'Naskah', 'Ubah teks di beberapa adegan'],
   'Duplikat adegan': [Copy, 'Breakdown', 'Salin dengan nomor baru'],
   'Informasi tambahan': [Info, 'Breakdown', 'Durasi layar dan matahari'],
-  'Tampilan strip': [SlidersHorizontal, 'Papan', 'Panel, warna dan kolom'],
+  'Tampilan strip': [SlidersHorizontal, 'Papan', 'Kolom dan kerapatan baris'],
   'Pindah antarbagian': [ArrowsLeftRight, 'Papan'],
   'Kendala jadwal': [Warning, 'Papan'],
   'Alur kerja HongScript': [BookOpen, 'Panduan proyek'],
@@ -146,7 +146,7 @@ const project = [
 const strip = [
   ['Jadwal', 'Pindahkan strip', 'Tutup hari', 'Bagi hari otomatis', 'Urutkan strip'],
   ['Adegan', 'Atur unit', 'Duplikat adegan', 'Informasi tambahan', 'Cari dan ganti'],
-  ['Papan', 'Tambah banner', 'Subpapan'],
+  ['Papan', 'Tambah banner', 'Subpapan', 'Tampilan strip'],
 ];
 export function ToolMenu({
   board = false,

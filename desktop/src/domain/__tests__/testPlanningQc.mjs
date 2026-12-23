@@ -99,3 +99,117 @@ test('Alternatif lama mengembalikan subpapan yang sudah tidak ada', () => {
   activateLane(p, 'main');
   assert.equal(prod(p).settings[1].crew, 520);
 });
+
+test('Rute editor memisahkan dasbor, Call Sheet dan ekspor lama', async () => {
+  const { editorPages, parseAddress, pathFor } = await import('../routes.ts');
+  assert.deepEqual(editorPages, ['Dasbor', 'Breakdown', 'Elemen', 'Papan', 'Kalender', 'DOOD', 'Call Sheet']);
+  for (const page of editorPages) {
+    const date = ['Dasbor', 'Call Sheet'].includes(page) ? '2026-10-26' : undefined;
+    const url = new URL(pathFor({ key: 'film', page, date }), 'https://localhost');
+    const restored = parseAddress(url);
+    assert.equal(restored.page, page);
+    assert.equal(restored.date, date);
+  }
+  const legacy = parseAddress(new URL('https://localhost/proyek/film/laporan?jenis=7'));
+  assert.equal(legacy.page, 'Laporan');
+  assert.equal(legacy.report, 7);
+  const invalid = parseAddress(new URL('https://localhost/proyek/film/call-sheet?tanggal=2026-02-31'));
+  assert.equal(invalid.date, undefined);
+});
+
+test('Call Sheet memisahkan perlengkapan divisi dan panggilan pribadi setelah penetapan', async () => {
+  const { publish } = await import('../revisions.ts');
+  const { fieldCopy } = await import('../field.ts');
+  const { message } = await import('../outputs.ts');
+  const p = initialize(raw);
+  const sid = days(p).list[0].ids[0];
+  prod(p).details[sid].private = 'CATATAN_EDITOR_TERBATAS';
+  const next = publish(p, 1);
+  const archive = prod(next).archives.at(-1);
+  assert.equal(prod(next).revision, archive.revision + 1);
+  const [wardrobe] = fieldCopy(archive.docs, 'Kostum');
+  assert.ok(wardrobe.sections.some(s => s.name === 'Siapkan'));
+  const player = archive.docs[0].crew.players[0];
+  const [personal] = fieldCopy(archive.docs, 'Pembaca', undefined, undefined, player.id);
+  assert.ok(personal.sections.some(s => s.name === 'Jam pemain'));
+  assert.ok(!personal.sections.some(s => s.name === 'Siapkan'));
+  assert.equal(personal.sections.find(s => s.name === 'Urutan syuting').rows.length, player.scenes.length);
+  for (const doc of [wardrobe, personal]) {
+    assert.equal(doc.crew, undefined);
+    assert.doesNotMatch(message(doc), /CATATAN_EDITOR_TERBATAS/);
+  }
+});
+
+test('Jabatan ganda tersimpan per revisi, termasuk lembar divisi dan pemain, tanpa menyalin kontak privat', async () => {
+  const {publish}=await import('../revisions.ts');
+  const {fieldCopy}=await import('../field.ts');
+  const {reports}=await import('../outputs.ts');
+  const {reviewImport}=await import('../projects.ts');
+  const p=initialize(raw);
+  p.contents.meta.contacts.push({role:'Producer',name:'KONTAK_PRIVAT',phone:'nomor-privat'});
+  prod(p).credits={Producer:['Aruna'],Director:['Damar',' Rani ','Damar',''], 'Show Runner':['Nara']};
+  const saved=publish(p,1);
+  prod(saved).credits.Director=['Baru'];
+  const doc=prod(saved).archives.at(-1);
+  assert.equal(reviewImport(JSON.parse(JSON.stringify(saved))).issues.length,0);
+  for (const sheet of [doc.docs[0],fieldCopy(doc.docs,'Kostum')[0],fieldCopy(doc.docs,'Pembaca',undefined,undefined,doc.docs[0].crew.players[0].id)[0]]) {
+    assert.deepEqual(sheet.sections.find(s=>s.name==='Tim produksi').rows, [['Producer','Aruna'],['Director','Damar · Rani'],['Show Runner','Nara']]);
+    assert.doesNotMatch(JSON.stringify(sheet),/KONTAK_PRIVAT|nomor-privat/);
+  }
+  assert.match(reports(saved,1)[0].sections.find(s=>s.name==='Tim produksi').rows[1][1],/^Baru$/);
+});
+
+test('Impor pertama selesai di Breakdown dan Tanya memulihkan konteks editor', async () => {
+ const {plannerModal,parseAddress,pathFor}=await import('../routes.ts');
+ const first=parseAddress(new URL('http://localhost/proyek/film/persiapan/impor-naskah'));
+ assert.equal(plannerModal(first),'');
+ assert.equal(plannerModal({...first,page:'Breakdown'}),'Impor naskah');
+ const url=pathFor({key:'film',page:'Papan',date:'2027-01-03',scene:'a',chat:true});
+ assert.match(url,/^\/proyek\/film\/tanya\?/);
+ const route=parseAddress(new URL(url,'http://localhost'));
+ assert.equal(route.chat,true);
+ assert.equal(route.page,'Papan');
+ assert.equal(route.scene,'a');
+ assert.equal(route.date,'2027-01-03');
+ assert.equal(pathFor({chat:true}),'/tanya');
+});
+
+test('Tanya lokal menyiapkan perubahan tanpa akses model dan menunggu persetujuan', async () => {
+  const { askHongFilms } = await import('../agent/agentPlan.ts');
+  const doc = initialize(raw);
+  const scene = sheets(doc)[0];
+  const before = structuredClone(doc);
+  const ask = (text, prior) => askHongFilms(
+    text, doc, scene.id, 'Papan', () => assert.fail('Tidak boleh meminta model daring'),
+    prior?.result, [], prior, undefined, undefined, { localOnly: true },
+  );
+  for (const command of [
+    'Tambah adegan 999 di Halte, EXT, pagi, 1 jam',
+    'Ubah durasi adegan ' + scene.scenes + ' jadi 47 menit',
+  ]) {
+    const preview = await ask(command);
+    assert.ok(preview.result?.changed);
+    assert.ok(!preview.approved);
+    assert.equal((await ask('lanjutkan', preview)).approved, true);
+    assert.equal((await ask('batal', preview)).result, undefined);
+    assert.deepEqual(doc, before);
+  }
+  assert.equal((await ask('Buka kalender')).destination, 'Kalender');
+  assert.equal((await ask('Di papan ada apa?')).destination, 'Papan');
+});
+
+test('Nomor film bertitik tetap utuh dan serial bisa memisahkan beberapa episode', async () => {
+  const {parseScriptText,scriptNumber,episodeName}=await import('../scriptReader.ts');
+  const single=parseScriptText('8.17A INT. RUMAH - DAY\n8.18 OMITTED\n8.19 EXT. TAMAN - DAY');
+  assert.equal(single.episode,'Episode 8');
+  assert.equal(single.omitted,1);
+  assert.equal(scriptNumber(single.rows[0],true),'17A');
+  assert.equal(scriptNumber(single.rows[0],false),'8.17A');
+  assert.equal(episodeName('ep. 8'),episodeName('8'));
+  const serial=parseScriptText('1.1 INT. RUMAH - DAY\n2.1 EXT. TAMAN - DAY');
+  assert.ok(serial.multiple);
+  assert.deepEqual(serial.rows.map(r=>[r.prefix,r.no]),[['1','1'],['2','1']]);
+  const movie=parseScriptText('17A INT. RUMAH - DAY');
+  assert.equal(movie.episode,undefined);
+  assert.equal(scriptNumber(movie.rows[0],false),'17A');
+});

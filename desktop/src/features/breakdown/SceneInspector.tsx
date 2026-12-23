@@ -8,7 +8,7 @@ import {
   Plus,
   Scissors,
 } from '@phosphor-icons/react';
-import { type Scene, duration, dayKey, label } from '../../lib/data';
+import { type Scene, duration, dayKey, label, sceneCode } from '../../lib/data';
 import { type Doc, members, prod, sheet, sheets } from '../../domain/model';
 import { laneOf } from '../../domain/lanes';
 import { removeScene } from '../../domain/manage';
@@ -28,6 +28,7 @@ export type SceneInspectorProps = {
   p: Doc;
   scene: Scene;
   onBoard?: boolean;
+  episodeFilter?: string;
   activeIds: Set<string>;
   calendar: CalendarData;
   main: BoardLane;
@@ -47,6 +48,7 @@ export function SceneInspector({
   p,
   scene,
   onBoard = false,
+  episodeFilter,
   activeIds,
   calendar,
   main,
@@ -62,10 +64,12 @@ export function SceneInspector({
   schedule,
 }: SceneInspectorProps) {
   const pr = prod(p);
+  const sh = sheet(p, scene.id);
   const sequence = onBoard
     ? [...main.strips, ...reserve.strips].flatMap((st) => (st.sheet ? [st.sheet] : []))
-    : sheets(p).map((sh) => sh.id);
-  const sh = sheet(p, scene.id);
+    : sheets(p)
+        .filter((row) => !episodeFilter || row.sequence === sh.sequence)
+        .map((sh) => sh.id);
   const data = pr.sceneInfo?.[scene.id];
   const index = sequence.indexOf(scene.id);
   const group =
@@ -136,7 +140,7 @@ export function SceneInspector({
               dayKey(scene)}
           </small>
           <h2>{label(scene)}</h2>
-          <strong>{scene.no}</strong>
+          <strong>{sceneCode(scene)}</strong>
         </div>
         <div className="hp-metrics">
           <div>

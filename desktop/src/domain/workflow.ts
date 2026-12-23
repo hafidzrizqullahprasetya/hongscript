@@ -253,16 +253,16 @@ export const workflow: Chapter[] = [
         'Saring hari lalu cari tempat dan nomor. Filter unit ada di Lainnya. Gunakan Reset pilihan & filter bila adegan tidak terlihat. Memfilter hanya mengubah daftar yang terlihat.',
       ],
       [
-        'Tampilan → Panel',
+        'Papan → Susunan panel',
         'Papan + breakdown memperlihatkan isi strip. Papan + kalender memperlihatkan tanggal. Dua papan mengikuti hari syuting di kiri. Pilih Urutan naskah untuk membaca cerita, atau pilih Cadangan dan alternatif untuk membandingkan. Papan penuh memberi ruang untuk banyak kolom.',
       ],
       [
-        'Geser pembagi panel → Tampilan → Warna',
-        'Geser pembagi sesuai kebutuhan. Pilih Warna lembut, Kontras atau Monokrom. Baca legenda ruang dan waktu. Pilih Strip satu baris untuk merapatkan daftar yang panjang.',
+        'Papan → Geser pembagi panel',
+        'Geser pembagi untuk memperlebar rincian di desktop. Di ponsel, ketuk Panel untuk menampilkan atau menyembunyikan rincian di bawah papan.',
       ],
       [
-        'Tampilan → Kolom strip → Tutup tampilan',
-        'Centang informasi yang ingin dibaca, termasuk lokasi, durasi dan jam syuting. Perubahan langsung terlihat di papan. Di ponsel buka Panel untuk melihat rincian di bawah papan.',
+        'Lainnya → Tampilan strip → Terapkan',
+        'Centang informasi yang ingin dibaca, termasuk lokasi, durasi dan jam syuting. Pilih baris ringkas untuk menyembunyikan sinopsis. Terapkan untuk menyimpan tampilan di perangkat ini.',
       ],
       [
         'Lainnya atau klik kanan strip → Aksi strip',

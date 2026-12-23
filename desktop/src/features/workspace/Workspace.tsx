@@ -261,7 +261,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
   return (
     <>
       <div className="hs-bank-filter">
-        <label>
+        <label className="hs-control">
           <MagnifyingGlass />
           <input
             data-example="Nara atau sepeda"

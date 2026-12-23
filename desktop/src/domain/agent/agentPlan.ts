@@ -226,6 +226,7 @@ export async function askHongFilms(
   }
 
   async function explain(): Promise<Outcome> {
+    if (options?.localOnly) return agentRun(answer, source, sid, screen, undefined, previous);
     const last = history.at(-1);
     const summary =
       !!last &&
@@ -283,6 +284,8 @@ export async function askHongFilms(
     !cancelTask.test(answer) &&
     !/^(?:oke?|ya|tes|test)[.! ]*$/i.test(answer)
   ) {
+    if (options?.localOnly)
+      return { reply: { text: 'Halo! Kamu bisa membuka menu atau memeriksa jadwal di perangkat ini.' }, result: previous, question: prior?.question };
     const response = await think({ mode: 'ask', text: answer, ...(history.length ? { history } : {}) });
     if (!response.answer?.trim()) throw Error('AI belum memberikan jawaban. Coba lagi.');
     return {
@@ -413,7 +416,7 @@ export async function askHongFilms(
   }
 
   const context = history;
-  if (source && /^(?:kerjakan|jalankan|bereskan|uruskan|urus)\s+/i.test(raw) && !queryOnly.test(raw))
+  if (!options?.localOnly && source && /^(?:kerjakan|jalankan|bereskan|uruskan|urus)\s+/i.test(raw) && !queryOnly.test(raw))
     return runSteps(raw, source, effectiveSid, screen, think, context, previous, progress, undefined, signal);
 
   const parts = clauses(raw);
@@ -425,6 +428,8 @@ export async function askHongFilms(
       return { question, reply: { text: question.prompt }, result: previous };
     }
   }
+  // Keep explicit scene and schedule commands usable without the hosted planner.
+  if (options?.localOnly) return agentRun(raw, source, effectiveSid, screen, undefined, previous);
   const loop = workflowLoop(parts, context, think, progress, pending, signal);
   if (loop) {
     if (!source && !create.test(parts[0]))

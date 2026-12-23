@@ -1,14 +1,6 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowRight, Sparkle, X } from '@phosphor-icons/react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Notification } from '../../components/layout/Notification';
+import { Sparkle, X } from '@phosphor-icons/react';
 import { post } from '../account/Account';
 import { AgentTrail, activityTrail, type Activity } from './AgentTrail';
 import {
@@ -35,9 +27,19 @@ import {
   writeSessionMemory,
   type SessionMemory,
 } from '../../domain/agent/agentMemory';
-import { attachments, highlightDestination, observed, progressMessage, saveFile } from '../../domain/agent/agentObserve';
+import {
+  attachments,
+  highlightDestination,
+  observed,
+  progressMessage,
+  saveFile,
+} from '../../domain/agent/agentObserve';
 import { askHongFilms, type Result, type Think } from '../../domain/agent/agentPlan';
-import { buildAgentExamples, createThinkClient, readLocalTurns } from '../../domain/agent/agentSession';
+import {
+  buildAgentExamples,
+  createThinkClient,
+  readLocalTurns,
+} from '../../domain/agent/agentSession';
 import { approvePreview } from '../../domain/agent/agentTask';
 import { destinations } from '../../domain/agent/agentTools';
 import { receipt, type Turn } from '../../domain/conversation';
@@ -46,10 +48,14 @@ import { sheet, type Doc } from '../../domain/model';
 import { reportNames } from '../../domain/planReports';
 import type { SceneSpec } from '../../domain/projects';
 import { calendarDate } from '../../domain/schedule';
-import { useAddress, useRouteState } from '../../lib/useAddress';
+
 import type { Screen } from '../../domain/workflow';
 
 export const AgentAccess = createContext<{
+  visible: boolean;
+  setVisible: (value: boolean) => void;
+  profile?: string | null;
+  localOwner?: string | null;
   user?: string | null;
   checking: boolean;
   login?: () => Promise<void>;
@@ -59,6 +65,8 @@ export const AgentAccess = createContext<{
   appendScene: (spec: SceneSpec) => void;
   apply: (draft: Result) => void;
 }>({
+  visible: false,
+  setVisible: () => {},
   checking: false,
   retry: async () => {},
   hosted: false,
@@ -86,13 +94,18 @@ type AgentProps = {
 };
 
 export function HongAgent(props: AgentProps) {
-  const { user } = useContext(AgentAccess);
-  const scope = props.p ? 'project-' + props.p.id : 'home';
+  const { user, localOwner } = useContext(AgentAccess);
+  const scope =
+    (!user && localOwner ? localOwner + '/' : '') + (props.p ? 'project-' + props.p.id : 'home');
   const ownerKey = JSON.stringify([user ?? 'local', scope]);
   return <ProjectChat key={ownerKey} ownerKey={ownerKey} scope={scope} {...props} />;
 }
 
-function ProjectChat({ ownerKey, scope, ...props }: AgentProps & { ownerKey: string; scope: string }) {
+function ProjectChat({
+  ownerKey,
+  scope,
+  ...props
+}: AgentProps & { ownerKey: string; scope: string }) {
   const key = 'hongscript:current-chat:' + ownerKey;
   const [session, select] = useState(() => {
     try {
@@ -109,7 +122,9 @@ function ProjectChat({ ownerKey, scope, ...props }: AgentProps & { ownerKey: str
     }
     select(id);
   }
-  return <AgentSession key={session} session={session} scope={scope} switchTo={switchTo} {...props} />;
+  return (
+    <AgentSession key={session} session={session} scope={scope} switchTo={switchTo} {...props} />
+  );
 }
 
 function AgentSession({
@@ -124,25 +139,25 @@ function AgentSession({
   session,
   switchTo,
 }: AgentProps & { scope: string; session: string; switchTo: (id: string) => void }) {
-  const { hosted, loggedIn, apply, appendScene, login, checking, retry, user } = useContext(AgentAccess);
+  const { hosted, loggedIn, apply, appendScene, login, checking, retry, user } =
+    useContext(AgentAccess);
   const live = useRef({ p, busy, run, apply, reveal, screen, activeReport });
   live.current = { p, busy, run, apply, reveal, screen, activeReport };
   const [activity, track] = useState<Activity>();
-  const [visible, setVisible] = useRouteState((r) => !!r.chat);
-  useAddress({ chat: visible });
-  const [retained, keepMounted] = useState(visible);
-  const mounted = visible || retained;
+  const { visible, setVisible, profile } = useContext(AgentAccess);
   const isOpen = useRef(visible);
   isOpen.current = visible;
-  const panel = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+
   const latest = useRef<HTMLDivElement>(null);
   const [query, type] = useState('');
   const localKey = sessionKey(scope, session);
   const [writes, setWrites] = useState(0);
   const memoryKey = 'hongscript:action:' + JSON.stringify([user ?? 'local', scope, session]);
-  const [sessionMem, setSessionMem] = useState<SessionMemory>(() => readSessionMemory(memoryKey, p));
-  const [history, remember] = useState<Turn[]>(() => (!qwen || user ? [] : readLocalTurns(localKey)));
+  const [sessionMem, setSessionMem] = useState<SessionMemory>(() =>
+    readSessionMemory(memoryKey, p),
+  );
+  const [history, remember] = useState<Turn[]>(() => (user ? [] : readLocalTurns(localKey)));
   const [notice, notify] = useState('');
   const [historyError, historyWarning] = useState('');
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -201,12 +216,14 @@ function AgentSession({
   };
 
   useEffect(() => {
-    if (!qwen || user) return;
+    if (user) return;
     try {
       const all = turn ? [...history.slice(-19), turn] : history;
       sessionStorage.setItem(
         localKey,
-        JSON.stringify(all.filter((t) => !t.answer.startsWith('Saya tidak menjalankan permintaan ini'))),
+        JSON.stringify(
+          all.filter((t) => !t.answer.startsWith('Saya tidak menjalankan permintaan ini')),
+        ),
       );
     } catch {
       historyWarning('Riwayat belum tersimpan di tab ini.');
@@ -220,36 +237,13 @@ function AgentSession({
 
   useEffect(() => () => controller.current?.abort(), []);
 
-  useLayoutEffect(() => {
-    const node = panel.current;
-    if (!mounted || !node) return;
-    const narrow = window.matchMedia('(max-width: 1099px)');
-    function position() {
-      if (!node) return;
-      node.close();
-      if (narrow.matches) node.showModal();
-      else node.show();
-    }
-    position();
-    narrow.addEventListener('change', position);
-    return () => {
-      narrow.removeEventListener('change', position);
-      node.close();
-    };
-  }, [mounted]);
-
-  useLayoutEffect(() => {
-    const node = panel.current;
-    if (!node) return;
-    if (visible) {
+  useEffect(() => {
+    if (visible && matchMedia('(pointer:fine)').matches)
       field.current?.focus({ preventScroll: true });
-      node.getBoundingClientRect();
-      keepMounted(true);
-      return;
+    if (!visible) {
+      setTyping(false);
+      setFresh(false);
     }
-    const done = () => keepMounted(false);
-    const fallback = window.setTimeout(done, 340);
-    return () => clearTimeout(fallback);
   }, [visible]);
 
   useEffect(() => {
@@ -295,7 +289,10 @@ function AgentSession({
     stop();
     type('');
     if (turn)
-      remember((items) => [...items.slice(-19), statusText ? { ...turn, recall: statusText } : turn]);
+      remember((items) => [
+        ...items.slice(-19),
+        statusText ? { ...turn, recall: statusText } : turn,
+      ]);
     set(undefined);
     fail('');
   }
@@ -304,10 +301,9 @@ function AgentSession({
     setFresh(false);
     isOpen.current = false;
     setVisible(false);
-    trigger.current?.focus();
   }
   function go(intent: Intent) {
-    if (matchMedia('(max-width: 1099px)').matches) close();
+    close();
     live.current.run(intent);
     highlightDestination(intent);
   }
@@ -317,12 +313,16 @@ function AgentSession({
     if (draft.changed) live.current.apply(draft);
     rememberResult(memoryKey, draft, sessionMem);
     setSessionMem(readSessionMemory(memoryKey, draft.next));
-    if (draft.focus && draft.destination === 'Elemen') live.current.reveal?.(draft.focus);
-    else if (draft.destination && draft.original)
+    if (draft.focus && draft.destination === 'Elemen') {
+      close();
+      live.current.reveal?.(draft.focus);
+    } else if (draft.destination && draft.original)
       go({ kind: 'page', page: draft.destination, date: draft.date });
   }
   function closeHelp() {
-    const button = panel.current?.querySelector<HTMLButtonElement>('.hc-sheet [aria-label="Tutup bantuan"]');
+    const button = panel.current?.querySelector<HTMLButtonElement>(
+      '.hc-sheet [aria-label="Tutup bantuan"]',
+    );
     if (!button) return false;
     button.click();
     return true;
@@ -333,7 +333,7 @@ function AgentSession({
 
   async function send(value: string) {
     const question = value.trim();
-    if (!enabled || !question || controller.current) return;
+    if (!question || controller.current) return;
     if (typing && result?.changed && approvePreview.test(question)) {
       finishTyping();
       fail('Periksa pratinjau yang tampil lalu kirim persetujuan sekali lagi.');
@@ -364,17 +364,23 @@ function AgentSession({
     trail.add('Memeriksa permintaan');
 
     let responseData: Awaited<ReturnType<Think>> | undefined;
-    const think = createThinkClient({
-      local,
-      signal,
-      retry,
-      onTrail: (step) => trail.add(step),
-      hasOnlyInitialTrail: () => trail.steps.length === 1,
-      onStatus: status,
-      onResponse: (data) => {
-        responseData = data;
-      },
-    });
+    const think: Think = !enabled
+      ? async () => {
+          throw Error(
+            'Perintah ini memerlukan layanan AI. Di perangkat ini kamu bisa memeriksa jadwal atau membuka menu proyek.',
+          );
+        }
+      : createThinkClient({
+          local,
+          signal,
+          retry,
+          onTrail: (step) => trail.add(step),
+          hasOnlyInitialTrail: () => trail.steps.length === 1,
+          onStatus: status,
+          onResponse: (data) => {
+            responseData = data;
+          },
+        });
 
     try {
       let outcome = await askHongFilms(
@@ -391,18 +397,22 @@ function AgentSession({
           trail.add(step);
         },
         sessionMem.element,
-        { activeReport, sessionMemory: sessionMem, signal },
+        { activeReport, sessionMemory: sessionMem, signal, localOnly: !enabled },
       );
       if (signal.aborted) return;
       const unchanged = !!result && outcome.result === result;
-      if (outcome.approved && !unchanged) throw Error('Pratinjau sudah berubah. Periksa kembali draf.');
+      if (outcome.approved && !unchanged)
+        throw Error('Pratinjau sudah berubah. Periksa kembali draf.');
 
       // Single verified navigation path: never navigate speculatively before validation,
       // and verify the actual DOM destination before reporting completion.
       const target = outcome.reply.action;
       const route =
         outcome.route ??
-        (target && (target.kind === 'page' || target.kind === 'tool') && !outcome.result && navigationTerm(question) !== undefined
+        (target &&
+        (target.kind === 'page' || target.kind === 'tool') &&
+        !outcome.result &&
+        navigationTerm(question) !== undefined
           ? [target]
           : []);
       if (route.length > 6) throw Error('Batasi navigasi sampai enam langkah.');
@@ -431,11 +441,14 @@ function AgentSession({
       else if (outcome.result?.changed && !unchanged) {
         const preview = outcome.result;
         if (preview.date && p && !live.current.busy) {
-          live.current.run({ kind: 'page', page: 'Kalender', date: preview.date });
           trail.add('Memeriksa ' + calendarDate(preview.date));
-        } else if (preview.destination && preview.destination !== live.current.screen && p && !live.current.busy) {
-          live.current.run({ kind: 'page', page: preview.destination });
-          trail.add('Membuka ' + preview.destination);
+        } else if (
+          preview.destination &&
+          preview.destination !== live.current.screen &&
+          p &&
+          !live.current.busy
+        ) {
+          trail.add('Meninjau ' + preview.destination);
         }
         if (preview.direct && preview.sceneIds.length) {
           for (const id of preview.sceneIds)
@@ -464,20 +477,24 @@ function AgentSession({
       if (outcome.reveal && live.current.p === p) {
         live.current.reveal?.(outcome.reveal);
         recall = 'Elemen terakhir ditampilkan.';
-        if (matchMedia('(max-width: 1099px)').matches) close();
-      } else if (draft && ((draft.direct && !unchanged) || outcome.approved)) {
+        close();
+      } else if (draft && ((draft.direct && !draft.changed && !unchanged) || outcome.approved)) {
         commit(draft);
         committedDoc = draft.next;
         recall =
           'Selesai diproses. ' + (draft.focus ? 'Katalog elemen diperbarui.' : 'Draf diperbarui.');
-        trail.steps.push(draft.changed ? 'Menerapkan perubahan ke draf' : 'Menemukan data yang sudah ada');
+        trail.steps.push(
+          draft.changed ? 'Menerapkan perubahan ke draf' : 'Menemukan data yang sudah ada',
+        );
         const text =
           (draft.changed ? '**Selesai · Draf diperbarui**' : '**Sudah ada di katalog**') +
           '\n' +
           draft.steps.map((step) => '- ' + step).join('\n') +
-          (draft.direct && draft.sceneIds.length ? '\n\nAdegan masuk ke **Belum terjadwal**.' : '') +
+          (draft.direct && draft.sceneIds.length
+            ? '\n\nAdegan masuk ke **Belum terjadwal**.'
+            : '') +
           (draft.changed ? '\n\nGunakan **Urungkan** untuk membatalkan.' : '');
-        if (matchMedia('(max-width: 1099px)').matches && draft.focus) {
+        if (draft.focus) {
           close();
           notify('Selesai · ' + (draft.activities?.[0] ?? draft.steps[0]));
         }
@@ -495,7 +512,9 @@ function AgentSession({
         if (outcome.destination && destinations.includes(outcome.destination))
           nextMem.destination = outcome.destination;
         if (outcome.result?.reports.length) {
-          const idx = reportNames.findIndex(([title]) => title === outcome.result!.reports[0].report.title);
+          const idx = reportNames.findIndex(
+            ([title]) => title === outcome.result!.reports[0].report.title,
+          );
           if (idx >= 0) nextMem.reportIndex = idx;
         }
         if (outcome.result?.date) nextMem.date = outcome.result.date;
@@ -505,7 +524,7 @@ function AgentSession({
       }
 
       if (downloaded) saveFile(files[0]);
-      if (!isOpen.current)
+      if (!isOpen.current && !route.length)
         notify(
           outcome.question
             ? outcome.question.prompt
@@ -522,7 +541,16 @@ function AgentSession({
       setTyping(!!isOpen.current);
       setFresh(!!isOpen.current);
       setAnswerKey((n) => n + 1);
-      set({ source: p, question, trail: trail.steps, outcome, files, downloaded, unchanged, recall });
+      set({
+        source: p,
+        question,
+        trail: trail.steps,
+        outcome,
+        files,
+        downloaded,
+        unchanged,
+        recall,
+      });
       if (user && !outcome.reply.text.startsWith('Saya tidak menjalankan permintaan ini')) {
         setWrites((count) => count + 1);
         void post('chat', {
@@ -538,7 +566,7 @@ function AgentSession({
           .finally(() => setWrites((count) => count - 1));
       }
     } catch (e) {
-      if (!signal.aborted && !isOpen.current) notify('Tugas terhenti. Periksa pesan di panel.');
+      if (!signal.aborted && !isOpen.current) notify('Tugas terhenti. Periksa Tanya HongFilms.');
       if (!signal.aborted)
         fail(
           e instanceof Error && !(e instanceof TypeError) && !(e instanceof DOMException)
@@ -560,268 +588,237 @@ function AgentSession({
 
   return (
     <>
-      <button
-        aria-description="Buka panel Tanya HongFilms untuk mengelola jadwal, adegan, dan laporan."
-        type="button"
-        className="hs-agent"
-        ref={trigger}
-        aria-expanded={visible}
-        aria-controls={visible ? 'tanya-hongfilms' : undefined}
-        aria-label="Tanya HongFilms"
-        onClick={() => (visible ? close() : setVisible(true))}
-        disabled={busy}
-      >
-        <Sparkle weight="fill" aria-hidden="true" />
-        <span>Tanya HongFilms</span>
-      </button>
-      {!visible &&
-        (notice || progress) &&
-        createPortal(
-          <div className="hai-notice" role="status">
-            <button
-              type="button"
-              onClick={() => {
-                notify('');
-                setVisible(true);
-              }}
-              aria-description="Buka kembali percakapan untuk memeriksa tugas ini."
-            >
-              {progress ? <Sparkle weight="fill" aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
-              <span>
-                <strong>Tanya HongFilms</strong>
-                {notice || activity?.step || progressMessage(progress)}
-              </span>
-            </button>
-          </div>,
-          document.body,
-        )}
-      {mounted &&
-        createPortal(
-          <dialog
-            ref={panel}
-            id="tanya-hongfilms"
-            className="hai-panel"
-            data-shown={visible && retained ? 'true' : undefined}
-            inert={!visible}
-            onTransitionEnd={(event) => {
-              if (!visible && event.target === event.currentTarget && event.propertyName === 'opacity')
-                keepMounted(false);
-            }}
-            aria-labelledby="hai-title"
-            onCancel={(e) => {
+      {!visible && (notice || progress) && (
+        <Notification
+          title="Tanya HongFilms"
+          kind={progress ? 'loading' : 'assistant'}
+          detail={notice || activity?.step || progressMessage(progress)}
+          action={{
+            label: 'Buka percakapan',
+            run: () => {
+              notify('');
+              setVisible(true);
+            },
+          }}
+          close={() => notify('')}
+        />
+      )}
+      {visible && (
+        <main
+          ref={panel}
+          id="tanya-hongfilms"
+          className="hai-panel"
+          aria-labelledby="hai-title"
+          onKeyDown={(e) => {
+            if ((e.target as HTMLElement).closest('.hc-sheet')) return;
+            e.stopPropagation();
+            if (e.key === 'Escape') {
               e.preventDefault();
               if (!closeHelp()) close();
-            }}
-            onKeyDown={(e) => {
-              if ((e.target as HTMLElement).closest('.hc-sheet')) return;
-              e.stopPropagation();
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                if (!closeHelp()) close();
-              }
-            }}
-          >
-            <div className="hai-heading">
-              <div className="hai-brand-badge" aria-hidden="true">
-                <Sparkle weight="fill" />
-              </div>
-              <div>
-                <h2 id="hai-title">Tanya HongFilms</h2>
-                <p>
-                  {p
-                    ? [p.name, screen, active && 'Adegan ' + active].filter(Boolean).join(' · ')
-                    : 'Beranda HongScript'}
-                </p>
-              </div>
-              <ControlHelp context="Tanya HongFilms" compact />
-              <button
-                type="button"
-                aria-label="Tutup panel"
-                aria-description="Sembunyikan percakapan dan kembali ke proyek."
-                onClick={close}
-              >
-                <X aria-hidden="true" />
-              </button>
+            }
+          }}
+        >
+          <div className="hai-heading">
+            <div className="hai-brand-badge" aria-hidden="true">
+              <Sparkle weight="fill" />
             </div>
-            {enabled && (
-              <ChatSessions
-                user={user}
-                scope={scope}
-                session={session}
-                memoryKey={memoryKey}
-                switchTo={switchTo}
-                locked={!!progress || writes > 0}
-                current={history[0]?.question ?? message?.question ?? ''}
-              />
-            )}
-            <div className="hs-chat">
-              <div className="hai-scroll">
-                {enabled && past.map((item, index) => <AgentPastTurn key={index} item={item} />)}
-                <div className="hai-latest" ref={latest}>
-                  {!enabled ? (
-                    <AgentAuthGate
-                      checking={checking}
-                      loggedIn={loggedIn}
-                      signingIn={signingIn}
-                      busy={busy}
-                      login={login}
-                      retry={retry}
-                      onSignIn={async () => {
-                        if (!login) return;
-                        setSigningIn(true);
-                        fail('');
-                        try {
-                          await login();
-                        } catch (e) {
-                          fail(e instanceof Error ? e.message : 'Gagal masuk. Coba lagi.');
-                        } finally {
-                          setSigningIn(false);
-                        }
-                      }}
-                    />
-                  ) : progress ? (
-                    <AgentPendingTurn
-                      query={query}
-                      activity={activity}
-                      statusText={progressMessage(progress)}
-                      onStop={stop}
-                    />
-                  ) : message ? (
-                    <div className="hs-chat-thread" aria-live="polite">
-                      {message.question.length > 125 ? (
-                        <details className="hai-question">
-                          <summary aria-description="Baca kembali perintah yang dikirim.">Lihat perintah</summary>
-                          <p>{message.question}</p>
-                        </details>
-                      ) : (
+            <div>
+              <h2 id="hai-title">Tanya HongFilms</h2>
+              <p>
+                {p
+                  ? [p.name, screen, active && 'Adegan ' + active].filter(Boolean).join(' · ')
+                  : 'Beranda HongScript'}
+              </p>
+            </div>
+            <ControlHelp context="Tanya HongFilms" compact />
+            <button
+              type="button"
+              aria-label="Kembali dari Tanya HongFilms"
+              aria-description="Kembali ke layar sebelumnya. Percakapan tetap tersimpan."
+              onClick={close}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </div>
+          <ChatSessions
+            user={user}
+            scope={scope}
+            session={session}
+            memoryKey={memoryKey}
+            switchTo={switchTo}
+            locked={!!progress || writes > 0}
+            current={history[0]?.question ?? message?.question ?? ''}
+          />
+          <div className="hs-chat">
+            <div className="hai-scroll">
+              {past.map((item, index) => (
+                <AgentPastTurn key={index} item={item} />
+              ))}
+              <div className="hai-latest" ref={latest}>
+                {progress ? (
+                  <AgentPendingTurn
+                    query={query}
+                    activity={activity}
+                    statusText={progressMessage(progress)}
+                    onStop={stop}
+                  />
+                ) : message ? (
+                  <div className="hs-chat-thread" aria-live="polite">
+                    {message.question.length > 125 ? (
+                      <details className="hai-question">
+                        <summary aria-description="Baca kembali perintah yang dikirim.">
+                          Lihat perintah
+                        </summary>
                         <p>{message.question}</p>
-                      )}
-                      {message.trail.length > 2 && <AgentTrail steps={message.trail} compact />}
-                      <div className="hai-reply">
-                        <ChatAnswer
-                          key={answerKey + ':' + message.outcome.reply.text}
-                          text={message.outcome.reply.text}
-                          animate={typing}
-                          onDone={finishTyping}
-                        />
-                        {!typing && waiting && (
-                          <AgentChoiceBar
-                            waiting={waiting}
-                            busy={busy}
-                            onChoose={(option) => void send(option)}
-                            onFocusInput={() => field.current?.focus()}
-                          />
-                        )}
-                        {!typing && action && (
-                          <AgentActionButton
-                            action={action}
-                            label={message.outcome.reply.label}
-                            disabled={busy || message.source !== p}
-                            onRun={go}
-                          />
-                        )}
-                      </div>
-                      {!typing && message.outcome.newScene && p && (
-                        <AgentSceneForm
-                          p={p}
-                          source={message.source}
+                      </details>
+                    ) : (
+                      <p>{message.question}</p>
+                    )}
+                    {message.trail.length > 2 && <AgentTrail steps={message.trail} compact />}
+                    <div className="hai-reply">
+                      <ChatAnswer
+                        key={answerKey + ':' + message.outcome.reply.text}
+                        text={message.outcome.reply.text}
+                        animate={typing}
+                        onDone={finishTyping}
+                      />
+                      {!typing && waiting && (
+                        <AgentChoiceBar
+                          waiting={waiting}
                           busy={busy}
-                          newScene={message.outcome.newScene}
-                          onDraftChange={(fields) => {
-                            pendingFields.current = fields;
-                          }}
-                          onAppend={(spec) => {
-                            appendScene(spec);
-                            setFresh(false);
-                            set({
-                              ...message,
-                              recall: 'Adegan baru ditambahkan ke bagian belum terjadwal.',
-                              outcome: {
-                                reply: {
-                                  text:
-                                    'Adegan **' +
-                                    spec.no +
-                                    '** ditambahkan di **' +
-                                    spec.set +
-                                    '**. Masuk ke bagian belum terjadwal. Gunakan Urungkan untuk membatalkan.',
-                                },
-                              },
-                            });
-                            fail('');
-                          }}
-                          onError={fail}
+                          onChoose={(option) => void send(option)}
+                          onFocusInput={() => field.current?.focus()}
                         />
                       )}
-                      {!typing && result && (
-                        <AgentResultCard
-                          p={p}
-                          busy={busy}
-                          result={result}
-                          files={message.files}
-                          downloaded={message.downloaded}
-                          fresh={fresh}
-                          unchanged={message.unchanged}
-                          onSaveFile={saveFile}
-                          onApply={() => {
-                            commit(result);
-                            setFresh(false);
-                            set({
-                              ...message,
-                              recall: 'Usulan terakhir sudah diterapkan ke draf.',
-                              outcome: {
-                                reply: {
-                                  text:
-                                    '**Diterapkan ke draf**\n' +
-                                    result.steps.map((x) => '- ' + x).join('\n'),
-                                },
-                                result: message.files.length
-                                  ? { ...result, changed: false, steps: [] }
-                                  : undefined,
-                              },
-                            });
-                            if (matchMedia('(max-width: 1099px)').matches) close();
-                          }}
-                          onDiscard={() => reset('Usulan terakhir dibuang.')}
+                      {!typing && action && (
+                        <AgentActionButton
+                          action={action}
+                          label={message.outcome.reply.label}
+                          disabled={busy || message.source !== p}
+                          onRun={go}
                         />
                       )}
                     </div>
-                  ) : history.length ? null : loadingHistory ? (
-                    <AgentHistorySkeleton />
-                  ) : (
-                    <AgentEmptyState
-                      hasProject={!!p}
-                      examples={examples}
-                      onPick={(value) => {
-                        type(value);
-                        field.current?.focus();
-                      }}
-                    />
-                  )}
-                  {failure && (
-                    <p role="alert" className="hai-error">
-                      {failure}
-                    </p>
-                  )}
-                </div>
+                    {!typing && message.outcome.newScene && p && (
+                      <AgentSceneForm
+                        p={p}
+                        source={message.source}
+                        busy={busy}
+                        newScene={message.outcome.newScene}
+                        onDraftChange={(fields) => {
+                          pendingFields.current = fields;
+                        }}
+                        onAppend={(spec) => {
+                          appendScene(spec);
+                          setFresh(false);
+                          set({
+                            ...message,
+                            recall: 'Adegan baru ditambahkan ke bagian belum terjadwal.',
+                            outcome: {
+                              reply: {
+                                text:
+                                  'Adegan **' +
+                                  spec.no +
+                                  '** ditambahkan di **' +
+                                  spec.set +
+                                  '**. Masuk ke bagian belum terjadwal. Gunakan Urungkan untuk membatalkan.',
+                              },
+                            },
+                          });
+                          fail('');
+                        }}
+                        onError={fail}
+                      />
+                    )}
+                    {!typing && result && (
+                      <AgentResultCard
+                        p={p}
+                        busy={busy}
+                        result={result}
+                        files={message.files}
+                        downloaded={message.downloaded}
+                        fresh={fresh}
+                        unchanged={message.unchanged}
+                        onSaveFile={saveFile}
+                        onApply={() => {
+                          commit(result);
+                          setFresh(false);
+                          set({
+                            ...message,
+                            recall: 'Usulan terakhir sudah diterapkan ke draf.',
+                            outcome: {
+                              reply: {
+                                text:
+                                  '**Diterapkan ke draf**\n' +
+                                  result.steps.map((x) => '- ' + x).join('\n'),
+                              },
+                              result: message.files.length
+                                ? { ...result, changed: false, steps: [] }
+                                : undefined,
+                            },
+                          });
+                          close();
+                        }}
+                        onDiscard={() => reset('Usulan terakhir dibuang.')}
+                      />
+                    )}
+                  </div>
+                ) : history.length ? null : loadingHistory ? (
+                  <AgentHistorySkeleton />
+                ) : (
+                  <AgentEmptyState
+                    profile={profile}
+                    hasProject={!!p}
+                    examples={examples}
+                    onPick={(value) => {
+                      type(value);
+                      field.current?.focus();
+                    }}
+                  />
+                )}
+                {failure && (
+                  <p role="alert" className="hai-error">
+                    {failure}
+                  </p>
+                )}
               </div>
-              {enabled && (
-                <AgentComposer
-                  fieldRef={field}
-                  query={query}
-                  progress={progress}
-                  typing={typing}
-                  placeholder={placeholder}
-                  local={local}
-                  historyError={historyError}
-                  onChange={type}
-                  onSubmit={() => void send(query)}
-                  onFinishTyping={finishTyping}
-                />
-              )}
             </div>
-          </dialog>,
-          document.body,
-        )}
+            {!enabled && (
+              <AgentAuthGate
+                checking={checking}
+                loggedIn={loggedIn}
+                signingIn={signingIn}
+                busy={busy}
+                login={login}
+                retry={retry}
+                onSignIn={async () => {
+                  if (!login) return;
+                  setSigningIn(true);
+                  try {
+                    await login();
+                  } catch {
+                    fail('Gagal masuk. Coba lagi.');
+                  } finally {
+                    setSigningIn(false);
+                  }
+                }}
+              />
+            )}
+            <AgentComposer
+              fieldRef={field}
+              query={query}
+              progress={progress}
+              typing={typing}
+              placeholder={placeholder}
+              local={local || !enabled}
+              historyError={historyError}
+              onChange={type}
+              onSubmit={() => void send(query)}
+              onFinishTyping={finishTyping}
+            />
+          </div>
+        </main>
+      )}
     </>
   );
 }

@@ -51,6 +51,8 @@ Seluruh layar HongScript — Breakdown, Stripboard, Kalender, Elemen, Continuity
 
 ## Identitas Visual & Tipografi
 
+Di Linux, Tauri menggunakan PNG pertama dalam `bundle.icon` sebagai ikon jendela. Pertahankan `icons/128x128@2x.png` (256 × 256 px) di urutan pertama. HongScript memakai `gtk` 0.19 yang juga digunakan Tauri untuk menyediakan ikon 16, 24, 32, 48, 64, 96, 128 dan 256 px ke panel serta pemilih jendela. Setiap ukuran kecil dihitung langsung dari ikon 256 px saat aplikasi dibuka.
+
 Pertahankan aset [app-icon.png](../assets/app-icon.png) dan palet inti HongScript sebagai CSS variables di Tailwind v4 (`@theme`):
 
 | Fungsi | Nilai |

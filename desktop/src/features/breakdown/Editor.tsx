@@ -106,7 +106,7 @@ export function Split({ p, id, change }: EditorProps) {
           </label>
           <div className="actions">
             {cast.map((k) => (
-              <label className="inline" key={k}>
+              <label className="hs-check" key={k}>
                 <input
                   data-example="Kosongkan jika pemain baru muncul di bagian berikutnya."
                   aria-description="Centang pemain yang muncul pada bagian ini."
@@ -166,9 +166,8 @@ export function Details({ p, id, change }: EditorProps) {
   return (
     <>
       <p className="desc">
-        Adegan {sh.scenes} · {name(p, sh.set)}. Jumlah dan hitung harian tersinkron dengan
-        daftar Jumlah & hitung harian. Gunakan daftar itu untuk mengubah beberapa elemen sekaligus;
-        rincian pemakai, divisi, durasi persiapan dan kondisi diatur di sini.
+        Adegan {sh.scenes} · {name(p, sh.set)}. Atur pemakai, divisi, waktu persiapan dan kondisi
+        di sini. Untuk mengubah jumlah beberapa elemen sekaligus, buka Jumlah &amp; hitung harian.
       </p>
       <form
         ref={form}
@@ -252,8 +251,8 @@ function UsageFields({
     draft?.has(key) ? String(draft.get(key)) : fallback;
   const [department, setDepartment] = useState(String(value('department', use.department)));
   return (
-    <section onChange={changed}>
-      <label className="inline">
+    <section className="grid min-w-0 gap-3" onChange={changed}>
+      <label className="hs-check">
         <input
           data-example="Centang bila barang dibawa ke set."
           aria-description="Centang agar kebutuhan terhubung ke adegan ini. Lepas centang lalu simpan untuk mengeluarkannya."
@@ -263,7 +262,7 @@ function UsageFields({
         />
         Gunakan rincian ini di {scene}
       </label>
-      <label className="inline">
+      <label className="hs-check">
         <input
           data-example="Dua adegan memakai mobil yang sama, hitung sekali."
           aria-description="Matikan bila orang atau barang yang sama sudah dihitung di adegan lain hari ini."

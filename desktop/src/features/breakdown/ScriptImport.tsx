@@ -1,51 +1,163 @@
+import { LoadingRows } from '../../components/layout/Loading';
 import { useState } from 'react';
 import { FileArrowUp, ArrowRight } from '@phosphor-icons/react';
-import { type Doc, sheets, name } from '../../domain/model';
+import { type Doc, sheets, name, prod } from '../../domain/model';
 import { addScene } from '../../domain/projects';
 import { move } from '../../domain/schedule';
-import { parseFinalDraft, parseScriptText, type ScriptDraft } from '../../domain/scriptReader';
+import {
+  parseFinalDraft,
+  parseScriptText,
+  scriptNumber,
+  episodeName,
+  type ParsedScript,
+  type ScriptDraft,
+} from '../../domain/scriptReader';
 export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => void) => void }) {
+  const [fileName, setFileName] = useState('');
+  const [loading, setLoading] = useState(false);
   const [source, setSource] = useState(''),
     [rows, setRows] = useState<ScriptDraft[]>([]),
     [error, say] = useState('');
   const [omitted, omit] = useState(0);
+  const [format, choose] = useState(
+    prod(p).scriptFormat ?? (sheets(p).some((s) => s.sequence) ? 'series' : undefined),
+  );
+  const [detected, detect] = useState(false);
+  const [multiple, multi] = useState(false);
+  const series = format ? format === 'series' : detected;
   const [episode, ep] = useState(''),
     [parking, park] = useState(false);
+  function review(parsed: ParsedScript) {
+    setRows(parsed.rows);
+    omit(parsed.omitted);
+    multi(!!parsed.multiple);
+    detect(!!parsed.episode || !!parsed.multiple);
+    ep(parsed.episode ?? (rows.length ? '' : episode));
+  }
   function read(text: string, fdx = false) {
     say('');
     try {
-      const parsed = fdx ? parseFinalDraft(text) : parseScriptText(text);
-      setRows(parsed.rows);
-      omit(parsed.omitted);
-      ep(parsed.episode || '');
+      review(fdx ? parseFinalDraft(text) : parseScriptText(text));
     } catch (err) {
       say((err as Error).message);
       setRows([]);
       omit(0);
     }
   }
-  const keys = new Set(
-    sheets(p)
-      .filter((s) => name(p, s.sequence).trim().toLowerCase() === episode.trim().toLowerCase())
-      .map((s) => s.scenes.toLowerCase()),
-  );
+  async function readFile(file: File) {
+    if (loading) return;
+    setLoading(true);
+    setFileName(file.name);
+    setRows([]);
+    omit(0);
+    say('');
+    try {
+      if (file.size > 8000000) throw Error('Gunakan naskah di bawah 8 MB.');
+      if (!/\.(pdf|fdx|txt|fountain)$/i.test(file.name))
+        throw Error('Gunakan PDF, FDX, Fountain atau TXT.');
+      if (/\.pdf$/i.test(file.name)) {
+        const { parsePdfScript } = await import('../../domain/scriptPdfReader');
+        const parsed = await parsePdfScript(new Uint8Array(await file.arrayBuffer()));
+        review(parsed);
+      } else read(await file.text(), /\.fdx$/i.test(file.name));
+    } catch (err) {
+      say(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+  const missingEpisode = series && !multiple && !episodeName(episode);
+  const sequence = (r: ScriptDraft) =>
+    series ? episodeName(multiple ? (r.prefix ?? '') : episode) : '';
+  const keyFor = (ep: string, no: string) =>
+    JSON.stringify([episodeName(ep).toLowerCase(), no.trim().toLowerCase()]);
+  const keys = new Set(sheets(p).map((s) => keyFor(name(p, s.sequence), s.scenes)));
   const bad = new Map<number, string>();
   rows.forEach((r, i) => {
     if (!r.selected) return;
-    const key = r.no.trim().toLowerCase();
-    if (!key) bad.set(i, 'Isi Scene sesuai naskah.');
+    if (series && multiple && !r.prefix) {
+      bad.set(i, 'Periksa nomor episode pada sumber naskah.');
+      return;
+    }
+    const key = keyFor(sequence(r), scriptNumber(r, series));
+    if (!r.no.trim()) bad.set(i, 'Isi Scene sesuai naskah.');
     else if (keys.has(key))
-      bad.set(i, 'Scene sudah digunakan di episode ini. Ubah Scene atau hilangkan centang.');
+      bad.set(i, 'Nomor sudah digunakan. Perbaiki nomor atau hilangkan centang.');
     else if (!r.set.trim()) bad.set(i, 'Isi tempat adegan pada kolom Tempat dalam cerita.');
     keys.add(key);
   });
   const count = rows.filter((r) => r.selected).length;
   return (
     <div className="hs-import">
-      <label className="hs-file-picker">
+      <ol aria-label="Tahapan impor" className="import-phases">
+        {['Pilih naskah', 'Periksa adegan', 'Tambahkan ke proyek'].map((step, i) => (
+          <li key={step} aria-current={i === (rows.length ? 1 : 0) ? 'step' : undefined}>
+            <span>{i + 1}</span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <div className="import-kind" role="group" aria-label="Jenis naskah">
+        <button
+          type="button"
+          aria-pressed={!series}
+          disabled={loading}
+          aria-description="Pertahankan nomor adegan film tanpa membuat episode."
+          onClick={() => choose('film')}
+        >
+          Film
+        </button>
+        <button
+          type="button"
+          aria-pressed={series}
+          disabled={loading}
+          aria-description="Pisahkan nomor episode dan adegan untuk naskah serial."
+          onClick={() => choose('series')}
+        >
+          Serial
+        </button>
+      </div>
+      {series && !multiple && (
+        <label>
+          Episode
+          <input
+            data-example="Episode 8"
+            aria-label="Episode"
+            required
+            aria-description="Isi nomor atau judul episode. Nomor yang terbaca dari naskah bisa dikoreksi."
+            maxLength={80}
+            placeholder="Episode 8"
+            value={episode}
+            onChange={(e) => ep(e.target.value)}
+          />
+        </label>
+      )}
+      {rows.length > 0 && series && multiple && (
+        <p className="desc">Beberapa episode terdeteksi. Nomor episode tertera di tiap baris.</p>
+      )}
+      {rows.length > 0 && !format && detected && (
+        <p className="desc">
+          Nomor naskah menunjukkan serial. Pilih Film untuk mempertahankan nomor lengkap.
+        </p>
+      )}
+      <label
+        className="hs-file-picker"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          const file = e.dataTransfer.files[0];
+          if (file) void readFile(file);
+        }}
+      >
         <FileArrowUp weight="duotone" />
         <span>
-          <b>{rows.length ? 'Pilih berkas lain' : 'Pilih berkas naskah'}</b>
+          <b>
+            {loading
+              ? 'Membaca naskah…'
+              : rows.length
+                ? 'Pilih berkas lain'
+                : 'Tarik naskah ke sini atau pilih berkas'}
+          </b>
           <small>PDF, Final Draft, Fountain atau TXT · Maks. 8 MB</small>
         </span>
         <input
@@ -54,32 +166,23 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           type="file"
           aria-label="Berkas naskah"
           accept=".pdf,.fdx,.txt,.fountain"
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
+          disabled={loading}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
             e.target.value = '';
-            if (!f) return;
-            setRows([]);
-            omit(0);
-            try {
-              if (f.size > 8000000) throw Error('Gunakan naskah di bawah 8 MB.');
-              if (/\.pdf$/i.test(f.name)) {
-                const { parsePdfScript } = await import('../../domain/scriptPdfReader');
-                const parsed = await parsePdfScript(new Uint8Array(await f.arrayBuffer()));
-                setRows(parsed.rows);
-                omit(parsed.omitted);
-                ep(parsed.episode || '');
-              } else read(await f.text(), /\.fdx$/i.test(f.name));
-            } catch (err) {
-              say(err instanceof Error ? err.message : String(err));
-            }
+            if (file) void readFile(file);
           }}
         />
       </label>
-      <p className="desc">
-        Periksa nomor, ruang, tempat dalam cerita, waktu cerita dan karakter. Karakter yang terbaca masuk ke Elemen
-        kategori pemain; cek lagi karakter yang tidak berdialog.
-      </p>
-      {!rows.length ? (
+      {fileName && (
+        <p className="import-file" role="status">
+          {fileName}
+        </p>
+      )}
+
+      {loading ? (
+        <LoadingRows label="Membaca naskah…" />
+      ) : !rows.length ? (
         <>
           <label>
             Atau tempel judul adegan
@@ -96,25 +199,18 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           <button
             aria-description="Pisahkan teks menjadi daftar adegan. Isi teks dulu agar tombol aktif."
             className="solid"
-            disabled={!source.trim()}
-            onClick={() => read(source)}
+            disabled={loading || !source.trim()}
+            onClick={() => {
+              setFileName('');
+              read(source);
+            }}
           >
             Tinjau naskah <ArrowRight />
           </button>
         </>
       ) : (
         <>
-          <div className="grid2">
-            <label>
-              Episode
-              <input
-                data-example="Episode 2"
-                aria-description="Isi nama episode untuk membedakan nomor adegan yang berulang dalam serial."
-                placeholder="Opsional"
-                value={episode}
-                onChange={(e) => ep(e.target.value)}
-              />
-            </label>
+          <div>
             <label>
               Tujuan
               <select
@@ -130,23 +226,15 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
             </label>
           </div>
           <p className="desc">
-            {parking
-              ? 'Adegan masuk Cadangan. Isi durasi lewat Breakdown → Edit sebelum memindahkannya ke jadwal.'
-              : 'Adegan masuk Belum terjadwal. Isi durasi lewat Breakdown → Edit sebelum menjadwalkannya.'}
+            Periksa kepala adegan dan pemain, termasuk tokoh tanpa dialog. Isi durasi di Breakdown
+            sebelum menjadwalkan.
           </p>
+          {missingEpisode && <p role="alert">Isi episode sebelum menambahkan adegan serial.</p>}
           {omitted > 0 && (
             <p className="desc" role="status">
               {omitted} nomor adegan berstatus OMITTED dilewati dan tidak akan dibuat.
             </p>
           )}
-          <p className="desc">
-            Durasi dibiarkan kosong karena naskah tidak mencantumkan estimasi syuting. Setelah diisi
-            lewat Breakdown → Edit, jam mulai dan selesai bisa dihitung saat adegan dijadwalkan.
-          </p>
-          <p className="desc">
-            Sinopsis, halaman naskah, alamat syuting, dan hari cerita tidak ditebak dari PDF. Lengkapi
-            bila diperlukan setelah impor di Breakdown → Edit.
-          </p>
           <p role="status" className={bad.size ? 'hs-import-issue' : undefined}>
             {count} dari {rows.length} adegan dipilih.{' '}
             {bad.size
@@ -168,7 +256,15 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
               />
               {(['no', 'ie', 'set', 'time', 'players'] as const).map((key, k) => (
                 <label key={key}>
-          {['Scene', 'INT / EXT', 'Tempat dalam cerita', 'Waktu cerita', 'Karakter (elemen)'][k]}
+                  {
+                    [
+                      series && multiple ? 'Ep. ' + r.prefix + ' · Scene' : 'Scene',
+                      'INT / EXT',
+                      'Tempat dalam cerita',
+                      'Waktu cerita',
+                      'Karakter (elemen)',
+                    ][k]
+                  }
                   <input
                     data-example={['12A', 'INT', 'Kedai Ratih', 'Pagi', 'Nara, Bima'][k]}
                     required={r.selected && (key === 'no' || key === 'set')}
@@ -183,11 +279,22 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
                       }[key]
                     }
                     data-help-group={
-                      ['Scene', 'INT / EXT', 'Tempat dalam cerita', 'Waktu cerita', 'Karakter'][k] + ' hasil impor'
+                      ['Scene', 'INT / EXT', 'Tempat dalam cerita', 'Waktu cerita', 'Karakter'][k] +
+                      ' hasil impor'
                     }
-                    value={r[key]}
+                    value={key === 'no' ? scriptNumber(r, series) : r[key]}
                     onChange={(e) =>
-                      setRows(rows.map((x, j) => (i === j ? { ...x, [key]: e.target.value } : x)))
+                      setRows(
+                        rows.map((x, j) =>
+                          i === j
+                            ? {
+                                ...x,
+                                ...(key === 'no' && !series ? { prefix: undefined } : {}),
+                                [key]: e.target.value,
+                              }
+                            : x,
+                        ),
+                      )
                     }
                   />
                 </label>
@@ -205,16 +312,17 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
             <button
               aria-description="Masukkan baris yang dicentang. Perbaiki semua baris merah agar tombol aktif."
               className="solid"
-              disabled={!!bad.size || !count}
+              disabled={!!bad.size || !count || missingEpisode}
               onClick={() =>
                 apply((doc) => {
+                  prod(doc).scriptFormat = series ? 'series' : 'film';
                   for (const r of rows)
                     if (r.selected) {
                       const id = addScene(
                         doc,
                         {
-                          no: r.no,
-                          sequence: episode,
+                          no: scriptNumber(r, series),
+                          sequence: sequence(r),
                           players: r.players,
                           set: r.set,
                           dayNight: r.time,

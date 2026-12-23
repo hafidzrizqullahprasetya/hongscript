@@ -1,3 +1,4 @@
+import { Notification } from '../../components/layout/Notification';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowClockwise,
@@ -15,7 +16,12 @@ import {
   UserCircle,
   X,
 } from '@phosphor-icons/react';
-import logo from '../../../../assets/app-icon.png';
+import { AppShell } from '../../components/layout/AppShell';
+import { Dashboard, DayPicker } from '../production/Dashboard';
+import { ShareProject } from '../production/ShareProject';
+import { ProductionCredits } from '../production/ProductionCredits';
+import { CallSheet } from '../production/CallSheet';
+import type { EditorPage } from '../../domain/routes';
 import { read, remember, dayKey, matches, mod } from '../../lib/data';
 import { useAddress, useRouteState } from '../../lib/useAddress';
 import { type Doc, name, prod, sheet, sheets, update } from '../../domain/model';
@@ -35,15 +41,11 @@ import { CalendarPanel } from '../calendar/CalendarPanel';
 import { ElementsView } from '../elements/ElementsView';
 import { ReportView } from '../reports/ReportView';
 import { WorkView } from '../schedule/WorkView';
+import { BoardPreferences } from '../stripboard/BoardPreferences';
 import { StripboardView } from '../stripboard/StripboardView';
-import { ControlHelp, screens, workspaceTabs } from '../workspace/ControlHelp';
+import { ControlHelp, screens } from '../workspace/ControlHelp';
 import { PlannerModals } from './PlannerModals';
-import {
-  fields,
-  type Page,
-  type PlannerBaseProps as Props,
-  type PlannerProps,
-} from './types';
+import { fields, type Page, type PlannerBaseProps as Props, type PlannerProps } from './types';
 
 export type { PlannerProps };
 
@@ -86,13 +88,17 @@ export function Planner(props: Props) {
   const [bannerType, setBannerType] = useRouteState<'unit' | 'schedule'>(
     (r) => savedBanner(r)?.bannerKind ?? 'schedule',
   );
-  const [page, setPage] = useRouteState<Page>((r) =>
-    r.key === v.key && r.page
-      ? r.page
-      : props.firstScenes
-        ? 'Breakdown'
-        : workspaceTabs.find((x) => x === read('page-' + v.key)) || 'Papan',
+  const [page, setPage] = useRouteState<EditorPage>((r) =>
+    r.key === v.key && r.page ? r.page : props.firstScenes ? 'Breakdown' : 'Dasbor',
   );
+  const summary = page === 'Dasbor' || page === 'Call Sheet';
+  const [shootDate, setShootDate] = useRouteState((r) =>
+    r.key === v.key && (r.page === 'Dasbor' || r.page === 'Call Sheet') ? r.date : undefined,
+  );
+  const shootDay =
+    calendar.list.find((d) => d.date === shootDate) ??
+    calendar.list.find((d) => d.day === s.slot?.day) ??
+    calendar.list[0];
   const [contextMenu, setContextMenu] = useState(false);
   const [modal, setModal] = useRouteState((r) =>
     savedBanner(r) ? 'Edit banner' : r.key === v.key ? plannerModal(r) : '',
@@ -117,7 +123,6 @@ export function Planner(props: Props) {
   const [compactRows, density] = useState(read('planCompact') === 'yes');
   const [color, palette] = useState(read('planColor') || 'Warna lembut');
   const [span, resize] = useState(Math.max(28, Math.min(52, Number(read('planSize')) || 34)));
-  const [viewOpen, setViewOpen] = useState(false);
   const [mobilePanel, setMobilePanel] = useState(false);
   const [boardFocus, refocusBoard] = useState(0);
   const [visible, columns] = useState(() =>
@@ -143,6 +148,7 @@ export function Planner(props: Props) {
 
   useAddress({
     page,
+    date: summary ? shootDay?.date : undefined,
     modal: modal || undefined,
     banner: modal === 'Edit banner' ? banner : undefined,
   });
@@ -183,7 +189,7 @@ export function Planner(props: Props) {
     planningIssues(p, d.day).map((issue) => ({ d, issue })),
   );
   const next = nextAction({
-    page,
+    page: summary ? 'Papan' : page,
     active: activeIds.has(s.id),
     reserve: !!s.reserve,
     scene: s.no,
@@ -198,13 +204,9 @@ export function Planner(props: Props) {
     if (tab !== 'Elemen') focusCatalog(undefined);
     if (tab !== 'Kalender') focusCalendar(undefined);
     setPage(tab);
-    remember('page-' + v.key, tab);
+    setShootDate(undefined);
   };
   const dialog = (key: string) => {
-    if (key === 'Tampilan strip') {
-      setViewOpen(true);
-      return;
-    }
     if (key === 'Urutkan strip')
       setSortRange(s.slot ? 'day:' + s.slot.day : calendar.unscheduled.length ? 'free' : 'all');
     say('');
@@ -323,7 +325,18 @@ export function Planner(props: Props) {
     );
     part(0);
   };
-  const navigate = (tab: Page) => {
+  const navigate = (tab: EditorPage) => {
+    if (tab === 'Dasbor' || tab === 'Call Sheet') {
+      setTip(-1);
+      pinFlow(false);
+      clear();
+      setPage(tab);
+      return;
+    }
+    if (summary && shootDay) {
+      if (tab === 'Kalender') focusCalendar({ date: shootDay.date });
+      if (tab === 'Papan' && shootDay.ids[0]) choose(shootDay.ids[0]);
+    }
     show(tab);
     follow(tab);
     if (tab !== page) {
@@ -592,38 +605,16 @@ export function Planner(props: Props) {
   };
 
   return (
-    <div className="hp-app" data-screen={page}>
-      <div className="hp-top">
-        <div className="hp-brand">
-          <img src={logo} alt="" />
-          HongScript
-        </div>
-        <button
-          aria-description="Buka daftar proyek di perangkat, cadangan dan contoh. Perubahan tersimpan otomatis."
-          className="hp-project"
-          onClick={() => request('Proyek lokal')}
-          aria-label="Buka proyek"
-        >
-          <FolderOpen />
-          <b>{v.name}</b>
-          <CaretDown />
-        </button>
-        {lanes.length > 1 && (
-          <button
-            aria-description="Pilih jadwal tim aktif atau pindahkan adegan ke tim lain."
-            className="hs-current-lane"
-            title={laneTitle(main)}
-            onClick={() => dialog('Subpapan')}
-          >
-            <Columns />
-            <b>{laneTitle(main)}</b>
-            <CaretDown />
-          </button>
-        )}
-        {pr.example && <small className="hp-sample">Contoh</small>}
-        <span className="hs-grow" />
+    <AppShell
+      page={page}
+      navigate={navigate}
+      next={chapter?.screen}
+      home={() => dialog('Tutup proyek')}
+      projects={() => request('Proyek lokal')}
+      guide={() => dialog('Panduan penjadwalan')}
+      assistant={
         <HongAgent
-          screen={page}
+          screen={summary ? undefined : page}
           activeReport={page === 'Laporan' ? (suggestedReport ?? reportRequest.number) : undefined}
           p={p}
           sid={s.id}
@@ -634,110 +625,117 @@ export function Planner(props: Props) {
             focusCatalog(focus);
           }}
         />
-        <small
-          className="hp-state"
-          title={
-            storageStatus === 'Tersimpan lokal'
-              ? 'Simpan otomatis aktif di perangkat ini'
-              : storageStatus
-          }
-          role="status"
-          data-unsaved={dirty}
-          data-state={storageStatus}
-        >
-          <span>Draf {pr.revision} · </span>
-          {storageStatus}
-        </small>
-        <button
-          aria-description={
-            'Batalkan perubahan draf terakhir dengan ' + mod + '+Z. Aktif setelah ada perubahan.'
-          }
-          aria-label="Urungkan"
-          disabled={!canUndo}
-          onClick={undo}
-        >
-          <ArrowCounterClockwise />
-        </button>
-        <button
-          aria-description={
-            'Kembalikan perubahan yang baru diurungkan. Gunakan ' + mod + '+Shift+Z.'
-          }
-          aria-label="Ulangi"
-          disabled={!canRedo}
-          onClick={redo}
-        >
-          <ArrowClockwise />
-        </button>
-        <button
-          aria-description="Baca alur lengkap, cari nama fitur atau lanjutkan langkah di proyek ini."
-          aria-label="Panduan penjadwalan"
-          onClick={() => dialog('Panduan penjadwalan')}
-        >
-          <BookOpen />
-          <span>Panduan</span>
-        </button>
-        {served && (
+      }
+      header={
+        <>
           <button
-            type="button"
-            aria-label={props.accountName ? 'Akun Google' : 'Akun dan login'}
-            aria-description="Buka Ruang kerja untuk masuk, memeriksa salinan akun atau keluar dari Google."
-            onClick={() => request('Ruang kerja')}
-            className="hp-account"
+            aria-description="Buka daftar proyek di perangkat, cadangan dan contoh. Perubahan tersimpan otomatis."
+            className="hp-project"
+            onClick={() => request('Proyek lokal')}
+            aria-label="Buka proyek"
           >
-            {props.accountName ? (
-              <b>{Array.from(props.accountName)[0].toUpperCase()}</b>
-            ) : (
-              <UserCircle />
-            )}
+            <FolderOpen />
+            <b>{v.name}</b>
+            <CaretDown />
           </button>
-        )}
-        <button
-          aria-description="Buka perintah proyek, templat, pencadangan dan pilihan untuk menutup proyek."
-          aria-label="Menu proyek"
-          onClick={() => dialog('Menu proyek')}
-        >
-          <DotsThree weight="bold" />
-        </button>
-      </div>
-      <div className="hp-nav" role="navigation" aria-label="Penjadwalan">
-        {workspaceTabs.map((tab) => {
-          const Icon = screens[tab].Icon;
-          return (
+          {lanes.length > 1 && (
             <button
-              aria-description={screens[tab].purpose}
-              data-tab={tab}
-              data-next={(chapter?.screen === tab && page !== tab) || undefined}
-              key={tab}
-              aria-current={tab === page ? 'page' : undefined}
-              onClick={() => {
-                navigate(tab);
-              }}
+              aria-description="Pilih jadwal tim aktif atau pindahkan adegan ke tim lain."
+              className="hs-current-lane"
+              title={laneTitle(main)}
+              onClick={() => dialog('Subpapan')}
             >
-              <Icon weight={tab === page ? 'fill' : 'regular'} />
-              {tab}
+              <Columns />
+              <b>{laneTitle(main)}</b>
+              <CaretDown />
             </button>
-          );
-        })}
-        <span className="hs-grow" />
-        <button
-          aria-description="Temukan adegan atau perintah dari satu tempat. Gunakan Ctrl atau Cmd + K."
-          className="hp-quick"
-          onClick={() => open('Cari perintah atau scene')}
-        >
-          <MagnifyingGlass />
-          Cari<kbd>{mod}+K</kbd>
-        </button>
-        <button
-          aria-description="Masukkan naskah dari berkas atau teks dan periksa nomor sebelum menambahkannya."
-          className="hp-share"
-          hidden={page === 'Breakdown'}
-          onClick={() => dialog('Impor naskah')}
-        >
-          <FileArrowUp />
-          Impor naskah
-        </button>
-      </div>
-      {showFlow && next && !modal && (
+          )}
+          {pr.example && <small className="hp-sample">Contoh</small>}
+          <span className="studio-path" aria-current="page">
+            {page === 'Laporan' ? 'Ekspor' : page}
+          </span>
+          <span className="hs-grow" />
+          <button
+            className="studio-search"
+            aria-label="Cari perintah atau adegan"
+            aria-description="Temukan adegan atau perintah. Gunakan Ctrl atau Cmd + K."
+            onClick={() => open('Cari perintah atau scene')}
+          >
+            <MagnifyingGlass />
+            <span>Cari</span>
+            <kbd>{mod}+K</kbd>
+          </button>
+          <small
+            className="hp-state"
+            title={
+              storageStatus === 'Tersimpan lokal'
+                ? 'Simpan otomatis aktif di perangkat ini'
+                : storageStatus
+            }
+            role="status"
+            data-unsaved={dirty}
+            data-state={storageStatus}
+          >
+            <span>Draf {pr.revision} · </span>
+            {storageStatus}
+          </small>
+          <button
+            aria-description={
+              'Batalkan perubahan draf terakhir dengan ' + mod + '+Z. Aktif setelah ada perubahan.'
+            }
+            aria-label="Urungkan"
+            disabled={!canUndo}
+            onClick={undo}
+          >
+            <ArrowCounterClockwise />
+          </button>
+          <button
+            aria-description={
+              'Kembalikan perubahan yang baru diurungkan. Gunakan ' + mod + '+Shift+Z.'
+            }
+            aria-label="Ulangi"
+            disabled={!canRedo}
+            onClick={redo}
+          >
+            <ArrowClockwise />
+          </button>
+          {page !== 'Breakdown' && (
+            <button
+              aria-description="Impor naskah dan tinjau adegan yang terbaca."
+              className="studio-import"
+              aria-label="Impor naskah"
+              onClick={() => dialog('Impor naskah')}
+            >
+              <FileArrowUp />
+              <span>Impor naskah</span>
+            </button>
+          )}
+          {served && !props.shared && (
+            <button
+              type="button"
+              aria-label={props.accountName ? 'Akun saya' : 'Akun dan login'}
+              aria-description="Kelola akun dan salinan proyek."
+              onClick={() => request('Ruang kerja')}
+              className="hp-account"
+            >
+              {props.accountName ? (
+                <b>{Array.from(props.accountName)[0].toUpperCase()}</b>
+              ) : (
+                <UserCircle />
+              )}
+            </button>
+          )}
+          <button
+            aria-description="Buka perintah proyek, templat, pencadangan dan pilihan untuk menutup proyek."
+            aria-label="Menu proyek"
+            onClick={() => dialog('Menu proyek')}
+          >
+            <DotsThree weight="bold" />
+          </button>
+        </>
+      }
+    >
+      {!summary && showFlow && next && !modal && (
         <div className="hs-task hf-route">
           <button
             aria-label="Alur adegan"
@@ -826,6 +824,122 @@ export function Planner(props: Props) {
         data-task={page === chapter?.screen ? hint[tip + '.' + lesson] : undefined}
         key={laneKey(main)}
       >
+        {summary && (
+          <div className="studio-scroll" key={page}>
+            <div className="studio-heading">
+              <div>
+                <h1>{page === 'Dasbor' ? 'Dasbor produksi' : 'Call Sheet'}</h1>
+                <p>
+                  {laneTitle(main)} · {pr.zone || 'Zona belum ditentukan'} · Draf {pr.revision}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                {page === 'Dasbor' && <ShareProject />}
+                <ProductionCredits p={p} change={saveChange} disabled={busy || dirty} />
+              </div>
+              {shootDay && (
+                <DayPicker
+                  list={calendar.list}
+                  day={shootDay}
+                  choose={(d) => setShootDate(d.date)}
+                />
+              )}
+            </div>
+            {page === 'Dasbor' ? (
+              <Dashboard
+                v={v}
+                selected={shootDay?.date ?? ''}
+                choose={(d) => setShootDate(d.date)}
+                action={() => navigate('Call Sheet')}
+                seeBoard={() => navigate('Papan')}
+                seeScene={(id) => {
+                  choose(id);
+                  navigate('Breakdown');
+                }}
+                seeCast={() => navigate('DOOD')}
+              >
+                <section className="dash-panel dash-check">
+                  <h2>Langkah berikutnya</h2>
+                  {v.scenes.some((row) => !row.minutes && !row.reserve) && (
+                    <button
+                      aria-description="Buka rincian adegan pertama tanpa durasi syuting."
+                      onClick={() => {
+                        choose(v.scenes.find((row) => !row.minutes && !row.reserve)!.id);
+                        navigate('Breakdown');
+                        open('Edit scene');
+                      }}
+                    >
+                      Isi durasi yang belum lengkap <ArrowRight />
+                    </button>
+                  )}
+                  {calendar.unscheduled.length > 0 && (
+                    <button
+                      aria-description="Periksa adegan pertama yang belum dijadwalkan."
+                      onClick={() => {
+                        clear();
+                        navigate('Papan');
+                        choose(calendar.unscheduled[0]);
+                      }}
+                    >
+                      Jadwalkan {calendar.unscheduled.length} adegan <ArrowRight />
+                    </button>
+                  )}
+                  {issueList.length > 0 && (
+                    <button
+                      aria-description="Periksa tanggal kendala pertama di kalender."
+                      onClick={() => {
+                        navigate('Kalender');
+                        focusCalendar({ date: issueList[0].d.date });
+                      }}
+                    >
+                      Periksa {issueList.length} kendala jadwal <ArrowRight />
+                    </button>
+                  )}
+                  {shootDay && (
+                    <>
+                      <button
+                        aria-description="Periksa hari kerja per kategori di DOOD."
+                        onClick={() => navigate('DOOD')}
+                      >
+                        Cek pemain, kendaraan dan alat <ArrowRight />
+                      </button>
+                      <button
+                        aria-description="Tinjau jam panggilan dan lembar penerima."
+                        onClick={() => navigate('Call Sheet')}
+                      >
+                        Tinjau Call Sheet hari {shootDay.day} <ArrowRight />
+                      </button>
+                    </>
+                  )}
+                </section>
+              </Dashboard>
+            ) : shootDay ? (
+              <CallSheet
+                shared={props.shared}
+                key={shootDay.boundary}
+                p={p}
+                day={shootDay.day}
+                apply={props.apply}
+                busy={busy || dirty}
+                board={() => navigate('Papan')}
+              />
+            ) : (
+              <section className="dash-panel">
+                <h2>Belum ada hari syuting</h2>
+                <p className="my-3">
+                  Susun adegan lalu akhiri hari di Papan untuk membuat call sheet.
+                </p>
+                <button
+                  className="solid px-4 py-2 rounded-lg"
+                  aria-description="Buka papan untuk menyusun hari syuting."
+                  onClick={() => navigate('Papan')}
+                >
+                  Buka papan
+                </button>
+              </section>
+            )}
+          </div>
+        )}
         {page === 'Papan' && (
           <StripboardView
             v={v}
@@ -856,19 +970,14 @@ export function Planner(props: Props) {
             plan={plan}
             compare={compare}
             compactRows={compactRows}
-            density={density}
             color={color}
-            palette={palette}
             span={span}
             spanRef={spanRef}
             setPanelSize={setPanelSize}
-            viewOpen={viewOpen}
-            setViewOpen={setViewOpen}
             mobilePanel={mobilePanel}
             setMobilePanel={setMobilePanel}
             boardFocus={boardFocus}
             visible={visible}
-            columns={columns}
             listRef={listRef}
             selectionRef={selectionRef}
             select={select}
@@ -919,18 +1028,17 @@ export function Planner(props: Props) {
         )}
       </div>
       <div className="hp-status">
-        <span className={props.notice ? 'hs-feedback' : undefined} role="status">
-          {props.notice ||
-            (marked ? (
-              group.length + ' strip dipilih'
-            ) : (
-              <>
-                <span className="hs-scene-count">{activeIds.size} adegan</span>
-                <span className="hs-mobile-storage">
-                  {storageStatus === 'Tersimpan lokal' ? 'Tersimpan' : storageStatus}
-                </span>
-              </>
-            ))}
+        <span role="status">
+          {marked ? (
+            group.length + ' strip dipilih'
+          ) : (
+            <>
+              <span className="hs-scene-count">{activeIds.size} adegan</span>
+              <span className="hs-mobile-storage">
+                {storageStatus === 'Tersimpan lokal' ? 'Tersimpan' : storageStatus}
+              </span>
+            </>
+          )}
         </span>
         <span>{calendar.list.length} hari</span>
         <span>{calendar.unscheduled.length} belum terjadwal</span>
@@ -941,10 +1049,11 @@ export function Planner(props: Props) {
             aria-description="Batalkan pilihan baris dan tampilkan semua hari serta unit."
             onClick={clear}
             className="hs-clear"
+            aria-label="Reset pilihan & filter"
             title="Reset pilihan dan filter"
           >
             <X />
-            Reset pilihan & filter
+            <span>Reset pilihan & filter</span>
           </button>
         )}
         <span className="hs-grow" />
@@ -965,7 +1074,7 @@ export function Planner(props: Props) {
             aria-description="Baca urutan kerja setelah menambahkan adegan, dari pemain sampai laporan kru."
             onClick={readFlow}
           >
-            <ListChecks /> Alur adegan
+            <ListChecks /> <span>Alur adegan</span>
           </button>
         )}
         <ControlHelp context={page} />
@@ -978,16 +1087,25 @@ export function Planner(props: Props) {
         </button>
       </div>
       {error && !modal && (
-        <button
-          aria-description="Tutup pesan ini dan periksa kembali perubahan yang gagal."
-          className="toast"
-          role="alert"
-          onClick={() => say('')}
-        >
-          {error}
-        </button>
+        <Notification kind="error" title="Periksa perubahan" detail={error} close={() => say('')} />
       )}
       <PlannerModals
+        boardPreferences={
+          <BoardPreferences
+            visible={visible}
+            compact={compactRows}
+            color={color}
+            onSave={(list, compact, scheme) => {
+              columns(list);
+              density(compact);
+              palette(scheme);
+              remember('planColumns', list.join('|'));
+              remember('planCompact', compact ? 'yes' : 'no');
+              remember('planColor', scheme);
+              close();
+            }}
+          />
+        }
         modal={modal}
         v={v}
         s={s}
@@ -1048,6 +1166,6 @@ export function Planner(props: Props) {
         setTip={setTip}
         part={part}
       />
-    </div>
+    </AppShell>
   );
 }

@@ -19,6 +19,7 @@ export type Page = keyof typeof screens;
 
 export type PlannerBaseProps = {
   accountName?: string;
+  shared?: boolean;
   prepare: (seed: Fill) => void;
   v: View;
   s: Scene;
@@ -36,7 +37,6 @@ export type PlannerBaseProps = {
   canRedo: boolean;
   firstScenes: boolean;
   reveal?: { scene: string; added?: boolean } | { chapter: number; step: number };
-  notice: string;
 };
 
 export type PlannerProps = PlannerBaseProps & {
@@ -68,7 +68,7 @@ export const widths = [
   '54px',
   '72px',
   'minmax(100px,1fr)',
-  '58px',
+  '68px',
   '68px',
   '124px',
   'minmax(120px,1fr)',

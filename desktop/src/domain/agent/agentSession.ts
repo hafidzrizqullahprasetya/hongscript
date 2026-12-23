@@ -3,15 +3,14 @@ import {
   CalendarCheck,
   DownloadSimple,
   FilmSlate,
+  FolderOpen,
   NotePencil,
 } from '@phosphor-icons/react';
 import type { ExampleShortcut } from '../../features/assistant/AgentViews';
 import type { Think } from './agentPlan';
 import { destinations } from './agentTools';
 import type { Turn } from '../conversation';
-import { nextNumber } from './hongAgent';
 import { sheet, type Doc } from '../model';
-import { days } from '../schedule';
 
 export function readLocalTurns(localKey: string): Turn[] {
   try {
@@ -26,7 +25,8 @@ export function readLocalTurns(localKey: string): Turn[] {
                 (typeof t.destination === 'string' && destinations.includes(t.destination))) &&
               (!t.recall || typeof t.recall === 'string') &&
               (!t.trail ||
-                (Array.isArray(t.trail) && t.trail.every((line: unknown) => typeof line === 'string'))),
+                (Array.isArray(t.trail) &&
+                  t.trail.every((line: unknown) => typeof line === 'string'))),
           )
           .slice(-20)
       : [];
@@ -37,31 +37,25 @@ export function readLocalTurns(localKey: string): Turn[] {
 
 export function buildAgentExamples(p?: Doc, sid?: string): ExampleShortcut[] {
   const active = p && sid ? sheet(p, sid).scenes : '';
-  const n = p ? nextNumber(p) : '1';
-  const projectPrefix = p ? '' : 'Buat proyek Senja di Glodok. ';
-  const planStep =
-    p && days(p).list.length
-      ? 'Jadwalkan semua, 6 jam per hari'
-      : 'Jadwalkan mulai 12 Januari 2027, 6 jam per hari';
-  const manualPrompt =
-    projectPrefix +
-    'Tambah adegan ' +
-    n +
-    ' di Halte Glodok, EXT, pagi, 1 jam, pemain Nara. Tambah adegan di Kedai Ratih, INT, pagi, 45 menit, pemain Nara dan Bima. ' +
-    planStep +
-    '. Cek bentrok dan siapkan PDF jadwal ringkas.';
   return p
     ? [
         [BookOpen, 'Ringkas isi papan aktif', 'Di papan ada apa?'],
         ...(active
-          ? [[NotePencil, 'Ubah durasi adegan ' + active, 'Ubah durasi adegan ' + active + ' jadi 45 menit'] as const]
+          ? [
+              [
+                NotePencil,
+                'Ubah durasi adegan ' + active,
+                'Ubah durasi adegan ' + active + ' jadi 45 menit',
+              ] as const,
+            ]
           : []),
+        [CalendarCheck, 'Jadwal syuting', 'Buka kalender'],
         [DownloadSimple, 'Cek bentrok dan siapkan PDF', 'Cek bentrok dan siapkan PDF hari kerja'],
-        [CalendarCheck, 'Cek agenda hari ini', 'Cek tanggal hari ini ada agenda apa'],
       ]
     : [
-        [FilmSlate, 'Buat proyek dan 2 adegan sampai PDF', manualPrompt],
-        [BookOpen, 'Panduan awal HongScript', 'Mulai dari mana?'],
+        [FilmSlate, 'Mulai produksi', 'Buat proyek baru'],
+        [FolderOpen, 'Proyek saya', 'Buka proyek lokal'],
+        [BookOpen, 'Panduan awal', 'Mulai dari mana?'],
       ];
 }
 

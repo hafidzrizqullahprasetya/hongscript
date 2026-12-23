@@ -12,7 +12,14 @@ import {
 import { useAddress, useRouteState } from '../../lib/useAddress';
 import { name, prod, sheet } from '../../domain/model';
 import { assigned, categoryIds, values } from '../../domain/planning';
-import { castGroup, displayDoodCode, doodCode, doodSymbols, grid, shortDate } from '../../domain/planReports';
+import {
+  castGroup,
+  displayDoodCode,
+  doodCode,
+  doodSymbols,
+  grid,
+  shortDate,
+} from '../../domain/planReports';
 import { calendarDate, days, laneClashes } from '../../domain/schedule';
 import { Modal } from '../workspace/Modal';
 import type { PlannerProps } from '../planner/types';
@@ -20,15 +27,25 @@ import { Categories } from '../planner/planHelpers';
 
 export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerProps) {
   const p = v.source;
-  const [cid, set] = useRouteState(r=>r.category && categoryIds(p).includes(r.category)?r.category:castGroup(p)),
-    [id, edit] = useRouteState(r=>r.modal==='Aturan kerja' && r.element && Object.hasOwn(p.contents.element,r.element)?r.element:''),
+  const [cid, set] = useRouteState((r) =>
+      r.category && categoryIds(p).includes(r.category) ? r.category : castGroup(p),
+    ),
+    [id, edit] = useRouteState((r) =>
+      r.modal === 'Aturan kerja' && r.element && Object.hasOwn(p.contents.element, r.element)
+        ? r.element
+        : '',
+    ),
     [vertical, flip] = useState(false);
   const rule = prod(p).dayRules?.[id],
     el = p.contents.element[id],
     cat = p.contents.category[cid];
   const g = grid(p, cid, unit);
-  const [custom, configure] = useRouteState(r=>r.modal==='Kode dan urutan DOOD');
-  useAddress({category:cid,element:id||undefined,modal:custom?'Kode dan urutan DOOD':id?'Aturan kerja':undefined});
+  const [custom, configure] = useRouteState((r) => r.modal === 'Kode dan urutan DOOD');
+  useAddress({
+    category: cid,
+    element: id || undefined,
+    modal: custom ? 'Kode dan urutan DOOD' : id ? 'Aturan kerja' : undefined,
+  });
   const options = [
     ['name', 'Nama A–Z'],
     ['work', 'Terbanyak bekerja'],
@@ -48,10 +65,10 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           ? b.work - a.work
           : key === 'id'
             ? String(p.contents.element[a.id].boardId).localeCompare(
-                  String(p.contents.element[b.id].boardId),
-                  'id',
-                  { numeric: true },
-                )
+                String(p.contents.element[b.id].boardId),
+                'id',
+                { numeric: true },
+              )
             : key === 'first'
               ? (a.days.findIndex((x) => x.includes('W')) + 1 || Infinity) -
                 (b.days.findIndex((x) => x.includes('W')) + 1 || Infinity)
@@ -66,7 +83,9 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
     const raw = r.days[c.day - 1] || '';
     const content = r.cells[c.index] || '';
     const code = doodCode(raw);
-    const meaning = [...code].map((letter) => doodSymbols[letter as keyof typeof doodSymbols]).join(', ');
+    const meaning = [...code]
+      .map((letter) => doodSymbols[letter as keyof typeof doodSymbols])
+      .join(', ');
     const unavailable = content.split(' · ').includes('X');
     const warning = unavailable || cross[i].has(r.id);
     const sceneDay = days(p).list[c.day - 1];
@@ -80,15 +99,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
       <td
         key={r.id + c.date}
         title={title || undefined}
-        className={
-          warning
-            ? 'unavailable'
-            : code.includes('W')
-              ? 'working'
-              : code
-                ? 'extra'
-                : ''
-        }
+        className={warning ? 'unavailable' : code.includes('W') ? 'working' : code ? 'extra' : ''}
       >
         {sceneId ? (
           <button
@@ -107,7 +118,9 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
               show('Papan');
             }}
           >
-            {warning && <Warning aria-label={unavailable ? 'Tidak tersedia' : 'Bentrok antarunit'} />}
+            {warning && (
+              <Warning aria-label={unavailable ? 'Tidak tersedia' : 'Bentrok antarunit'} />
+            )}
             <span>{displayDoodCode(p, raw)}</span>
           </button>
         ) : warning ? (
@@ -244,85 +257,112 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
           <ArrowsCounterClockwise /> {vertical ? 'Tanggal di atas' : 'Tanggal di kiri'}
         </button>
       </div>
-      <p className="hs-hint">
-        {displayDoodCode(p, 'S')} menandai hari pertama, {displayDoodCode(p, 'W')} hari kerja, dan{' '}
-        {displayDoodCode(p, 'F')} hari terakhir. Satu hari dapat menampilkan beberapa kode. Ikon
-        peringatan menandai bentrok atau ketidaktersediaan. Klik kode untuk membuka adegan.
-      </p>
-      <div className="hs-matrix" tabIndex={0} role="region" aria-label="Tabel hari kerja">
-        <table>
-          {!vertical ? (
-            <>
-              <thead>
-                <tr>
-                  <th>{cat.name}</th>
-                  <th>Kerja</th>
-                  {columns.map((c) => (
-                    <th key={c.date}>
-                      {shortDate(c.date)}
-                      <br />
-                      {c.day ? 'H' + c.day : 'Agenda'}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td>{who(r)}</td>
-                    <td>{r.work}</td>
-                    {columns.map((c, i) => cell(r, c, i))}
-                  </tr>
-                ))}
-              </tbody>
-            </>
-          ) : (
-            <>
-              <thead>
-                <tr>
-                  <th>Tanggal</th>
-                  {rows.map((r) => (
-                    <th key={r.id}>{who(r)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {columns.map((c, i) => (
-                  <tr key={c.date}>
-                    <td>{calendarDate(c.date)}</td>
-                    {rows.map((r) => cell(r, c, i))}
-                  </tr>
-                ))}
-              </tbody>
-            </>
-          )}
-        </table>
+      <div className="dood-quick" role="group" aria-label="Departemen yang dijadwalkan">
+        {categoryIds(p)
+          .filter((key) => {
+            const group = p.contents.category[key];
+            return (
+              group.code === 'castMember' ||
+              ['Alat Khusus', 'Kendaraan', 'Kostum'].includes(group.name)
+            );
+          })
+          .map((key) => (
+            <button
+              key={key}
+              aria-pressed={cid === key}
+              aria-description="Tampilkan hari kerja untuk kategori ini."
+              onClick={() => set(key)}
+            >
+              {p.contents.category[key].name} <span>{values(p, key).length}</span>
+            </button>
+          ))}
       </div>
-      {(vertical ? rows.length : columns.length) > 3 && (
-        <div className="hs-pan-hint">
-          <ArrowsLeftRight />
-          Geser tabel untuk melihat kolom berikutnya
-        </div>
-      )}
-      {!rows.length && (
-        <p>
-          Belum ada elemen di kategori ini.{' '}
+      {!rows.length || !columns.length ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center">
+          <UsersThree size={28} />
+          <strong>
+            {!rows.length
+              ? 'Belum ada elemen di kategori ' + cat.name
+              : 'Hari syuting belum disusun'}
+          </strong>
           <button
-            aria-description="Periksa nama yang terdaftar dan hubungkan kebutuhan dengan adegan."
-            onClick={() => show('Elemen')}
+            className="lined"
+            aria-description="Hubungkan elemen ke adegan dan susun hari syuting untuk melihat hari kerja."
+            onClick={() => show(!rows.length ? 'Elemen' : 'Papan')}
           >
-            Buka Elemen
+            {!rows.length ? 'Buka Elemen' : 'Susun di Papan'}
           </button>
-        </p>
+        </div>
+      ) : (
+        <>
+          <div className="hs-matrix" tabIndex={0} role="region" aria-label="Tabel hari kerja">
+            <table>
+              {!vertical ? (
+                <>
+                  <thead>
+                    <tr>
+                      <th>{cat.name}</th>
+                      <th>Kerja</th>
+                      {columns.map((c) => (
+                        <th key={c.date}>
+                          {shortDate(c.date)}
+                          <br />
+                          {c.day ? 'H' + c.day : 'Agenda'}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.id}>
+                        <td>{who(r)}</td>
+                        <td>{r.work}</td>
+                        {columns.map((c, i) => cell(r, c, i))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </>
+              ) : (
+                <>
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      {rows.map((r) => (
+                        <th key={r.id}>{who(r)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {columns.map((c, i) => (
+                      <tr key={c.date}>
+                        <td>{calendarDate(c.date)}</td>
+                        {rows.map((r) => cell(r, c, i))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </>
+              )}
+            </table>
+          </div>
+          {(vertical ? rows.length : columns.length) > 3 && (
+            <div className="hs-pan-hint">
+              <ArrowsLeftRight />
+              Geser tabel untuk melihat kolom berikutnya
+            </div>
+          )}
+          <div className="hs-legend" aria-label="Arti kode hari kerja">
+            <span>
+              <Warning /> Bentrok atau tidak tersedia
+            </span>
+            {Object.entries(doodSymbols).map(([k, v]) => (
+              <span key={k}>
+                <b>{prod(p).codes?.[k] || k}</b>
+                {v}
+              </span>
+            ))}
+          </div>
+        </>
       )}
-      <div className="hs-legend" aria-label="Arti kode hari kerja">
-        {Object.entries(doodSymbols).map(([k, v]) => (
-          <span key={k}>
-            <b>{prod(p).codes?.[k] || k}</b>
-            {v}
-          </span>
-        ))}
-      </div>
       {id && (
         <Modal name={'Aturan kerja · ' + el.name} close={() => edit('')}>
           <form
@@ -339,7 +379,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
               edit('');
             }}
           >
-            <label className="inline">
+            <label className="hs-check">
               <input
                 data-example="Senin dan Rabu syuting, Selasa menunggu."
                 aria-description="Hitung hari di antara dua panggilan sebagai hari tunggu."
@@ -349,7 +389,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
               />
               Hitung hari tunggu (Hold)
             </label>
-            <label className="inline">
+            <label className="hs-check">
               <input
                 data-example="Aktifkan untuk jeda panjang antarjadwal pemain."
                 aria-description="Tandai waktu ketika pemain boleh dilepas dan dipanggil kembali setelah jeda."
@@ -383,4 +423,3 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
     </div>
   );
 }
-

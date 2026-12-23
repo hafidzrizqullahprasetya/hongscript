@@ -43,6 +43,7 @@ import type { BoardLane, CalendarData, Page, ScheduleIssue, ShootDay } from './t
 
 export type PlannerModalsProps = {
   modal: string;
+  boardPreferences: ReactNode;
   v: View;
   s: Scene;
   p: Doc;
@@ -105,6 +106,7 @@ export type PlannerModalsProps = {
 
 export function PlannerModals({
   modal,
+  boardPreferences,
   v,
   s,
   p,
@@ -253,7 +255,7 @@ export function PlannerModals({
           <p className="desc">
             Adegan {s.no} · Ubah jumlah dan centang hitung harian di sini. Untuk mengubah beberapa
             elemen sekaligus, gunakan daftar ini; untuk rincian satu elemen, buka Detail pemakaian
-            elemen. Total harian tersedia di Laporan → Total per kategori.
+            elemen. Total harian tersedia di Menu proyek → Ekspor PDF, Excel & CSV → Total per kategori.
           </p>
           <div className="hs-quantity">
             {elementGroups(p, members(sheet(p, s.id))).map((g, index) => (
@@ -391,6 +393,16 @@ export function PlannerModals({
               q.name = title;
             }}
           />
+          <button
+            className="hs-command-search"
+            aria-description="Pilih laporan untuk mencetak atau mengunduh PDF, Excel dan CSV."
+            onClick={() => {
+              close();
+              navigate('Laporan');
+            }}
+          >
+            Ekspor PDF, Excel & CSV <ArrowRight />
+          </button>
           <ToolMenu request={request} />
         </>
       )}
@@ -441,6 +453,7 @@ export function PlannerModals({
           action={{ label: 'Ikuti di proyek', open: nextTip }}
         />
       )}
+      {modal === 'Tampilan strip' && boardPreferences}
       {modal === 'Aksi strip' && (
         <>
           <div className="hs-action-filter">
@@ -736,7 +749,7 @@ export function PlannerModals({
                   placeholder="Rencana hujan"
                 />
               </label>
-              <label className="inline">
+              <label className="hs-check">
                 <input
                   data-example="Centang untuk merancang jadwal dari nol."
                   aria-description="Buat alternatif dengan semua adegan di Cadangan agar bisa menyusun dari awal."
@@ -1152,7 +1165,7 @@ export function PlannerModals({
                       />
                     </label>
                   )}
-                  <label className="inline">
+                  <label className="hs-check">
                     <input
                       data-example="Centang hanya jika batas hari boleh berubah."
                       aria-description="Centang untuk menyusun ulang hari yang sudah ada. Biarkan kosong agar hanya adegan baru yang dijadwalkan."

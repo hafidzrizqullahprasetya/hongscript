@@ -46,6 +46,7 @@ export type Think = (request: Task) => Promise<{
 export type NextStep = Extract<Awaited<ReturnType<Think>>['tool'], { name: 'langkah_berikut' }>;
 
 export type AskOptions = {
+  localOnly?: boolean;
   activeReport?: number;
   sessionMemory?: SessionMemory;
   signal?: AbortSignal;

@@ -1,0 +1,350 @@
+@layer components {
+  .studio-root[data-assistant] > :is(.hp-space, .hs-task, .hp-status) {
+    display: none;
+  }
+  .studio-root > .hai-panel {
+    grid-area: 1 / 2 / 5 / 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(255px, 23vw, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 12px 20px;
+    min-height: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .hai-panel > .hai-heading {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 6px 0;
+  }
+  .hai-panel .hai-brand-badge {
+    background: var(--hf-set);
+    color: white;
+    border-radius: 11px;
+  }
+  .hai-panel .hai-heading button {
+    background: white;
+    border: 1px solid var(--studio-line);
+    box-shadow: none;
+  }
+  .hai-panel .hs-chat {
+    min-width: 0;
+    grid-column: 1;
+    grid-row: 2;
+    max-width: 870px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .hai-activity {
+    background: white;
+    border: 1px solid var(--studio-line);
+    border-radius: 14px;
+    padding: 12px 16px;
+  }
+  .hai-activity summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .hai-activity dl {
+    margin-top: 10px;
+    max-height: 38dvh;
+    overflow: auto;
+  }
+  .hai-activity dl > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    padding: 8px 0;
+    border-top: 1px solid var(--studio-line);
+    gap: 4px 12px;
+    overflow-wrap: anywhere;
+  }
+  .hai-activity :is(dt, del) {
+    color: var(--sk-muted);
+  }
+  .hai-scroll:has(.hai-empty) {
+    display: flex;
+    flex-direction: column;
+  }
+  .hai-scroll:has(.hai-empty) .hai-latest {
+    margin-block: auto;
+  }
+  .hai-panel .hai-empty {
+    gap: clamp(16px, 4vh, 50px);
+    padding-block: 16px;
+  }
+  .hai-empty-head {
+    text-align: center;
+  }
+  .hai-empty-head .chat-star {
+    width: clamp(46px, 8vh, 84px);
+    height: auto;
+    margin: 0 auto 20px;
+    color: var(--hf-rec);
+  }
+  .hai-panel .hai-empty-head h3 {
+    font-size: clamp(26px, 3vw, 42px);
+    letter-spacing: -0.04em;
+    line-height: 1.17;
+  }
+  .hai-panel .hai-empty-head p {
+    font-size: 15px;
+    margin-top: 10px;
+  }
+  .hai-examples {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .hai-examples button {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+    padding: 18px;
+    border: 1px solid var(--studio-line);
+    background: white;
+    border-radius: 16px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .hai-examples button:hover {
+    border-color: var(--hf-rec);
+  }
+  .hai-examples svg {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 14px;
+    color: var(--hf-rec);
+  }
+  .hai-examples small {
+    font-size: 12px;
+    font-weight: 450;
+    color: var(--sk-muted);
+  }
+  .hai-panel .hai-dock {
+    background: none;
+    border: 0;
+    padding: 10px 12px;
+  }
+  .hai-panel .hai-dock form {
+    background: white;
+    box-shadow: none;
+    border-radius: 20px;
+    padding: 14px;
+    border-color: var(--hf-line);
+    align-items: center;
+  }
+  .hai-panel .hai-dock textarea {
+    border: none;
+    box-shadow: none;
+    min-height: 48px;
+    padding: 4px;
+    max-height: 130px;
+  }
+  .hai-panel .hai-dock form:focus-within {
+    border-color: var(--hf-rec);
+  }
+  .hai-panel .hai-dock form button {
+    border-radius: 50%;
+    color: white;
+    background: var(--hf-rec);
+    width: 42px;
+    height: 42px;
+    border: 0;
+  }
+  .hai-panel button:disabled {
+    opacity: 0.46;
+  }
+  .hai-panel .hai-access {
+    text-align: center;
+    font-size: 13px;
+  }
+  .hai-access button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--hf-rec);
+    font-weight: 650;
+    padding: 8px 12px;
+  }
+  .hai-panel .hai-reply {
+    border-radius: 15px 15px 15px 4px;
+    background: white;
+    border-color: var(--studio-line);
+    box-shadow: none;
+  }
+  .hai-panel .hs-chat-thread > p,
+  .hai-question {
+    background: var(--hf-set);
+    border-radius: 15px 15px 4px 15px;
+  }
+  .hai-sessions {
+    grid-area: 1 / 2 / 3 / 3;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 14px;
+    background: white;
+    border-radius: 18px;
+    padding: 18px 14px;
+  }
+  .hai-history-head,
+  .hai-session-active {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .hai-history-head h3 {
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .hai-history-body {
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .hai-history-body input {
+    background: var(--hf-terik-surface);
+    border: 1px solid var(--studio-line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .hai-history-body p {
+    color: var(--sk-muted);
+    font-size: 13px;
+    margin: 6px;
+  }
+  .hai-sessions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 10px;
+    min-height: 38px;
+    flex: none;
+    font-size: 13px;
+    padding: 9px 10px;
+    text-align: left;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  .hai-sessions button:hover:enabled {
+    background: var(--hf-terik-surface);
+  }
+  .hai-sessions button span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .hai-sessions svg {
+    width: 17px;
+    height: 17px;
+    flex: none;
+  }
+  .hai-session-active {
+    background: var(--sk-accent-tint);
+    border-radius: 10px;
+    color: var(--hf-rec);
+  }
+  .hai-session-active button:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .hai-confirm {
+    padding: 12px;
+    background: var(--hf-terik-surface);
+    border-radius: 12px;
+  }
+  .hai-sessions .hai-delete {
+    color: var(--hf-rec);
+  }
+  .hai-history-head button {
+    background: var(--hf-terik-surface);
+    font-weight: 600;
+  }
+  .hai-history-head .hai-toggle {
+    display: none;
+  }
+  @media (max-width: 1040px) {
+    .studio-root > .hai-panel {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 4px;
+    }
+    .hai-sessions {
+      grid-area: 2 / 1;
+      padding: 0;
+      background: transparent;
+    }
+    .hai-history-head h3 {
+      display: none;
+    }
+    .hai-history-head .hai-toggle {
+      display: inline-flex;
+    }
+    .hai-history-head button {
+      background: white;
+    }
+    .hai-sessions:not([data-expanded]) .hai-history-body {
+      display: none;
+    }
+    .hai-sessions[data-expanded] {
+      grid-row: 2/4;
+      background: white;
+      padding: 12px;
+    }
+    .hai-sessions[data-expanded] + .hs-chat {
+      display: none;
+    }
+    .hai-panel .hs-chat {
+      grid-row: 3;
+    }
+  }
+  @media (max-width: 767px) {
+    .studio-root > .hai-panel {
+      grid-column: 1;
+      padding: 4px 12px;
+    }
+    .hai-panel .hai-scroll {
+      padding: 10px 1px;
+    }
+    .hai-panel .hai-dock {
+      padding: 8px 0;
+    }
+    .hai-panel .hai-heading button {
+      width: 38px;
+      height: 38px;
+    }
+    .hai-panel .hai-heading p {
+      max-width: 44vw;
+    }
+    .hai-panel .hai-empty {
+      gap: 16px;
+    }
+    .hai-empty-head .chat-star {
+      width: 42px;
+      margin-bottom: 8px;
+    }
+    .hai-examples {
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+    .hai-examples button {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2px 12px;
+      padding: 10px 14px;
+    }
+    .hai-examples svg {
+      grid-row: 1/3;
+      align-self: center;
+      margin: 0;
+    }
+  }
+}

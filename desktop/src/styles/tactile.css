@@ -1,8 +1,4 @@
-/* HongScript Tactile Skeuomorphic Design Tokens & Surface Utilities
- * Palette derived from HongScript brand identity (#C4162F crimson, studio slate chassis)
- * All text pairs verified >= 4.5:1 WCAG AA; interactive borders verified >= 3:1 WCAG 1.4.11.
- */
-
+/* HongFilms Terik workspace with Set navigation. Production strip colors are independent. */
 @font-face {
   font-family: 'Cousine';
   src: url('../../../assets/fonts/Cousine-Regular.ttf') format('truetype');
@@ -12,40 +8,54 @@
 }
 
 :root {
-  /* Studio chassis & raised/recessed surfaces */
-  --sk-chassis-top: #f5f6fa;
-  --sk-chassis-bot: #ebedf3;
-  --sk-surface-top: #ffffff;
-  --sk-surface-bot: #f6f7fa;
+  --hf-rec: #c8102e;
+  --hf-set: #0e0e12;
+  --hf-set-surface: #17181e;
+  --hf-set-raised: #202129;
+  --hf-terik: #ffffff;
+  --hf-terik-surface: #f2f2f4;
+  --hf-text: #0b0b0f;
+  --hf-text-secondary: #45474f;
+  --hf-line: #d4d5db;
+  --hf-control: #6e707c;
+  --hf-pressed: #e4e5e9;
+  --hf-print: #0b7a2e;
+  --hf-hold: #8a5a00;
+
+  /* Shared controls and surfaces */
+  --sk-chassis-top: var(--hf-terik-surface);
+  --sk-chassis-bot: var(--hf-terik-surface);
+  --sk-surface-top: var(--hf-terik);
+  --sk-surface-bot: var(--hf-terik);
   --sk-surface-hover-top: #ffffff;
-  --sk-surface-hover-bot: #f9f2f3;
-  --sk-well: #e9ecf1;
-  --sk-well-deep: #dfe3eb;
+  --sk-surface-hover-bot: #faf6f7;
+  --sk-well: var(--hf-terik-surface);
+  --sk-well-deep: var(--hf-pressed);
   --sk-well-focus: #ffffff;
 
-  /* Structural dividers vs interactive control borders (3.19:1 on #fff) */
-  --sk-divider: #d4d8e2;
-  --sk-control-border: #8a90a2;
-  --sk-control-border-hover: #6d7386;
+  /* Separate control outlines from decorative dividers. */
+  --sk-divider: var(--hf-line);
+  --sk-control-border: var(--hf-control);
+  --sk-control-border-hover: var(--hf-text-secondary);
 
   /* Typography inks (all >= 5.6:1 on surfaces & wells) */
-  --sk-ink: #191a20;
-  --sk-muted: #4d505e;
-  --sk-subtle: #595c6b;
+  --sk-ink: var(--hf-text);
+  --sk-muted: var(--hf-text-secondary);
+  --sk-subtle: #555760;
 
-  /* HongFilms Crimson accent (4.95:1 white on top, 6.80:1 white on bot) */
-  --sk-accent: #c4162f;
-  --sk-accent-top: #d8243f;
-  --sk-accent-bot: #b5122b;
-  --sk-accent-border: #8f0f23;
-  --sk-accent-tint: #fdf2f4;
-  --sk-accent-edge: #e2a9b3;
+  /* HongFilms REC */
+  --sk-accent: var(--hf-rec);
+  --sk-accent-top: var(--hf-rec);
+  --sk-accent-bot: #ab1029;
+  --sk-accent-border: #ab1029;
+  --sk-accent-tint: #fff1f3;
+  --sk-accent-edge: #eabbc4;
 
   /* Semantic statuses (always paired with icon + text) */
-  --sk-success: #0f6b47;
+  --sk-success: var(--hf-print);
   --sk-success-bg: #eef8f3;
   --sk-success-edge: #9fd1ba;
-  --sk-warning: #8a4b00;
+  --sk-warning: var(--hf-hold);
   --sk-warning-bg: #fef7e8;
   --sk-warning-edge: #e4c17a;
   --sk-danger: #9e172a;
@@ -53,17 +63,14 @@
   --sk-danger-edge: #e5aeb6;
 
   /* Tactile lighting, bevels & elevation markers */
-  --sk-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(20, 22, 32, 0.05);
-  --sk-shadow-control: 0 1px 2px rgba(20, 22, 32, 0.09), 0 2px 4px rgba(20, 22, 32, 0.04);
-  --sk-shadow-card: 0 1px 3px rgba(20, 22, 32, 0.07), 0 4px 10px rgba(20, 22, 32, 0.04);
+  --sk-bevel: none;
+  --sk-shadow-control: 0 1px 3px #17181e08;
+  --sk-shadow-card: 0 3px 12px #16161f06;
   --sk-shadow-floating: 0 8px 24px rgba(20, 22, 32, 0.14), 0 2px 6px rgba(20, 22, 32, 0.08);
-  --sk-shadow-inset: inset 0 1.5px 3px rgba(20, 22, 32, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  --sk-shadow-inset: none;
   --sk-shadow-press: inset 0 1.5px 3px rgba(20, 22, 32, 0.16);
-  --sk-shadow-primary:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 1px 2px rgba(130, 12, 30, 0.28),
-    0 2px 6px rgba(130, 12, 30, 0.14);
-  --sk-ring: 0 0 0 3px rgba(196, 22, 47, 0.22);
+  --sk-shadow-primary: 0 2px 5px #73061c15;
+  --sk-ring: 0 0 0 3px #c8102e30;
 
   /* shadcn/ui semantic CSS variables mapped to HongScript tactile tokens */
   --background: var(--sk-chassis-top);

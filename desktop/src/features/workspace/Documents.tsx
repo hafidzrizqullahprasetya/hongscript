@@ -167,7 +167,7 @@ export function Documents({
           <option>A4</option>
           <option>Letter</option>
         </select>
-        <label className="inline">
+        <label className="hs-check">
           <input
             type="checkbox"
             checked={template.compact}

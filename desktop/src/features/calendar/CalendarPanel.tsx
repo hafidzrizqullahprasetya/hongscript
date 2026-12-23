@@ -18,7 +18,16 @@ import { useAddress, useRouteState } from '../../lib/useAddress';
 import { screensForTools } from '../../domain/agent/agentTools';
 import type { Doc } from '../../domain/model';
 import { name, prod, sheet } from '../../domain/model';
-import { board, calendarDate, days, dot, laneClashes, planningIssues, slots } from '../../domain/schedule';
+import {
+  board,
+  calendarDate,
+  dayOffset,
+  days,
+  dot,
+  laneClashes,
+  planningIssues,
+  slots,
+} from '../../domain/schedule';
 import {
   addEvent,
   assigned,
@@ -47,14 +56,16 @@ export function CalendarPanel({
   pick,
   show,
   compactView = false,
-  boardFocus = 0, focus,
-}: PlannerProps & { compactView?: boolean; boardFocus?: number; focus?:{date:string} }) {
+  boardFocus = 0,
+  focus,
+}: PlannerProps & { compactView?: boolean; boardFocus?: number; focus?: { date: string } }) {
   const p = v.source,
     cal = board(p).main.calendar,
     list = days(p).list;
   const activeDate = s.slot?.date || list[0]?.date || iso(cal.prodStart) || now();
   const calendarRef = useRef<HTMLDivElement>(null);
-  const [date, setDate] = useRouteState(r=>r.date??activeDate);
+  const [date, setDate] = useRouteState((r) => r.date ?? activeDate);
+  const [period, setPeriod] = useState<'Hari' | 'Minggu' | 'Bulan'>('Bulan');
   const [withoutDate, setWithoutDate] = useState(compactView && !s.slot);
   const select = (next: string) => {
     setDate(next);
@@ -71,27 +82,36 @@ export function CalendarPanel({
       setWithoutDate(true);
     }
   }, [compactView, s.id, s.slot?.date, boardFocus]);
-  const [modal, setModal] = useRouteState(r=>r.modal==='Atur kalender'||r.modal==='Tambah agenda'?r.modal:''),
+  const [modal, setModal] = useRouteState((r) =>
+      r.modal === 'Atur kalender' || r.modal === 'Tambah agenda' ? r.modal : '',
+    ),
     [person, setPerson] = useState(''),
     [filter, setFilter] = useState('all');
-  useAddress({date,modal:modal||undefined});
-  useEffect(()=>{
+  useAddress({ date, modal: modal || undefined });
+  useEffect(() => {
     if (!focus) return;
     select(focus.date);
     setPerson('');
     setFilter('all');
-    const frame=requestAnimationFrame(()=>{
-      const target=calendarRef.current?.querySelector<HTMLElement>('.hs-month [aria-pressed="true"][data-date]');
-      if (target?.dataset.date===focus.date) {
+    const frame = requestAnimationFrame(() => {
+      const target = calendarRef.current?.querySelector<HTMLElement>(
+        '.hs-month [aria-pressed="true"][data-date]',
+      );
+      if (target?.dataset.date === focus.date) {
         target.classList.add('hai-destination');
-        target.scrollIntoView({block:'nearest'});
+        target.scrollIntoView({ block: 'nearest' });
       }
     });
-    const box=calendarRef.current;
-    const clear=()=>box?.querySelector('[data-date].hai-destination')?.classList.remove('hai-destination');
-    const timer=setTimeout(clear,2100);
-    return ()=>{cancelAnimationFrame(frame);clearTimeout(timer);clear();};
-  },[focus]);
+    const box = calendarRef.current;
+    const clear = () =>
+      box?.querySelector('[data-date].hai-destination')?.classList.remove('hai-destination');
+    const timer = setTimeout(clear, 2100);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      clear();
+    };
+  }, [focus]);
   const first = date.slice(0, 7) + '-01';
   const last = new Date(first);
   const offset = (last.getUTCDay() + 6) % 7;
@@ -116,18 +136,43 @@ export function CalendarPanel({
       return (parts[0] === 'sub' ? parts[3] : parts[1]) === person;
     });
   const shift = (n: number) => {
+    if (period !== 'Bulan') {
+      select(dayOffset(date, n * (period === 'Hari' ? 1 : 7) * 1440));
+      return;
+    }
     const x = new Date(first);
     x.setUTCMonth(x.getUTCMonth() + n);
     select(x.toISOString().slice(0, 10));
   };
+  const startOfWeek = (new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7;
+  const periodDates =
+    period === 'Hari'
+      ? [date]
+      : Array.from({ length: 7 }, (_, i) => dayOffset(date, (i - startOfWeek) * 1440));
   const issues = d && ['all', 'alert'].includes(filter) ? issuesAt(d.day) : [];
   return (
     <div ref={calendarRef} className={'hs-calendar' + (compactView ? ' small' : '')}>
-      <div className="hs-month">
+      <div className="hs-month" data-period={period}>
+        {!compactView && (
+          <div className="calendar-switch" role="group" aria-label="Rentang kalender">
+            {(['Hari', 'Minggu', 'Bulan'] as const).map((periodName) => (
+              <button
+                key={periodName}
+                aria-description={
+                  'Tampilkan jadwal dalam rentang ' + periodName.toLowerCase() + '.'
+                }
+                aria-pressed={periodName === period}
+                onClick={() => setPeriod(periodName)}
+              >
+                {periodName}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="hs-line">
           <button
-            aria-description="Buka tanggal 1 bulan sebelumnya."
-            aria-label="Bulan sebelumnya"
+            aria-description="Mundur satu periode kalender."
+            aria-label={period + ' sebelumnya'}
             onClick={() => shift(-1)}
           >
             <CaretLeft />
@@ -140,8 +185,8 @@ export function CalendarPanel({
             })}
           </h2>
           <button
-            aria-description="Buka tanggal 1 bulan berikutnya."
-            aria-label="Bulan berikutnya"
+            aria-description="Maju satu periode kalender."
+            aria-label={period + ' berikutnya'}
             onClick={() => shift(1)}
           >
             <CaretRight />
@@ -191,90 +236,166 @@ export function CalendarPanel({
             </select>
           )}
         </div>
-        <div className="hs-week">
-          {weekdays.map((x) => (
-            <b key={x}>{x}</b>
-          ))}
-        </div>
-        <div className="hs-month-grid">
-          {Array.from({ length: cells }, (_, i) => {
-            const number = i - offset + 1;
-            if (number < 1 || number > dayCount)
-              return <span key={'blank-' + i} className="hs-month-blank" aria-hidden="true" />;
-            const key = first.slice(0, 8) + String(number).padStart(2, '0'),
-              k = compact(key),
-              day = list.find((r) => r.date === key),
-              special = cal.specialDays[k],
-              kind =
-                calendarTypes[special] || (!special && cal.daysOff & (1 << (i % 7)) ? 'Libur' : '');
-            const events = eventsAt(k),
-              count = flagsAt(k).length;
-            const clashes = day && ['all', 'alert'].includes(filter) ? issuesAt(day.day).length : 0;
-            return (
-              <button
-                aria-description="Pilih tanggal untuk melihat jadwal dan kendala. Klik kanan untuk menambah agenda."
-                data-help-group="Tanggal kalender" data-date={key}
-                key={key}
-                aria-label={calendarDate(key)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  select(key);
-                  setModal('Tambah agenda');
-                }}
-                onDragOver={(e) => {
-                  if (day) e.preventDefault();
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const sid = e.dataTransfer.getData('application/x-hongscript');
-                  if (day && v.scenes.some((s) => s.id === sid))
-                    review({ kind: 'move', sid, before: day.boundary, reserve: false });
-                }}
-                aria-pressed={!withoutDate && date === key}
-                className={kind === 'Libur' ? 'holiday' : ''}
-                onClick={() => {
-                  select(key);
-                  const candidates = day?.ids.filter(hit) ?? [];
-                  if (candidates.length && (compactView || !candidates.includes(s.id)))
-                    pick(candidates.includes(s.id) ? s.id : candidates[0]);
-                }}
-              >
-                <b>{number}</b>
-                {day && (!person || day.ids.some(hit)) && ['all', 'shoot'].includes(filter) && (
-                  <strong>
-                    H{day.day}
-                    <em> · {day.ids.filter(hit).length} adegan</em>
-                  </strong>
-                )}
-                {kind && filter === 'all' && <small>{kind}</small>}
-                {!!events.length && ['all', 'extra'].includes(filter) && (
-                  <small
-                    style={{
-                      borderLeft: events[0].color ? '4px solid ' + events[0].color : undefined,
-                      paddingLeft: 3,
+        {period === 'Bulan' ? (
+          <>
+            <div className="hs-week">
+              {weekdays.map((x) => (
+                <b key={x}>{x}</b>
+              ))}
+            </div>
+            <div className="hs-month-grid">
+              {Array.from({ length: cells }, (_, i) => {
+                const number = i - offset + 1;
+                if (number < 1 || number > dayCount)
+                  return <span key={'blank-' + i} className="hs-month-blank" aria-hidden="true" />;
+                const key = first.slice(0, 8) + String(number).padStart(2, '0'),
+                  k = compact(key),
+                  day = list.find((r) => r.date === key),
+                  special = cal.specialDays[k],
+                  kind =
+                    calendarTypes[special] ||
+                    (!special && cal.daysOff & (1 << (i % 7)) ? 'Libur' : '');
+                const events = eventsAt(k),
+                  count = flagsAt(k).length;
+                const clashes =
+                  day && ['all', 'alert'].includes(filter) ? issuesAt(day.day).length : 0;
+                return (
+                  <button
+                    aria-description="Pilih tanggal untuk melihat jadwal dan kendala. Klik kanan untuk menambah agenda."
+                    data-help-group="Tanggal kalender"
+                    data-date={key}
+                    key={key}
+                    aria-label={calendarDate(key)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      select(key);
+                      setModal('Tambah agenda');
+                    }}
+                    onDragOver={(e) => {
+                      if (day) e.preventDefault();
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const sid = e.dataTransfer.getData('application/x-hongscript');
+                      if (day && v.scenes.some((s) => s.id === sid))
+                        review({ kind: 'move', sid, before: day.boundary, reserve: false });
+                    }}
+                    aria-pressed={!withoutDate && date === key}
+                    className={kind === 'Libur' ? 'holiday' : ''}
+                    onClick={() => {
+                      select(key);
+                      const candidates = day?.ids.filter(hit) ?? [];
+                      if (candidates.length && (compactView || !candidates.includes(s.id)))
+                        pick(candidates.includes(s.id) ? s.id : candidates[0]);
                     }}
                   >
-                    {eventNames[events[0].type] || 'Agenda'}
-                    {events.length > 1 ? ' +' + (events.length - 1) : ''}
-                  </small>
-                )}
-                {(count > 0 || clashes > 0) && ['all', 'alert'].includes(filter) && (
-                  <i title={clashes ? clashes + ' kendala' : 'Batas ketersediaan'}>
-                    {clashes ? (
-                      <>
-                        <span className="hs-flag-short">!</span>
-                        {clashes}
-                        <span className="hs-flag-text"> kendala</span>
-                      </>
-                    ) : (
-                      'Batas'
+                    <b>{number}</b>
+                    {day && (!person || day.ids.some(hit)) && ['all', 'shoot'].includes(filter) && (
+                      <strong>
+                        H{day.day}
+                        <em> · {day.ids.filter(hit).length} adegan</em>
+                      </strong>
                     )}
-                  </i>
-                )}
-              </button>
-            );
-          })}
-        </div>
+                    {kind && filter === 'all' && <small>{kind}</small>}
+                    {!!events.length && ['all', 'extra'].includes(filter) && (
+                      <small
+                        style={{
+                          borderLeft: events[0].color ? '4px solid ' + events[0].color : undefined,
+                          paddingLeft: 3,
+                        }}
+                      >
+                        {eventNames[events[0].type] || 'Agenda'}
+                        {events.length > 1 ? ' +' + (events.length - 1) : ''}
+                      </small>
+                    )}
+                    {(count > 0 || clashes > 0) && ['all', 'alert'].includes(filter) && (
+                      <i title={clashes ? clashes + ' kendala' : 'Batas ketersediaan'}>
+                        {clashes ? (
+                          <>
+                            <span className="hs-flag-short">!</span>
+                            {clashes}
+                            <span className="hs-flag-text"> kendala</span>
+                          </>
+                        ) : (
+                          'Batas'
+                        )}
+                      </i>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <div className="period-agenda">
+            {periodDates.map((key) => {
+              const at = list.find((row) => row.date === key);
+              const plan = at && slots(p, at.day);
+              const moments =
+                plan && ['all', 'shoot'].includes(filter)
+                  ? plan.blocks.filter((b) => (!b.id ? !person : hit(b.id)))
+                  : [];
+              const events = ['all', 'extra'].includes(filter) ? eventsAt(compact(key)) : [];
+              const count = ['all', 'alert'].includes(filter)
+                ? flagsAt(compact(key)).length + (at ? issuesAt(at.day).length : 0)
+                : 0;
+              return (
+                <section key={key}>
+                  <button
+                    data-date={key}
+                    className="period-date"
+                    aria-description="Buka rincian dan agenda tanggal ini."
+                    aria-pressed={key === date}
+                    onClick={() => select(key)}
+                  >
+                    {calendarDate(key)}
+                    {at && <span>Hari {at.day}</span>}
+                    <ArrowRight />
+                  </button>
+                  {count > 0 && <p className="period-warning">{count} batas atau kendala</p>}
+                  {events.map((e, i) => (
+                    <p key={i}>
+                      {eventNames[e.type] || 'Agenda'} · {e.note}
+                    </p>
+                  ))}
+                  {moments.map((block, i) => {
+                    const row = block.id && sheet(p, block.id);
+                    const interval = (
+                      <time>
+                        {dot(block.start)} – {dot(block.end)}
+                      </time>
+                    );
+                    return row ? (
+                      <button
+                        key={i}
+                        className="period-scene"
+                        aria-description="Periksa rincian adegan ini di Breakdown."
+                        onClick={() => {
+                          pick(row.id);
+                          show('Breakdown');
+                        }}
+                      >
+                        {interval}
+                        <span>
+                          Adegan {row.scenes} · {name(p, row.set)}
+                          <small>{name(p, row.location)}</small>
+                        </span>
+                      </button>
+                    ) : (
+                      <div key={i} className="period-gap">
+                        {interval}
+                        {block.label}
+                      </div>
+                    );
+                  })}
+                  {!count && !moments.length && !events.length && (
+                    <p>Tidak ada kegiatan yang sesuai.</p>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
       </div>
       <div className="hs-side">
         {withoutDate ? (
@@ -333,54 +454,57 @@ export function CalendarPanel({
                 {x.text}
               </button>
             ))}
-            {['all', 'alert'].includes(filter) && flagsAt(compact(date)).map(([key, f]) => (
-              <div className="hs-row" key={key}>
-                <span>
-                  <b>{name(p, f.elementId)}</b> Tidak tersedia
-                  <br />
-                  {f.note}
-                </span>
-                <EditEvent p={p} editing={{ flag: key }} change={change} select={select} />
-                <button
-                  aria-description="Cabut larangan pada tanggal terkait. Periksa lagi kendala di Papan."
-                  aria-label="Hapus batas"
-                  onClick={() =>
-                    change((q) => {
-                      delete q.contents.redflag[key];
-                    })
-                  }
-                >
-                  <Trash />
-                </button>
-              </div>
-            ))}
-            {['all', 'extra'].includes(filter) && eventsAt(compact(date)).map((e, i) => (
-              <div key={i} className="hs-row">
-                <span>
-                  <b>{eventNames[e.type] || e.type}</b> · {e.note}
-                  <br />
-                  {e.elements.map((id) => name(p, id)).join(', ')}
-                </span>
-                <EditEvent
-                  p={p}
-                  editing={{ index: cal.events.indexOf(e) }}
-                  change={change}
-                  select={select}
-                />
-                <button
-                  aria-description="Keluarkan kegiatan ini dari kalender. Gunakan Urungkan jika salah."
-                  aria-label="Hapus agenda"
-                  onClick={() =>
-                    change((q) => {
-                      board(q).main.calendar.events.splice(cal.events.indexOf(e), 1);
-                    })
-                  }
-                >
-                  <Trash />
-                </button>
-              </div>
-            ))}
-            {d && ['all', 'shoot'].includes(filter) &&
+            {['all', 'alert'].includes(filter) &&
+              flagsAt(compact(date)).map(([key, f]) => (
+                <div className="hs-row" key={key}>
+                  <span>
+                    <b>{name(p, f.elementId)}</b> Tidak tersedia
+                    <br />
+                    {f.note}
+                  </span>
+                  <EditEvent p={p} editing={{ flag: key }} change={change} select={select} />
+                  <button
+                    aria-description="Cabut larangan pada tanggal terkait. Periksa lagi kendala di Papan."
+                    aria-label="Hapus batas"
+                    onClick={() =>
+                      change((q) => {
+                        delete q.contents.redflag[key];
+                      })
+                    }
+                  >
+                    <Trash />
+                  </button>
+                </div>
+              ))}
+            {['all', 'extra'].includes(filter) &&
+              eventsAt(compact(date)).map((e, i) => (
+                <div key={i} className="hs-row">
+                  <span>
+                    <b>{eventNames[e.type] || e.type}</b> · {e.note}
+                    <br />
+                    {e.elements.map((id) => name(p, id)).join(', ')}
+                  </span>
+                  <EditEvent
+                    p={p}
+                    editing={{ index: cal.events.indexOf(e) }}
+                    change={change}
+                    select={select}
+                  />
+                  <button
+                    aria-description="Keluarkan kegiatan ini dari kalender. Gunakan Urungkan jika salah."
+                    aria-label="Hapus agenda"
+                    onClick={() =>
+                      change((q) => {
+                        board(q).main.calendar.events.splice(cal.events.indexOf(e), 1);
+                      })
+                    }
+                  >
+                    <Trash />
+                  </button>
+                </div>
+              ))}
+            {d &&
+              ['all', 'shoot'].includes(filter) &&
               slots(p, d.day)
                 .timed.filter((x) => hit(x.s.id))
                 .map((t) => (
@@ -462,9 +586,9 @@ export function CalendarPanel({
                 </select>
               </label>
               <p>Libur setiap minggu</p>
-              <div className="hs-line wrap">
+              <div className="hs-days-off">
                 {weekdays.map((day, i) => (
-                  <label className="inline" key={day}>
+                  <label className="hs-check" key={day}>
                     <input
                       data-example="Centang Min untuk libur setiap Minggu."
                       aria-description="Centang hari tanpa syuting yang berulang setiap minggu."
@@ -629,7 +753,7 @@ function EventElements({ p, initial }: { p: Doc; initial: string[] }) {
               </button>
               {open &&
                 g.elements.map((x) => (
-                  <label key={x.id}>
+                  <label key={x.id} className="hs-check">
                     <input
                       data-example="Centang semua pemeran yang ikut fitting."
                       aria-description="Pilih nama yang terlibat agar kegiatan muncul di jadwalnya."
@@ -665,8 +789,8 @@ export function EditEvent({
 }) {
   const label = 'flag' in editing ? 'Edit batas' : 'Edit agenda';
   const event = 'flag' in editing ? editing.flag : String(editing.index);
-  const [open,show]=useRouteState(r=>r.modal===label && r.event===event);
-  useAddress({modal:label,event},open);
+  const [open, show] = useRouteState((r) => r.modal === label && r.event === event);
+  useAddress({ modal: label, event }, open);
   return (
     <>
       <button

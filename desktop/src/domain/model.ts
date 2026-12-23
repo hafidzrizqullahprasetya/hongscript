@@ -122,6 +122,8 @@ export type Details = {
 };
 export type Template = { paper: 'A4' | 'Letter'; compact: boolean; columns: string[] };
 export type Production = {
+  scriptFormat?: 'film' | 'series';
+  credits?: import('./credits.ts').Credits;
   zone?: Zone;
   activeLane?: string;
   lockedIds?: string[];

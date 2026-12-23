@@ -2,11 +2,9 @@ import { Fragment, type CSSProperties, type MutableRefObject, type ReactNode, ty
 import {
   Archive,
   ArrowRight,
-  ArrowsDownUp,
   CalendarBlank,
   CalendarPlus,
   CaretDown,
-  CheckCircle,
   Columns,
   Copy,
   DotsSixVertical,
@@ -16,11 +14,10 @@ import {
   Minus,
   PencilSimple,
   Plus,
-  SlidersHorizontal,
   Warning,
   X,
 } from '@phosphor-icons/react';
-import { type Scene, type View, dayKey, duration, label, remember } from '../../lib/data';
+import { type Scene, type View, dayKey, duration, label, sceneCode, remember } from '../../lib/data';
 import {
   type Doc,
   type Strip,
@@ -99,19 +96,14 @@ export type StripboardViewProps = {
   plan: string;
   compare: (val: string) => void;
   compactRows: boolean;
-  density: (v: boolean) => void;
   color: string;
-  palette: (c: string) => void;
   span: number;
   spanRef: MutableRefObject<number>;
   setPanelSize: (val: number, persist?: boolean) => void;
-  viewOpen: boolean;
-  setViewOpen: (open: boolean) => void;
   mobilePanel: boolean;
   setMobilePanel: (open: boolean) => void;
   boardFocus: number;
   visible: string[];
-  columns: (cols: string[]) => void;
   listRef: RefObject<HTMLDivElement | null>;
   selectionRef: RefObject<HTMLDivElement | null>;
   select: (ids: string[]) => void;
@@ -161,19 +153,14 @@ export function StripboardView({
   plan,
   compare,
   compactRows,
-  density,
   color,
-  palette,
   span,
   spanRef,
   setPanelSize,
-  viewOpen,
-  setViewOpen,
   mobilePanel,
   setMobilePanel,
   boardFocus,
   visible,
-  columns,
   listRef,
   selectionRef,
   select,
@@ -204,13 +191,13 @@ export function StripboardView({
     '44px',
     '54px',
     'minmax(57px,1fr)',
-    '56px',
+    '68px',
     '57px',
     '107px',
     'minmax(90px,1fr)',
   ];
   const narrowCols =
-    '17px 19px 44px minmax(112px,1.5fr) ' +
+    '17px 19px 54px minmax(112px,1.5fr) ' +
     allowed.map((x) => narrowWidths[fields.indexOf(x)]).join(' ');
   const minimum = (base: number, tracks: string[]) =>
     base +
@@ -381,7 +368,7 @@ export function StripboardView({
           data-example="Pilih dua adegan untuk dipindahkan bersama."
           aria-description="Centang satu atau beberapa baris untuk memindahkannya atau mengatur unit bersama."
           data-help-group="Pilih strip"
-          aria-label={'Pilih strip ' + scene.no}
+          aria-label={'Pilih strip ' + sceneCode(scene)}
           type="checkbox"
           checked={multi.includes(scene.id)}
           onChange={toggle}
@@ -407,7 +394,7 @@ export function StripboardView({
             move(seq[i + (up ? -1 : 2)]?.id || '', parking, [scene.id]);
           }}
         >
-          {scene.no}
+          {sceneCode(scene)}
         </button>
         <div className="hp-set" title={scene.set + ' · ' + scene.synopsis}>
           <b>{label(scene)}</b>
@@ -521,15 +508,16 @@ export function StripboardView({
             </button>
           )}
           <div className="hs-grow" />
-          <button
-            aria-description="Temukan jadwal yang bentrok dengan ketersediaan atau kebutuhan tim lain."
-            data-ok={!issueList.length}
-            className="hp-count"
-            onClick={() => dialog('Kendala jadwal')}
-          >
-            {issueList.length ? <Warning weight="fill" /> : <CheckCircle />}
-            {issueList.length} kendala
-          </button>
+          {issueList.length > 0 && (
+            <button
+              aria-description="Tinjau bentrok jadwal di papan aktif."
+              data-ok="false"
+              className="hp-count"
+              onClick={() => dialog('Kendala jadwal')}
+            >
+              <Warning weight="fill" /> {issueList.length} kendala
+            </button>
+          )}
           <div className="hp-layout">
             <Columns />
             {layoutChoice}
@@ -557,49 +545,20 @@ export function StripboardView({
             <Plus weight="bold" /> Adegan
           </button>
           <button
-            aria-description="Sisipkan penanda sebelum adegan, misalnya istirahat atau perpindahan lokasi."
-            className="hp-more-tools"
-            onClick={() => request('Tambah banner')}
-          >
-            <Flag />
-            Banner
-          </button>
-          <button
             aria-description="Tandai adegan terpilih sebagai adegan terakhir hari ini. Lihat perubahan jadwal sebelum menerapkannya."
             data-hint="end"
-            className="hp-more-tools"
             onClick={() => request('Tutup hari')}
           >
             <CalendarPlus />
             Akhiri hari
           </button>
-          <button
-            aria-description="Urutkan baris dengan sampai tiga aturan, misalnya lokasi lalu waktu cerita."
-            className="hp-more-tools"
-            onClick={() => dialog('Urutkan strip')}
-          >
-            <ArrowsDownUp />
-            Urutkan
-          </button>
-          <button
-            aria-description="Tinjau perubahan hari atau urutan untuk adegan yang dipilih."
-            className="hp-more-tools"
-            onClick={() => dialog('Pindahkan strip')}
-          >
-            <ArrowRight />
-            Pindah{marked ? ' (' + group.length + ')' : ''}
-          </button>
+          {marked && (
+            <button className="hp-bulk" aria-description="Pindahkan semua strip yang dipilih."
+              onClick={() => dialog('Pindahkan strip')}>
+              <ArrowRight /> Pindah ({group.length})
+            </button>
+          )}
           <span className="hs-grow" />
-          <button
-            aria-description="Atur susunan panel, warna dan kolom langsung di papan."
-            onClick={() => setViewOpen(!viewOpen)}
-            aria-expanded={viewOpen}
-            aria-controls="board-view-controls"
-            aria-label="Tampilan strip"
-          >
-            <SlidersHorizontal />
-            <span className="hp-label">Tampilan</span>
-          </button>
           <button
             type="button"
             className="hp-mobile-panel-toggle"
@@ -627,113 +586,6 @@ export function StripboardView({
             <span className="hp-label">Lainnya</span>
           </button>
         </div>
-        {viewOpen && (
-          <section
-            id="board-view-controls"
-            className="hp-view-controls"
-            aria-label="Tampilan papan"
-          >
-            <div className="hp-view-title">
-              <strong>Tampilan papan</strong>
-              <button
-                type="button"
-                aria-label="Tutup tampilan papan"
-                aria-description="Sembunyikan pengaturan tampilan papan."
-                onClick={() => setViewOpen(false)}
-              >
-                <X />
-              </button>
-            </div>
-            <div className="hp-view-fields">
-              <label>Panel{layoutChoice}</label>
-              <label>
-                <span className="hp-size-wide">Lebar panel kanan · {span}%</span>
-                <span className="hp-size-small">Tinggi panel bawah · {span}%</span>
-                <input
-                  data-example="40% untuk panel rincian"
-                  aria-description="Atur ruang panel kedua. Pada layar kecil ukuran berlaku untuk panel di bawah papan."
-                  type="range"
-                  min={28}
-                  max={52}
-                  value={span}
-                  onChange={(e) => {
-                    setPanelSize(+e.target.value);
-                  }}
-                />
-              </label>
-              <label>
-                Warna
-                <select
-                  data-example="Warna lembut"
-                  aria-description="Sesuaikan kontras dan warna baris untuk memudahkan pembacaan."
-                  value={color}
-                  onChange={(e) => {
-                    palette(e.target.value);
-                    remember('planColor', e.target.value);
-                  }}
-                >
-                  {['Warna lembut', 'Kontras', 'Monokrom'].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="inline">
-                <input
-                  data-example="Aktifkan untuk melihat lebih banyak adegan."
-                  aria-description="Ringkas tinggi baris agar lebih banyak adegan terlihat."
-                  type="checkbox"
-                  checked={compactRows}
-                  onChange={(e) => {
-                    density(e.target.checked);
-                    remember('planCompact', e.target.checked ? 'yes' : 'no');
-                  }}
-                />
-                Strip satu baris
-              </label>
-              <h3 className="hs-subhead">
-                <Columns />
-                Kolom strip
-              </h3>
-              <p className="hs-mobile-hint">
-                Geser papan ke samping untuk melihat seluruh kolom pilihan.
-              </p>
-              <div className="grid2">
-                {fields.map((k) => (
-                  <label key={k} className="inline">
-                    <input
-                      data-example="Centang lokasi untuk melihat tempat syuting."
-                      aria-description="Pilih informasi yang terlihat di tiap baris. Geser papan untuk membaca kolom tambahan."
-                      type="checkbox"
-                      checked={visible.includes(k)}
-                      onChange={(e) => {
-                        const next = e.target.checked
-                          ? [...visible, k]
-                          : visible.filter((x) => x !== k);
-                        columns(next);
-                        remember('planColumns', next.join('|'));
-                      }}
-                    />
-                    {k}
-                  </label>
-                ))}
-              </div>
-              {color !== 'Monokrom' && (
-                <ul className="hs-colors" aria-label="Warna strip">
-                  {[
-                    'INT · Siang',
-                    'EXT · Siang',
-                    'INT · Malam',
-                    'EXT · Malam',
-                    'Fajar',
-                    'Senja',
-                  ].map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
-        )}
       </div>
       <div
         className={'hp-split ' + (layout === 'Papan penuh' ? 'full' : '')}

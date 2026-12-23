@@ -1,10 +1,30 @@
 # Kontrak Integrasi Backend (`hongscript` → `hongfilms-platform`)
 
-**Acuan migrasi aktif · 22 Desember 2026** · [Alur Kerja](workflow.md) · [Tech Stack](techstack.md) · [Platform BE & DB](../../hongfilms-platform/docs/techstack.md)
+**Acuan migrasi aktif · 23 Desember 2026** · [Alur Kerja](workflow.md) · [Tech Stack](techstack.md) · [Platform BE & DB](../../hongfilms-platform/docs/techstack.md)
 
 Dokumen ini menjadi kontrak bersama antara frontend **HongScript** (repo ini, `desktop/`) dan backend terpusat **`hongfilms-platform`** (`api.hongfilms.com`, Hono + Drizzle ORM + Better Auth + PostgreSQL 17) agar folder warisan `hongscript/server/` dapat dipensiunkan secara bertahap tanpa memutus Web PWA maupun aplikasi native Tauri 2.
 
 ---
+
+## Login dan proyek di HongFilms Platform lokal
+
+[API HongFilms Platform](../../hongfilms-platform/apps/platform/README.md) melayani aplikasi melalui proksi `/api/` di dua port. Keduanya memakai akun Google dan satu database PostgreSQL. Sesi browser dan WebView berbeda.
+
+1. Jalankan migrasi dan API dari repo platform. Gunakan `PUBLIC_ORIGIN=http://localhost:5174`, `PORT=18876` dan kredensial Google di server. Callback Google adalah `http://localhost:5174/api/auth/callback/google`.
+2. Dari `desktop/`, jalankan `HONGSCRIPT_DEV_API=http://127.0.0.1:18876 pnpm exec node qwen-dev.mjs` untuk halaman masuk di `http://localhost:5174`. Buka alamat ini dengan browser sistem.
+3. Untuk pengembangan Web/Tauri di port 5173, aktifkan `HONGSCRIPT_PLATFORM_DEV=1` di `desktop/.env.local`. Jalankan `pnpm --dir desktop run dev:desktop` dari root. Login Linux membuka halaman `/perangkat` di browser sistem. Cocokkan kode perangkat lalu pilih **Hubungkan perangkat**. Kode berlaku lima menit. Sesi tersimpan sebagai cookie HttpOnly. Opsi **Lanjutkan secara lokal** membuka proyek perangkat tanpa login.
+4. Proyek baru saat sudah masuk disinkronkan ke akun. Proyek lokal sebelumnya perlu persetujuan pemilik untuk pencadangan. Undangan `/akses/<id>` harus dibuka dengan akun penerima. Tautan localhost berlaku di komputer yang menjalankan server.
+
+| Izin | Data dan tindakan |
+|---|---|
+| Pembaca | Membaca salinan dari revisi terbit untuk kru umum, satu divisi, atau seorang pemain. |
+| Editor departemen | Membaca lembar divisi dan menyunting jumlah, kondisi, dan menit persiapan untuk kebutuhan divisinya pada draf aktif. |
+| Editor proyek | Menyunting breakdown dan jadwal seluruh proyek. Server mengecualikan catatan pribadi, kontak dan arsip pemilik. |
+| Pemilik | Menetapkan revisi, membuat dan menyetujui undangan, serta mencabut akses. |
+
+`GET /api/account` menandai dukungan dengan `collaboration: true`. `POST /api/project` menangani daftar, baca dan simpan proyek milik akun. `POST /api/team` menangani undangan, status, baca dan simpan tim. Versi yang tertinggal ditolak dengan HTTP 409. Undangan memerlukan email terverifikasi serta persetujuan kedua pihak. Mencabut akses menghalangi permintaan berikutnya. Salinan yang sudah diunduh tidak bisa ditarik kembali.
+
+Ini masih uji satu komputer. SSO lintas subdomain, OAuth pada paket distribusi native, AI daring dan migrasi riwayat percakapan ke platform belum aktif. Bagian berikut menjelaskan infrastruktur produksi lama dan sasaran migrasi.
 
 ## 1. Kondisi Sekarang vs Target Arsitektur
 

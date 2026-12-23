@@ -53,15 +53,6 @@ export const screens = {
   },
 } satisfies Record<Screen, { Icon: typeof Rows; title: string; purpose: string; chapter: number }>;
 
-export const workspaceTabs: Screen[] = [
-  'Breakdown',
-  'Elemen',
-  'Papan',
-  'Kalender',
-  'DOOD',
-  'Laporan',
-];
-
 type Entry = { name: string; text: string; node: HTMLElement; disabled: boolean };
 const selector = '[aria-description]';
 
@@ -161,7 +152,7 @@ export function ControlHelp({ context, compact = false }: { context: string; com
         data-help-launch=""
         className={
           'hc-help inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[9px] text-xs font-semibold ' +
-          (compact ? 'size-10 sm:size-9' : 'min-h-10 px-3 sm:min-h-9')
+          (compact ? 'size-10 bg-[var(--studio-ground)] text-[var(--sk-muted)] hover:bg-[var(--sk-divider)] sm:size-9' : 'min-h-10 px-3 sm:min-h-9')
         }
         aria-label="Fungsi tombol"
         aria-haspopup="dialog"

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { native } from './data';
 import { parseAddress, pathFor, type Address } from '../domain/routes';
-const web = !native && /^https?:$/.test(location.protocol);
+const web = !location.pathname.startsWith('/akses/') && !native && /^https?:$/.test(location.protocol);
 const base = location.pathname.startsWith('/hongscript/') ? '/hongscript/' : '/';
 export const currentAddress = () => (web ? parseAddress(new URL(location.href), base) : {});
 const parts = new Map<symbol, Address>();

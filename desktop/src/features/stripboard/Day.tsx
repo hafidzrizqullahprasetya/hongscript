@@ -175,7 +175,7 @@ export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: num
         {p.contents.meta.contacts.map((c, i) => {
           const value = c.role + '|' + c.name;
           return (
-            <label className="inline" key={i}>
+            <label className="hs-check" key={i}>
               <input
                 type="checkbox"
                 name="contact"
@@ -313,7 +313,7 @@ export function CastForm({
           <p className="alert">Waktu tiba dan persiapan melewati jam mulai rias.</p>
         )}
       </div>
-      <label className="inline">
+      <label className="hs-check">
         <input
           type="checkbox"
           checked={self}
@@ -394,7 +394,7 @@ export function CastForm({
         <p>Konfirmasi lama persiapan sebelum rias.</p>
       )}
       {early && (
-        <label className="inline">
+        <label className="hs-check">
           <input
             type="checkbox"
             checked={!!draft.earlyReady}

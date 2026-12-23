@@ -49,7 +49,7 @@ hongscript/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── ui/                    # Primitif shadcn/ui Base UI + Tailwind v4 (Button, Dialog, Table, dll.)
-│   │   │   └── layout/                # AppShell responsif (siap pakai untuk rombak UI v2)
+│   │   │   └── layout/                # AppShell bersama untuk beranda dan editor
 │   │   ├── domain/                    # Logika domain murni TS (impor relatif .ts/.json, tanpa alias @/)
 │   │   │   ├── model.ts, schedule.ts, projects.ts, planning.ts, revisions.ts, lanes.ts
 │   │   │   ├── continuity.ts, units.ts, catalog.ts, manage.ts, field.ts, routes.ts
@@ -58,21 +58,22 @@ hongscript/
 │   │   │   ├── agent/                 # Pipeline 25 operasi Tanya HongFilms (scope, loop, steps, clarify, changes, memory)
 │   │   │   ├── fixtures/              # zona.json, zona-demo.json, questions.json
 │   │   │   └── __tests__/             # test.mjs, testControls.mjs, testPdf.mjs, testPlanningQc.mjs, proof.mjs
-│   │   ├── features/                  # 12 modul layar & alur fitur UI
+│   │   ├── features/                  # 13 modul layar & alur fitur UI
 │   │   │   ├── home/                  # Beranda, GoogleGate, onboarding proyek kosong
-│   │   │   ├── planner/               # Shell ruang kerja 6 tab + 18+ modal produksi (Planner, PlannerModals)
+│   │   │   ├── planner/               # Shell editor 7 bagian + 18+ modal produksi (Planner, PlannerModals)
 │   │   │   ├── breakdown/             # Tab Breakdown, SceneInspector, Editor, ScriptImport, SceneFlowReader
 │   │   │   ├── stripboard/            # Tab Papan, Board, LanePanel, StripSortPreview, QuickElement, Day
 │   │   │   ├── elements/              # Tab Elemen (katalog, Red Flag, tautan, foto, gabung, kelola ID)
 │   │   │   ├── calendar/              # Tab Kalender & agenda/pengecualian hari
 │   │   │   ├── schedule/              # Tab DOOD & aturan kerja (hold/drop/gap)
-│   │   │   ├── reports/               # Tab Laporan (12 laporan perencanaan + ekspor PDF/Excel/CSV/cetak)
-│   │   │   ├── assistant/             # Panel Tanya HongFilms, sesi obrolan, pratinjau diff
+│   │   │   ├── production/            # Dasbor, tim produksi, Call Sheet, undangan dan lembar penerima
+│   │   │   ├── reports/               # Ekspor dari Menu proyek (12 laporan PDF/Excel/CSV/cetak)
+│   │   │   ├── assistant/             # Halaman Tanya HongFilms, sesi obrolan, pratinjau perubahan
 │   │   │   ├── account/               # Better Auth & sinkronisasi cloud proyek
 │   │   │   ├── workspace/             # Modal umum, NewProject, NewScene, Bank, ControlHelp, Documents, Tools
 │   │   │   └── guide/                 # WorkflowReader (17 bab) & FieldGuide (petunjuk isian langsung)
 │   │   ├── lib/                       # data.ts (jembatan Web/Tauri), useAddress.ts, choice.ts, utils.ts
-│   │   ├── styles/                    # globals.css (Tailwind v4), tactile.css, studio.css
+│   │   ├── styles/                    # globals.css (Tailwind v4), tactile.css, studio.css, production.css
 │   │   ├── web/, desktop/, ipad/      # Adaptor surface (IndexedDB + SW offline.mjs, Tauri drop guard, iPad viewport)
 │   └── src-tauri/                     # Backend Tauri 2 (src/lib.rs: 11 IPC command ke src/ Rust, icons/, tauri.conf.json)
 ├── server/                            # (Warisan / transisi) API lokal sebelum pindah penuh ke ../hongfilms-platform
@@ -97,6 +98,10 @@ hongscript/
 - Periksa kode sumber dan pengujian terkait sebelum mengubah perilaku. Graf dapat tertinggal dari kode atau melewatkan relasi. Jika indeks belum tersedia, gunakan `rg` untuk pencarian langsung.
 - Untuk membuat indeks lokal, jalankan `/graphify .` di Codex dengan skill Graphify. Setelah perubahan kode atau dokumentasi, gunakan `/graphify . --update`. Tetap kecualikan berkas rahasia serta `docs/references/ui/` dan `docs/references/samples/`.
 - Simpan hasil di `graphify-out/` hanya secara lokal. Folder ini diabaikan Git karena berisi indeks, cache, dan jalur spesifik mesin yang dapat dibuat ulang.
+
+## Login dan kolaborasi lokal
+
+Backend untuk akun, proyek dan akses tim ada di `../hongfilms-platform/apps/platform`. Web dan desktop Linux dalam mode pengembangan menggunakan Google dan database PostgreSQL yang sama. Ikuti [panduan API lokal](docs/backend-integration.md). Jangan masukkan akun demo atau rute masuk tanpa Google ke aplikasi. Pengujian otomatis membuat identitas sementara hanya di database tes terisolasi. Bahan produksi asli tetap lokal kecuali pemilik mengizinkan sinkronisasi. Hanya pemilik yang menetapkan revisi dan menyetujui atau mencabut undangan.
 
 ## Alur Branch & Commit
 

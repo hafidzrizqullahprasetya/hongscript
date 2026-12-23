@@ -1,4 +1,5 @@
 export type ScriptDraft = {
+  prefix?: string;
   no: string;
   ie: string;
   set: string;
@@ -12,9 +13,11 @@ export type ParsedScript = {
   rows: ScriptDraft[];
   omitted: number;
   episode?: string;
+  multiple?: boolean;
 };
 
-type Heading = Omit<ScriptDraft, 'players' | 'selected' | 'synopsis'> | { omitted: true; no: string };
+type Heading =
+  Omit<ScriptDraft, 'players' | 'selected' | 'synopsis'> | { omitted: true; no: string };
 
 export function parseSceneHeading(raw: string, number = ''): Heading | undefined {
   const line = raw.trim().replace(/\s+#([^#]+)#\s*$/, (_, id: string) => {
@@ -22,8 +25,7 @@ export function parseSceneHeading(raw: string, number = ''): Heading | undefined
     return '';
   });
   const omitted = line.match(/^(?:(\d+(?:\.\d+)*[A-Z]?)\s+)?(O(?:M{1,2})I?T{1,2}ED)\b/i);
-  if (omitted)
-    return { omitted: true, no: number || omitted[1] || '' };
+  if (omitted) return { omitted: true, no: number || omitted[1] || '' };
 
   const match = line.match(
     /^(?:(\d+(?:\.\d+)*[A-Z0-9-]*)[. ]+\s*)?(INT\.?\/EXT|INT|EXT|I\/E|DALAM|LUAR)\.?\s+(.+?)(?:\s+[-–—]\s*(.+))?$/i,
@@ -39,26 +41,26 @@ export function parseSceneHeading(raw: string, number = ''): Heading | undefined
 }
 
 export function completeScript(rows: ScriptDraft[], omitted: number): ParsedScript {
-  const prefixes = new Set(
-    rows.flatMap((row) => {
-      const match = row.no.match(/^(\d+)\.(\d+[A-Z]?)$/i);
-      return match ? [match[1]] : [];
-    }),
-  );
-  let episode: string | undefined;
-  if (prefixes.size === 1) {
-    const prefix = [...prefixes][0];
-    const allNumberedForEpisode = rows.every((row) =>
-      new RegExp('^' + prefix + '\\.\\d+[A-Z]?$', 'i').test(row.no),
-    );
-    if (allNumberedForEpisode) {
-      episode = 'Episode ' + prefix;
-      rows.forEach((row) => {
-        row.no = row.no.replace(new RegExp('^' + prefix + '\\.', 'i'), '');
-      });
-    }
-  }
-  return { rows, omitted, episode };
+  const numbers = rows.map((row) => /^(\d+)\.(\d+[A-Z]?)$/i.exec(row.no));
+  if (!rows.length || !numbers.every(Boolean)) return { rows, omitted };
+  const prefixes = new Set(numbers.map((match) => match![1]));
+  const numbered = rows.map((row, i) => ({ ...row, no: numbers[i]![2], prefix: numbers[i]![1] }));
+  return prefixes.size === 1
+    ? { rows: numbered, omitted, episode: 'Episode ' + numbered[0].prefix }
+    : { rows: numbered, omitted, multiple: true };
+}
+
+// A dotted film scene number must survive switching the suggested format.
+export function scriptNumber(row: ScriptDraft, series: boolean) {
+  return !series && row.prefix ? row.prefix + '.' + row.no : row.no;
+}
+
+export function episodeName(input: string) {
+  const value = input
+    .trim()
+    .replace(/^(?:episode|ep)\.?(?=\d|\s|$)\s*/i, '')
+    .trim();
+  return value && 'Episode ' + value;
 }
 
 export function parseScriptText(text: string): ParsedScript {
@@ -71,10 +73,18 @@ export function parseScriptText(text: string): ParsedScript {
       omitted++;
       continue;
     }
-    rows.push({ ...found, no: found.no || String(rows.length + omitted + 1), players: '', synopsis: '', selected: true });
+    rows.push({
+      ...found,
+      no: found.no || String(rows.length + omitted + 1),
+      players: '',
+      synopsis: '',
+      selected: true,
+    });
   }
   if (!rows.length)
-    throw Error('Tidak ada judul adegan yang dikenali. Gunakan baris seperti 12 INT. KEDAI RATIH - SIANG.');
+    throw Error(
+      'Tidak ada judul adegan yang dikenali. Gunakan baris seperti 12 INT. KEDAI RATIH - SIANG.',
+    );
   return completeScript(rows, omitted);
 }
 
@@ -104,10 +114,11 @@ export function parseFinalDraft(text: string): ParsedScript {
         });
     } else if (node.getAttribute('Type') === 'Character' && rows.length) {
       const row = rows.at(-1)!;
-      row.players = [...new Set([
-        ...row.players.split(', '),
-        line.replace(/\s*\([^)]*\)$/, '').trim(),
-      ].filter(Boolean))].join(', ');
+      row.players = [
+        ...new Set(
+          [...row.players.split(', '), line.replace(/\s*\([^)]*\)$/, '').trim()].filter(Boolean),
+        ),
+      ].join(', ');
     }
   }
   if (!rows.length) throw Error('Naskah FDX ini tidak memiliki judul adegan.');

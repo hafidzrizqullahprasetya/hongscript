@@ -1,13 +1,14 @@
+import { LoadingRows } from '../../components/layout/Loading';
 import type { ComponentType, RefObject } from 'react';
 import {
   ArrowCounterClockwise,
   ArrowRight,
-  CaretRight,
   CheckCircle,
   DownloadSimple,
   GoogleLogo,
   PaperPlaneRight,
   ShieldCheck,
+  Sparkle,
   Stop,
 } from '@phosphor-icons/react';
 import { AgentActivity } from './AgentActivity';
@@ -45,56 +46,35 @@ export function AgentAuthGate({
   onSignIn: () => void;
 }) {
   return (
-    <div className="hai-connect">
-      <h3>
-        {checking
-          ? 'Memeriksa akun…'
-          : !loggedIn && login
-            ? 'Masuk untuk menggunakan asisten'
-            : 'AI belum tersambung'}
-      </h3>
+    <div className="hai-access">
       {checking ? (
-        <div className="sk-skeleton" aria-hidden="true">
-          <span className="sk-skeleton-line sk-full" />
-          <span className="sk-skeleton-line sk-mid" />
-          <span className="sk-skeleton-pill" />
-        </div>
-      ) : !loggedIn && login ? (
-          <>
-            <p>Masuk dengan Google untuk menggunakan Tanya HongFilms.</p>
-            <button
-              type="button"
-              className="solid"
-              disabled={signingIn || busy}
-              aria-description="Masuk ke HongScript dengan akun Google untuk menggunakan asisten."
-              onClick={onSignIn}
-            >
-              <GoogleLogo aria-hidden="true" />
-              {signingIn ? 'Membuka Google…' : 'Masuk dengan Google'}
-            </button>
-          </>
-        ) : (
-          <>
-            <p>Periksa koneksi lalu coba lagi.</p>
-            <button
-              type="button"
-              className="solid"
-              onClick={retry}
-              aria-description="Periksa kembali koneksi ke layanan asisten."
-            >
-              Coba lagi
-            </button>
-          </>
-        )}
+        <LoadingRows label="Memeriksa akun…" rows={1} />
+      ) : login && !loggedIn ? (
+        <button
+          type="button"
+          disabled={busy || signingIn}
+          aria-description="Hubungkan akun Google untuk pertanyaan yang memerlukan layanan AI."
+          onClick={onSignIn}
+        >
+          <GoogleLogo />
+          {signingIn ? 'Membuka Google…' : 'Masuk untuk memakai AI'}
+        </button>
+      ) : loggedIn ? (
+        <button type="button" aria-description="Periksa kembali layanan AI." onClick={retry}>
+          Sambungkan kembali
+        </button>
+      ) : null}
     </div>
   );
 }
 
 export function AgentEmptyState({
+  profile,
   hasProject,
   examples,
   onPick,
 }: {
+  profile?: string | null;
   hasProject: boolean;
   examples: ExampleShortcut[];
   onPick: (value: string) => void;
@@ -102,11 +82,16 @@ export function AgentEmptyState({
   return (
     <div className="hai-empty">
       <div className="hai-empty-head">
-        <h3>{hasProject ? 'Tanya HongFilms' : 'Mulai di HongScript'}</h3>
+        <Sparkle className="chat-star" weight="duotone" aria-hidden="true" />
+        <h3>{profile ? 'Halo, ' + profile.split(' ')[0] : 'Tanya HongFilms'}</h3>
+        <p>
+          {hasProject
+            ? 'Apa yang ingin kamu periksa di proyek ini?'
+            : 'Mulai dari naskah atau buka proyek yang sudah ada.'}
+        </p>
       </div>
       <div className="hs-examples hai-examples">
-        <b>Perintah cepat</b>
-        {examples.map(([Icon, label, value]) => (
+        {examples.slice(0, 3).map(([Icon, label, value]) => (
           <button
             type="button"
             aria-description="Salin contoh perintah ke kotak pesan untuk disesuaikan lalu dikirim."
@@ -116,7 +101,7 @@ export function AgentEmptyState({
           >
             <Icon weight="duotone" />
             <span>{label}</span>
-            <CaretRight aria-hidden="true" />
+            <small>{value}</small>
           </button>
         ))}
       </div>
@@ -186,7 +171,11 @@ export function AgentPendingTurn({
 
 export function AgentHistorySkeleton() {
   return (
-    <div className="hs-chat-thread hai-skeleton-thread" role="status" aria-label="Memuat riwayat percakapan">
+    <div
+      className="hs-chat-thread hai-skeleton-thread"
+      role="status"
+      aria-label="Memuat riwayat percakapan"
+    >
       <div className="hai-reply hai-skeleton-card" aria-hidden="true">
         <div className="sk-skeleton">
           <span className="sk-skeleton-line sk-lg" />
@@ -424,7 +413,9 @@ export function AgentResultCard({
         {downloaded && <p className="hai-note">Berkas diunduh.</p>}
         {result.changed && (
           <>
-            {p && <small>Tulis "lanjutkan" untuk menerapkan atau "batal" untuk membuang usulan.</small>}
+            {p && (
+              <small>Tulis "lanjutkan" untuk menerapkan atau "batal" untuk membuang usulan.</small>
+            )}
             <button
               type="button"
               aria-description={
@@ -438,7 +429,9 @@ export function AgentResultCard({
             >
               {p ? 'Terapkan ke draf' : 'Simpan dan buka proyek'} <ArrowRight aria-hidden="true" />
             </button>
-            {p !== result.original && <p role="alert">Proyek berubah. Ulangi perintah dari draf terbaru.</p>}
+            {p !== result.original && (
+              <p role="alert">Proyek berubah. Ulangi perintah dari draf terbaru.</p>
+            )}
           </>
         )}
       </section>
@@ -534,7 +527,9 @@ export function AgentComposer({
       </form>
       <small>
         <ShieldCheck aria-hidden="true" />
-        {local ? 'Mode lokal.' : 'Konteks 6 giliran · tanpa data pribadi.'}
+        {local
+          ? 'Perintah lokal · AI daring belum terhubung'
+          : 'Riwayat percakapan terpisah per proyek'}
       </small>
     </div>
   );

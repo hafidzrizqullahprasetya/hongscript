@@ -1,3 +1,4 @@
+import { LoadingRows } from '../../components/layout/Loading';
 import { useEffect, useRef, useState } from 'react';
 import { read, remember, type View } from '../../lib/data';
 import { post, revisionKey } from './Account';
@@ -106,10 +107,10 @@ export function CloudProjects({ user, restore }: {
   return (
     <section className="account-panel hs-cloud-library tactile-well mb-3 grid max-h-[min(34vh,320px)] gap-2 overflow-auto rounded-xl p-3.5">
       <strong className="text-xs font-bold tracking-wider text-[var(--sk-muted)] uppercase">
-        Proyek di akun Google
+        Proyek di akun
       </strong>
       {error && <p role="alert">{error}</p>}
-      {!error && !items && <small className="text-xs text-[var(--sk-muted)]">Memuat proyek dari akun…</small>}
+      {!error && !items && <LoadingRows label="Memuat proyek dari akun…"/>}
       {!items?.length && items && <small className="text-xs text-[var(--sk-muted)]">Proyek baru akan muncul di sini.</small>}
       {items?.map(row => (
         <button key={row.key} className="cloud-project tactile-control flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left" type="button" disabled={busy}
