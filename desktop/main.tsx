@@ -227,6 +227,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
       stop: () => {
         dynamicController.current?.abort();
         dynamicController.current = null;
+        setLiveAgentRun(null);
       },
     });
   }, []);
@@ -1004,7 +1005,10 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
     liveRun: liveAgentRun,
     locked: busy || dirty || !!cloud.error || storageStatus==='Menyimpan ke akun…',
     setVisible: (value: boolean) => {
-      if (!value) setVoiceMode('off');
+      if (!value && voiceLive) {
+        kilaCursor.stop();
+        setVoiceMode('off');
+      }
       showAssistant(value);
     },
     setDocked: setAssistantDocked,
@@ -1228,6 +1232,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
     stopDynamicAgent: () => {
       dynamicController.current?.abort();
       dynamicController.current = null;
+      setLiveAgentRun(null);
       kilaCursor.finish(true);
     },
     switchProject: shared ? undefined : async (request: ProjectRequest, original:string,session:string, signal:AbortSignal) => {

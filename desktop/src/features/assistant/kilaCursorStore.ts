@@ -14,6 +14,7 @@ export type ConfirmPrompt = {
 };
 
 export type CursorUiState = {
+  live?: { status: string; end: () => void };
   active: boolean;
   running: boolean;
   thinking: boolean;
@@ -113,6 +114,25 @@ class KilaCursorController {
     this.onOpenChat?.();
   }
 
+  // A Live session can span multiple independent tool runs.
+  setLive(live: CursorUiState['live']) {
+    if (live && !this.ui.live && !this.ui.running) {
+      this.dismiss();
+      this.park();
+    }
+    if (!live && !this.ui.running) this.dismiss();
+    this.emitState({ live });
+  }
+
+  park() {
+    if (this.ui.active || this.ui.running) return;
+    // Same dock width as --kila-dock-width in production.css.
+    const dock = Math.min(430, Math.max(350, window.innerWidth * 0.29));
+    const x = Math.max(28, window.innerWidth - dock - 122);
+    const y = Math.max(32, window.innerHeight * 0.72);
+    this.emitFrame({ x, y, tilt: 0, scale: 1, pressing: false, trail: [] });
+  }
+
   startRun(status: string) {
     window.clearTimeout(this.hideTimer);
     this.emitState({
@@ -138,7 +158,7 @@ class KilaCursorController {
     window.clearTimeout(this.hideTimer);
     window.cancelAnimationFrame(this.raf);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const start: Point = this.ui.active
+    const start: Point = this.ui.active || this.ui.live
       ? { x: this.pose.x, y: this.pose.y }
       : {
           x: Math.round(Math.min(window.innerWidth - 120, Math.max(120, target.x + 140))),
@@ -306,7 +326,17 @@ class KilaCursorController {
   finish(immediate = false, summary?: string) {
     window.cancelAnimationFrame(this.raf);
     this.emitFrame({ x: this.pose.x, y: this.pose.y, tilt: 0, scale: 1, pressing: false, trail: [] });
+    window.clearTimeout(this.hideTimer);
     const keepHighlight = !immediate && this.ui.highlight?.persistent;
+    if (this.ui.live) {
+      window.clearTimeout(this.rippleTimer);
+      this.emitState({
+        ...initialUi(),
+        highlight: keepHighlight ? this.ui.highlight : null,
+      });
+      this.park();
+      return;
+    }
     this.emitState({
       running: false,
       thinking: false,
@@ -316,7 +346,6 @@ class KilaCursorController {
       ...(immediate ? { active: false, highlight: null, hudText: '', caption: '' } : {}),
     });
     if (!immediate) {
-      window.clearTimeout(this.hideTimer);
       this.hideTimer = window.setTimeout(
         () => {
           this.emitState({
