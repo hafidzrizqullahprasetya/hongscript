@@ -17,7 +17,7 @@ mod review;
 #[allow(dead_code)]
 #[path = "../../../src/sample.rs"]
 mod sample;
-#[cfg(all(target_os = "macos", feature = "custom-protocol"))]
+#[cfg(all(target_os = "macos", not(dev)))]
 mod mac_login;
 mod updates;
 mod voice;
@@ -394,11 +394,11 @@ pub fn run() {
     });
     builder
         .invoke_handler(tauri::generate_handler![
-            #[cfg(all(target_os = "macos", feature = "custom-protocol"))]
+            #[cfg(all(target_os = "macos", not(dev)))]
             mac_login::mac_api,
-            #[cfg(all(target_os = "macos", feature = "custom-protocol"))]
+            #[cfg(all(target_os = "macos", not(dev)))]
             mac_login::mac_login_start,
-            #[cfg(all(target_os = "macos", feature = "custom-protocol"))]
+            #[cfg(all(target_os = "macos", not(dev)))]
             mac_login::mac_login_poll,
             open_google_login,
             focus_desktop,

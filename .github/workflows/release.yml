@@ -96,6 +96,13 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.meta.outputs.version }}"
           BUNDLE_DIR="desktop/src-tauri/target/${{ matrix.target }}/release/bundle"
+          BINARY="$BUNDLE_DIR/macos/HongScript.app/Contents/MacOS/hongscript-desktop"
+          for command in mac_login_start mac_login_poll mac_api; do
+            if ! LC_ALL=C grep -aFq "$command" "$BINARY"; then
+              echo "::error::Perintah $command tidak ada di aplikasi macOS."
+              exit 1
+            fi
+          done
           mkdir -p dist-release
 
           cp "$BUNDLE_DIR"/dmg/*.dmg dist-release/
