@@ -53,19 +53,11 @@ export function VoiceInput({
     const id = crypto.getRandomValues(new Uint32Array(1))[0];
     let recognition: Recognition | undefined;
     let stopping = false;
-    let silence: ReturnType<typeof setTimeout> | undefined;
     let timer = setTimeout(stop, 15000);
     const stream = dictation(
-      (text) => {
-        change(true, text);
-        if (mac && !stopping && text.trim()) {
-          clearTimeout(silence);
-          silence = setTimeout(stop, 1600);
-        }
-      },
+      (text) => change(true, text),
       (text, error) => {
         clearTimeout(timer);
-        clearTimeout(silence);
         recording.current = null;
         setStage('idle');
         change(false);
@@ -85,12 +77,11 @@ export function VoiceInput({
       if (stopping) return;
       stopping = true;
       clearTimeout(timer);
-      clearTimeout(silence);
       setStage('wait');
       timer = setTimeout(() => {
         fail('Pengenalan suara terlalu lama. Coba lagi.');
         release();
-      }, linux ? 48000 : 8000);
+      }, linux ? 48000 : mac ? 20000 : 8000);
       if (mac || linux) {
         void invoke(mac ? 'mac_finish' : 'voice_stop', { id, cancel: false }).catch(() => {
           fail('Gagal menutup mikrofon.');
@@ -103,7 +94,6 @@ export function VoiceInput({
       cancel: () => {
         stream.cancel();
         clearTimeout(timer);
-        clearTimeout(silence);
         release();
       },
     };
@@ -147,7 +137,7 @@ export function VoiceInput({
         aria-label={label}
         aria-description={
           mac
-            ? 'Apple mengubah ucapan menjadi teks. Kila memproses perintah setelah Anda berhenti bicara.'
+            ? 'Whisper di Mac mengubah ucapan menjadi teks. Kila menerima perintah setelah Anda berhenti bicara.'
             : linux
             ? 'Rekam hingga 15 detik. Whisper di perangkat mengubah suara menjadi perintah.'
             : 'Gunakan layanan suara browser untuk mengirim perintah ke Kila.'
@@ -166,7 +156,7 @@ export function VoiceInput({
       </button>
       {(stage !== 'idle' || warning) && (
         <span role="status" className="kila-listening">
-          {stage === 'listen' ? 'Mendengarkan…' : stage === 'wait' ? label : warning}
+          {stage === 'listen' ? (mac ? 'Mendengarkan di Mac…' : 'Mendengarkan…') : stage === 'wait' ? label : warning}
         </span>
       )}
     </>

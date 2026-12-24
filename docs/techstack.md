@@ -73,4 +73,4 @@ Prioritaskan kontras tema terang dan navigasi keyboard penuh; hindari efek kaca 
 
 ### Dikte dan jaringan Mac
 
-HongScript 0.1.2 mengompilasi adaptor Objective-C dengan crate build `cc` versi 1. Dikte langsung memakai Speech dan AVFoundation mulai macOS 10.15. Izin mikrofon dan pengenalan ucapan dijelaskan di `Info.plist`. Jalur HTTPS native menginisialisasi provider rustls dengan fitur ring meskipun updater tidak terpasang.
+HongScript 0.1.3 mengompilasi adaptor AVFoundation dengan crate `cc` versi 1 dan menjalankan Whisper Base multibahasa melalui `whisper-rs` 0.16 khusus macOS 10.15 atau lebih baru. Build membutuhkan Xcode Command Line Tools, CMake dan curl. Konfigurasi Tauri macOS menjalankan `desktop/scripts/prepareVoice.ts` untuk mengunduh `ggml-base.bin` (148 MB) sekali, memeriksa SHA-256 dan menyertakan model beserta lisensi MIT di Resources/models. Model diabaikan Git. `Info.plist` menjelaskan izin mikrofon. Jalur HTTPS native menginisialisasi provider rustls dengan fitur ring meskipun updater tidak terpasang.

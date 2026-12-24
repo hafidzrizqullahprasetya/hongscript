@@ -7,7 +7,7 @@ fn main() {
             .flag("-fobjc-arc")
             .flag("-fblocks")
             .compile("mac_voice");
-        for framework in ["Speech", "AVFoundation", "Foundation"] {
+        for framework in ["AVFoundation", "Foundation"] {
             println!("cargo:rustc-link-lib=framework={framework}");
         }
     }
