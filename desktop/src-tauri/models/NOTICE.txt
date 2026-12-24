@@ -1,0 +1,4 @@
+Maleo Research Group, whisper-small-id (Q8_0). Apache License 2.0.
+https://huggingface.co/maleo-ai/whisper-small-id/tree/37a5b9a0fa5739e8e859984dabca44337a45fa55
+The published model file is distributed unchanged.
+Based on OpenAI Whisper (MIT). Inference uses whisper.cpp (MIT).

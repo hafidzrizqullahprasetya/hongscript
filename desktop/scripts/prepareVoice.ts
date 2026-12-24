@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, renameSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-const file = 'src-tauri/models/ggml-base.bin';
-const expected = '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe';
+const file = 'src-tauri/models/ggml-small-id-q8_0.bin';
+const expected = '4f976a9aeae18e30d2043887302fe35ba45e8f8cb0a9f9f727d56d32cdef33c9';
 async function valid(path: string) {
   if (!existsSync(path)) return false;
   const hash = createHash('sha256');
@@ -16,8 +16,8 @@ if (!(await valid(file))) {
   try {
     execFileSync('curl', ['--fail', '--location', '--retry', '3', '--proto', '=https',
       '--max-time', '600', '-o', partial,
-      'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin'], { stdio: 'inherit' });
-    if (!(await valid(partial))) throw Error('Checksum Whisper Base tidak cocok.');
+      'https://huggingface.co/maleo-ai/whisper-small-id/resolve/37a5b9a0fa5739e8e859984dabca44337a45fa55/ggml-small-id-q8_0.bin'], { stdio: 'inherit' });
+    if (!(await valid(partial))) throw Error('Checksum Maleo Whisper Small ID tidak cocok.');
     renameSync(partial, file);
   } finally {
     rmSync(partial, { force: true });
