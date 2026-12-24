@@ -1,3 +1,5 @@
+import { macRelease } from './src/lib/accountRequest';
+import { DeviceApproval } from './src/features/account/DeviceApproval';
 import {Startup} from './src/features/account/Updates';
 import { IconButton } from './src/components/ui/icon-button';
 import { Notification,Notifications,SaveProgress } from './src/components/layout/Notification';
@@ -107,7 +109,7 @@ export function App() {
     remember('offline-account', owner ?? '');
   }, [account]);
   const owner = offline ? last : accountOwner(account);
-  if (requireGoogle && !owner && !(native && offline))
+  if (requireGoogle && !owner && !(native && offline) && (!macRelease || !account || account.desktopLogin))
     return (
       <GoogleGate
         checking={!offline && !account}
@@ -116,6 +118,8 @@ export function App() {
         retry={refresh}
       />
     );
+  if (!native && location.pathname === '/device' && accountOwner(account))
+    return <DeviceApproval key={account?.account} email={account?.email ?? ''} />;
   const grant = /^\/akses\/([a-f0-9-]{36})\/?$/i.exec(location.pathname)?.[1];
   if(grant) return <SharedEntry key={JSON.stringify([owner,grant])} id={grant} account={account}
     editor={shared=><Workspace auth={auth} owner={owner} shared={shared} revisit={()=>location.reload()}/>}/>;
@@ -295,7 +299,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
   }
   async function example() {
     try {
-      const demo = await load(await create());
+      const demo = await load(await createLocal());
       activate(demo);
     } catch (err) {
       if (native) throw err;
@@ -1315,7 +1319,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
           undo={history.at(-1)?.scenes.length ? () => revert(false) : undefined}
           open={open}
           library={() => void run(library)}
-          sample={() => void run(example)}
+          restore={restore}
           start={(key, scene) => void run(async () => activate(await load(key), false, scene))}
           leave={leave}
           storageStatus={storageStatus}
@@ -1381,4 +1385,4 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
 // Vite may evaluate this module again while the native WebView is still mounted.
 const root: ReturnType<typeof createRoot> = import.meta.hot?.data.root ?? mountWorkspace();
 if (import.meta.hot) import.meta.hot.data.root = root;
-root.render(<Startup><Notifications/><KilaCursorOverlay/><App />{native && platformDev && <DesktopLogin/>}</Startup>);
+root.render(<Startup><Notifications/><KilaCursorOverlay/><App />{native && (platformDev || macRelease) && <DesktopLogin/>}</Startup>);

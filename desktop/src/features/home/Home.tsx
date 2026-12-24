@@ -1,11 +1,12 @@
+import { CloudProjects } from '../account/cloud';
 import { ProjectSummarySkeleton } from '../../components/layout/Loading';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/button';
 import { ProductionCredits } from '../production/ProductionCredits';
 import { Dashboard, DayPicker, PanelTitle } from '../production/Dashboard';
 import { days } from '../../domain/schedule';
-import { examplePreview, load } from '../../lib/data';
+import { load } from '../../lib/data';
 import {
   ArrowLeft,
   ArrowRight,
@@ -32,7 +33,7 @@ import { Modal } from '../workspace/Modal';
 import { RecordActions } from '../workspace/RecordActions';
 
 type HomeProps = {
-  sample: () => void;
+  restore: (doc: View['source'], revision: number) => Promise<void>;
   account?: Account;
   provider?: string;
   prepare: (fill: Fill) => void;
@@ -49,7 +50,7 @@ type HomeProps = {
 };
 
 export function Home({
-  sample,
+  restore,
   account,
   provider,
   change,
@@ -353,13 +354,13 @@ export function Home({
             </div>
           </div>
           {account?.collaboration && <TeamInbox/>}
-          <ProjectOverview
+          {account?.account && <CloudProjects user={account.account} restore={restore} />}
+          {copies.length > 0 && <ProjectOverview
             copies={copies}
             start={start}
-            sample={sample}
             busy={busy}
             library={library}
-          />
+          />}
         </div>
       </main>
     </AppShell>
@@ -369,20 +370,18 @@ export function Home({
 function localCount(n: number) {
   return n
     ? n + ' proyek di perangkat ini'
-    : 'Belum ada proyek lokal. Jelajahi jadwal contoh atau buat proyek pertama.';
+    : 'Belum ada proyek lokal di perangkat ini.';
 }
 
 function ProjectOverview({
   copies,
   start,
-  sample,
   busy,
   library,
-}: Pick<HomeProps, 'copies' | 'start' | 'sample' | 'busy' | 'library'>) {
+}: Pick<HomeProps, 'copies' | 'start' | 'busy' | 'library'>) {
   const latest = read('recent-project') || read('last-web') || read('last');
   const local = [...copies].sort((a, b) => Number(b.key === latest) - Number(a.key === latest));
   const key = local[0]?.key;
-  const demo = useMemo(() => (key ? undefined : examplePreview()), [key]);
   const [preview, setPreview] = useState<View>();
   const [failed, fail] = useState(false);
   const [date, selectDate] = useState('');
@@ -401,7 +400,7 @@ function ProjectOverview({
       cancelled = true;
     };
   }, [key]);
-  const view = key ? (preview?.key === key ? preview : undefined) : demo;
+  const view = preview?.key === key ? preview : undefined;
   const list = view ? days(view.source).list : [];
   const selected = list.find((d) => d.date === date) ?? list[0];
   const libraryPanel = (
@@ -425,18 +424,6 @@ function ProjectOverview({
           <ArrowUpRight />
         </button>
       ))}
-      {!key && <p className="dash-empty">Proyek yang kamu buat akan muncul di sini.</p>}
-      {key && (
-        <button
-          disabled={busy}
-          aria-description="Buat salinan contoh yang bisa diedit di perangkat ini."
-          onClick={sample}
-        >
-          <FilmSlate />
-          <span>Buka proyek contoh</span>
-          <ArrowUpRight />
-        </button>
-      )}
     </section>
   );
   if (!view && !failed) return <ProjectSummarySkeleton />;
@@ -445,18 +432,9 @@ function ProjectOverview({
       <div className="overview-title">
         <div className="min-w-0">
           <h2>{view?.name || local[0]?.name}</h2>
-          <span>{key ? 'Terakhir dibuka' : 'Pratinjau contoh'}</span>
+          <span>Proyek lokal</span>
         </div>
         {selected && <DayPicker list={list} day={selected} choose={(d) => selectDate(d.date)} />}
-        {!key && (
-          <Button
-            onClick={sample}
-            disabled={busy}
-            aria-description="Buat salinan contoh yang bisa diedit di perangkat ini."
-          >
-            Buka proyek contoh <ArrowRight />
-          </Button>
-        )}
         {key && (
           <Button
             aria-description="Lanjutkan pekerjaan di proyek terakhir."

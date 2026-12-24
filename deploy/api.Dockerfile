@@ -8,7 +8,7 @@ FROM node:26.15.1-alpine
 WORKDIR /app
 COPY --from=deps /app/server/node_modules server/node_modules
 COPY server/package.json server/
-COPY server/qwenChat.mjs server/hongAI.mjs server/workspace.mjs server/app.mjs server/rag.mjs server/team.mjs server/qwen.mjs server/
+COPY server/qwenChat.mjs server/hongAI.mjs server/workspace.mjs server/app.mjs server/desktop.mjs server/rag.mjs server/team.mjs server/qwen.mjs server/
 COPY desktop/src/domain/ desktop/src/domain/
 USER node
 ENV HONG_RUNTIME=/run/hongscript

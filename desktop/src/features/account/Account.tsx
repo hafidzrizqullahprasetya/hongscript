@@ -1,3 +1,4 @@
+import { accountRequest, macRelease } from '../../lib/accountRequest';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { Button } from '../../components/ui/button';
 import { LoadingRows } from '../../components/layout/Loading';
@@ -17,7 +18,7 @@ export const platformDev =
   import.meta.env.DEV &&
   !!document.querySelector('meta[name="hongscript-platform"][content="connected"]');
 export const accountOwner = (a?: Account) => (a?.googleAccount ? a.account : null);
-export const served = (!native || platformDev) && ['http:', 'https:'].includes(location.protocol);
+export const served = macRelease || ((!native || platformDev) && ['http:', 'https:'].includes(location.protocol));
 export const requireGoogle =
   served &&
   (platformDev || import.meta.env.PROD);
@@ -31,6 +32,7 @@ export type Account = {
   email: string | null;
   image?: string | null;
   account: string | null;
+  desktopLogin?: boolean;
   providers: string[];
 };
 type Copy = { key: string; name: string; revision: number; updated: string };
@@ -43,7 +45,7 @@ export class AccountError extends Error {
   }
 }
 export async function post(path: string, body: unknown) {
-  const r = await fetch('/api/' + path, {
+  const r = await accountRequest(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -68,7 +70,7 @@ export async function signOut() {
 }
 
 export async function signIn(provider: string, chat = false) {
-  if (native && platformDev) {
+  if (native && (platformDev || macRelease)) {
     window.dispatchEvent(new Event('hongscript-login'));
     return;
   }
@@ -94,7 +96,7 @@ export function useAccount() {
     if (!served) return;
     const request = ++sequence.current;
     try {
-      const response = await fetch('/api/account', {
+      const response = await accountRequest('account', {
         cache: 'no-store',
         signal: AbortSignal.timeout(10000),
       });

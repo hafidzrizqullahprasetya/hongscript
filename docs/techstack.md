@@ -20,6 +20,7 @@ Dokumen ini menjadi acuan tunggal tech stack dan standarisasi UI HongScript untu
 | Layer | Paket & Versi Target | Peran & Sumber Resmi |
 |---|---|---|
 | **App Shell Multi-Platform** | `@tauri-apps/api@2.13.0`, `@tauri-apps/cli@2.13.1`, Rust edisi 2024 | Desktop (Linux/Mac/Win) + Mobile (iOS/iPadOS/Android) dengan `TAURI_DEV_HOST` di Vite. [Tauri Develop](https://tauri.app/develop/) |
+| **Login macOS** | Rust `reqwest` 0.13 (JSON, rustls) dan `security-framework` 3 | Klien HTTPS untuk API HongScript dan penyimpanan sesi di Keychain. Plugin Device Authorization dan Bearer berasal dari Better Auth yang sudah terpasang. |
 | **Framework & Bundler** | `react@19.3.1`, `react-dom@19.3.1`, `vite@8.4.5`, `@vitejs/plugin-react@6.3.1`, `typescript@~6.0.3` | Build cepat, kompatibel penuh dengan Tailwind v4 (`@tailwindcss/vite` mendukung Vite 5–8). |
 | **Server State & Offline Backup** | `@tanstack/react-query@5.108.9`, `@tanstack/react-query-persist-client@5.108.9`, `idb-keyval@6.3.0` | Caching API + persistensi offline ke IndexedDB (`createIDBPersister`). [TanStack Persist](https://github.com/tanstack/query/blob/main/docs/framework/react/plugins/persistQueryClient.md) |
 | **Client State & Kontrak** | `zustand@5.1.0`, `zod@4.6.7`, `hono/client` (`hc<AppType>`) | State UI lokal (panel, filter, pilihan aktif), validasi skema, dan klien RPC bertipe ke `hongfilms-platform`. [Hono RPC](https://hono.dev/docs/guides/rpc) |
