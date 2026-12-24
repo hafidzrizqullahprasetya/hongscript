@@ -470,13 +470,14 @@ export function AgentComposer({
   onVoice: (text: string) => void;
   onFinishTyping: () => void;
 }) {
-  const [speaking, setSpeaking] = useState(false);
+  const [dictated, setDictated] = useState<string>();
+  const speaking = dictated !== undefined;
   useLayoutEffect(() => {
     const field = fieldRef.current;
     if (!field) return;
     field.style.height = 'auto';
     field.style.height = Math.min(130, field.scrollHeight) + 'px';
-  }, [fieldRef, query, progress]);
+  }, [fieldRef, query, progress, dictated]);
   return (
     <div className="hai-dock">
       {historyError && (
@@ -500,7 +501,7 @@ export function AgentComposer({
           disabled={!!progress || speaking}
           placeholder={placeholder}
           aria-label="Perintah untuk asisten"
-          value={progress ? '' : query}
+          value={progress ? '' : dictated ?? query}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -512,7 +513,7 @@ export function AgentComposer({
         <VoiceInput
           disabled={!!progress || !!query.trim()}
           onVoice={onVoice}
-          change={setSpeaking}
+          change={(busy, text) => setDictated(busy ? text ?? '' : undefined)}
         />
         {progress ? (
           <button

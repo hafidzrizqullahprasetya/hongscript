@@ -2,7 +2,7 @@
 
 **Acuan kode aktif · 22 Desember 2026** · [Tech Stack](techstack.md) · [Alur Branch](branches.md) · [Panduan Agent](../AGENTS.md)
 
-Dokumen ini memetakan arsitektur, alur kerja pengguna, model data, laporan, asisten AI, privasi lapangan, dan pengujian HongScript sebagaimana berjalan di kode aktif saat ini (`src/`, `desktop/`, `desktop/src-tauri/`, `server/`, `scripts/`).
+Dokumen ini memetakan arsitektur, alur kerja pengguna, model data, laporan, asisten AI, privasi lapangan, dan pengujian HongScript sebagaimana berjalan di kode aktif saat ini (`src/`, `desktop/`, `desktop/src-tauri/`, `scripts/`).
 
 ---
 
@@ -31,10 +31,10 @@ flowchart TB
     FS["Atomic JSON + .bak/.draft (app_local_data_dir/projects/)"]
   end
 
-  subgraph API["Backend Transisi (server/ -> menuju hongfilms-platform)"]
-    AUTH["Better Auth (Google/Apple OAuth)"]
+  subgraph API["HongFilms Platform (Hono dan Drizzle)"]
+    AUTH["Better Auth (Google dan perangkat Mac)"]
     PG["PostgreSQL 17 (workspace, chat_history, field_access)"]
-    AI["AI & RAG Proxy (/api/hongfilms-ai, /api/ask, bge-m3 + qwen4)"]
+    AI["Kila dan Messages (/api/hongfilms-ai, /api/messages)"]
   end
 
   BRIDGE -->|"Web (!native)"| WEB
@@ -205,7 +205,7 @@ Dokumen proyek berbentuk JSON dengan `schemaVersion: 1` dan blok `contents.produ
 
 ## 4. Alur Asisten AI — Kila
 
-Di dev, React mengirim perintah ke HongFilms Platform melalui Hono. Alat dan pratinjau ada di `desktop/src/domain/agent/`. Model diakses melalui `apps/platform/src/kila.ts`. RAG di diagram berikut adalah jalur server warisan.
+React mengirim perintah ke HongFilms Platform melalui Hono. Alat dan pratinjau berada di `desktop/src/domain/agent/`. Model diakses melalui `apps/platform/src/kila.ts`. Dikte Mac dan Web Speech menampilkan teks sementara lalu meneruskan hasil final sekali.
 
 ```mermaid
 flowchart LR
@@ -213,7 +213,7 @@ flowchart LR
   SCOPE["1. Cek Ruang Lingkup & Larangan (agentScope + agentClauses)"]
   ROUTE["2. Router & Memori Aman (agentPlan + agentMemory + conversation)"]
   CALC["3a. Baca / Hitung Deterministik Lokal (agentDay + schedule + assistant)"]
-  RAG["3b. RAG Hibrida + Verifikasi Kutipan (evidence + server/rag + server/qwen)"]
+  RAG["3b. Bukti lokal dan verifikasi kutipan (evidence.ts)"]
   OPS["3c. Eksekusi 24 Operasi / Rencana Multi-Langkah (agentLoop + agentSteps + agentExecute)"]
   DIFF["4. Pratinjau Diff & Konfirmasi (agentChanges + AgentResultCard)"]
   APPLY["5. Terapkan ke Draf + Undo (main.tsx commit)"]
@@ -234,7 +234,7 @@ flowchart LR
 1. **Filter ruang lingkup & larangan (`agentScope.ts`, `agentClauses.ts`)**: memblokir prompt injection, pertanyaan di luar produksi film, serta perintah destruktif/eksternal/pribadi (`hapus`, `reset`, `kirim`, `unggah`, `publikasikan`, `bagikan`, `pribadi`, `rahasia`, `email`, `whatsapp`, `delete`, `timpa`).
 2. Model menerima instruksi dan maksimal enam giliran konteks tersaring. Dokumen mentah dan catatan pribadi tidak menjadi bagian masukan inferensi. Server membatasi skema alat. Klien memvalidasi usulan terhadap draf aktif.
 3. **Kalkulasi deterministik lokal**: seluruh jam syuting, panggilan pemain, bentrok, DOOD, dan tabel laporan selalu dihitung di mesin TypeScript lokal (`schedule.ts`, `planReports.ts`, `agentDay.ts`, `assistant.ts`), bukan ditebak LLM.
-4. **RAG terverifikasi (`evidence.ts`, `server/rag.mjs`, `server/qwen.mjs`)**: `records()` hanya mengindeks bidang publik (mengecualikan `details.private`), mendukung pencarian hibrida BGE-M3 (`embed.sock`) + `lexical()` dengan alias bahasa Indonesia/Jawa (jatuh ke `lexical()` murni saat offline), dan memverifikasi secara verbatim bahwa kutipan jawaban benar-benar substring dari sumber yang disetujui (`consent: true`, ≤ 12 sumber).
+4. **Bukti lokal**. `records()` hanya mengindeks bidang publik. Kutipan harus cocok dengan sumber yang disetujui. Catatan pribadi tetap di luar konteks pencarian.
 5. **Pratinjau & kendali pengguna (`agentChanges.ts`, `AgentViews.tsx`)**: perubahan jadwal, kalender, atau rencana multi-langkah (`runSteps`, maksimal 6 langkah dengan rollback otomatis bila gagal di tengah) selalu dieksekusi di salinan terpisah, menampilkan diff sebelum/sesudah yang dihitung lokal, dan hanya diterapkan setelah pengguna menekan **Terapkan ke draf** (dengan validasi `live.current.p === draft.original`).
 6. Kila memakai riwayat terpusat per akun. Dari Beranda, tulis “Buka Mata Biru lalu ringkas hari 1”. Gunakan mikrofon untuk memberi perintah, lalu tinjau dan setujui usulan perubahan. Nama ambigu perlu diperjelas.
 7. **Mode agen dinamis & kursor langsung (`kilaAgent.ts`, `kilaDom.ts`, `KilaCursor.tsx`)**: saat terhubung ke HongFilms Platform (`agent: true`), Kila menjalankan loop multi-langkah (`mode: 'agent'`) dengan alat baca proyek/daftar proyek deterministik serta kontrol UI langsung lewat kursor animasi 60fps (`inspect_screen`, `cursor_click`, `cursor_type`, `cursor_scroll`, `cursor_highlight`, `cursor_key`). Saat masuk mode ambil alih di desktop, Kila bergeser halus ke sidebar kanan berdampingan dengan ruang kerja (dengan tombol tukar ke layar penuh), dan tombol destruktif selalu meminta konfirmasi sebelum diklik.
@@ -249,21 +249,21 @@ Di Call Sheet, **Simulasi penerima** menampilkan data sesuai hari dan penerima t
 
 ## 5. Privasi, Akses Lapangan & Penyimpanan Data
 
-### 5.1 Batas Privasi & Akses Divisi Lapangan (`field.ts`, `server/team.mjs`)
+### 5.1 Batas Privasi & Akses Divisi Lapangan (`field.ts`, `apps/platform/src/hongscript.ts`)
 
 - **`details.private`**, catatan pribadi Red Flag, kontak, dan sinopsis internal **tidak pernah** muncul di laporan publik (`outputs.ts`, `planReports.ts`, `reportPdf.ts`), indeks RAG (`evidence.ts`), maupun salinan lapangan (`field.ts`). Hanya cadangan JSON pribadi dan sinkronisasi cloud dengan persetujuan eksplisit yang menyertakan seluruh dokumen.
 - **Tiga profil salinan lapangan (`field.ts` `fieldCopy()`)**:
   1. **`Pembaca`** (kru umum baca-saja): ringkasan hari, titik kumpul, lokasi, instruksi bersama, urutan syuting — tanpa kebutuhan `Siapkan` departemen dan tanpa hak umpan balik.
   2. **Divisi spesifik** (misalnya `Makeup FX`, `Properti`, `Kostum`): jam hadir divisi (`divisionCalls`), kebutuhan `Siapkan` + acuan `cues` khusus divisinya, instruksi bersama, urutan syuting, dan diff revisi terhadap arsip terbit sebelumnya.
   3. **Salinan personal pemain** (`forPlayer()`): hanya jadwal jemput/tiba/rias/blocking/set, lokasi, adegan, dan instruksi bersama untuk pemain bersangkutan.
-- **Alur status `field_access` di server warisan (`server/team.mjs`)**: mensyaratkan email terverifikasi (`emailVerified`).
+- Keanggotaan proyek di `platform.project_member` mensyaratkan email terverifikasi.
   `invite` (pemilik + `confirm: true` + arsip terbit) → `pending` → penerima `accept` (`waiting`) / `decline` (`declined`) → pemilik `approve` (`active`) → penerima `read` & `feedback` (CAS `version`, ≤ 1500 karakter, khusus non-`Pembaca`) → pemilik `revoke` (`revoked`, menghapus `snapshot` & `feedback`).
 
 ### 5.2 Perbandingan Penyimpanan Web PWA vs Tauri 2 vs Cloud
 
-| Lapisan | Web PWA | Tauri 2 (Desktop / iOS / Android) | Cloud (`server/` → `hongfilms-platform`) |
+| Lapisan | Web PWA | Tauri 2 (Desktop / iOS / Android) | Cloud (`hongfilms-platform`) |
 |---|---|---|---|
-| **Dokumen proyek** | IndexedDB `'hongscript-local'` (`documents` store) + salinan `bak:<key>` dalam transaksi yang sama; fallback `'volatile'` bila diblokir | `app_local_data_dir()/projects/{uuid}.json` via tulis atomik `0o600` + `fsync` + `.bak`/`.draft` (`src/project.rs`) | PostgreSQL `workspace(owner_id, key, revision, payload)` via `POST /api/project` (`consent: true`, CAS `revision`, 409 jika konflik) |
+| **Dokumen proyek** | IndexedDB `'hongscript-local'` (`documents` store) + salinan `bak:<key>` dalam transaksi yang sama; fallback `'volatile'` bila diblokir | `app_local_data_dir()/projects/{uuid}.json` via tulis atomik `0o600` + `fsync` + `.bak`/`.draft` (`src/project.rs`) | PostgreSQL `hongscript.workspace(owner, key, revision, payload)` via `POST /api/project` (`consent: true`, CAS `revision`, 409 jika konflik) |
 | **Preferensi & sampah** | `localStorage` berawalan `hongscript.*` (`trash-<key>`, filter tampilan, `owner.<key>`, `cloud.*`) | `localStorage` WebView berawalan `hongscript.*` | — |
 | **Memori AI & chat** | Sesi aktif di tab | Sesi aktif di WebView | PostgreSQL `hongscript.chat_history` per akun dan sesi |
 | **Offline PWA** | `desktop/src/web/offline.mjs` membuat `app.webmanifest` & Service Worker `offline.js` (network-first, cache-fallback); `standalone.mjs` membuat berkas tunggal `dist/HongScript.html` | Bundel aset tertanam di biner Tauri (`custom-protocol`) | Sinkronisasi otomatis ulang saat koneksi kembali (`useProjectSync`) |
@@ -276,7 +276,7 @@ Bagian ini mencatat kode yang sudah ada di repo tetapi belum terpasang ke alur l
 
 1. **Kerangka layar aktif**. Beranda dan editor memakai `desktop/src/components/layout/AppShell.tsx`. Warna Set dan Terik HongFilms berasal dari `tactile.css`. Gaya kerangka dan dasbor ada di `production.css`, sedangkan panel penjadwalan memakai `studio.css`.
 2. **Call Sheet**. Komponen aktif berada di `desktop/src/features/production/CallSheet.tsx`. Komponen lama bernama sama di `stripboard/Day.tsx` serta layar lama `Documents`, `Directory`, `SchedulePage`, `Archives`, dan `Contacts` tidak dipasang di navigasi utama. Lembar penerima memakai `fieldCopy`, dan salinan teks menggunakan `message`.
-3. Backend lokal sudah menggunakan HongFilms Platform. `server/` masih mendukung deploy produksi lama dan tes regresi terkait.
+3. Backend lokal dan produksi menggunakan HongFilms Platform. Lihat [kontrak integrasi](backend-integration.md).
 
 ---
 
@@ -291,4 +291,4 @@ Bagian ini mencatat kode yang sudah ada di repo tetapi belum terpasang ke alur l
 | **Mesin Inti Rust** (`src/*`) | `cargo test --release --all-targets --locked` | Round-trip model/project/review ketat (tolak kehilangan field/duplikat/ID asing), kalender & Makeup FX Zona Merah, CSV DaVinci & breakdown, layout/overflow PDF, serta atomic save + `.bak`. |
 | **Backend Tauri 2** (`desktop/src-tauri/src/lib.rs`) | `cargo test --release --locked --features custom-protocol --manifest-path desktop/src-tauri/Cargo.toml` | Validasi proyek `preparing: true` dan renumbering `29B` → `003` yang menjaga relasi elemen, take, dan `snapshot` jadwal/DOOD. |
 | **Round-Trip Excel** (`scripts/test_worksheet.py`) | `python3 -B scripts/test_worksheet.py` | Round-trip lossless `zona.json` ↔ `.xlsx`, menolak ID asing, tipe numerik non-teks pada nomor adegan, dan formula injection (`=2+2`). |
-| **Server & PostgreSQL** (`server/test.mjs`, `server/check-team.mjs`) | CI job `server-postgres` (`node server/check-team.mjs`) | Isolasi `chat_history` (batas 20 giliran), konflik revisi `workspace` (409), dan siklus penuh `field_access` (invite → accept → approve → feedback → revoke) beserta verifikasi keamanan Origin/Auth. |
+| **Platform & PostgreSQL** | `apps/platform/test` di repo HongFilms Platform | Sesi Google Mac, percakapan pribadi, isolasi grup, revisi dan pencabutan akses |

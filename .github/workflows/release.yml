@@ -97,11 +97,14 @@ jobs:
           VERSION="${{ steps.meta.outputs.version }}"
           BUNDLE_DIR="desktop/src-tauri/target/${{ matrix.target }}/release/bundle"
           BINARY="$BUNDLE_DIR/macos/HongScript.app/Contents/MacOS/hongscript-desktop"
-          for command in mac_login_start mac_login_poll mac_api; do
+          for command in mac_login_start mac_login_poll mac_api mac_listen mac_finish; do
             if ! LC_ALL=C grep -aFq "$command" "$BINARY"; then
               echo "::error::Perintah $command tidak ada di aplikasi macOS."
               exit 1
             fi
+          done
+          for permission in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
+            plutil -extract "$permission" raw "$BUNDLE_DIR/macos/HongScript.app/Contents/Info.plist" >/dev/null
           done
           mkdir -p dist-release
 

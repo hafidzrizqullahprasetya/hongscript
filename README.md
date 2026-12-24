@@ -17,7 +17,7 @@ Berjalan lintas **Web PWA**, **Desktop (Linux/macOS/Windows)**, **iPadOS/iOS**, 
 
 HongScript menggunakan **Node.js 26.15.1 LTS**, **pnpm 12.21.0**, dan **Rust** (edisi 2024).
 
-Saat instalasi, pnpm menyiapkan Node.js untuk skrip di `desktop/` dan `server/`. Versi bawaan terminal bisa berbeda. Untuk menjalankan `node` langsung dari root repo, gunakan versi di [`.node-version`](.node-version).
+Saat instalasi, pnpm menyiapkan Node.js untuk skrip di `desktop/`. Versi bawaan terminal bisa berbeda. Untuk menjalankan `node` langsung dari root repo, gunakan versi di [`.node-version`](.node-version).
 
 ```sh
 # Instal dependensi frontend sekali di awal

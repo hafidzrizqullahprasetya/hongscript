@@ -24,8 +24,13 @@ fn token() -> Result<Option<String>> {
     }
 }
 
-async fn request(path: &str, body: Option<Value>, session: Option<&str>) -> Result<(u16, Value)> {
-    let client = Client::builder()
+fn api_client(path: &str) -> Result<Client> {
+    // Bundles without an updater must also be able to open the first HTTPS connection.
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        // Another request may have initialized the process-wide provider concurrently.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    }
+    Client::builder()
         .redirect(Policy::none())
         .timeout(Duration::from_secs(match path {
             "account" => 10,
@@ -33,7 +38,11 @@ async fn request(path: &str, body: Option<Value>, session: Option<&str>) -> Resu
             _ => 30,
         }))
         .build()
-        .map_err(|_| NETWORK)?;
+        .map_err(|_| NETWORK.to_string())
+}
+
+async fn request(path: &str, body: Option<Value>, session: Option<&str>) -> Result<(u16, Value)> {
+    let client = api_client(path)?;
     let url = format!("{ORIGIN}/api/{path}");
     let mut req = match body {
         Some(data) => client.post(url).header("Origin", ORIGIN).json(&data),
@@ -144,6 +153,12 @@ pub async fn mac_login_poll(code: String, cancel: bool) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn account_client_works_without_updater() {
+        assert!(api_client("account").is_ok());
+        assert!(api_client("project").is_ok());
+    }
+
     #[test]
     fn restrict_mac_api() {
         assert!(allowed("account", false));

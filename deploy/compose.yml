@@ -15,48 +15,26 @@ services:
       timeout: 4s
       retries: 10
   api:
-    build:
-      context: ..
-      dockerfile: deploy/api.Dockerfile
+    # Image built from hongfilms-platform/apps/platform on the Dokploy host.
+    image: hongfilms-platform:6370436
+    pull_policy: never
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
-      HONGFILMS_AI_ENGINE: ${HONGFILMS_AI_ENGINE:-qwen}
-      HONGFILMS_AI_ENABLED: ${HONGFILMS_AI_ENABLED:-socket}
       PUBLIC_ORIGIN: https://script.hongfilms.com
-    env_file:
-      - path: /home/hafidzprasetya/.local/share/hongscript/oauth.env
-        required: false
     volumes:
-      - /home/hafidzprasetya/.local/share/hongscript/secrets:/run/hongscript/secrets:ro
+      - /home/hafidzprasetya/.local/share/hongscript/secrets/auth:/run/secrets/auth:ro
+      - /home/hafidzprasetya/.local/share/hongscript/secrets/db:/run/secrets/db:ro
+      - /home/hafidzprasetya/.local/share/hongscript/secrets/oauth.env:/run/secrets/oauth.env:ro
+      - /home/hafidzprasetya/.local/share/hongscript/secrets/qwen:/run/secrets/qwen:ro
       - /home/hafidzprasetya/.local/share/hongscript/runtime:/run/hongscript/runtime:ro
     healthcheck:
-      test: ["CMD","node","-e","fetch('http://localhost:8888/api/health').then(r=>process.exit(r.ok?0:1))"]
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8888/api/health').then(async r=>process.exit(r.ok&&(await r.json()).service==='hongfilms-platform'?0:1))"]
       interval: 10s
       timeout: 5s
       retries: 8
-    networks: [default, ai]
-  inference:
-    profiles: [hongfilms-ai]
-    image: ghcr.io/ggml-org/llama.cpp:server@sha256:1643806f19c11bb7fbc84716d09ca3a7ee66b39b944e53d05e84e7e8d04340c6
-    restart: unless-stopped
-    networks: [ai]
-    read_only: true
-    tmpfs: [/tmp]
-    security_opt: [no-new-privileges:true]
-    cap_drop: [ALL]
-    mem_limit: 3g
-    cpus: 3
-    volumes:
-      - type: bind
-        source: ${HONGFILMS_AI_DIR:-/home/hafidzprasetya/.local/share/hongscript/ai}
-        target: /models
-        read_only: true
-        bind:
-          create_host_path: false
-    command: ["-m", "/models/hongfilms-${HONGFILMS_AI_ENGINE:-qwen}.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "1", "-t", "3", "--no-webui", "--log-disable"]
   web:
     build:
       context: ..
@@ -67,8 +45,5 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8587:80"
-networks:
-  ai:
-    internal: true
 volumes:
   data:
