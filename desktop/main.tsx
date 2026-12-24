@@ -58,6 +58,7 @@ import {
   AgentAccess,
   type DynamicAgentRun,
   type LiveAgentRun,
+  type VoiceMode,
 } from './src/features/assistant/AgentContext';
 import { KilaCursorOverlay } from './src/features/assistant/KilaCursor';
 import { kilaCursor } from './src/features/assistant/kilaCursorStore';
@@ -163,6 +164,8 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
   const cloud = useProjectSync(v, user);
   const [handoff,transfer] = useState<{project:string; command:string; original:string; session:string}>();
   const [assistantOpen, showAssistant] = useRouteState(r => !!r.chat);
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>('off');
+  const voiceLive = voiceMode !== 'off';
   const [assistantDocked, setAssistantDocked] = useState(false);
   const [liveAgentRun, setLiveAgentRun] = useState<LiveAgentRun | null>(null);
   useAddress({ chat: assistantOpen }, ready);
@@ -994,11 +997,16 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
   );
   if (!ready) return <WorkspaceSkeleton/>;
   const agent = {
-    visible: assistantOpen,
-    docked: assistantDocked,
+    voiceMode,
+    setVoiceMode,
+    visible: assistantOpen || voiceLive,
+    docked: assistantDocked || voiceLive,
     liveRun: liveAgentRun,
     locked: busy || dirty || !!cloud.error || storageStatus==='Menyimpan ke akun…',
-    setVisible: showAssistant,
+    setVisible: (value: boolean) => {
+      if (!value) setVoiceMode('off');
+      showAssistant(value);
+    },
     setDocked: setAssistantDocked,
     localOwner: owner,
     user: account?.googleAccount && account.chat && !shared ? user : null,
@@ -1172,7 +1180,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
                 listProjects: listProjectsForKila,
                 openProject: openProjectForKila,
                 enterTakeover: () => {
-                  if (window.innerWidth >= 1024) {
+                  if (voiceLive || window.innerWidth >= 1024) {
                     window.dispatchEvent(new Event('hongscript-kila-dock'));
                     setAssistantDocked(true);
                     showAssistant(true);

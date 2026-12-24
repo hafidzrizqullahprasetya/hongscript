@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Microphone, Stop, SpinnerGap } from '@phosphor-icons/react';
 import { dictation, transcript } from './dictation';
-import { Channel, invoke } from '@tauri-apps/api/core';
+import { invoke } from '@tauri-apps/api/core';
 import { native } from '../../lib/data';
 
 type Recognition = {
@@ -20,7 +20,7 @@ type SpeechWindow = Window & {
 };
 const browser = window as SpeechWindow;
 const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-const mac = native && /^Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2;
+export const macVoice = native && /^Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2;
 const linux = native && /linux/i.test(navigator.platform) && !/Android/i.test(navigator.userAgent);
 
 export function VoiceInput({
@@ -43,7 +43,7 @@ export function VoiceInput({
     },
     [],
   );
-  if (!mac && !linux && !Speech) return null;
+  if (!linux && !Speech) return null;
   function toggle() {
     if (recording.current) {
       recording.current.stop();
@@ -69,8 +69,7 @@ export function VoiceInput({
       stream.accept({ text, done: true, error: true });
     }
     function release() {
-      if (mac) void invoke('mac_finish', { id, cancel: true }).catch(() => {});
-      else if (linux) void invoke('voice_stop', { cancel: true }).catch(() => {});
+      if (linux) void invoke('voice_stop', { cancel: true }).catch(() => {});
       else recognition?.abort();
     }
     function stop() {
@@ -81,9 +80,9 @@ export function VoiceInput({
       timer = setTimeout(() => {
         fail('Pengenalan suara terlalu lama. Coba lagi.');
         release();
-      }, linux ? 48000 : mac ? 20000 : 8000);
-      if (mac || linux) {
-        void invoke(mac ? 'mac_finish' : 'voice_stop', { id, cancel: false }).catch(() => {
+      }, linux ? 48000 : 8000);
+      if (linux) {
+        void invoke('voice_stop', { id, cancel: false }).catch(() => {
           fail('Gagal menutup mikrofon.');
           release();
         });
@@ -99,11 +98,7 @@ export function VoiceInput({
     };
     setStage('listen');
     change(true);
-    if (mac) {
-      const events = new Channel<{ text: string; done: boolean; error: boolean }>();
-      events.onmessage = stream.accept;
-      void invoke('mac_listen', { id, events }).catch((e) => fail(String(e)));
-    } else if (linux) {
+    if (linux) {
       void invoke<string>('voice_input').then(
         (text) => stream.accept({ text, done: true }),
         (e) => fail(String(e)),
@@ -136,13 +131,11 @@ export function VoiceInput({
         data-stage={stage}
         aria-label={label}
         aria-description={
-          mac
-            ? 'Maleo Whisper Small ID di Mac mengubah ucapan bahasa Indonesia menjadi teks. Kila menerima perintah setelah Anda berhenti bicara.'
-            : linux
+          linux
             ? 'Rekam hingga 15 detik. Whisper di perangkat mengubah suara menjadi perintah.'
             : 'Gunakan layanan suara browser untuk mengirim perintah ke Kila.'
         }
-        title={stage === 'idle' && !linux && !mac ? 'Perintah suara melalui layanan browser' : label}
+        title={stage === 'idle' && !linux ? 'Perintah suara melalui layanan browser' : label}
         disabled={disabled || stage === 'wait'}
         onClick={toggle}
       >
@@ -156,7 +149,7 @@ export function VoiceInput({
       </button>
       {(stage !== 'idle' || warning) && (
         <span role="status" className="kila-listening">
-          {stage === 'listen' ? (mac ? 'Mendengarkan di Mac…' : 'Mendengarkan…') : stage === 'wait' ? label : warning}
+          {stage === 'listen' ? 'Mendengarkan…' : stage === 'wait' ? label : warning}
         </span>
       )}
     </>

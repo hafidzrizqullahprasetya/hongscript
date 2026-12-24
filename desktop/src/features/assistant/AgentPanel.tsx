@@ -120,6 +120,7 @@ function AgentSession({
   const [activity, track] = useState<Activity>();
   const {
     visible,
+    voiceMode,
     docked,
     liveRun,
     setVisible,
@@ -266,7 +267,7 @@ function AgentSession({
   useEffect(() => () => controller.current?.abort(), []);
 
   useEffect(() => {
-    if (visible && matchMedia('(pointer:fine)').matches)
+    if (visible && voiceMode === 'off' && matchMedia('(pointer:fine)').matches)
       field.current?.focus({ preventScroll: true });
     if (!visible) {
       setTyping(false);
@@ -325,7 +326,8 @@ function AgentSession({
     set(undefined);
     fail('');
   }
-  function close() {
+  function close(force = false) {
+    if (!force && voiceMode !== 'off') return;
     setTyping(false);
     setFresh(false);
     isOpen.current = false;
@@ -746,7 +748,7 @@ function AgentSession({
             e.stopPropagation();
             if (e.key === 'Escape') {
               e.preventDefault();
-              close();
+              close(true);
             }
           }}
         >
@@ -774,14 +776,14 @@ function AgentSession({
               <Sparkle weight="fill" />
             </div>
             <div>
-              <h2 id="hai-title">Kila</h2>
+              <h2 id="hai-title">{voiceMode === 'off' ? 'Kila' : 'Kila Live'}</h2>
               <p>
                 {p
                   ? [p.name, screen, active && 'Adegan ' + active].filter(Boolean).join(' · ')
                   : 'Beranda HongScript'}
               </p>
             </div>
-            <button
+            {voiceMode === 'off' && <button
               type="button"
               className="max-lg:hidden"
               aria-label={docked ? 'Perluas layar penuh' : 'Pindahkan ke panel samping kanan'}
@@ -794,14 +796,14 @@ function AgentSession({
               }}
             >
               {docked ? <ArrowsOutSimple aria-hidden="true" /> : <ArrowsInSimple aria-hidden="true" />}
-            </button>
+            </button>}
             {docked && (
               <button
                 type="button"
                 aria-label="Tutup panel Kila"
                 title="Tutup panel Kila"
                 aria-description="Sembunyikan panel samping kanan Kila tanpa menghapus percakapan."
-                onClick={close}
+                onClick={() => close(true)}
               >
                 <SidebarSimple className="rotate-180" aria-hidden="true" />
               </button>
@@ -980,6 +982,8 @@ function AgentSession({
             )}
             <AgentComposer
               fieldRef={field}
+              review={!!result?.changed || !!message?.outcome.newScene}
+              pending={busy || loadingHistory || !!handoff}
               query={query}
               progress={effectiveProgress}
               typing={typing}
