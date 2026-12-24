@@ -26,6 +26,7 @@
     "desktop": "tauri build --bundles deb",
     "linux": "tauri build --bundles deb",
     "mac": "tauri build --bundles app,dmg",
+    "mac:release": "tauri build --bundles app,dmg --config src-tauri/tauri.release.conf.json",
     "windows": "tauri build --bundles nsis",
     "android:init": "tauri android init",
     "android": "tauri android build",

@@ -1,0 +1,170 @@
+name: Release Desktop (macOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag rilis (contoh: v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hongscript-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-macos:
+    name: Build macOS (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            platform: darwin-x86_64
+            arch: x64
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            platform: darwin-aarch64
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    env:
+      CI: 'true'
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+
+      - name: Validasi versi tag
+        id: meta
+        shell: bash
+        run: |
+          VERSION="$(jq -r '.version' desktop/src-tauri/tauri.conf.json)"
+          if [[ "$RELEASE_TAG" != "v${VERSION}" ]]; then
+            echo "::error::Tag ${RELEASE_TAG} tidak cocok dengan versi ${VERSION} di desktop/src-tauri/tauri.conf.json."
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: desktop/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            desktop/src-tauri -> desktop/src-tauri/target
+
+      - name: Install desktop dependencies
+        run: pnpm --dir desktop install --frozen-lockfile
+
+      - name: Build signed macOS app and DMG
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Secret TAURI_SIGNING_PRIVATE_KEY belum disetel."
+            exit 1
+          fi
+          pnpm --dir desktop exec tauri build \
+            --target "${{ matrix.target }}" \
+            --bundles app,dmg \
+            --config src-tauri/tauri.release.conf.json
+
+      - name: Siapkan aset rilis dan fragmen manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          BUNDLE_DIR="desktop/src-tauri/target/${{ matrix.target }}/release/bundle"
+          mkdir -p dist-release
+
+          cp "$BUNDLE_DIR"/dmg/*.dmg dist-release/
+          TAR_NAME="HongScript_${VERSION}_${{ matrix.arch }}.app.tar.gz"
+          cp "$BUNDLE_DIR/macos/HongScript.app.tar.gz" "dist-release/${TAR_NAME}"
+          cp "$BUNDLE_DIR/macos/HongScript.app.tar.gz.sig" "dist-release/${TAR_NAME}.sig"
+
+          SIG="$(cat "dist-release/${TAR_NAME}.sig")"
+          URL="https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}/${TAR_NAME}"
+          jq -n \
+            --arg platform "${{ matrix.platform }}" \
+            --arg signature "$SIG" \
+            --arg url "$URL" \
+            '{platform: $platform, signature: $signature, url: $url}' \
+            > "dist-release/platform-${{ matrix.platform }}.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist-release/*
+          if-no-files-found: error
+
+  publish:
+    name: Terbitkan GitHub Release & latest.json
+    needs: build-macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Susun latest.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(jq -r '.version' desktop/src-tauri/tauri.conf.json)"
+          PUB_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          jq -s \
+            --arg version "$VERSION" \
+            --arg notes "Pembaruan desktop HongScript ${RELEASE_TAG}." \
+            --arg pub_date "$PUB_DATE" \
+            '{
+              version: $version,
+              notes: $notes,
+              pub_date: $pub_date,
+              platforms: (map({key: .platform, value: {signature: .signature, url: .url}}) | from_entries)
+            }' \
+            release-assets/platform-*.json > release-assets/latest.json
+          rm -f release-assets/platform-*.json
+          cat release-assets/latest.json
+
+      - name: Unggah aset ke GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+          else
+            gh release create "$RELEASE_TAG" release-assets/* \
+              --title "HongScript ${RELEASE_TAG}" \
+              --generate-notes
+          fi
