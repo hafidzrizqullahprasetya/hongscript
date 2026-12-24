@@ -1,7 +1,8 @@
-import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { Microphone, Pause, Play, Stop } from '@phosphor-icons/react';
 import { AgentAccess } from './AgentContext';
+import { kilaCursor } from './kilaCursorStore';
 import { liveTurn } from './dictation';
 
 type Event = { text: string; done: boolean; error?: boolean };
@@ -36,7 +37,10 @@ export function KilaLive({ blocked, preview, submit, stop }: {
   useLayoutEffect(() => {
     if (voiceMode === 'off') return;
     const pauseHidden = () => {
-      if (document.hidden) setVoiceMode('paused');
+      if (document.hidden) {
+        if (voiceMode === 'active') current.current.stop();
+        setVoiceMode('paused');
+      }
     };
     document.addEventListener('visibilitychange', pauseHidden);
     return () => document.removeEventListener('visibilitychange', pauseHidden);
@@ -99,23 +103,39 @@ export function KilaLive({ blocked, preview, submit, stop }: {
     };
   }, [voiceMode, blocked, setVoiceMode]);
 
+  const status = blocked || (hearing ? 'Mendengarkan…' : 'Menyiapkan…');
+  const end = useCallback(() => {
+    setVoiceMode('off');
+    current.current.stop();
+  }, [setVoiceMode]);
+  useLayoutEffect(() => {
+    if (voiceMode !== 'active') return;
+    kilaCursor.setLive({ status, end });
+  }, [voiceMode, status, end]);
+  useLayoutEffect(() => {
+    if (voiceMode === 'active') return () => kilaCursor.setLive(undefined);
+  }, [voiceMode]);
+
   if (voiceMode === 'off') return error ? <small role="alert">{error}</small> : null;
   const paused = voiceMode === 'paused';
   return (
     <div className="kila-live-bar" data-hearing={hearing || undefined}>
       <span role="status">
         <Microphone weight="fill" aria-hidden="true" />
-        {paused ? 'Mikrofon dijeda' : blocked || (hearing ? 'Mendengarkan…' : 'Menyiapkan…')}
+        {paused ? 'Mikrofon dijeda' : status}
       </span>
       <button type="button" aria-label={paused ? 'Lanjutkan mikrofon' : 'Jeda mikrofon'}
         title={paused ? 'Lanjutkan mikrofon' : 'Jeda mikrofon'}
         aria-description="Jeda atau lanjutkan mikrofon tanpa menutup sesi Kila Live."
-        onClick={() => setVoiceMode(paused ? 'active' : 'paused')}>
+        onClick={() => {
+          if (!paused) current.current.stop();
+          setVoiceMode(paused ? 'active' : 'paused');
+        }}>
         {paused ? <Play weight="fill" /> : <Pause weight="fill" />}
       </button>
       <button type="button" className="kila-end"
         aria-description="Matikan mikrofon, batalkan ucapan yang belum selesai dan hentikan tugas Kila."
-        onClick={() => { setVoiceMode('off'); if (blocked) current.current.stop(); }}>
+        onClick={end}>
         <Stop weight="fill" aria-hidden="true" /> Akhiri
       </button>
     </div>
