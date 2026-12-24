@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  desktop-and-rag:
-    name: Desktop Typecheck, Domain & RAG Tests, Web Build
+  desktop:
+    name: Desktop Typecheck, Domain & Voice Tests, Web Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,69 +23,21 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-          cache-dependency-path: |
-            desktop/pnpm-lock.yaml
-            server/pnpm-lock.yaml
+          cache-dependency-path: desktop/pnpm-lock.yaml
 
-      - name: Install desktop and server dependencies
-        run: |
-          pnpm --dir desktop install --frozen-lockfile
-          pnpm --dir server install --frozen-lockfile
+      - name: Install desktop dependencies
+        run: pnpm --dir desktop install --frozen-lockfile
 
       - name: Typecheck desktop
         working-directory: desktop
         run: pnpm exec tsc --noEmit
 
-      - name: Run domain and RAG unit tests
+      - name: Run domain and voice unit tests
         run: pnpm --dir desktop run test
-
-      - name: Test desktop Google device grant and workspace
-        run: pnpm --dir server exec node --test desktop.test.mjs
 
       - name: Build web PWA bundle
         working-directory: desktop
         run: pnpm run web
-
-  server-postgres:
-    name: Server Team & Division Access (PostgreSQL 17)
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17.10-bookworm
-        env:
-          POSTGRES_DB: hongscript_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d hongscript_test"
-          --health-interval 3s
-          --health-timeout 5s
-          --health-retries 30
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 12.21.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: server/pnpm-lock.yaml
-
-      - name: Install server dependencies
-        working-directory: server
-        run: pnpm install --frozen-lockfile
-
-      - name: Run PostgreSQL team access test
-        env:
-          PGHOST: 127.0.0.1
-          PGUSER: postgres
-          PGPASSWORD: ci
-          PGDATABASE: hongscript_test
-        run: node server/check-team.mjs
 
   excel-worksheet:
     name: Excel Worksheet Round-Trip
