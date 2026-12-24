@@ -19,6 +19,9 @@ uuid = {version = "1", features = ["v4"] }
 image = {version = "0.25", default-features = false, features = ["png"] }
 miniz_oxide = "0.8"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
 [profile.release]
 opt-level = 0
 debug = false

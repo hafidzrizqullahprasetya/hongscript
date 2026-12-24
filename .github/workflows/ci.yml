@@ -21,7 +21,7 @@ jobs:
           version: 12.21.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: pnpm
           cache-dependency-path: |
             desktop/pnpm-lock.yaml
@@ -37,7 +37,7 @@ jobs:
         run: pnpm exec tsc --noEmit
 
       - name: Run domain and RAG unit tests
-        run: node --test desktop/production/test.mjs
+        run: pnpm --dir desktop run test
 
       - name: Build web PWA bundle
         working-directory: desktop
@@ -68,7 +68,7 @@ jobs:
           version: 12.21.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: pnpm
           cache-dependency-path: server/pnpm-lock.yaml
 

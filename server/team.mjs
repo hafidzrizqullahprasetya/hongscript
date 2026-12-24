@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { fieldCopy, divisions } from '../desktop/production/field.ts';
+import { fieldCopy, divisions } from '../desktop/src/domain/field.ts';
 export async function initializeTeam(db) {
   await db.query(`CREATE TABLE IF NOT EXISTS field_access(
  id text PRIMARY KEY, owner_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,

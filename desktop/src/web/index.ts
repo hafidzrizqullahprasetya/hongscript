@@ -9,8 +9,8 @@ export function configureWeb() {
     return;
   void navigator.serviceWorker.register('./offline.js').catch(() => {});
 }
-import type { Project } from '../../production/model';
-import type { Copy } from '../../data';
+import type { Project } from '../domain/model';
+import type { Copy } from '../lib/data';
 // One transaction for the project, previous good version and crash recovery.
 async function transaction<T>(
   write: boolean,

@@ -1,4 +1,4 @@
-import { destinations } from '../desktop/production/agentTools.ts';
+import { destinations } from '../desktop/src/domain/agent/agentTools.ts';
 // Selalu ambil pemilik dari sesi. Daftar hanya mengirim metadata.
 export async function workspace(db, owner, data) {
   if (!owner) return [401, { error: 'Masuk dahulu.' }];
