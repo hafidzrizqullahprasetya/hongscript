@@ -109,7 +109,10 @@ jobs:
               exit 1
             fi
           done
-          test -s "$BUNDLE_DIR/macos/HongScript.app/Contents/Resources/models/ggml-base.bin"
+          MODELS="$BUNDLE_DIR/macos/HongScript.app/Contents/Resources/models"
+          cmp "desktop/src-tauri/models/ggml-small-id-q8_0.bin" "$MODELS/ggml-small-id-q8_0.bin"
+          test -s "$MODELS/Maleo-LICENSE.txt"
+          test ! -f "$MODELS/ggml-base.bin"
           plutil -extract NSMicrophoneUsageDescription raw "$BUNDLE_DIR/macos/HongScript.app/Contents/Info.plist" >/dev/null
           mkdir -p dist-release
 

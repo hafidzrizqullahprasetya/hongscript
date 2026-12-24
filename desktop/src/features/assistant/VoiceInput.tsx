@@ -137,7 +137,7 @@ export function VoiceInput({
         aria-label={label}
         aria-description={
           mac
-            ? 'Whisper di Mac mengubah ucapan menjadi teks. Kila menerima perintah setelah Anda berhenti bicara.'
+            ? 'Maleo Whisper Small ID di Mac mengubah ucapan bahasa Indonesia menjadi teks. Kila menerima perintah setelah Anda berhenti bicara.'
             : linux
             ? 'Rekam hingga 15 detik. Whisper di perangkat mengubah suara menjadi perintah.'
             : 'Gunakan layanan suara browser untuk mengirim perintah ke Kila.'

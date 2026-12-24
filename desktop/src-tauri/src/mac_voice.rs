@@ -16,6 +16,7 @@ unsafe extern "C" {
     fn hs_finish(id: u32);
 }
 const RATE: usize = 16000;
+const MODEL: &str = "models/ggml-small-id-q8_0.bin";
 enum Input {
     Audio(Vec<f32>, f64),
     Stop,
@@ -109,7 +110,12 @@ fn recognize(ctx: &WhisperContext, pcm: &[f32]) -> Result<String> {
             text.push_str(&segment.to_str_lossy().map_err(crate::err)?);
         }
     }
-    Ok(text.trim().to_owned())
+    // A noise-only hypothesis like "..." is not a command.
+    Ok(if text.chars().any(char::is_alphanumeric) {
+        text.trim().to_owned()
+    } else {
+        String::new()
+    })
 }
 
 fn listen(
@@ -177,11 +183,7 @@ fn listen(
 
 #[tauri::command]
 pub fn mac_listen(app: AppHandle, id: u32, events: Channel<Value>) -> Result<()> {
-    let path = app
-        .path()
-        .resource_dir()
-        .map_err(crate::err)?
-        .join("models/ggml-base.bin");
+    let path = app.path().resource_dir().map_err(crate::err)?.join(MODEL);
     if !path.is_file() {
         return Err("Model dikte tidak ditemukan di HongScript.app.".into());
     }
@@ -254,8 +256,7 @@ mod tests {
             preview.send(message).unwrap();
             Ok(())
         });
-        let worker =
-            std::thread::spawn(move || listen(1, "models/ggml-base.bin".into(), &events, rx));
+        let worker = std::thread::spawn(move || listen(1, MODEL.into(), &events, rx));
         for chunk in pcm.chunks(RATE / 10) {
             if tx.send(Input::Audio(chunk.to_vec(), RATE as f64)).is_err() {
                 break;
