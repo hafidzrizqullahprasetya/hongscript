@@ -23,6 +23,7 @@
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: data:; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost"
     }
   },
+  "plugins": { "updater": { "pubkey": "" } },
   "bundle": {
     "active": true,
     "targets": "all",

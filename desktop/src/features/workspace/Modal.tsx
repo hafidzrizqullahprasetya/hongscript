@@ -75,6 +75,7 @@ export function Modal({
     'Panduan penjadwalan',
     'Alur kerja HongScript',
     'Pratinjau laporan',
+    'Simulasi penerima',
   ].includes(name);
 
   return (

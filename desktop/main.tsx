@@ -1,3 +1,4 @@
+import {Startup} from './src/features/account/Updates';
 import { IconButton } from './src/components/ui/icon-button';
 import { Notification,Notifications,SaveProgress } from './src/components/layout/Notification';
 import { WorkspaceSkeleton, yieldToScreen } from './src/components/layout/Loading';
@@ -50,7 +51,17 @@ import { Planner } from './src/features/planner/Planner';
 import { ScriptImport } from './src/features/breakdown/ScriptImport';
 import { Home } from './src/features/home/Home';
 import { GoogleGate } from './src/features/home/GoogleGate';
-import { AgentAccess } from './src/features/assistant/AgentPanel';
+import { projectMatches, type ProjectRequest } from './src/domain/agent/projectCommand';
+import {
+  AgentAccess,
+  type DynamicAgentRun,
+  type LiveAgentRun,
+} from './src/features/assistant/AgentContext';
+import { KilaCursorOverlay } from './src/features/assistant/KilaCursor';
+import { kilaCursor } from './src/features/assistant/kilaCursorStore';
+import { runKilaAgent, type ProjectListItem } from './src/features/assistant/kilaAgent';
+import { days } from './src/domain/schedule';
+import { sheets } from './src/domain/model';
 import type { Result } from './src/domain/agent/agentPlan';
 import type { Fill } from './src/domain/agent/hongAgent';
 
@@ -146,7 +157,10 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
   const { account, offline, refresh } = auth;
   const user = accountOwner(account);
   const cloud = useProjectSync(v, user);
+  const [handoff,transfer] = useState<{project:string; command:string; original:string; session:string}>();
   const [assistantOpen, showAssistant] = useRouteState(r => !!r.chat);
+  const [assistantDocked, setAssistantDocked] = useState(false);
+  const [liveAgentRun, setLiveAgentRun] = useState<LiveAgentRun | null>(null);
   useAddress({ chat: assistantOpen }, ready);
   const list = async () => (await listLocal()).filter(c => visibleTo(c.key, owner));
   async function create(text?: string) {
@@ -180,6 +194,35 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
   const saved = useRef(Promise.resolve());
   const writeId = useRef(0);
   const s = v?.scenes.find((sh) => sh.id === id) ?? v?.scenes[0];
+  const dynamicController = useRef<AbortController | null>(null);
+  const liveApp = useRef({ v, s, user, busy, dirty: false, cloudError: '', storageStatus: '' });
+  liveApp.current = {
+    v,
+    s,
+    user,
+    busy,
+    dirty: saving || !!saveError,
+    cloudError: cloud.error ?? '',
+    storageStatus:
+      v?.key === 'volatile'
+        ? 'Sementara'
+        : saveError
+          ? 'Gagal tersimpan'
+          : saving
+            ? 'Menyimpan…'
+            : shared
+              ? 'Editor proyek · Tersimpan'
+              : cloud.status,
+  };
+  useEffect(() => {
+    kilaCursor.bindCallbacks({
+      openChat: () => showAssistant(true),
+      stop: () => {
+        dynamicController.current?.abort();
+        dynamicController.current = null;
+      },
+    });
+  }, []);
   useAddress({ key:v?.key==='volatile'?undefined:v?.key, scene:s?.id, modal:dialog||undefined },ready);
   const dirty = saving || !!saveError;
   const storageStatus = v?.key === 'volatile' ? 'Sementara'
@@ -948,9 +991,264 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
   if (!ready) return <WorkspaceSkeleton/>;
   const agent = {
     visible: assistantOpen,
+    docked: assistantDocked,
+    liveRun: liveAgentRun,
+    locked: busy || dirty || !!cloud.error || storageStatus==='Menyimpan ke akun…',
     setVisible: showAssistant,
+    setDocked: setAssistantDocked,
     localOwner: owner,
-    user: account?.googleAccount && account.ai ? user : null,
+    user: account?.googleAccount && account.chat && !shared ? user : null,
+    connected: !v || cloud.linked,
+    handoff,
+    consumed: () => transfer(undefined),
+    runDynamicAgent:
+      shared || !account?.googleAccount || !account?.ai || !(account?.agent ?? account?.chat)
+        ? undefined
+        : async (runSpec: DynamicAgentRun) => {
+            dynamicController.current?.abort();
+            const handle = new AbortController();
+            dynamicController.current = handle;
+            const liveUser = liveApp.current.user;
+            if (!liveUser) throw Error('Masuk ke akun HongScript lalu coba lagi.');
+            const listProjectsForKila = async (): Promise<ProjectListItem[]> => {
+              const localRows = await list();
+              const byKey = new Map<string, ProjectListItem>();
+              const activeKey = liveApp.current.v?.key;
+              const activeId = liveApp.current.v?.source.id;
+              for (const row of localRows) {
+                if (row.backup && !row.draft && row.key !== activeKey) continue;
+                byKey.set(row.key, {
+                  key: row.key,
+                  name: row.name,
+                  source: 'lokal',
+                  active: row.key === activeKey,
+                });
+              }
+              try {
+                const { projects: remoteRows } = (await post('project', {
+                  action: 'list',
+                  account: liveUser,
+                })) as { projects?: { key: string; name: string }[] };
+                for (const row of remoteRows ?? []) {
+                  const existing = [...byKey.values()].find(
+                    (item) =>
+                      item.key === row.key ||
+                      item.name.trim().toLowerCase() === row.name.trim().toLowerCase(),
+                  );
+                  if (existing) {
+                    existing.source = 'lokal+akun';
+                    if (row.key === activeId) existing.active = true;
+                  } else {
+                    byKey.set(row.key, {
+                      key: row.key,
+                      name: row.name,
+                      source: 'akun',
+                      active: row.key === activeId,
+                    });
+                  }
+                }
+              } catch {
+                /* Keep local list when offline. */
+              }
+              return [...byKey.values()];
+            };
+            const openProjectForKila = async (query: string, signal: AbortSignal) => {
+              const cur = liveApp.current;
+              if (cur.busy || cur.dirty || cur.cloudError || cur.storageStatus === 'Menyimpan ke akun…') {
+                return { ok: false, error: 'Tunggu sampai proyek tersimpan sebelum beralih.' };
+              }
+              const localRows = await list();
+              const needle = query.trim().toLowerCase();
+              let matched = projectMatches(localRows, query);
+              if (!matched.length) {
+                matched = localRows.filter(
+                  (row) => row.key === query || row.name.toLowerCase().includes(needle),
+                );
+              }
+              // When duplicate local copies share the exact same title, prefer active or most-recent copy.
+              if (matched.length > 1) {
+                const distinctNames = new Set(matched.map((m) => m.name.trim().toLowerCase()));
+                if (distinctNames.size === 1) {
+                  const recentKey = read('recent-project');
+                  const preferredCopy =
+                    matched.find((m) => m.key === cur.v?.key) ??
+                    matched.find((m) => m.key === recentKey) ??
+                    matched.find((m) => !m.backup) ??
+                    matched[0];
+                  matched = [preferredCopy];
+                } else {
+                  return {
+                    ok: false,
+                    error:
+                      'Ada beberapa proyek cocok: ' +
+                      matched
+                        .slice(0, 5)
+                        .map((m) => m.name)
+                        .join(', '),
+                  };
+                }
+              }
+              let next: View | undefined;
+              if (matched[0]) {
+                if (matched[0].key === cur.v?.key && cur.v) {
+                  return {
+                    ok: true,
+                    project: {
+                      id: cur.v.source.id,
+                      name: cur.v.name,
+                      scenes: sheets(cur.v.source).length,
+                      days: days(cur.v.source).list.length,
+                    },
+                  };
+                }
+                next = await load(matched[0].key);
+              } else {
+                const { projects: remoteRows } = (await post('project', {
+                  action: 'list',
+                  account: liveUser,
+                })) as { projects?: { key: string; name: string }[] };
+                const remotes = remoteRows ?? [];
+                let remoteMatch = projectMatches(remotes, query);
+                if (!remoteMatch.length) {
+                  remoteMatch = remotes.filter(
+                    (row) => row.key === query || row.name.toLowerCase().includes(needle),
+                  );
+                }
+                if (remoteMatch.length !== 1) {
+                  return {
+                    ok: false,
+                    error: remoteMatch.length
+                      ? 'Ada beberapa judul akun yang cocok. Sebutkan judul lengkap.'
+                      : 'Proyek "' + query + '" tidak ditemukan di perangkat maupun akun.',
+                  };
+                }
+                const doc = await post('project', {
+                  action: 'read',
+                  account: liveUser,
+                  key: remoteMatch[0].key,
+                });
+                signal.throwIfAborted();
+                if (doc.payload?.id !== remoteMatch[0].key)
+                  return { ok: false, error: 'Versi akun tidak sesuai.' };
+                next = await load(await createLocal(JSON.stringify(doc.payload)));
+                next.source.id = doc.payload.id;
+                await save(next);
+                cloud.link(next, doc.revision);
+              }
+              signal.throwIfAborted();
+              if (next.draft) return { ok: false, error: 'Proyek ini memiliki draf pemulihan. Tinjau di menu Proyek.' };
+              activate(next);
+              return {
+                ok: true,
+                project: {
+                  id: next.source.id,
+                  name: next.name,
+                  scenes: sheets(next.source).length,
+                  days: days(next.source).list.length,
+                },
+              };
+            };
+            try {
+              setLiveAgentRun({
+                question: runSpec.question,
+                status: 'thinking',
+                steps: ['Memeriksa permintaan'],
+              });
+              const outcome = await runKilaAgent(runSpec.question, {
+                account: liveUser,
+                scope: runSpec.scope,
+                signal: handle.signal,
+                retry: refresh,
+                history: runSpec.history,
+                getContext: () => ({
+                  doc: liveApp.current.v?.source,
+                  sid: liveApp.current.s?.id,
+                  screen: undefined,
+                }),
+                listProjects: listProjectsForKila,
+                openProject: openProjectForKila,
+                enterTakeover: () => {
+                  if (window.innerWidth >= 1024) {
+                    window.dispatchEvent(new Event('hongscript-kila-dock'));
+                    setAssistantDocked(true);
+                    showAssistant(true);
+                  } else {
+                    setAssistantDocked(false);
+                    showAssistant(false);
+                  }
+                },
+                revealChat: () => showAssistant(true),
+                onTrail: (step) => {
+                  runSpec.onTrail(step);
+                  setLiveAgentRun((cur) =>
+                    cur
+                      ? { ...cur, steps: cur.steps.at(-1) === step ? cur.steps : [...cur.steps, step] }
+                      : cur,
+                  );
+                },
+                onStatus: (st) => {
+                  runSpec.onStatus(st);
+                  setLiveAgentRun((cur) => (cur ? { ...cur, status: st } : cur));
+                },
+              });
+              const activeDoc = liveApp.current.v?.source;
+              void post('chat', {
+                account: liveUser,
+                scope: runSpec.scope,
+                session: runSpec.session,
+                action: 'append',
+                project: activeDoc?.id,
+                projectName: activeDoc?.name.slice(0, 160),
+                question: runSpec.question,
+                answer: outcome.answer,
+                recall: outcome.usedCursor ? 'Kila menyelesaikan aksi di layar.' : undefined,
+              })
+                .then(() => window.dispatchEvent(new Event('hongscript-chat-refresh')))
+                .catch(() => {});
+              return outcome;
+            } finally {
+              if (dynamicController.current === handle) {
+                dynamicController.current = null;
+                setLiveAgentRun(null);
+              }
+            }
+          },
+    stopDynamicAgent: () => {
+      dynamicController.current?.abort();
+      dynamicController.current = null;
+      kilaCursor.finish(true);
+    },
+    switchProject: shared ? undefined : async (request: ProjectRequest, original:string,session:string, signal:AbortSignal) => {
+      if (busy || dirty || cloud.error || storageStatus === 'Menyimpan ke akun…')
+        throw Error('Tunggu sampai proyek tersimpan sebelum beralih.');
+      const local = await list();
+      const match = projectMatches(local,request.title);
+      if (match.length>1) throw Error('Pilih satu judul lengkap di menu Proyek. Ada beberapa kecocokan, termasuk '+match.slice(0,3).map(c=>c.name).join(' dan ')+'.');
+      let next:View;
+      if (match[0]) {
+        if (match[0].key === v?.key) return 'active';
+        next = await load(match[0].key);
+      } else {
+        if (!request.explicit) return 'missing';
+        if (!user) throw Error('Proyek belum tersedia di perangkat ini.');
+        const {projects} = await post('project',{action:'list',account:user});
+        const remote = projectMatches(projects as {key:string;name:string}[],request.title);
+        if (remote.length!==1) throw Error(remote.length ? 'Ada beberapa judul yang cocok. Sebutkan judul lengkap.' : 'Judul tidak ditemukan di akun ini.');
+        const doc = await post('project',{action:'read',account:user,key:remote[0].key});
+        signal.throwIfAborted();
+        if (doc.payload?.id!==remote[0].key) throw Error('Versi akun tidak sesuai.');
+        next = await load(await createLocal(JSON.stringify(doc.payload)));
+        next.source.id=doc.payload.id;
+        await save(next);
+        cloud.link(next,doc.revision);
+      }
+      signal.throwIfAborted();
+      if (next.draft) throw Error('Tinjau draf pemulihan di menu Proyek dahulu.');
+      transfer({project:next.source.id,command:request.command,original,session});
+      activate(next);
+      showAssistant(true);
+      return 'opened';
+    },
     profile: account?.name,
     hosted: !!account?.ai,
     loggedIn: !!account?.googleAccount,
@@ -976,14 +1274,14 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
       if (!v) {
         void run(async () => {
           activate(await load(await create(JSON.stringify(draft.next))));
-          notify('Proyek dari HongFilms AI tersimpan di perangkat ini.');
+          notify('Proyek dari Kila sudah dibuat.');
         });
         return;
       }
       const next = reflect(v, draft.next);
       commit(next);
       if (draft.sceneIds.length) select(draft.sceneIds.at(-1)!);
-      notify('Usulan Tanya HongFilms sudah diterapkan.',next);
+      notify('Usulan Kila AI sudah diterapkan.',next);
     },
   };
   const failedSave = saveError || cloud.error;
@@ -1083,4 +1381,4 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
 // Vite may evaluate this module again while the native WebView is still mounted.
 const root: ReturnType<typeof createRoot> = import.meta.hot?.data.root ?? mountWorkspace();
 if (import.meta.hot) import.meta.hot.data.root = root;
-root.render(<><Notifications/><App />{native && platformDev && <DesktopLogin/>}</>);
+root.render(<Startup><Notifications/><KilaCursorOverlay/><App />{native && platformDev && <DesktopLogin/>}</Startup>);

@@ -5,7 +5,8 @@ import type { Doc } from '../../domain/model';
 import type { Report } from '../../domain/outputs';
 import { Button } from '../../components/ui/button';
 import { AccountError, post, signIn, signOut, type Account } from '../account/Account';
-import { ReaderSheet } from './CallSheet';
+import { Messages } from './Messages';
+import { CrewMenu } from './CallSheet';
 import { roles } from './ShareProject';
 
 type Item = {
@@ -24,6 +25,7 @@ type Response = {
   revision: number;
   snapshot?: Report;
   items?: Item[];
+  ready?: number[];
   payload?: Doc;
 };
 export type SharedDraft = {
@@ -41,6 +43,7 @@ export function SharedEntry({
   account?: Account;
   editor: (draft: SharedDraft) => ReactNode;
 }) {
+  const [messages, discuss] = useState(false);
   const [view, show] = useState<Response>();
   const [draft, open] = useState<SharedDraft>();
   const [error, warn] = useState('');
@@ -110,171 +113,213 @@ export function SharedEntry({
   }, [view, id, cache]);
   if (user && draft) return editor(draft);
   return (
-    <main className="shared-entry">
-      <header>
-        <strong>HongScript</strong>
-        <a href="/">Beranda</a>
-        {user && (
-          <Button aria-description="Akhiri sesi di perangkat ini." onClick={() => run(signOut)}>
-            Keluar
-          </Button>
-        )}
-      </header>
-      <section className="shared-paper">
-        <h1>{view?.label ?? 'Undangan proyek'}</h1>
-        {user && <p>{account.email}</p>}
-        {view && (
-          <p>
-            {roles[view.role]} · {view.division}
-          </p>
-        )}
-        {error && <p role="alert">{error}</p>}
-        {stale && (
-          <Button
-            disabled={busy}
-            aria-description="Buang isian yang belum tersimpan dan ambil perubahan terbaru tim."
-            onClick={() => run(load)}
-          >
-            Buang perubahan saya dan muat versi tim
-          </Button>
-        )}
-        {notice && <p role="status">{notice}</p>}
-        {!account ? (
-          <LoadingRows label="Memeriksa koneksi akun…" />
-        ) : !user ? (
-          <>
-            <p>Masuk dengan email yang diundang.</p>
+    <>
+      <main
+        className="shared-entry"
+        data-messages={(messages && view?.state === 'active') || undefined}
+      >
+        <header>
+          <strong>HongScript</strong>
+          <a href="/">Beranda</a>
+          {view?.state === 'active' && (
             <Button
-              disabled={busy}
-              aria-description="Masuk dengan akun Google penerima."
-              onClick={() => run(() => signIn('google'))}
+              aria-description="Buka grup produksi."
+              aria-expanded={messages}
+              onClick={() => discuss(!messages)}
             >
-              Masuk dengan Google
+              Messages
             </Button>
-          </>
-        ) : !view && busy ? (
-          <LoadingRows label="Memuat undangan…" />
-        ) : view?.state === 'pending' ? (
-          <>
-            <p>Setelah kamu menerima undangan, pemilik perlu menyetujui aksesmu.</p>
-            <div className="flex gap-3">
-              <Button
-                variant="primary"
-                disabled={busy}
-                aria-description="Terima undangan lalu tunggu persetujuan pemilik."
-                onClick={() =>
-                  run(async () => {
-                    await post('team', { id, action: 'accept' });
-                    await load();
-                  })
-                }
-              >
-                Terima undangan
-              </Button>
-              <Button
-                disabled={busy}
-                aria-description="Tolak undangan ini."
-                onClick={() =>
-                  run(async () => {
-                    await post('team', { id, action: 'decline' });
-                    location.assign('/');
-                  })
-                }
-              >
-                Tolak
-              </Button>
-            </div>
-          </>
-        ) : view?.state === 'active' ? (
-          <>
-            {view.items && (
-              <form
-                key={view.revision}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const data = new FormData(e.currentTarget);
-                  const items = view.items!.map(({ index }) => ({
-                    index,
-                    condition: String(data.get('condition' + index)),
-                    minutes: Number(data.get('minutes' + index)),
-                    quantity: Number(data.get('quantity' + index)),
-                  }));
-                  void run(async () => {
-                    await post('team', { id, action: 'save', revision: view.revision, items });
-                    await load();
-                    say('Draf departemen tersimpan. Call Sheet terbit tetap sama.');
-                  });
-                }}
-              >
-                <h2>Kebutuhan di draf aktif</h2>
-                {view.items.map((item) => (
-                  <fieldset key={item.index}>
-                    <legend>
-                      {item.label} · {item.name}
-                    </legend>
-                    <label>
-                      Jumlah
-                      <input
-                        name={'quantity' + item.index}
-                        required
-                        type="number"
-                        min="1"
-                        max="100000"
-                        defaultValue={item.quantity}
-                        aria-description="Jumlah yang dibutuhkan untuk adegan ini."
-                        data-example="2"
-                      />
-                    </label>
-                    <label>
-                      Persiapan (menit)
-                      <input
-                        name={'minutes' + item.index}
-                        required
-                        type="number"
-                        min="0"
-                        max="1440"
-                        defaultValue={item.minutes}
-                        aria-description="Waktu persiapan untuk kebutuhan ini."
-                        data-example="30"
-                      />
-                    </label>
-                    <label>
-                      Kondisi
-                      <input
-                        name={'condition' + item.index}
-                        maxLength={500}
-                        defaultValue={item.condition}
-                        aria-description="Kondisi yang perlu disiapkan."
-                        data-example="Baju basah"
-                      />
-                    </label>
-                  </fieldset>
-                ))}
-                <Button
-                  variant="primary"
-                  type="submit"
-                  disabled={busy || stale || !view.items.length}
-                  aria-description="Simpan perubahan kebutuhan departemen ke draf proyek."
-                >
-                  Simpan kebutuhan
-                </Button>
-              </form>
-            )}
-            {view.snapshot && <ReaderSheet sheet={view.snapshot} />}
-          </>
-        ) : (
-          <>
-            {view && <p>Menunggu persetujuan pemilik.</p>}
+          )}
+          {user && (
+            <Button aria-description="Akhiri sesi di perangkat ini." onClick={() => run(signOut)}>
+              Keluar
+            </Button>
+          )}
+        </header>
+        <section className="shared-paper">
+          <h1>{view?.label ?? 'Undangan proyek'}</h1>
+          {user && <p>{account.email}</p>}
+          {view && (
+            <p>
+              {roles[view.role]} · {view.division}
+            </p>
+          )}
+          {error && <p role="alert">{error}</p>}
+          {stale && (
             <Button
               disabled={busy}
-              aria-description="Periksa status undangan pada server."
+              aria-description="Buang isian yang belum tersimpan dan ambil perubahan terbaru tim."
               onClick={() => run(load)}
             >
-              Periksa akses
+              Buang perubahan saya dan muat versi tim
             </Button>
-          </>
-        )}
-      </section>
-    </main>
+          )}
+          {notice && <p role="status">{notice}</p>}
+          {!account ? (
+            <LoadingRows label="Memeriksa koneksi akun…" />
+          ) : !user ? (
+            <>
+              <p>Masuk dengan email yang diundang.</p>
+              <Button
+                disabled={busy}
+                aria-description="Masuk dengan akun Google penerima."
+                onClick={() => run(() => signIn('google'))}
+              >
+                Masuk dengan Google
+              </Button>
+            </>
+          ) : !view && busy ? (
+            <LoadingRows label="Memuat undangan…" />
+          ) : view?.state === 'pending' ? (
+            <>
+              <p>Setelah kamu menerima undangan, pemilik perlu menyetujui aksesmu.</p>
+              <div className="flex gap-3">
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  aria-description="Terima undangan lalu tunggu persetujuan pemilik."
+                  onClick={() =>
+                    run(async () => {
+                      await post('team', { id, action: 'accept' });
+                      await load();
+                    })
+                  }
+                >
+                  Terima undangan
+                </Button>
+                <Button
+                  disabled={busy}
+                  aria-description="Tolak undangan ini."
+                  onClick={() =>
+                    run(async () => {
+                      await post('team', { id, action: 'decline' });
+                      location.assign('/');
+                    })
+                  }
+                >
+                  Tolak
+                </Button>
+              </div>
+            </>
+          ) : view?.state === 'active' ? (
+            <>
+              {view.snapshot && (
+                <CrewMenu sheet={view.snapshot}>
+                  {view.items?.length ? (
+                    <form
+                      key={view.revision}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const data = new FormData(e.currentTarget);
+                        const items = view.items!.map(({ index }) => ({
+                          index,
+                          condition: String(data.get('condition' + index)),
+                          minutes: Number(data.get('minutes' + index)),
+                          quantity: Number(data.get('quantity' + index)),
+                        }));
+                        void run(async () => {
+                          await post('team', {
+                            id,
+                            action: 'save',
+                            revision: view.revision,
+                            items,
+                          });
+                          await load();
+                          say('Draf departemen tersimpan. Call Sheet terbit tetap sama.');
+                        });
+                      }}
+                    >
+                      <h2>Kebutuhan di draf aktif</h2>
+                      {view.items.map((item) => (
+                        <fieldset key={item.index}>
+                          <legend>
+                            {item.label} · {item.name}
+                          </legend>
+                          <Button
+                            type="button"
+                            disabled={busy}
+                            aria-pressed={view.ready?.includes(item.index) ?? false}
+                            aria-description="Perbarui status persiapan untuk pemilik proyek tanpa mengubah lembar terbit."
+                            onClick={() =>
+                              run(async () => {
+                                const result = await post('team', {
+                                  id,
+                                  action: 'prepare',
+                                  index: item.index,
+                                  ready: !view.ready?.includes(item.index),
+                                });
+                                show({ ...view, ready: result.ready });
+                              })
+                            }
+                          >
+                            {view.ready?.includes(item.index) ? 'Siap ✓' : 'Tandai siap'}
+                          </Button>
+                          <label>
+                            Jumlah
+                            <input
+                              name={'quantity' + item.index}
+                              required
+                              type="number"
+                              min="1"
+                              max="100000"
+                              defaultValue={item.quantity}
+                              aria-description="Jumlah yang dibutuhkan untuk adegan ini."
+                              data-example="2"
+                            />
+                          </label>
+                          <label>
+                            Persiapan (menit)
+                            <input
+                              name={'minutes' + item.index}
+                              required
+                              type="number"
+                              min="0"
+                              max="1440"
+                              defaultValue={item.minutes}
+                              aria-description="Waktu persiapan untuk kebutuhan ini."
+                              data-example="30"
+                            />
+                          </label>
+                          <label>
+                            Kondisi
+                            <input
+                              name={'condition' + item.index}
+                              maxLength={500}
+                              defaultValue={item.condition}
+                              aria-description="Kondisi yang perlu disiapkan."
+                              data-example="Baju basah"
+                            />
+                          </label>
+                        </fieldset>
+                      ))}
+                      <Button
+                        variant="primary"
+                        type="submit"
+                        disabled={busy || stale || !view.items.length}
+                        aria-description="Simpan perubahan kebutuhan departemen ke draf proyek."
+                      >
+                        Simpan kebutuhan
+                      </Button>
+                    </form>
+                  ) : null}
+                </CrewMenu>
+              )}
+            </>
+          ) : (
+            <>
+              {view && <p>Menunggu persetujuan pemilik.</p>}
+              <Button
+                disabled={busy}
+                aria-description="Periksa status undangan pada server."
+                onClick={() => run(load)}
+              >
+                Periksa akses
+              </Button>
+            </>
+          )}
+        </section>
+      </main>
+      {view?.state === 'active' && <Messages open={messages} close={() => discuss(false)} />}
+    </>
   );
 }

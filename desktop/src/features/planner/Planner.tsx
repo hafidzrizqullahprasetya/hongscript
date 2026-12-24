@@ -92,6 +92,7 @@ export function Planner(props: Props) {
     r.key === v.key && r.page ? r.page : props.firstScenes ? 'Breakdown' : 'Dasbor',
   );
   const summary = page === 'Dasbor' || page === 'Call Sheet';
+  const [viewer, setViewer] = useState<string>();
   const [shootDate, setShootDate] = useRouteState((r) =>
     r.key === v.key && (r.page === 'Dasbor' || r.page === 'Call Sheet') ? r.date : undefined,
   );
@@ -442,6 +443,12 @@ export function Planner(props: Props) {
         }, 'Durasi diubah. Periksa kembali jadwal.');
         return;
       case 'page':
+        if (action.page === 'Dasbor' || action.page === 'Call Sheet') {
+          navigate(action.page);
+          if (action.date) setShootDate(action.date);
+          setViewer(action.viewer);
+          return;
+        }
         if (action.page === 'Kalender' && action.date) focusCalendar({ date: action.date });
         if (action.sid) {
           clear();
@@ -649,10 +656,9 @@ export function Planner(props: Props) {
                 : storageStatus
             }
             role="status"
-            data-unsaved={dirty}
+            data-unsaved={dirty || /Menyimpan|Memeriksa|Belum/.test(storageStatus)}
             data-state={storageStatus}
           >
-            <span>Draf {pr.revision} · </span>
             {storageStatus}
           </small>
           <button
@@ -865,6 +871,8 @@ export function Planner(props: Props) {
               </Dashboard>
             ) : shootDay ? (
               <CallSheet
+                viewer={viewer}
+                setViewer={setViewer}
                 shared={props.shared}
                 key={shootDay.boundary}
                 p={p}

@@ -20,12 +20,11 @@ export const accountOwner = (a?: Account) => (a?.googleAccount ? a.account : nul
 export const served = (!native || platformDev) && ['http:', 'https:'].includes(location.protocol);
 export const requireGoogle =
   served &&
-  (platformDev ||
-    import.meta.env.PROD ||
-    !!document.querySelector('meta[name="hongfilms-ai"][content="auth-dev"]')) &&
-  !document.querySelector('meta[name="hongfilms-ai"][content="local"]');
+  (platformDev || import.meta.env.PROD);
 export type Account = {
   ai?: boolean;
+  agent?: boolean;
+  chat?: boolean;
   collaboration?: boolean;
   googleAccount?: boolean;
   name: string | null;
@@ -48,10 +47,10 @@ export async function post(path: string, body: unknown) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(path==='messages'?95000:30000),
   });
   if (r.status === 401) window.dispatchEvent(new Event('hongscript-session'));
-  if (r.status === 413) throw Error('Proyek terlalu besar. Simpan salinan JSON di perangkat.');
+  if (r.status === 413) throw new AccountError(413,'Proyek terlalu besar. Simpan salinan JSON di perangkat.');
   const data = await r.json().catch(() => null);
   if (!r.ok || !data)
     throw new AccountError(
@@ -122,6 +121,11 @@ export function useAccount() {
       for (const event of events) window.removeEventListener(event, refresh);
     };
   }, [refresh]);
+  useEffect(() => {
+    if (!offline || !served) return;
+    const retry = setInterval(() => { if (!document.hidden) void refresh(); }, 15000);
+    return () => clearInterval(retry);
+  }, [offline, refresh]);
   return { account, offline, refresh };
 }
 

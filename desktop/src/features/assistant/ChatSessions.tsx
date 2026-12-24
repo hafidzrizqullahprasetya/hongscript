@@ -1,7 +1,13 @@
 import { IconButton } from '../../components/ui/icon-button';
 import { LoadingRows } from '../../components/layout/Loading';
-import { Plus, Trash, Check } from '@phosphor-icons/react';
-import { useEffect, useState } from 'react';
+import {
+  NotePencil,
+  Trash,
+  ChatCircle,
+  MagnifyingGlass,
+  SidebarSimple,
+} from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
 import { post } from '../account/Account';
 
 type Entry = { session: string; title: string };
@@ -47,6 +53,7 @@ export function ChatSessions({
   const [rows, setRows] = useState<Entry[]>([]);
   const [pending, setPending] = useState(false);
   const [error, warn] = useState('');
+  const drag = useRef<{ x: number; y: number } | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
@@ -101,7 +108,23 @@ export function ChatSessions({
     <aside
       className="hai-sessions"
       id="hs-history"
-      hidden={!open}
+      inert={!open}
+      data-open={open}
+      onTouchStart={(event) => {
+        const point = event.touches[0];
+        if (event.touches.length === 1 && !(event.target as Element).closest('input'))
+          drag.current = { x: point.clientX, y: point.clientY };
+      }}
+      onTouchEnd={(event) => {
+        const point = event.changedTouches[0];
+        const start = drag.current;
+        drag.current = undefined;
+        if (start && start.x - point.clientX > 75 && Math.abs(point.clientY - start.y) < 45)
+          hide();
+      }}
+      onTouchCancel={() => {
+        drag.current = undefined;
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.stopPropagation();
@@ -111,7 +134,18 @@ export function ChatSessions({
       }}
     >
       <div className="hai-history-head">
-        <h3>Riwayat percakapan</h3>
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            className="hai-history-close"
+            aria-label="Tutup riwayat percakapan"
+            aria-description="Sembunyikan daftar riwayat percakapan."
+            onClick={hide}
+          >
+            <SidebarSimple aria-hidden="true" />
+          </button>
+          <h3>Percakapan</h3>
+        </div>
         <button
           type="button"
           aria-label="Percakapan baru"
@@ -119,19 +153,22 @@ export function ChatSessions({
           disabled={locked || pending || !current}
           onClick={() => switchTo(crypto.randomUUID())}
         >
-          <Plus /> Baru
+          <NotePencil /> Baru
         </button>
       </div>
       <div className="hai-history-body">
-        <input
-          aria-label="Cari percakapan"
-          type="search"
-          placeholder="Cari percakapan"
-          data-example="Jadwal pemain"
-          aria-description="Saring judul percakapan di proyek ini."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <label className="kila-search">
+          <MagnifyingGlass />
+          <input
+            aria-label="Cari percakapan"
+            type="search"
+            placeholder="Cari percakapan"
+            data-example="Jadwal pemain"
+            aria-description="Cari judul percakapan di akun ini."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
         {current && matches(current) && (
           <div className="hai-session-active">
             <button
@@ -140,7 +177,7 @@ export function ChatSessions({
               aria-description="Kembali ke percakapan aktif."
               onClick={hide}
             >
-              <Check />
+              <ChatCircle weight="fill" />
               <span>{current}</span>
             </button>
             <IconButton
@@ -187,6 +224,7 @@ export function ChatSessions({
               disabled={locked}
               onClick={() => switchTo(row.session)}
             >
+              <ChatCircle />
               <span>{row.title}</span>
             </button>
           ))

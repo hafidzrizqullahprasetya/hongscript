@@ -13,7 +13,8 @@ export type Intent =
   | { kind: 'tool'; name: string }
   | {
       kind: 'page';
-      page: 'Papan' | 'Kalender' | 'Breakdown' | 'Elemen' | 'DOOD' | 'Laporan';
+      page: 'Papan' | 'Kalender' | 'Breakdown' | 'Elemen' | 'DOOD' | 'Laporan' | 'Dasbor' | 'Call Sheet';
+      viewer?: string;
       report?: number;
       date?: string;
       sid?: string;

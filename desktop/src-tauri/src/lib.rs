@@ -17,6 +17,8 @@ mod review;
 #[allow(dead_code)]
 #[path = "../../../src/sample.rs"]
 mod sample;
+mod updates;
+mod voice;
 use model::*;
 use review::Review;
 use serde_json::{Value, json};
@@ -296,57 +298,6 @@ fn download(
     project::publish(&dest, &bytes, true).map_err(err)?;
     Ok(dest.display().to_string())
 }
-#[cfg(target_os = "linux")]
-fn local_socket() -> Result<PathBuf> {
-    let home = std::env::var_os("HOME").ok_or("Folder pengguna tidak tersedia.")?;
-    Ok(PathBuf::from(home).join(".local/share/hongscript/runtime/ask.sock"))
-}
-#[tauri::command]
-fn local_assistant() -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        local_socket().is_ok_and(|p| p.exists())
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        false
-    }
-}
-#[tauri::command]
-async fn ask_local(payload: Value) -> Result<Value> {
-    #[cfg(target_os = "linux")]
-    {
-        tauri::async_runtime::spawn_blocking(move || {
-            use std::{
-                io::{Read, Write},
-                net::Shutdown,
-                os::unix::net::UnixStream,
-                time::Duration,
-            };
-            if payload.get("consent").and_then(Value::as_bool) != Some(true) {
-                return Err("Periksa izin sumber dahulu.".to_owned());
-            }
-            let mut stream = UnixStream::connect(local_socket()?).map_err(err)?;
-            stream
-                .set_read_timeout(Some(Duration::from_secs(70)))
-                .map_err(err)?;
-            stream
-                .write_all(&serde_json::to_vec(&payload).map_err(err)?)
-                .map_err(err)?;
-            stream.shutdown(Shutdown::Write).map_err(err)?;
-            let mut bytes = Vec::new();
-            stream.take(64000).read_to_end(&mut bytes).map_err(err)?;
-            serde_json::from_slice(&bytes).map_err(err)
-        })
-        .await
-        .map_err(err)?
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = payload;
-        Err("Layanan lokal tidak aktif.".into())
-    }
-}
 
 // Cinnamon samples a 96px window icon even when the panel shows a smaller button.
 // Scale from the original for each size so the shell can pick the closest match.
@@ -420,6 +371,11 @@ pub fn run() {
         return;
     }
     let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = match (option_env!("HONGSCRIPT_UPDATE_URL"), option_env!("HONGSCRIPT_UPDATE_PUBKEY")) {
+        (Some(_), Some(key)) if !key.is_empty() => builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build()),
+        _ => builder,
+    };
     #[cfg(target_os = "linux")]
     let builder = builder.setup(|app| {
         use gtk::prelude::GtkWindowExt;
@@ -434,6 +390,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_google_login,
             focus_desktop,
+            updates::app_update,
+            voice::voice_input,
+            voice::voice_stop,
             list,
             preview,
             duplicate,
@@ -443,9 +402,7 @@ pub fn run() {
             export,
             work,
             download,
-            save_call_sheet,
-            local_assistant,
-            ask_local
+            save_call_sheet
         ])
         .run(tauri::generate_context!())
         .expect("Gagal menjalankan desktop HongScript");

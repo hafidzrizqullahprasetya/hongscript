@@ -23,7 +23,7 @@ Dokumen ini menjadi acuan tunggal tech stack dan standarisasi UI HongScript untu
 | **Framework & Bundler** | `react@19.3.1`, `react-dom@19.3.1`, `vite@8.4.5`, `@vitejs/plugin-react@6.3.1`, `typescript@~6.0.3` | Build cepat, kompatibel penuh dengan Tailwind v4 (`@tailwindcss/vite` mendukung Vite 5–8). |
 | **Server State & Offline Backup** | `@tanstack/react-query@5.108.9`, `@tanstack/react-query-persist-client@5.108.9`, `idb-keyval@6.3.0` | Caching API + persistensi offline ke IndexedDB (`createIDBPersister`). [TanStack Persist](https://github.com/tanstack/query/blob/main/docs/framework/react/plugins/persistQueryClient.md) |
 | **Client State & Kontrak** | `zustand@5.1.0`, `zod@4.6.7`, `hono/client` (`hc<AppType>`) | State UI lokal (panel, filter, pilihan aktif), validasi skema, dan klien RPC bertipe ke `hongfilms-platform`. [Hono RPC](https://hono.dev/docs/guides/rpc) |
-| **AI Client (Tanya HongFilms)** | `@ai-sdk/react@4.0.212`, `ai@7.1.16` | Hook `useChat` + `DefaultChatTransport` dengan streaming teks & pratinjau tool call bertipe (`InferUITools`). [AI SDK Tools](https://github.com/vercel/ai/blob/main/content/cookbook/01-next/72-call-tools-multiple-steps.mdx) |
+| **AI Client (Kila)** | `@ai-sdk/react@4.0.212`, `ai@7.1.16` | Hook `useChat` + `DefaultChatTransport` dengan streaming teks & pratinjau tool call bertipe (`InferUITools`). [AI SDK Tools](https://github.com/vercel/ai/blob/main/content/cookbook/01-next/72-call-tools-multiple-steps.mdx) |
 | **Naskah & Ekspor** | `pdfjs-dist@6.5.438`, `pdf-lib@1.17.1`, eksportir Rust `src/pdf.rs`, Python `openpyxl@3.1.5` (uji Excel) | Impor naskah PDF, cetak breakdown/call sheet/jadwal di Web & Tauri, serta round-trip Excel/CSV. |
 
 ---
@@ -63,3 +63,9 @@ Pertahankan aset [app-icon.png](../assets/app-icon.png) dan palet inti HongScrip
 | Tipografi | Font sistem / IBM Plex Sans; **Cousine** (`assets/fonts/Cousine-Regular.ttf`, lisensi `OFL.txt`) untuk jam, nomor scene, dan timecode |
 
 Prioritaskan kontras tema terang dan navigasi keyboard penuh; hindari efek kaca berlebihan pada permukaan baca utama. Pastikan build Docker web selalu menyertakan `assets/fonts/Cousine-Regular.ttf` dan `assets/fonts/OFL.txt` agar tidak menghasilkan 404 saat cache kosong.
+
+## Suara dan pembaruan
+
+- Linux menggunakan `arecord` dari alsa-utils dan `whisper-ctranslate2` 0.5.9 di PATH dengan model `small` yang sudah tersedia lokal. Perekaman dibatasi 15 detik. Berkas sementara dibersihkan saat perintah selesai. Browser yang mendukung SpeechRecognition memakai layanan suara browser.
+- Desktop menggunakan `tauri-plugin-updater` 2.14.1. Untuk rilis bertanda tangan, isi `HONGSCRIPT_UPDATE_URL` (HTTPS) dan `HONGSCRIPT_UPDATE_PUBKEY` saat kompilasi serta aktifkan `bundle.createUpdaterArtifacts` pada konfigurasi build rilis. Simpan kunci privat di CI. Paket dev tanpa saluran rilis tetap dapat dibuka.
+- Pengaturan menyediakan pemeriksaan pembaruan. Desktop yang dikonfigurasi memeriksa dan memasang pembaruan saat aplikasi mulai sebelum editor dimuat. Web memakai service worker. Android dan iOS mengikuti pengaturan toko masing-masing.

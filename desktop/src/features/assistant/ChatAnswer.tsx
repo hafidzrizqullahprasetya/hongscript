@@ -1,13 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 
-type Block = { kind: 'h3' | 'h4' | 'p' | 'ul' | 'ol'; lines: string[] };
+type Block = { kind: 'h3' | 'h4' | 'p' | 'ul' | 'ol' | 'table' | 'blockquote'; lines: string[] };
 
 // Only a small subset of Markdown is displayed. Project fields and AI output
 // always remain React text, including any links, markup or code from the model.
 function blocks(text: string) {
   const result: Block[] = [];
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
+  const rows = text.split(/\r?\n/);
+  for (let i = 0; i < rows.length; i++) {
+    const line = rows[i].trim();
+    const isPipeRow = (s: string) => /^\|.+\|$/.test(s) || (/^\|/.test(s) && s.split('|').length >= 3);
+    const stripOuterPipes = (s: string) => s.replace(/^\|/, '').replace(/\|$/, '');
+    if (isPipeRow(line) && /^\|?(?:\s*:?-{2,}:?\s*\|)+\s*:?-{0,}:?\s*\|?$/.test(rows[i + 1]?.trim() ?? '')) {
+      const lines = [stripOuterPipes(line)];
+      i++;
+      while (isPipeRow(rows[i + 1]?.trim() ?? '')) lines.push(stripOuterPipes(rows[++i].trim()));
+      result.push({ kind: 'table', lines });
+      continue;
+    }
+    if (/^> /.test(line)) {
+      result.push({ kind: 'blockquote', lines: [line.slice(2)] });
+      continue;
+    }
     if (!line) continue;
     const title = line.match(/^(#{1,4})\s+(.+)$/);
     const point = line.match(/^(?:[-*•]|(\d{1,3})[.)])\s+(.+)$/);
@@ -84,8 +98,7 @@ export function ChatAnswer({
   animate?: boolean;
   onDone?: () => void;
 }) {
-  // The panel owns text pacing. Reduced motion controls spatial effects separately.
-  const motion = animate;
+  const motion = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const { paragraphs, length, times } = useMemo(() => compose(text, motion), [text, motion]);
   const [end, setEnd] = useState(() => (motion ? 0 : length));
   const typing = motion && end < length;
@@ -115,6 +128,62 @@ export function ChatAnswer({
     <div className="hai-answer">
       {paragraphs.map(({ kind: Tag, lines }, i) => {
         if (lines[0].start >= visible) return null;
+        if (Tag === 'table') {
+          const splitCells = (line: (typeof lines)[number]) => {
+            const cells: Array<Array<{ tag: 'strong' | 'em' | 'code' | 'span'; text: string }>> = [[]];
+            for (const s of line.spans) {
+              if (s.offset >= visible) break;
+              const slice =
+                s.offset + s.chars.length <= visible
+                  ? s.value
+                  : s.chars.slice(0, Math.max(0, visible - s.offset)).join('');
+              const parts = slice.split('|');
+              parts.forEach((part, idx) => {
+                if (idx > 0) cells.push([]);
+                if (part) cells[cells.length - 1].push({ tag: s.tag, text: part });
+              });
+            }
+            return cells;
+          };
+          const renderCell = (
+            parts: Array<{ tag: 'strong' | 'em' | 'code' | 'span'; text: string }> | undefined,
+          ) => {
+            if (!parts?.length) return null;
+            return parts.map(({ tag: Style, text: val }, idx) => (
+              <Style key={idx}>{idx === 0 ? val.trimStart() : idx === parts.length - 1 ? val.trimEnd() : val}</Style>
+            ));
+          };
+          const rows = lines.map(splitCells);
+          const columns = lines[0].spans
+            .map((s) => s.value)
+            .join('')
+            .split('|');
+          return (
+            <div key={i} className="kila-table">
+              <table>
+                <thead>
+                  <tr>
+                    {columns.map((_, k) => (
+                      <th key={k}>{renderCell(rows[0][k])}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.slice(1).map(
+                    (row, j) =>
+                      lines[j + 1].start < visible && (
+                        <tr key={j}>
+                          {columns.map((_, k) => (
+                            <td key={k}>{renderCell(row[k])}</td>
+                          ))}
+                        </tr>
+                      ),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
         return (
           <Tag key={i}>
             {lines.map(({ spans, start }, j) => {

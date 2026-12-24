@@ -5,7 +5,7 @@ import type { Outcome, Think } from './agent/agentPlan.ts';
 
 // 'answer' can contain project data. Only the model's own text or a tool receipt
 // constructed here is allowed back into the inference request.
-export type Turn = { question: string; answer: string; destination?: string; trail?: string[]; recall?: string };
+export type Turn = { project?:string; projectName?:string; question: string; answer: string; destination?: string; trail?: string[]; recall?: string };
 export type Memory = { question: string; reply: string }[];
 
 // Adapted from Hermes Agent memory_context.py (MIT, Nous Research):

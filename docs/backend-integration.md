@@ -11,7 +11,7 @@ Dokumen ini menjadi kontrak bersama antara frontend **HongScript** (repo ini, `d
 [API HongFilms Platform](../../hongfilms-platform/apps/platform/README.md) melayani aplikasi melalui proksi `/api/` di dua port. Keduanya memakai akun Google dan satu database PostgreSQL. Sesi browser dan WebView berbeda.
 
 1. Jalankan migrasi dan API dari repo platform. Gunakan `PUBLIC_ORIGIN=http://localhost:5174`, `PORT=18876` dan kredensial Google di server. Callback Google adalah `http://localhost:5174/api/auth/callback/google`.
-2. Dari `desktop/`, jalankan `HONGSCRIPT_DEV_API=http://127.0.0.1:18876 pnpm exec node qwen-dev.mjs` untuk halaman masuk di `http://localhost:5174`. Buka alamat ini dengan browser sistem.
+2. Dari `desktop/`, jalankan `pnpm run dev:login` untuk halaman masuk di `http://localhost:5174`. Buka alamat ini dengan browser sistem.
 3. Untuk pengembangan Web/Tauri di port 5173, aktifkan `HONGSCRIPT_PLATFORM_DEV=1` di `desktop/.env.local`. Jalankan `pnpm --dir desktop run dev:desktop` dari root. Klik **Masuk dengan Google** lalu pilih akun di browser sistem. Setelah Google menyelesaikan autentikasi, HongScript menerima sesi melalui cookie HttpOnly dan meminta fokus jendela kembali. Browser menampilkan petunjuk kembali di `/login-desktop.html` tanpa membuka sesi desktop di browser. Permintaan kedaluwarsa setelah lima menit. Tutup dialog di desktop untuk membatalkan. [Kontrak login desktop](../../hongfilms-platform/docs/hongscript-access.md) menjelaskan pertukaran tiket dan callback. Saat offline, aplikasi desktop tetap membuka ruang kerja lokal secara otomatis.
 4. Proyek baru saat sudah masuk disinkronkan ke akun. Proyek lokal sebelumnya perlu persetujuan pemilik untuk pencadangan. Undangan `/akses/<id>` harus dibuka dengan akun penerima. Tautan localhost berlaku di komputer yang menjalankan server.
 
@@ -24,7 +24,14 @@ Dokumen ini menjadi kontrak bersama antara frontend **HongScript** (repo ini, `d
 
 `GET /api/account` menandai dukungan dengan `collaboration: true`. `POST /api/project` menangani daftar, baca dan simpan proyek milik akun. `POST /api/team` menangani undangan, status, baca dan simpan tim. Versi yang tertinggal ditolak dengan HTTP 409. Undangan memerlukan email terverifikasi serta persetujuan kedua pihak. Mencabut akses menghalangi permintaan berikutnya. Salinan yang sudah diunduh tidak bisa ditarik kembali.
 
-Ini masih uji satu komputer. SSO lintas subdomain, OAuth pada paket distribusi native, AI daring dan migrasi riwayat percakapan ke platform belum aktif. Bagian berikut menjelaskan infrastruktur produksi lama dan sasaran migrasi.
+### HongFilms Platform di dev
+
+- Proyek terikat akun memakai aksi `status` saat dibuka dan `save` setelah penyimpanan lokal berhasil. Perubahan memakai nomor versi yang dibuka. Jika koneksi terputus, klien mencoba lagi saat online dan setiap 15 detik selama proyek terbuka. Konflik versi memerlukan peninjauan. Server hanya mengakui pengulangan permintaan yang isinya sama persis pada versi berikutnya.
+- Kila memakai `POST /api/chat` untuk sesi pribadi per akun dan `POST /api/hongfilms-ai` (`mode: 'agent' | 'ask' | 'explain' | 'scenes'`) untuk inferensi multi-langkah. `GET /api/account` menandai dukungan agen dinamis melalui `agent: true`. Saat berpindah proyek, riwayat tetap terlihat, sedangkan konteks alat dan memori model dibatasi ke proyek aktif. Hanya proyek terhubung yang mengirim permintaan proyek ke platform.
+- `POST /api/team` dengan aksi `inbox` menampilkan undangan. `prepare` menandai kebutuhan editor departemen secara terpisah dari penerbitan Call Sheet. Pemilik melihat jumlah siap di Tim produksi.
+- `POST /api/messages` menyediakan daftar grup, 100 pesan terakhir dan pengiriman. Server memeriksa keanggotaan aktif saat membaca dan menulis. Anggota melihat riwayat grup proyek dan grup divisi sesuai undangan. Pesan grup tidak memberikan izin edit kepada Kila.
+
+Lingkungan lokal menggunakan API TypeScript di `apps/platform`. Konfigurasi deploy produksi lama masih memerlukan `server/`. SSO lintas subdomain dan login native pada paket rilis belum dialihkan.
 
 ## 1. Kondisi Sekarang vs Target Arsitektur
 

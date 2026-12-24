@@ -60,7 +60,9 @@ export function buildAgentExamples(p?: Doc, sid?: string): ExampleShortcut[] {
 }
 
 export function createThinkClient(options: {
-  local: boolean;
+  project?:string;
+  account: string;
+  scope: string;
   signal: AbortSignal;
   retry: () => Promise<void>;
   onTrail: (step: string) => void;
@@ -77,13 +79,13 @@ export function createThinkClient(options: {
       );
     else if (options.hasOnlyInitialTrail()) options.onTrail('Memproses perintah');
     options.onStatus(data.mode === 'scenes' ? 'writing' : 'thinking');
-    const response = await fetch(options.local ? '/local-ai' : '/api/hongfilms-ai', {
+    const response = await fetch('/api/hongfilms-ai', {
       method: 'POST',
       signal: AbortSignal.any([options.signal, AbortSignal.timeout(95000)]),
-      headers: { 'Content-Type': 'application/json', 'X-HongScript': 'local' },
+      headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       redirect: 'error',
-      body: JSON.stringify(options.local ? data : { ...data, consent: true }),
+      body: JSON.stringify({ ...data, account: options.account, project:options.project, scope: options.scope, consent: true }),
     });
     if (response.status === 401 || response.status === 403) void options.retry();
     if (!response.ok)

@@ -15,6 +15,8 @@ import { Modal } from '../workspace/Modal';
 
 type Props = {
   shared?: boolean;
+  viewer?: string;
+  setViewer: (id?: string) => void;
   p: Doc;
   day: number;
   chooseDay: (date: string) => void;
@@ -46,7 +48,17 @@ export function ReaderSheet({ sheet }: { sheet: Report }) {
   );
 }
 
-export function CallSheet({ shared, p, day, chooseDay, apply, busy, board }: Props) {
+export function CallSheet({
+  viewer,
+  setViewer,
+  shared,
+  p,
+  day,
+  chooseDay,
+  apply,
+  busy,
+  board,
+}: Props) {
   const [version, setVersion] = useState('');
   const [unit, setUnit] = useState('');
   const [recipient, select] = useState('');
@@ -80,6 +92,10 @@ export function CallSheet({ shared, p, day, chooseDay, apply, busy, board }: Pro
     })),
   ];
   const target = options.find((o) => o.id === recipient) ?? options[0];
+  const demo = options.find(
+    (o) => o.id === viewer || (!o.player && o.team.toLowerCase() === viewer?.toLowerCase()),
+  );
+  const preview = demo && fieldCopy(docs, demo.team, prior, prev?.revision, demo.player)[0];
   const showMaster = !recipient && !selectedUnit && !!master;
   const sheet =
     !showMaster && target
@@ -114,7 +130,7 @@ export function CallSheet({ shared, p, day, chooseDay, apply, busy, board }: Pro
     }
   };
   return (
-    <div className="call-layout">
+    <div className="call-layout" data-date={calendar.find((d) => d.day === day)?.date}>
       <aside className="sheet-days" aria-label="Hari syuting">
         <h2>Hari syuting</h2>
         <div className="sheet-day-list">
@@ -216,6 +232,12 @@ export function CallSheet({ shared, p, day, chooseDay, apply, busy, board }: Pro
             {editable ? <FileText /> : <CheckCircle />}
             {editable ? 'Pratinjau draf' : 'Revisi ' + archive.revision}
           </span>
+          <Button
+            aria-description="Lihat lembar baca saja dari sudut pandang divisi atau pemain tanpa mengirim undangan."
+            onClick={() => setViewer(target.id)}
+          >
+            Simulasi penerima
+          </Button>
           {!showMaster && (
             <ShareProject
               archive={archive?.id}
@@ -277,6 +299,55 @@ export function CallSheet({ shared, p, day, chooseDay, apply, busy, board }: Pro
           <p>Rincian untuk penerima ini belum tersedia.</p>
         )}
       </div>
+      {viewer && (
+        <Modal name="Simulasi penerima" close={() => setViewer()}>
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label>
+              Hari syuting
+              <Choice
+                aria-label="Hari simulasi"
+                aria-description="Lihat draf pada hari syuting lain."
+                data-example="Hari 1"
+                value={calendar.find((d) => d.day === day)?.date ?? ''}
+                onValueChange={chooseDay}
+              >
+                {calendar.map((d) => (
+                  <option key={d.boundary} value={d.date}>
+                    Hari {d.day} · {calendarDate(d.date)}
+                  </option>
+                ))}
+              </Choice>
+            </label>
+            <label>
+              Lihat sebagai
+              <Choice
+                aria-label="Peran simulasi"
+                aria-description="Hanya tampilkan informasi yang diterima peran ini."
+                data-example="Kostum"
+                value={demo?.id ?? ''}
+                onValueChange={setViewer}
+              >
+                {!demo && <option value="">Pilih penerima</option>}
+                {options.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.player ? 'Pemain · ' : ''}
+                    {o.label}
+                  </option>
+                ))}
+              </Choice>
+            </label>
+          </div>
+          <p className="mb-3 text-sm text-muted-foreground">
+            {archive ? 'Revisi ' + archive.revision : 'Draf aktif'} · Hanya baca · Tidak ada
+            undangan yang dikirim
+          </p>
+          {preview ? (
+            <CrewMenu sheet={preview} />
+          ) : (
+            <p>Penerima ini tidak tercantum pada hari yang dipilih.</p>
+          )}
+        </Modal>
+      )}
       {confirm && (
         <Modal name="Tetapkan Call Sheet" close={() => setConfirm(false)}>
           <p>
@@ -302,5 +373,55 @@ export function CallSheet({ shared, p, day, chooseDay, apply, busy, board }: Pro
         </Modal>
       )}
     </div>
+  );
+}
+
+// Both the demo and recipient surface receive only the projected report.
+export function CrewMenu({
+  sheet,
+  children,
+}: {
+  sheet: Report;
+  children?: import('react').ReactNode;
+}) {
+  const [page, choose] = useState('Panggilan');
+  const category = (name: string) =>
+    name === 'Siapkan'
+      ? 'Persiapan'
+      : name === 'Urutan syuting'
+        ? 'Adegan'
+        : name === 'Tim produksi'
+          ? 'Tim'
+          : 'Panggilan';
+  const pages = ['Panggilan', 'Persiapan', 'Adegan', 'Tim'].filter((title) =>
+    sheet.sections.some((s) => category(s.name) === title),
+  );
+  if (children) pages.push('Draf divisi');
+  const selected = pages.includes(page) ? page : pages[0];
+  return (
+    <>
+      <nav aria-label="Menu divisi" className="flex flex-wrap gap-2 my-3">
+        {pages.map((title) => (
+          <Button
+            key={title}
+            variant={selected === title ? 'primary' : 'default'}
+            aria-pressed={selected === title}
+            aria-description={'Tampilkan ' + title.toLowerCase() + ' sesuai akses penerima.'}
+            onClick={() => choose(title)}
+          >
+            {title}
+          </Button>
+        ))}
+      </nav>
+      {selected !== 'Draf divisi' && (
+        <ReaderSheet
+          sheet={{
+            ...sheet,
+            sections: sheet.sections.filter((s) => category(s.name) === selected),
+          }}
+        />
+      )}
+      {children && <div hidden={selected !== 'Draf divisi'}>{children}</div>}
+    </>
   );
 }

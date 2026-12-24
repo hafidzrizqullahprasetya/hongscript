@@ -121,7 +121,7 @@ export const workflow: Chapter[] = [
         'Periksa rentang Jam syuting lalu tambahkan. Petunjuk di atas adegan menawarkan tindakan sesuai jadwal. Jika kamu menutupnya, buka lagi lewat Alur adegan.',
       ],
       [
-        'Tanya HongFilms → Pratinjau perubahan',
+        'Kila AI → Pratinjau perubahan',
         'Sebagai pilihan saat memasukkan data, ketik “Tambah adegan 2 di Kedai Ratih, pagi, 45 menit, pemain Nara dan Bima”. Periksa usulan, lalu pilih Terapkan ke draf. Abaikan contoh ini jika adegan 2 sudah dicatat.',
       ],
     ],
@@ -644,7 +644,7 @@ export const workflow: Chapter[] = [
         'Buka salinan yang benar, buat cadangan dan beri nama alternatif. Koreksi Breakdown, Elemen, Papan atau Kalender sesuai perubahan. Ulangi pemeriksaan kendala dan DOOD, ekspor ulang lalu beri tahu tim versi mana yang berlaku.',
       ],
       [
-        'Panduan dan Tanya HongFilms',
+        'Panduan dan Kila AI',
         'Buka Panduan untuk membaca alur kerja. Asisten memahami perintah lokal seperti “kapan syuting adegan 1?”, “ubah durasi adegan 1 jadi 1 jam 30 menit”, “pindahkan adegan 2 ke hari 1”, “cek bentrok” dan “unduh PDF hari kerja”. Periksa usulan sebelum menerapkannya.',
       ],
     ],

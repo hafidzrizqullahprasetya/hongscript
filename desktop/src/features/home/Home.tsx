@@ -24,7 +24,7 @@ import {
 import type { Fill } from '../../domain/agent/hongAgent';
 import { read, type Copy, type View } from '../../lib/data';
 import { useAddress, useRouteState } from '../../lib/useAddress';
-import { signIn, ProfileMenu, type Account } from '../account/Account';
+import { post, signIn, ProfileMenu, type Account } from '../account/Account';
 import { HongAgent } from '../assistant/AgentPanel';
 import { WorkflowReader } from '../guide/WorkflowReader';
 import type { Action } from '../workspace/Documents';
@@ -352,6 +352,7 @@ export function Home({
               </Button>
             </div>
           </div>
+          {account?.collaboration && <TeamInbox/>}
           <ProjectOverview
             copies={copies}
             start={start}
@@ -485,4 +486,22 @@ function ProjectOverview({
       )}
     </>
   );
+}
+
+function TeamInbox(){
+  const [rows,set]=useState<{id:string;label:string;division:string;state:string}[]>([]);
+  useEffect(()=>{
+    let live=true;
+    const refresh=()=>void post('team',{action:'inbox'}).then(({rows})=>{if(live)set(rows??[])}).catch(()=>{if(live)set([])});
+    refresh();
+    window.addEventListener('focus',refresh);
+    return ()=>{live=false;window.removeEventListener('focus',refresh)};
+  },[]);
+  if(!rows.length)return null;
+  return <section className="dash-panel mb-4">
+    <h2 className="font-semibold mb-2">Proyek tim</h2>
+    {rows.map(row=><a key={row.id} href={'/akses/'+row.id} className="flex flex-wrap justify-between gap-2 border-t py-3 text-sm">
+      <b>{row.label}</b><span>{row.division} · {row.state==='pending'?'Lihat undangan':row.state==='waiting'?'Menunggu persetujuan':'Buka tugas'}</span>
+    </a>)}
+  </section>;
 }

@@ -1,7 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Notification } from '../../components/layout/Notification';
-import { Sparkle, SidebarSimple } from '@phosphor-icons/react';
+import {
+  Sparkle,
+  SidebarSimple,
+  ArrowsInSimple,
+  ArrowsOutSimple,
+} from '@phosphor-icons/react';
 import { post } from '../account/Account';
+import { AgentAccess } from './AgentContext';
 import { AgentTrail, activityTrail, type Activity } from './AgentTrail';
 import {
   AgentActionButton,
@@ -39,6 +45,7 @@ import {
   createThinkClient,
   readLocalTurns,
 } from '../../domain/agent/agentSession';
+import { projectRequest, type ProjectRequest } from '../../domain/agent/projectCommand';
 import { approvePreview } from '../../domain/agent/agentTask';
 import { destinations } from '../../domain/agent/agentTools';
 import { receipt, type Turn } from '../../domain/conversation';
@@ -49,38 +56,6 @@ import type { SceneSpec } from '../../domain/projects';
 import { calendarDate } from '../../domain/schedule';
 
 import type { Screen } from '../../domain/workflow';
-
-export const AgentAccess = createContext<{
-  visible: boolean;
-  setVisible: (value: boolean) => void;
-  profile?: string | null;
-  localOwner?: string | null;
-  user?: string | null;
-  checking: boolean;
-  login?: () => Promise<void>;
-  retry: () => Promise<void>;
-  hosted: boolean;
-  loggedIn: boolean;
-  appendScene: (spec: SceneSpec) => void;
-  apply: (draft: Result) => void;
-}>({
-  visible: false,
-  setVisible: () => {},
-  checking: false,
-  retry: async () => {},
-  hosted: false,
-  loggedIn: false,
-  appendScene: () => {
-    throw Error('Proyek tidak tersedia.');
-  },
-  apply: () => {
-    throw Error('Proyek tidak tersedia.');
-  },
-});
-
-const qwen =
-  import.meta.env.DEV && !!document.querySelector('meta[name="hongfilms-ai"][content="qwen-dev"]');
-const local = !!document.querySelector('meta[name="hongfilms-ai"][content="local"]');
 
 type AgentProps = {
   p?: Doc;
@@ -94,8 +69,7 @@ type AgentProps = {
 
 export function HongAgent(props: AgentProps) {
   const { user, localOwner } = useContext(AgentAccess);
-  const scope =
-    (!user && localOwner ? localOwner + '/' : '') + (props.p ? 'project-' + props.p.id : 'home');
+  const scope = (!user && localOwner ? localOwner + '/' : '') + 'assistant';
   const ownerKey = JSON.stringify([user ?? 'local', scope]);
   return <ProjectChat key={ownerKey} ownerKey={ownerKey} scope={scope} {...props} />;
 }
@@ -143,7 +117,20 @@ function AgentSession({
   const live = useRef({ p, busy, run, apply, reveal, screen, activeReport });
   live.current = { p, busy, run, apply, reveal, screen, activeReport };
   const [activity, track] = useState<Activity>();
-  const { visible, setVisible, profile } = useContext(AgentAccess);
+  const {
+    visible,
+    docked,
+    liveRun,
+    setVisible,
+    setDocked,
+    profile,
+    connected,
+    switchProject,
+    handoff,
+    consumed,
+    runDynamicAgent,
+    stopDynamicAgent,
+  } = useContext(AgentAccess);
   const isOpen = useRef(visible);
   isOpen.current = visible;
   const panel = useRef<HTMLElement>(null);
@@ -151,13 +138,30 @@ function AgentSession({
   const latest = useRef<HTMLDivElement>(null);
   const [sessionsOpen, toggleSessions] = useState(() => {
     if (!matchMedia('(min-width: 1041px)').matches) return false;
-    try { return sessionStorage.getItem('hs-history') !== 'closed'; }
-    catch { return true; }
+    try {
+      return sessionStorage.getItem('hs-history') !== 'closed';
+    } catch {
+      return true;
+    }
   });
+  useEffect(() => {
+    if (docked) toggleSessions(false);
+  }, [docked]);
+
+  useEffect(() => {
+    const root = panel.current?.closest('.studio-root');
+    if (!root || !visible) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (root.hasAttribute('data-messages') && entry.contentRect.width < 940)
+        toggleSessions(false);
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [visible]);
   const [query, type] = useState('');
   const localKey = sessionKey(scope, session);
   const [writes, setWrites] = useState(0);
-  const memoryKey = 'hongscript:action:' + JSON.stringify([user ?? 'local', scope, session]);
+  const memoryKey = 'hongscript:action:' + JSON.stringify([user ?? 'local', scope, session, p?.id]);
   const [sessionMem, setSessionMem] = useState<SessionMemory>(() =>
     readSessionMemory(memoryKey, p),
   );
@@ -191,6 +195,23 @@ function AgentSession({
   }, [notice]);
 
   useEffect(() => {
+    const refresh = () => {
+      if (!user || submitted.current) return;
+      loaded.current = false;
+      if (isOpen.current) {
+        void post('chat', { account: user, action: 'read', scope, session })
+          .then((data) => {
+            loaded.current = true;
+            if (!submitted.current) remember(data.turns);
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener('hongscript-chat-refresh', refresh);
+    return () => window.removeEventListener('hongscript-chat-refresh', refresh);
+  }, [user, scope, session]);
+
+  useEffect(() => {
     if (!visible || !user || loaded.current) return;
     let active = true;
     setLoadingHistory(true);
@@ -212,6 +233,8 @@ function AgentSession({
   }, [user, scope, session, visible]);
 
   const turn = message && {
+    project: p?.id,
+    projectName: p?.name,
     question: message.question,
     answer: message.outcome.reply.text,
     destination: message.outcome.destination,
@@ -237,7 +260,7 @@ function AgentSession({
   const waiting = message?.outcome.question;
   const result = message?.outcome.result;
   const action = message?.outcome.reply.action;
-  const enabled = local || qwen || (hosted && loggedIn);
+  const enabled = hosted && loggedIn && !!user && connected;
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -284,6 +307,7 @@ function AgentSession({
   }, [visible, progress, waiting]);
 
   function stop() {
+    stopDynamicAgent?.();
     controller.current?.abort();
     controller.current = null;
     status('');
@@ -326,9 +350,31 @@ function AgentSession({
   const active = p && sid ? sheet(p, sid).scenes : '';
   const examples = buildAgentExamples(p, sid);
 
-  async function send(value: string) {
-    const question = value.trim();
-    if (!question || controller.current) return;
+  useEffect(() => {
+    if (
+      !visible ||
+      busy ||
+      !p ||
+      !handoff ||
+      handoff.project !== p.id ||
+      handoff.session !== session ||
+      controller.current
+    )
+      return;
+    if (user && !loaded.current && !historyError) return;
+    consumed?.();
+    void send(handoff.original, handoff.command);
+  }, [visible, busy, p, handoff, session, user, historyError, history, loadingHistory]);
+
+  async function send(value: string, transferred?: string) {
+    const original = value.trim();
+    let question = transferred ?? original;
+    if (!original || controller.current) return;
+    if (loggedIn && /^(?:tolong )?buka (?:messages|pesan tim|grup proyek)[.!]?$/i.test(question)) {
+      type('');
+      window.dispatchEvent(new Event('hongscript-messages'));
+      return;
+    }
     if (typing && result?.changed && approvePreview.test(question)) {
       finishTyping();
       fail('Periksa pratinjau yang tampil lalu kirim persetujuan sekali lagi.');
@@ -366,7 +412,9 @@ function AgentSession({
           );
         }
       : createThinkClient({
-          local,
+          account: user,
+          project: p?.id,
+          scope,
           signal,
           retry,
           onTrail: (step) => trail.add(step),
@@ -378,6 +426,75 @@ function AgentSession({
         });
 
     try {
+      // Hermes-inspired multi-turn dynamic agent + Freefall live cursor path.
+      // Preserves existing local preview approval, scene form, and offline deterministic flows.
+      if (
+        enabled &&
+        user &&
+        runDynamicAgent &&
+        transferred === undefined &&
+        !result?.changed &&
+        !waiting &&
+        !pending
+      ) {
+        submitted.current = true;
+        const dynamicOutcome = await runDynamicAgent({
+          question: original,
+          scope,
+          session,
+          history: (turn ? [...history, turn] : history).slice(-6),
+          onTrail: (step) => trail.add(step),
+          onStatus: status,
+        });
+        if (signal.aborted) return;
+        await trail.flush();
+        const finalOutcome: Awaited<ReturnType<typeof askHongFilms>> = {
+          reply: { text: dynamicOutcome.answer },
+          result: dynamicOutcome.preview,
+        };
+        const files = dynamicOutcome.preview ? await attachments(finalOutcome) : [];
+        const downloaded =
+          !!dynamicOutcome.preview?.download &&
+          files.length === 1 &&
+          (!dynamicOutcome.preview.changed || !dynamicOutcome.preview.issues.length);
+        if (downloaded) saveFile(files[0]);
+        type('');
+        if (turn) remember((items) => [...items.slice(-19), turn]);
+        pendingFields.current = {};
+        submitted.current = true;
+        setTyping(!!isOpen.current);
+        setFresh(!!isOpen.current);
+        setAnswerKey((n) => n + 1);
+        set({
+          source: p,
+          question: original,
+          trail: trail.steps,
+          outcome: finalOutcome,
+          files,
+          downloaded,
+          unchanged: false,
+          recall: dynamicOutcome.usedCursor ? 'Kila menyelesaikan aksi di layar.' : '',
+        });
+        return;
+      }
+
+      const request = transferred === undefined && switchProject && projectRequest(question);
+      if (
+        request &&
+        switchProject &&
+        (request.explicit ||
+          (!p && !destinations.some((name) => name.toLowerCase() === request.title.toLowerCase())))
+      ) {
+        if (result?.changed) throw Error('Terapkan atau batalkan usulan sebelum berganti proyek.');
+        const state = await switchProject(request, original, session, signal);
+        if (state === 'opened') return;
+        if (state === 'active') question = request.command;
+      }
+      if (!question && p && !sid) {
+        close();
+        return;
+      }
+      if (!question) question = 'Buka Dasbor';
       let outcome = await askHongFilms(
         question,
         p,
@@ -385,7 +502,7 @@ function AgentSession({
         screen,
         think,
         result?.changed ? result : undefined,
-        turn ? [...history, turn] : history,
+        (turn ? [...history, turn] : history).filter((t) => t.project === p?.id),
         prior && { ...prior, newScene: pending },
         (step) => {
           signal.throwIfAborted();
@@ -538,7 +655,7 @@ function AgentSession({
       setAnswerKey((n) => n + 1);
       set({
         source: p,
-        question,
+        question: original,
         trail: trail.steps,
         outcome,
         files,
@@ -546,22 +663,29 @@ function AgentSession({
         unchanged,
         recall,
       });
-      if (user && !outcome.reply.text.startsWith('Saya tidak menjalankan permintaan ini')) {
+      if (
+        user &&
+        connected &&
+        !outcome.reply.text.startsWith('Saya tidak menjalankan permintaan ini')
+      ) {
         setWrites((count) => count + 1);
         void post('chat', {
           account: user,
           scope,
           session,
           action: 'append',
-          question,
+          project: p?.id,
+          projectName: p?.name.slice(0, 160),
+          question: original,
           answer: outcome.reply.text,
+          recall: recall?.slice(0, 480),
           destination: outcome.destination,
         })
           .catch(() => historyWarning('Pesan belum tersimpan di akun.'))
           .finally(() => setWrites((count) => count - 1));
       }
     } catch (e) {
-      if (!signal.aborted && !isOpen.current) notify('Tugas terhenti. Periksa Tanya HongFilms.');
+      if (!signal.aborted && !isOpen.current) notify('Tugas terhenti. Periksa Kila AI.');
       if (!signal.aborted)
         fail(
           e instanceof Error && !(e instanceof TypeError) && !(e instanceof DOMException)
@@ -576,16 +700,23 @@ function AgentSession({
     }
   }
 
-  const past = progress && turn ? [...history, turn] : history;
+  const effectiveProgress = progress || liveRun?.status || '';
+  const effectiveQuery = progress ? query : liveRun ? liveRun.question : query;
+  const effectiveActivity: Activity | undefined =
+    activity ??
+    (liveRun && liveRun.steps.length
+      ? { done: liveRun.steps.slice(0, -1), step: liveRun.steps[liveRun.steps.length - 1] }
+      : undefined);
+  const past = effectiveProgress && turn ? [...history, turn] : history;
   const placeholder =
     waiting?.placeholder ??
-    (result?.changed ? 'Tulis lanjutkan, batal, atau revisi…' : 'Tulis perintah atau pertanyaan…');
+    (result?.changed ? 'Tulis lanjutkan, batal, atau revisi…' : 'Tanya Kila atau beri perintah…');
 
   return (
     <>
       {!visible && (notice || progress) && (
         <Notification
-          title="Tanya HongFilms"
+          title="Kila AI"
           kind={progress ? 'loading' : 'assistant'}
           detail={notice || activity?.step || progressMessage(progress)}
           action={{
@@ -603,6 +734,10 @@ function AgentSession({
           ref={panel}
           id="tanya-hongfilms"
           className="hai-panel"
+          data-docked={docked || undefined}
+          data-empty={
+            (!message && !history.length && !effectiveProgress && !loadingHistory && !failure) || undefined
+          }
           data-history={sessionsOpen || undefined}
           aria-labelledby="hai-title"
           onKeyDown={(e) => {
@@ -614,17 +749,6 @@ function AgentSession({
           }}
         >
           <div className="hai-heading">
-            <div className="hai-brand-badge" aria-hidden="true">
-              <Sparkle weight="fill" />
-            </div>
-            <div>
-              <h2 id="hai-title">Tanya HongFilms</h2>
-              <p>
-                {p
-                  ? [p.name, screen, active && 'Adegan ' + active].filter(Boolean).join(' · ')
-                  : 'Beranda HongScript'}
-              </p>
-            </div>
             <button
               type="button"
               aria-label={sessionsOpen ? 'Tutup riwayat percakapan' : 'Buka riwayat percakapan'}
@@ -634,13 +758,59 @@ function AgentSession({
               aria-expanded={sessionsOpen}
               onClick={() => {
                 toggleSessions(!sessionsOpen);
-                if (matchMedia('(min-width: 1041px)').matches)
-                  try { sessionStorage.setItem('hs-history', sessionsOpen ? 'closed' : 'open'); } catch { /* This tab still toggles. */ }
+                if (!docked && matchMedia('(min-width: 1041px)').matches)
+                  try {
+                    sessionStorage.setItem('hs-history', sessionsOpen ? 'closed' : 'open');
+                  } catch {
+                    /* This tab still toggles. */
+                  }
               }}
             >
               <SidebarSimple aria-hidden="true" />
             </button>
+            <div className="hai-brand-badge" aria-hidden="true">
+              <Sparkle weight="fill" />
+            </div>
+            <div>
+              <h2 id="hai-title">Kila</h2>
+              <p>
+                {p
+                  ? [p.name, screen, active && 'Adegan ' + active].filter(Boolean).join(' · ')
+                  : 'Beranda HongScript'}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="max-lg:hidden"
+              aria-label={docked ? 'Perluas layar penuh' : 'Pindahkan ke panel samping kanan'}
+              title={docked ? 'Perluas layar penuh' : 'Panel samping kanan'}
+              aria-description="Ubah tampilan Kila antara layar penuh dan panel samping kanan berdampingan dengan ruang kerja."
+              onClick={() => {
+                const next = !docked;
+                if (next) window.dispatchEvent(new Event('hongscript-kila-dock'));
+                setDocked(next);
+              }}
+            >
+              {docked ? <ArrowsOutSimple aria-hidden="true" /> : <ArrowsInSimple aria-hidden="true" />}
+            </button>
+            {docked && (
+              <button
+                type="button"
+                aria-label="Tutup panel Kila"
+                title="Tutup panel Kila"
+                aria-description="Sembunyikan panel samping kanan Kila tanpa menghapus percakapan."
+                onClick={close}
+              >
+                <SidebarSimple className="rotate-180" aria-hidden="true" />
+              </button>
+            )}
           </div>
+          <div
+            className="hai-history-backdrop"
+            aria-hidden="true"
+            data-open={sessionsOpen}
+            onClick={() => toggleSessions(false)}
+          />
           <ChatSessions
             open={sessionsOpen}
             hide={() => toggleSessions(false)}
@@ -658,12 +828,11 @@ function AgentSession({
                 <AgentPastTurn key={index} item={item} />
               ))}
               <div className="hai-latest" ref={latest}>
-                {progress ? (
+                {effectiveProgress ? (
                   <AgentPendingTurn
-                    query={query}
-                    activity={activity}
-                    statusText={progressMessage(progress)}
-                    onStop={stop}
+                    query={effectiveQuery}
+                    activity={effectiveActivity}
+                    statusText={progressMessage(effectiveProgress)}
                   />
                 ) : message ? (
                   <div className="hs-chat-thread" aria-live="polite">
@@ -786,7 +955,7 @@ function AgentSession({
                 )}
               </div>
             </div>
-            {!enabled && (
+            {!enabled && (!loggedIn || connected) && (
               <AgentAuthGate
                 checking={checking}
                 loggedIn={loggedIn}
@@ -810,13 +979,27 @@ function AgentSession({
             <AgentComposer
               fieldRef={field}
               query={query}
-              progress={progress}
+              progress={effectiveProgress}
               typing={typing}
               placeholder={placeholder}
-              local={local || !enabled}
               historyError={historyError}
               onChange={type}
+              onVoice={(text) => {
+                const command = text
+                  .replace(/^kila[, ]+/i, '')
+                  .replace(/[.!]+$/, '')
+                  .trim();
+                if (
+                  approvePreview.test(command) ||
+                  result?.changed ||
+                  /^(?:unduh|ekspor|kirim|hapus)\b/i.test(command)
+                ) {
+                  type(command);
+                  notify('Periksa perintah sebelum mengirim.');
+                } else void send(command);
+              }}
               onSubmit={() => void send(query)}
+              onStop={stop}
               onFinishTyping={finishTyping}
             />
           </div>

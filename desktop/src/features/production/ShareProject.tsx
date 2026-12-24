@@ -28,6 +28,8 @@ type Grant = {
   label: string;
   division: string;
   role: Role;
+  prepared?: number;
+  total?: number;
   state: 'active' | 'pending' | 'waiting';
 };
 type Scope = {
@@ -279,6 +281,7 @@ function Invitations({ config, scope }: { config: Sharing; scope: Scope }) {
               : row.state === 'waiting'
                 ? 'Menunggu persetujuanmu'
                 : 'Aktif'}
+            {row.role==='department' && row.state==='active' && !!row.total && ' · '+row.prepared+' dari '+row.total+' siap'}
           </span>
           <div className="flex flex-wrap gap-2">
             {row.state === 'waiting' && (

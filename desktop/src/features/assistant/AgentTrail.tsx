@@ -1,4 +1,4 @@
-import { TerminalWindow, CircleNotch, CaretRight } from '@phosphor-icons/react';
+import { CheckCircle, CircleNotch, CaretRight } from '@phosphor-icons/react';
 
 export type Activity = { step: string; done: string[] };
 
@@ -51,7 +51,7 @@ export function AgentTrail({
         const active = running && i === steps.length - 1;
         return (
           <div key={i} className={active ? 'hai-current' : ''}>
-            {active ? <CircleNotch aria-hidden="true" /> : <TerminalWindow aria-hidden="true" />}
+            {active ? <CircleNotch aria-hidden="true" /> : <CheckCircle aria-hidden="true" />}
             <span>{step}</span>
           </div>
         );

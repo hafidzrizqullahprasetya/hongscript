@@ -20,7 +20,7 @@
     "dev:desktop": "tauri dev",
     "dev:android": "tauri android dev",
     "dev:ios": "tauri ios dev",
-    "dev:qwen": "node --env-file=../server/.env qwen-dev.mjs",
+    "dev:login": "vite --port 5174 --strictPort --bypass-lock",
     "preview:offline": "node standalone.mjs",
     "web": "node --test src/domain/__tests__/testPdf.mjs && tsc --noEmit && vite build && node src/web/offline.mjs",
     "desktop": "tauri build --bundles deb",

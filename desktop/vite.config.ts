@@ -6,15 +6,20 @@ import { defineConfig, loadEnv } from 'vite';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const host = process.env.TAURI_DEV_HOST;
+const login =
+  process.env.HONGSCRIPT_DEV_API ||
+  (process.env.npm_lifecycle_event === 'dev:login' ? 'http://127.0.0.1:18876' : undefined);
+if (login && login !== 'http://127.0.0.1:18876')
+  throw Error('Gunakan http://127.0.0.1:18876 untuk API lokal HongFilms.');
 const platformDev =
   !host &&
-  !process.env.HONGSCRIPT_DEV_API &&
-  loadEnv('development', rootDir, 'HONGSCRIPT_').HONGSCRIPT_PLATFORM_DEV === '1';
+  (!!login || loadEnv('development', rootDir, 'HONGSCRIPT_').HONGSCRIPT_PLATFORM_DEV === '1');
 
 // Tauri 2 + Vite 8 + Tailwind CSS v4 configuration (Desktop, iOS/iPadOS, Android, Web PWA)
 // Sources: https://tauri.app/develop/ , https://ui.shadcn.com/docs/installation/vite
 export default defineConfig({
   base: './',
+  cacheDir: login ? 'node_modules/.vite-login' : undefined,
   clearScreen: false,
   plugins: [
     react(),
@@ -38,7 +43,7 @@ export default defineConfig({
   },
   server: {
     host: host || 'localhost',
-    port: 5173,
+    port: login ? 5174 : 5173,
     strictPort: true,
     proxy: platformDev ? { '/api/': 'http://127.0.0.1:18876' } : undefined,
     hmr: host

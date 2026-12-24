@@ -89,6 +89,21 @@ export async function askHongFilms(
   // Validate every explicit destination before playing back a sequence. A missing
   // target must never send a navigation command through the strip-move tool.
   if (!unrelated && !restricted.test(answer) && !sensitive) {
+    if (source && !isHelp) {
+      const summary = answer.match(/^(?:tolong )?(?:ringkas(?:kan|an)?|rekap)(?: jadwal)? hari(?: syuting)?(?: ke)?[ -]*(\d+)[.!?]?$/i);
+      if (summary)
+        return {reply:dayReply(previous?.next ?? source,sid,summary[1],!!previous),result:previous};
+      const target = navigationTerm(answer)?.match(/^(?:call\s*sheet|lembar panggilan)(?: hari(?: ke)?[ -]*(\d+))?(?: (?:untuk |sebagai |divisi |tim )?([a-z &]+?))?(?: hari(?: ke)?[ -]*(\d+))?$/i);
+      if (target && (target[1] || target[2] || target[3])) {
+        const number = Number(target[1] ?? target[3]);
+        const when = days(source).list.find(d=>d.day===number);
+        if ((target[1] || target[3]) && !when)
+          return {reply:{text:'Hari syuting tersebut belum ada di papan.'},result:previous};
+        const viewer = target[2]?.replace(/^divisi /,'').replace(/^wardrobe$/,'kostum').replace(/^kru umum$/,'pembaca');
+        const action: Destination = {kind:'page',page:'Call Sheet',date:when?.date,viewer};
+        return {route:[action], destination:'Call Sheet',reply:{text:'Membuka Call Sheet.',action},result:previous};
+      }
+    }
     if (tabQuestion && source) {
       const settledTab = settleQuestion(tabQuestion, answer);
       const tabCandidate = settledTab.outcome === 'submitted' ? settledTab.request : answer;
@@ -194,7 +209,7 @@ export async function askHongFilms(
         parts.join('; '),
         source,
         sid,
-        end.page,
+        end.page === 'Call Sheet' || end.page === 'Dasbor' ? undefined : end.page,
         think,
         previous,
         turns,

@@ -1,3 +1,5 @@
+import { useLayoutEffect, useState } from 'react';
+import { VoiceInput } from './VoiceInput';
 import { LoadingRows } from '../../components/layout/Loading';
 import type { ComponentType, RefObject } from 'react';
 import {
@@ -6,8 +8,7 @@ import {
   CheckCircle,
   DownloadSimple,
   GoogleLogo,
-  PaperPlaneRight,
-  ShieldCheck,
+  ArrowUp,
   Sparkle,
   Stop,
 } from '@phosphor-icons/react';
@@ -82,12 +83,12 @@ export function AgentEmptyState({
   return (
     <div className="hai-empty">
       <div className="hai-empty-head">
-        <Sparkle className="chat-star" weight="duotone" aria-hidden="true" />
-        <h3>{profile ? 'Halo, ' + profile.split(' ')[0] : 'Tanya HongFilms'}</h3>
+        <Sparkle className="chat-star" weight="fill" aria-hidden="true" />
+        <h3>{profile ? 'Halo, ' + profile.split(' ')[0] : 'Halo, aku Kila'}</h3>
         <p>
           {hasProject
-            ? 'Apa yang ingin kamu periksa di proyek ini?'
-            : 'Mulai dari naskah atau buka proyek yang sudah ada.'}
+            ? 'Apa yang ingin kamu kerjakan hari ini?'
+            : 'Sebutkan proyek dan apa yang perlu dikerjakan.'}
         </p>
       </div>
       <div className="hs-examples hai-examples">
@@ -96,12 +97,12 @@ export function AgentEmptyState({
             type="button"
             aria-description="Salin contoh perintah ke kotak pesan untuk disesuaikan lalu dikirim."
             data-help-group="Contoh perintah"
+            title={value}
             key={label}
             onClick={() => onPick(value)}
           >
             <Icon weight="duotone" />
             <span>{label}</span>
-            <small>{value}</small>
           </button>
         ))}
       </div>
@@ -112,6 +113,9 @@ export function AgentEmptyState({
 export function AgentPastTurn({ item }: { item: Turn }) {
   return (
     <div className="hs-chat-thread hai-past">
+      {item.projectName && (
+        <small className="text-xs text-muted-foreground">{item.projectName}</small>
+      )}
       <p>{item.question}</p>
       {item.trail && item.trail.length > 2 && <AgentTrail steps={item.trail} compact />}
       <div className="hai-reply">
@@ -131,12 +135,10 @@ export function AgentPendingTurn({
   query,
   activity,
   statusText,
-  onStop,
 }: {
   query: string;
   activity?: Activity;
   statusText: string;
-  onStop: () => void;
 }) {
   return (
     <div className="hs-chat-thread hai-pending">
@@ -149,13 +151,6 @@ export function AgentPendingTurn({
           <i />
         </span>
         <span>{statusText}</span>
-        <button
-          aria-description="Hentikan permintaan yang sedang diproses."
-          onClick={onStop}
-          type="button"
-        >
-          <Stop weight="fill" aria-hidden="true" /> Hentikan
-        </button>
       </div>
       <div className="hai-reply hai-skeleton-card" aria-hidden="true">
         <div className="sk-skeleton">
@@ -456,10 +451,11 @@ export function AgentComposer({
   progress,
   typing,
   placeholder,
-  local,
   historyError,
   onChange,
   onSubmit,
+  onStop,
+  onVoice,
   onFinishTyping,
 }: {
   fieldRef: RefObject<HTMLTextAreaElement | null>;
@@ -467,12 +463,20 @@ export function AgentComposer({
   progress: string;
   typing: boolean;
   placeholder: string;
-  local: boolean;
   historyError: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  onStop: () => void;
+  onVoice: (text: string) => void;
   onFinishTyping: () => void;
 }) {
+  const [speaking, setSpeaking] = useState(false);
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = Math.min(130, field.scrollHeight) + 'px';
+  }, [fieldRef, query, progress]);
   return (
     <div className="hai-dock">
       {historyError && (
@@ -491,9 +495,9 @@ export function AgentComposer({
           data-field-kind="Perintah"
           aria-description="Tulis perintah, nomor adegan, durasi, atau laporan. Shift + Enter membuat baris baru."
           ref={fieldRef}
-          rows={2}
+          rows={1}
           maxLength={2400}
-          disabled={!!progress}
+          disabled={!!progress || speaking}
           placeholder={placeholder}
           aria-label="Perintah untuk asisten"
           value={progress ? '' : query}
@@ -505,7 +509,21 @@ export function AgentComposer({
             }
           }}
         />
-        {typing && !query ? (
+        <VoiceInput
+          disabled={!!progress || !!query.trim()}
+          onVoice={onVoice}
+          change={setSpeaking}
+        />
+        {progress ? (
+          <button
+            type="button"
+            aria-label="Hentikan Kila"
+            aria-description="Hentikan permintaan yang sedang diproses."
+            onClick={onStop}
+          >
+            <Stop weight="fill" aria-hidden="true" />
+          </button>
+        ) : typing && !query ? (
           <button
             type="button"
             aria-label="Tampilkan jawaban lengkap"
@@ -518,19 +536,13 @@ export function AgentComposer({
           <button
             aria-description="Kirim perintah ke asisten. Periksa pratinjau sebelum menerapkan perubahan."
             type="submit"
-            disabled={!query.trim() || !!progress}
+            disabled={!query.trim() || speaking}
             aria-label="Kirim perintah"
           >
-            <PaperPlaneRight weight="fill" aria-hidden="true" />
+            <ArrowUp weight="bold" aria-hidden="true" />
           </button>
         )}
       </form>
-      <small>
-        <ShieldCheck aria-hidden="true" />
-        {local
-          ? 'Perintah lokal · AI daring belum terhubung'
-          : 'Riwayat percakapan terpisah per proyek'}
-      </small>
     </div>
   );
 }

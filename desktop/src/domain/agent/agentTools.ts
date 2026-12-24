@@ -50,7 +50,8 @@ export const forms = [
   'Jumlah harian',
   ...Object.keys(screensForTools),
 ];
-export const destinations = [...tabs, ...forms, ...reportNames.map(([title]) => 'Laporan ' + title)];
+const productionPages = ['Dasbor', 'Call Sheet'] as const;
+export const destinations = [...tabs,...productionPages, ...forms, ...reportNames.map(([title]) => 'Laporan ' + title)];
 
 export function openTool(text: string, project: boolean, active: boolean): Reply | undefined {
   if (/^(?:daftar fitur|apa saja (?:fitur|yang bisa kamu lakukan))\??$/i.test(text))
@@ -58,7 +59,7 @@ export function openTool(text: string, project: boolean, active: boolean): Reply
       text:
         project && active
           ? 'Ketik “Buka” diikuti nama fitur.\n\n' +
-            '## Tab\n' + tabs.join(' · ') +
+            '## Tab\n' + [...productionPages,...tabs].join(' · ') +
             '\n## Alat produksi\n- ' + forms.join('\n- ') +
             '\n## Laporan\n- ' + reportNames.map(([name]) => name).join('\n- ')
           : 'Buka proyek lokal atau buat proyek. Setelah ada adegan, ketik “Daftar fitur” untuk melihat semua alat produksi.',
@@ -84,7 +85,7 @@ export function openTool(text: string, project: boolean, active: boolean): Reply
       label: 'Buka ' + name,
       action: { kind: 'tool', name },
     };
-  const tab = tabs.find((name) => name.toLowerCase() === term);
+  const tab = [...tabs,...productionPages].find((name) => name.toLowerCase() === term);
   const report = reportNames.findIndex(
     ([name]) => name.toLowerCase() === term.replace(/^laporan /, ''),
   );

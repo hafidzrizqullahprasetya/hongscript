@@ -2508,3 +2508,27 @@ test('Tindak lanjut santai setelah pertanyaan tambah elemen langsung meminta nam
   assert.equal(actionFor('edit kode DOOD W jadi WK'), 'kode_dood');
   assert.equal(actionFor('perbarui jumlah properti Payung di adegan 1 jadi 3'), 'jumlah');
 });
+
+import { projectRequest, projectMatches } from '../agent/projectCommand.ts';
+test('Kila memilih proyek sebelum perintah lanjutan dan tidak menebak judul ambigu', () => {
+  const entries = [{name:'Mata Biru · Film'}, {name:'Mata Biru · Serial'}];
+  assert.deepEqual(projectRequest('Buka Mata Biru lalu ringkas hari 1'), {
+    title:'Mata Biru', command:'ringkas hari 1',explicit:false,
+  });
+  assert.equal(projectRequest('Ubah durasi adegan 2 jadi 15 menit di proyek Mata Biru').title,'Mata Biru');
+  assert.equal(projectRequest('Buka proyek lokal'),undefined);
+  assert.equal(projectMatches(entries,'mata biru').length,2);
+  assert.deepEqual(projectMatches(entries,'mata biru film'),[entries[0]]);
+  assert.deepEqual(projectMatches(entries,'Biru'),[]);
+});
+
+test('Kila membuka Dasbor dan simulasi Kostum sesuai hari tanpa meneruskan jadwal ke model',async()=>{
+  const doc=practice(raw), sid=sheets(doc)[0].id;
+  const run=(text)=>askHongFilms(text,doc,sid,'Papan',async()=>{throw Error('Tidak perlu model');});
+  assert.equal((await run('Buka Dasbor')).route[0].page,'Dasbor');
+  const step=(await run('Buka Call Sheet hari 1 untuk wardrobe')).route[0];
+  assert.equal(step.viewer,'kostum');
+  assert.equal(step.date,days(doc).list[0].date);
+  assert.equal((await run('Buka Call Sheet hari 9999')).route,undefined);
+  assert.match((await run('Ringkas hari 1')).reply.text,/\| Waktu \| Adegan/);
+});

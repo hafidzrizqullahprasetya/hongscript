@@ -104,6 +104,10 @@ export async function observed(action: Destination, signal: AbortSignal) {
       const tab = document.querySelector<HTMLElement>('.hp-nav [data-tab][aria-current="page"]');
       if (app?.dataset.screen !== action.page && tab?.dataset.tab !== action.page) continue;
       if (tab && tab.dataset.tab !== action.page) continue;
+      if (action.page === 'Call Sheet') {
+        if (action.date && document.querySelector<HTMLElement>('.call-layout')?.dataset.date !== action.date) continue;
+        if (action.viewer && !toolVisible('Simulasi penerima')) continue;
+      }
       if (action.report !== undefined) {
         const list = document.querySelectorAll('.hs-reports .hs-list button');
         const picker = document.querySelector<HTMLElement>('.hs-reports .hs-report-picker');

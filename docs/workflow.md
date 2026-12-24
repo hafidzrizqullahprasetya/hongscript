@@ -117,7 +117,7 @@ Daftar pilihan memakai `Choice` dengan pencarian. Kolom yang menerima nama bebas
 - Buka **Panduan** dari navigasi untuk membaca alur kerja. Formulir menampilkan label dan memeriksa isian saat dikirim. Deskripsi kontrol dan contoh tetap tersedia sebagai atribut `aria-description` dan `data-example`.
 - Dropdown di editor dan formulir memakai Select dari Base UI. Klik untuk membuka, lalu klik pilihan. Gunakan tombol panah dan Enter untuk memilih lewat papan ketik atau Esc untuk membatalkan. Kolom dengan saran tetap menerima teks bebas.
 
-- Buka **Alur adegan** lewat bilah bawah saat diperlukan. Di halaman Tanya HongFilms, tombol riwayat membuka atau menutup daftar percakapan tanpa menutup obrolan. Tekan Esc atau pilih halaman lain untuk keluar.
+- Buka **Alur adegan** lewat bilah bawah saat diperlukan. Di halaman Kila, tombol riwayat membuka atau menutup daftar percakapan tanpa menutup obrolan. Tekan Esc atau pilih halaman lain untuk keluar.
 - Indikator pemuatan muncul saat membuka proyek, mengimpor naskah atau menyiapkan lembar. Konfirmasi perubahan muncul di kanan bawah melalui komponen bersama `Notification`.
 
 ### 1.3 Alur Impor Naskah
@@ -203,9 +203,9 @@ Dokumen proyek berbentuk JSON dengan `schemaVersion: 1` dan blok `contents.produ
 
 ---
 
-## 4. Alur Asisten AI — Tanya HongFilms
+## 4. Alur Asisten AI — Kila
 
-Pipeline lengkap berada di `desktop/src/domain/agent/*`, `assistant.ts`, `evidence.ts`, `conversation.ts`, `features/assistant/*`, serta endpoint server `server/hongAI.mjs`, `server/qwenChat.mjs`, `server/rag.mjs`, dan `server/qwen.mjs`.
+Di dev, React mengirim perintah ke HongFilms Platform melalui Hono. Alat dan pratinjau ada di `desktop/src/domain/agent/`. Model diakses melalui `apps/platform/src/kila.ts`. RAG di diagram berikut adalah jalur server warisan.
 
 ```mermaid
 flowchart LR
@@ -230,15 +230,22 @@ flowchart LR
   DIFF -->|"Buang"| CANCEL["Draf tetap utuh"]
 ```
 
-**Kontrak inti Tanya HongFilms di kode aktif**:
+**Kontrak inti Kila di kode aktif**:
 1. **Filter ruang lingkup & larangan (`agentScope.ts`, `agentClauses.ts`)**: memblokir prompt injection, pertanyaan di luar produksi film, serta perintah destruktif/eksternal/pribadi (`hapus`, `reset`, `kirim`, `unggah`, `publikasikan`, `bagikan`, `pribadi`, `rahasia`, `email`, `whatsapp`, `delete`, `timpa`).
-2. **Batas privasi LLM (`conversation.ts`, `server/hongAI.mjs`, `server/qwenChat.mjs`)**: dokumen proyek mentah dan `details.private` **tidak pernah dikirim** ke `/api/hongfilms-ai`. Hanya 6 giliran memori tersaring (`{ question, reply }`) dan teks perintah yang dikirim; keluaran model disaring `safe()` dan divalidasi skema ketat (`readCall()`, `validateCall()`, `dedupeCalls()`, `repairValue()`).
+2. Model menerima instruksi dan maksimal enam giliran konteks tersaring. Dokumen mentah dan catatan pribadi tidak menjadi bagian masukan inferensi. Server membatasi skema alat. Klien memvalidasi usulan terhadap draf aktif.
 3. **Kalkulasi deterministik lokal**: seluruh jam syuting, panggilan pemain, bentrok, DOOD, dan tabel laporan selalu dihitung di mesin TypeScript lokal (`schedule.ts`, `planReports.ts`, `agentDay.ts`, `assistant.ts`), bukan ditebak LLM.
 4. **RAG terverifikasi (`evidence.ts`, `server/rag.mjs`, `server/qwen.mjs`)**: `records()` hanya mengindeks bidang publik (mengecualikan `details.private`), mendukung pencarian hibrida BGE-M3 (`embed.sock`) + `lexical()` dengan alias bahasa Indonesia/Jawa (jatuh ke `lexical()` murni saat offline), dan memverifikasi secara verbatim bahwa kutipan jawaban benar-benar substring dari sumber yang disetujui (`consent: true`, ≤ 12 sumber).
 5. **Pratinjau & kendali pengguna (`agentChanges.ts`, `AgentViews.tsx`)**: perubahan jadwal, kalender, atau rencana multi-langkah (`runSteps`, maksimal 6 langkah dengan rollback otomatis bila gagal di tengah) selalu dieksekusi di salinan terpisah, menampilkan diff sebelum/sesudah yang dihitung lokal, dan hanya diterapkan setelah pengguna menekan **Terapkan ke draf** (dengan validasi `live.current.p === draft.original`).
-6. **Sesi obrolan (`ChatSessions.tsx`, `server/workspace.mjs`)**: saat login Google di web, riwayat tersimpan per proyek/sesi di tabel `chat_history` (maksimal 20 giliran per sesi); pada mode lokal/dev disimpan di `sessionStorage`.
+6. Kila memakai riwayat terpusat per akun. Dari Beranda, tulis “Buka Mata Biru lalu ringkas hari 1”. Gunakan mikrofon untuk memberi perintah, lalu tinjau dan setujui usulan perubahan. Nama ambigu perlu diperjelas.
+7. **Mode agen dinamis & kursor langsung (`kilaAgent.ts`, `kilaDom.ts`, `KilaCursor.tsx`)**: saat terhubung ke HongFilms Platform (`agent: true`), Kila menjalankan loop multi-langkah (`mode: 'agent'`) dengan alat baca proyek/daftar proyek deterministik serta kontrol UI langsung lewat kursor animasi 60fps (`inspect_screen`, `cursor_click`, `cursor_type`, `cursor_scroll`, `cursor_highlight`, `cursor_key`). Saat masuk mode ambil alih di desktop, Kila bergeser halus ke sidebar kanan berdampingan dengan ruang kerja (dengan tombol tukar ke layar penuh), dan tombol destruktif selalu meminta konfirmasi sebelum diklik.
 
 ---
+
+### Messages dan pekerjaan divisi
+
+Messages berada di panel kanan. Klik Messages untuk membuka atau menutup panel. Seret judul panel ke kanan di desktop atau usap ke kanan di HP untuk menutupnya. Pesan yang belum dikirim bertahan selama panel pada halaman yang sama dibuka kembali. Pilih grup proyek atau divisi. `@Kila ringkas chat` menampilkan lima pesan terbaru dari anggota. Pertanyaan lain setelah `@Kila` dapat dikirim ke model. Jawaban terlihat oleh grup, sedangkan percakapan pribadi Kila tetap terpisah.
+
+Di Call Sheet, **Simulasi penerima** menampilkan data sesuai hari dan penerima tanpa mengirim undangan. Penerima yang disetujui membuka **Proyek tim** dari Beranda. Menu Panggilan, Persiapan, Adegan dan Tim mengikuti isi lembar yang diterbitkan. Editor departemen memiliki Draf divisi untuk memperbarui jumlah, kondisi, durasi persiapan dan status siap. Undangan editor proyek memberikan akses editor umum.
 
 ## 5. Privasi, Akses Lapangan & Penyimpanan Data
 
@@ -258,7 +265,7 @@ flowchart LR
 |---|---|---|---|
 | **Dokumen proyek** | IndexedDB `'hongscript-local'` (`documents` store) + salinan `bak:<key>` dalam transaksi yang sama; fallback `'volatile'` bila diblokir | `app_local_data_dir()/projects/{uuid}.json` via tulis atomik `0o600` + `fsync` + `.bak`/`.draft` (`src/project.rs`) | PostgreSQL `workspace(owner_id, key, revision, payload)` via `POST /api/project` (`consent: true`, CAS `revision`, 409 jika konflik) |
 | **Preferensi & sampah** | `localStorage` berawalan `hongscript.*` (`trash-<key>`, filter tampilan, `owner.<key>`, `cloud.*`) | `localStorage` WebView berawalan `hongscript.*` | — |
-| **Memori AI & chat** | `sessionStorage` (`hongscript:action:*`, `hongscript:current-chat:*`) | `sessionStorage` WebView (+ soket lokal Linux `ask.sock` via `ask_local`) | PostgreSQL `chat_history(owner_id, scope, turns)` via `POST /api/chat` |
+| **Memori AI & chat** | Sesi aktif di tab | Sesi aktif di WebView | PostgreSQL `hongscript.chat_history` per akun dan sesi |
 | **Offline PWA** | `desktop/src/web/offline.mjs` membuat `app.webmanifest` & Service Worker `offline.js` (network-first, cache-fallback); `standalone.mjs` membuat berkas tunggal `dist/HongScript.html` | Bundel aset tertanam di biner Tauri (`custom-protocol`) | Sinkronisasi otomatis ulang saat koneksi kembali (`useProjectSync`) |
 
 ---
@@ -269,7 +276,7 @@ Bagian ini mencatat kode yang sudah ada di repo tetapi belum terpasang ke alur l
 
 1. **Kerangka layar aktif**. Beranda dan editor memakai `desktop/src/components/layout/AppShell.tsx`. Warna Set dan Terik HongFilms berasal dari `tactile.css`. Gaya kerangka dan dasbor ada di `production.css`, sedangkan panel penjadwalan memakai `studio.css`.
 2. **Call Sheet**. Komponen aktif berada di `desktop/src/features/production/CallSheet.tsx`. Komponen lama bernama sama di `stripboard/Day.tsx` serta layar lama `Documents`, `Directory`, `SchedulePage`, `Archives`, dan `Contacts` tidak dipasang di navigasi utama. Lembar penerima memakai `fieldCopy`, dan salinan teks menggunakan `message`.
-3. **Backend `server/` (warisan/transisi)**: melayani auth, `workspace`, `chat_history`, `field_access`, dan proxy AI (`app.mjs`, `workspace.mjs`, `team.mjs`, `rag.mjs`, `qwen.mjs`, `qwenChat.mjs`, `hongAI.mjs`) sambil menunggu pemindahan bertahap ke repo saudara `../hongfilms-platform`.
+3. Backend lokal sudah menggunakan HongFilms Platform. `server/` masih mendukung deploy produksi lama dan tes regresi terkait.
 
 ---
 
@@ -277,7 +284,7 @@ Bagian ini mencatat kode yang sudah ada di repo tetapi belum terpasang ke alur l
 
 | Suite | Perintah | Hal yang Dijaga |
 |---|---|---|
-| **Domain & Agen AI** (`test.mjs`, 85+ uji) | `pnpm --dir desktop run test` | Tambah/hapus/duplikat adegan, elemen & tautan, stripboard/kalender/auto-break/sort, kalkulasi panggilan & Makeup FX, continuity & inventaris, revisi & arsip, isolasi subpapan, privasi `field.ts`, 12 laporan, RAG fallback & verifikasi kutipan, dan seluruh pipeline 24 operasi Tanya HongFilms. |
+| **Domain & Agen AI** (`test.mjs`, 85+ uji) | `pnpm --dir desktop run test` | Tambah/hapus/duplikat adegan, elemen & tautan, stripboard/kalender/auto-break/sort, kalkulasi panggilan & Makeup FX, continuity & inventaris, revisi & arsip, isolasi subpapan, privasi `field.ts`, 12 laporan, RAG fallback & verifikasi kutipan, dan seluruh pipeline 24 operasi Kila. |
 | **Kontrak Kontrol UI** (`testControls.mjs`) | `pnpm --dir desktop run test` | Pemeriksaan dari `desktop/main.tsx` memastikan kontrol memiliki `aria-description`, tombol ikon memiliki `aria-label`, dan isian termasuk `Choice` serta `SuggestionInput` memiliki `data-example`. Daftar pilihan bawaan `select` dan `datalist` tidak digunakan. |
 | **Uji PDF Web** (`testPdf.mjs`) | `pnpm --dir desktop run test` & `web` | Verifikasi seluruh 12 laporan `reportPdf()` valid di `pdf-lib`, auto-landscape matriks lebar, pembagian halaman teks panjang, dan penolakan laporan kosong. |
 | **Uji QC Penjadwalan** (`testPlanningQc.mjs`) | `pnpm --dir desktop run test` | DOOD & Red Flag di tanggal non-syuting (`X`), rentang lintas tahun, aturan Drop/Pickup tanpa hold, persistensi kode DOOD, pindah multi-strip, dan pemulihan papan alternatif. |

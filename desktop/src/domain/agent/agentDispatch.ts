@@ -36,6 +36,8 @@ const nonNavMutation =
   /^(?:(?:ganti|pindah(?:kan|in)?|ubah)\s+(?:(?:durasi|estimasi|lokasi|set|unit|pemain|karakter|sinopsis|judul|nama|nomor|episode|halaman|kode|adegan|scene|strip)\b)|(?:ganti|pindah(?:kan|in)?)\s+(?!tab\b|halaman\b|menu\b|layar\b|bagian\b|fitur\b|tampilan\b|ke\b|papan\b|breakdown\b|elemen\b|kalender\b|dood\b|laporan\b|board\b|stripboard\b|calendar\b|elements?\b|reports?\b)|(?:lihat(?:kan|in)?|tunjuk(?:kan|in)|tampilkan)\s+(?:durasi|estimasi|pemain|karakter|detail|rincian\s+adegan\s+\d|bentrok|kendala|konflik|agenda|kegiatan|acara|jadwal\s+hari|breakdown\s+hari)\b)/;
 
 const aliasMap = new Map<string, string>([
+  ['dashboard', 'Dasbor'],
+  ['callsheet', 'Call Sheet'],
   ['board', 'Papan'],
   ['stripboard', 'Papan'],
   ['papan utama', 'Papan'],

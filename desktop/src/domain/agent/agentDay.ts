@@ -66,6 +66,8 @@ export function dayReply(
         (zone ? ' ' + zone : ' (zona waktu belum diatur)'),
     );
   } else lines.push('Belum ada adegan pada hari ini.');
+  if (timed.length) lines.push('| Waktu | Adegan | Lokasi & pemain |','| --- | --- | --- |');
+  const cell = (value:string) => value.replace(/[|\r\n]/g,' ');
   for (const { s, start, end } of timed) {
     const cast = castIds(p, s)
       .map((id) => name(p, id))
@@ -74,13 +76,7 @@ export function dayReply(
       .filter(Boolean)
       .join(' · ');
     const title = ['Adegan ' + s.scenes, name(p, s.set)].filter(Boolean).join(' · ');
-    const row = [
-      '### ' + title,
-      time(start) + '–' + time(end) + ' · ' + durationLabel(minutes(s)),
-      details,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const row = '| '+time(start)+'–'+time(end)+' · '+durationLabel(minutes(s))+' | '+cell(title)+' | '+cell(details || '—')+' |';
     if (lines.join('\n').length + row.length > 5800) {
       lines.push('Buka Kalender untuk melihat seluruh jadwal.');
       break;
