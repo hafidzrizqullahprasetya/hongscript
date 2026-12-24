@@ -3,7 +3,7 @@
 // upright floating badge, click ripple, target highlight callout, confirm pill, and mobile HUD.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Sparkle, Stop, ChatCircleText, Check, X } from '@phosphor-icons/react';
+import { Sparkle, Stop, ChatCircleText, Check, X, Play, Pause } from '@phosphor-icons/react';
 import { kilaCursor, type CursorUiState, type FramePose } from './kilaCursorStore';
 
 export function KilaCursorOverlay() {
@@ -26,9 +26,13 @@ export function KilaCursorOverlay() {
   useEffect(() => kilaCursor.subscribeState(setState), []);
 
   const live = state.live;
-  const isLive = !!live;
-  const showPointer = state.active || !!live;
-  const showOverlay = showPointer || state.running || !!state.highlight || !!state.confirm;
+  const isLive = !!live && !live.paused;
+  const showPointer = state.active || isLive;
+  const showOverlay = live || showPointer || state.running || state.highlight || state.confirm;
+  const bubble = live && !state.confirm && !live.chat
+    ? state.running ? state.hudText : live.transcript || live.reply
+    : '';
+  const listening = !state.running && !!live?.transcript && live.status === 'Mendengarkan…';
 
   useLayoutEffect(() => {
     if (!showPointer) return;
@@ -56,8 +60,8 @@ export function KilaCursorOverlay() {
       }
       const badge = badgeRef.current;
       if (badge) {
-        const nearRight = frame.x > window.innerWidth - 230;
-        const nearBottom = frame.y > window.innerHeight - 68;
+        const nearRight = frame.x > window.innerWidth - 334;
+        const nearBottom = frame.y > window.innerHeight - 210;
         badge.style.left = nearRight ? 'auto' : '22px';
         badge.style.right = nearRight ? '14px' : 'auto';
         badge.style.top = nearBottom ? 'auto' : '18px';
@@ -126,8 +130,9 @@ export function KilaCursorOverlay() {
 
   return (
     <div id="kila-cursor-overlay" className="kila-overlay" aria-live="polite"
-      data-live={live ? (state.running ? 'control' : 'ready') : undefined}>
-      {live && <div className="kila-edge" aria-hidden="true" />}
+      data-chat={live?.chat || undefined}
+      data-live={live?.paused ? 'paused' : live ? (state.running ? 'control' : 'ready') : undefined}>
+      {isLive && <div className="kila-edge" aria-hidden="true" />}
       <canvas ref={canvasRef} className="kila-trail-canvas" aria-hidden="true" />
 
       {state.highlight && (
@@ -190,9 +195,14 @@ export function KilaCursorOverlay() {
             />
           </svg>
           {(live || !(state.highlight?.persistent && state.highlight.label)) && (
-            <span ref={badgeRef} className="kila-pointer-badge">
-              <Sparkle weight="fill" size={11} />
-              <span>{state.caption || 'Kila'}</span>
+            <span ref={badgeRef} className="kila-pointer-badge" data-bubble={!!bubble || undefined}
+              data-listening={listening || undefined}>
+              <span className="kila-badge-label">
+                <Sparkle weight="fill" size={11} />
+                {bubble ? (listening ? 'Kamu' : live?.transcript && !state.running ? 'Perintah' : 'Kila')
+                  : state.caption || 'Kila'}
+              </span>
+              {bubble && <span className="kila-bubble-text">{bubble}</span>}
             </span>
           )}
         </div>
@@ -237,7 +247,20 @@ export function KilaCursorOverlay() {
           <Sparkle size={17} weight="fill" aria-hidden="true" />
           <strong>Kila Live</strong>
           <span>{state.confirm ? 'Menunggu izin' : state.running ? 'Mengendalikan HongScript' : live.status}</span>
-          <button type="button" onClick={live.end} aria-keyshortcuts="Escape"
+          <button type="button" className="kila-live-tool" onClick={live.togglePause}
+            aria-label={live.paused ? 'Lanjutkan mikrofon' : 'Jeda mikrofon'}
+            title={live.paused ? 'Lanjutkan mikrofon' : 'Jeda mikrofon'}
+            aria-description="Jeda mikrofon dan hentikan tindakan Kila, atau lanjutkan mendengarkan.">
+            {live.paused ? <Play size={15} weight="fill" /> : <Pause size={15} weight="fill" />}
+          </button>
+          <button type="button" className="kila-live-tool" onClick={live.toggleChat}
+            aria-expanded={live.chat} aria-controls="tanya-hongfilms"
+            aria-label={live.chat ? 'Sembunyikan chat' : live.review ? 'Tinjau perintah' : 'Buka chat'}
+            title={live.chat ? 'Sembunyikan chat' : 'Buka chat'}
+            aria-description="Buka atau sembunyikan riwayat dan pratinjau tanpa mengakhiri Kila Live.">
+            <ChatCircleText size={16} weight="bold" />{live.review && !live.chat && 'Tinjau'}
+          </button>
+          <button type="button" className="kila-end" onClick={live.end} aria-keyshortcuts="Escape"
             aria-description="Hentikan kontrol Kila dan matikan mikrofon sekarang. Pintasan Esc.">
             <Stop weight="fill" size={13} aria-hidden="true" /> Akhiri <kbd>Esc</kbd>
           </button>

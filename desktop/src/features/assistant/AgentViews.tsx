@@ -448,6 +448,9 @@ export function AgentResultCard({
 }
 
 export function AgentComposer({
+  answerKey,
+  reply,
+  failure,
   fieldRef,
   review,
   pending,
@@ -462,6 +465,9 @@ export function AgentComposer({
   onVoice,
   onFinishTyping,
 }: {
+  answerKey: number;
+  reply: string;
+  failure: string;
   review: boolean;
   pending: boolean;
   fieldRef: RefObject<HTMLTextAreaElement | null>;
@@ -495,7 +501,9 @@ export function AgentComposer({
         </small>
       )}
       {macVoice && (
-        <KilaLive blocked={blocked} preview={setDictated} submit={onVoice} stop={onStop} />
+        <KilaLive blocked={blocked} preview={setDictated} submit={onVoice} stop={onStop}
+          transcript={dictated || (progress ? query : '')} review={review || (!progress && !!query.trim())}
+          answerKey={answerKey} reply={reply} failure={failure} />
       )}
       <form
         onSubmit={(e) => {
