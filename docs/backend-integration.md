@@ -49,4 +49,4 @@ Untuk perpindahan awal saja, ikuti `apps/platform/README.md`. Uji pemulihan back
 
 ## Dikte Kila
 
-Aplikasi Mac memakai AVFoundation dan Speech dalam bahasa Indonesia. Apple dapat memproses audio. Teks sementara hanya muncul di kolom perintah. Hasil akhir masuk satu kali ke alur Kila, termasuk pemeriksaan perintah sensitif dan pratinjau perubahan. Menutup Kila membatalkan sesi. Browser yang mendukung Web Speech memakai hasil sementara dan final. Linux memakai Whisper lokal.
+Sejak 0.1.3, AVFoundation menangkap suara di Mac dan Whisper Base mengenali bahasa Indonesia secara lokal. Audio berada di memori selama sesi dan tidak dikirim ke Apple atau Platform. Teks sementara hanya muncul di kolom perintah. Hasil akhir masuk satu kali ke alur Kila, termasuk pemeriksaan perintah sensitif dan pratinjau perubahan. Menutup Kila membatalkan sesi. Browser yang mendukung Web Speech memakai hasil sementara dan final. Linux memakai Whisper lokal.

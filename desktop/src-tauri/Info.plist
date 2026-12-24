@@ -3,6 +3,4 @@
 <plist version="1.0"><dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>HongScript memakai mikrofon saat Anda menekan tombol suara Kila.</string>
-  <key>NSSpeechRecognitionUsageDescription</key>
-  <string>Apple mengubah ucapan Anda menjadi teks perintah Kila. Audio dapat diproses oleh layanan Apple.</string>
 </dict></plist>
