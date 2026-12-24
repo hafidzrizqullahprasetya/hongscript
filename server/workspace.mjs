@@ -14,6 +14,13 @@ export async function workspace(db, owner, data) {
   const { key, revision, payload } = data;
   if (typeof key !== 'string' || !/^[a-zA-Z0-9-]{1,75}$/.test(key))
     return [400, { error: 'ID proyek salah.' }];
+  if (data.action === 'status') {
+    const { rows } = await db.query(
+      'SELECT revision,updated FROM workspace WHERE owner_id=$1 AND key=$2',
+      [owner, key],
+    );
+    return [200, rows[0] ?? { revision: 0 }];
+  }
   if (data.action === 'read') {
     const { rows } = await db.query(
       'SELECT payload,revision,updated FROM workspace WHERE owner_id=$1 AND key=$2',

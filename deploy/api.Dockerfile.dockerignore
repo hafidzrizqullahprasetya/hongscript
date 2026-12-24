@@ -2,6 +2,7 @@
 !server
 server/*
 !server/app.mjs
+!server/desktop.mjs
 !server/package.json
 !server/pnpm-lock.yaml
 !server/qwen.mjs
