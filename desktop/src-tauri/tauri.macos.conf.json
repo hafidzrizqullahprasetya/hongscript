@@ -5,6 +5,6 @@
   },
   "bundle": {
     "macOS": { "minimumSystemVersion": "10.15" },
-    "resources": ["models/"]
+    "resources": ["models/ggml-small-id-q8_0.bin", "models/*-LICENSE.txt", "models/NOTICE.txt"]
   }
 }
