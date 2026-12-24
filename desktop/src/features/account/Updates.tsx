@@ -5,6 +5,7 @@ import { native, read, remember } from '../../lib/data';
 import { Button } from '../../components/ui/button';
 import { Modal } from '../workspace/Modal';
 import { LoadingRows } from '../../components/layout/Loading';
+import { Notification } from '../../components/layout/Notification';
 
 const mobile = native && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const automatic = () => read('automatic-updates') !== 'off';
@@ -22,14 +23,28 @@ async function check(install: boolean) {
 // Run desktop installation only before an editor can have unsaved changes.
 export function Startup({ children }: { children: import('react').ReactNode }) {
   const [ready, set] = useState(!native || mobile || import.meta.env.DEV || !automatic());
+  const [installed, setInstalled] = useState('');
   useEffect(() => {
     if (!ready)
       void check(true)
+        .then((message) => {
+          if (message.includes('terpasang')) setInstalled(message);
+        })
         .catch(() => {})
         .finally(() => set(true));
   }, [ready]);
   return ready ? (
-    children
+    <>
+      {children}
+      {installed && (
+        <Notification
+          kind="success"
+          title="Pembaruan terpasang"
+          detail={installed}
+          close={() => setInstalled('')}
+        />
+      )}
+    </>
   ) : (
     <div className="mx-auto mt-20 max-w-md">
       <LoadingRows label="Memeriksa pembaruan HongScript…" />
