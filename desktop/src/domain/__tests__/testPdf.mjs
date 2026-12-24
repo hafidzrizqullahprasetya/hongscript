@@ -47,3 +47,22 @@ test('Tabel berulang memuat judul panjang dan baris lintas halaman', async () =>
   assert.equal(pdf.getTitle(), report.title);
   assert.ok(pdf.getPages().every((page) => page.getHeight() > page.getWidth()));
 });
+
+test('Templat A4 mempertahankan baris panjang, semua halaman dan koordinat edit', async () => {
+  const { masterSheet } = await import('../callSheet.ts');
+  const { callSheetPdf, paper } = await import('../callSheetPdf.ts');
+  const data = masterSheet(practice(raw), 1);
+  data.info.rules = 'Aturan '.repeat(170);
+  data.scenes[0].synopsis = 'Satu adegan yang panjang. '.repeat(260);
+  const result = await callSheetPdf(data);
+  const pdf = await PDFDocument.load(result.bytes);
+  assert.ok(pdf.getPageCount()>1);
+  assert.equal(pdf.getPageCount(),result.areas.length);
+  assert.deepEqual(pdf.getPage(0).getSize(),paper);
+  for(const area of result.areas.flat()){
+    assert.ok(area.w>0&&area.h>0&&area.x>=0&&area.y>=0);
+    assert.ok(area.x+area.w<=paper.width && area.y+area.h<=paper.height);
+  }
+  assert.ok(result.areas.flat().some(a=>a.edit.kind==='crew'));
+  assert.ok(result.areas.flat().some(a=>a.edit.kind==='need'));
+});

@@ -283,3 +283,28 @@
     }
   }
 }
+
+@layer components {
+  .hs-cover.hs-return {
+    width: min(100%, 780px);
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hs-return .hs-cover-body {
+    padding: clamp(28px, 6vw, 60px);
+  }
+  .hs-return h1 {
+    max-width: 11ch;
+    text-wrap: balance;
+    letter-spacing: -0.035em;
+  }
+  .hs-return p {
+    max-width: 36ch;
+    text-wrap: pretty;
+  }
+  @media (max-width: 550px) {
+    .hs-return::after {
+      background: linear-gradient(120deg, #17171d 25%, #17171ddd 61%, #17171d58);
+    }
+  }
+}

@@ -76,7 +76,6 @@ export function highlightDestination(action: Intent) {
 const toolSurfaces: Record<string, string[]> = {
   'Tambah adegan': ['Tambah adegan', 'Tambah scene'],
   'Edit adegan': ['Edit adegan', 'Edit scene'],
-  'Pecah adegan': ['Pecah adegan', 'Pecah scene'],
   'Tambah elemen': ['Tambah elemen', 'Element Manager'],
   'Cari perintah atau scene': ['Cari perintah atau scene', 'Cari perintah atau adegan'],
   'Tutup hari': ['Tutup hari', 'Tinjau jadwal'],
@@ -107,9 +106,9 @@ export async function observed(action: Destination, signal: AbortSignal) {
       if (tab && tab.dataset.tab !== action.page) continue;
       if (action.report !== undefined) {
         const list = document.querySelectorAll('.hs-reports .hs-list button');
-        const picker = document.querySelector<HTMLSelectElement>('.hs-reports select.hs-report-picker');
+        const picker = document.querySelector<HTMLElement>('.hs-reports .hs-report-picker');
         const listMatched = list[action.report]?.getAttribute('aria-pressed') === 'true';
-        const pickerMatched = picker?.value === String(action.report);
+        const pickerMatched = picker?.dataset.choice === String(action.report);
         if (!listMatched && !pickerMatched) continue;
       }
       return true;

@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { fields } from '../planner/types';
 import { Button } from '../../components/ui/button';
 
@@ -50,7 +51,7 @@ export function BoardPreferences({ visible, compact, color, onSave }: Props) {
       </label>
       <label>
         Warna strip
-        <select
+        <Choice
           name="scheme"
           defaultValue={color}
           data-example="Warna lembut"
@@ -59,7 +60,7 @@ export function BoardPreferences({ visible, compact, color, onSave }: Props) {
           <option>Warna lembut</option>
           <option>Kontras</option>
           <option>Monokrom</option>
-        </select>
+        </Choice>
       </label>
       <Button
         type="submit"

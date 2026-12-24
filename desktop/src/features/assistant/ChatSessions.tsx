@@ -1,10 +1,13 @@
+import { IconButton } from '../../components/ui/icon-button';
 import { LoadingRows } from '../../components/layout/Loading';
-import { ClockCounterClockwise, Plus, Trash, Check } from '@phosphor-icons/react';
+import { Plus, Trash, Check } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { post } from '../account/Account';
 
 type Entry = { session: string; title: string };
 type Controls = {
+  open: boolean;
+  hide: () => void;
   user?: string | null;
   scope: string;
   session: string;
@@ -29,6 +32,8 @@ function localEntries(scope: string) {
   return rows;
 }
 export function ChatSessions({
+  open,
+  hide,
   user,
   scope,
   session,
@@ -38,7 +43,6 @@ export function ChatSessions({
   switchTo,
 }: Controls) {
   const [search, setSearch] = useState('');
-  const [expanded, expand] = useState(false);
   const [confirm, ask] = useState(false);
   const [rows, setRows] = useState<Entry[]>([]);
   const [pending, setPending] = useState(false);
@@ -96,26 +100,18 @@ export function ChatSessions({
   return (
     <aside
       className="hai-sessions"
-      data-expanded={expanded || undefined}
+      id="hs-history"
+      hidden={!open}
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && (confirm || expanded)) {
+        if (e.key === 'Escape') {
           e.stopPropagation();
           ask(false);
-          expand(false);
+          if (!confirm) hide();
         }
       }}
     >
       <div className="hai-history-head">
         <h3>Riwayat percakapan</h3>
-        <button
-          className="hai-toggle"
-          type="button"
-          aria-description="Buka atau tutup daftar percakapan proyek."
-          aria-expanded={expanded}
-          onClick={() => expand(!expanded)}
-        >
-          <ClockCounterClockwise /> {expanded ? 'Kembali' : 'Riwayat'}
-        </button>
         <button
           type="button"
           aria-label="Percakapan baru"
@@ -142,20 +138,19 @@ export function ChatSessions({
               type="button"
               aria-current="true"
               aria-description="Kembali ke percakapan aktif."
-              onClick={() => expand(false)}
+              onClick={hide}
             >
               <Check />
               <span>{current}</span>
             </button>
-            <button
-              type="button"
+            <IconButton
+              icon={Trash}
+              destructive
               aria-label="Hapus sesi"
               aria-description="Tinjau penghapusan percakapan aktif."
               disabled={locked || pending}
               onClick={() => ask(true)}
-            >
-              <Trash />
-            </button>
+            />
           </div>
         )}
         {confirm && (

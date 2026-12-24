@@ -154,8 +154,8 @@ export function answer(p: Doc, sid: string, scope: string, q: string, allow = tr
     };
   if (/sisip|pecah/.test(text))
     return {
-      text: 'Pilih scene asal, lalu Pecah scene. Tinjau halaman dan menit sebelum menerapkan.',
-      guide: 'Pecah scene',
+      text: 'Gunakan satu nomor per adegan dalam setiap episode. Untuk sisipan baru, pilih Tambah adegan dan tentukan posisinya.',
+      guide: 'Tambah adegan',
       refs: [],
     };
   if (/kirim|kirimno|terbitkan|hapus data/.test(text))

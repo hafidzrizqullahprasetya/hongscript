@@ -150,8 +150,8 @@ export const workflow: Chapter[] = [
         'Saat membuat lembar yang mirip, berikan nomor baru dan periksa ulang kebutuhan, durasi dan halaman. Salinan adalah pekerjaan tambahan sehingga total bisa bertambah.',
       ],
       [
-        'Pecah → Terapkan pemecahan',
-        'Bagi adegan menjadi tiga bagian. Periksa nomor, halaman dalam satuan 1/8, jam dan menit, set dan pemain tiap bagian. Nomor pertama mempertahankan acuan awal. Periksa jumlah seluruh bagian dan kebutuhan yang disalin.',
+        'Tambah adegan → Urutan cerita',
+        'Masukkan satu nomor untuk setiap adegan dalam episode. Jika naskah memiliki sisipan seperti 3A, tambahkan adegan baru setelah 3.',
       ],
       [
         'Papan → Lainnya → Cari dan ganti',
@@ -175,11 +175,11 @@ export const workflow: Chapter[] = [
         'Untuk barang baru isi nama dan kategori. Misalnya Kunci kuningan di Properti. Untuk karakter, isi nama pemeran jika sudah diketahui. Ulangi untuk kostum, kendaraan, alat khusus dan kebutuhan lain.',
       ],
       [
-        'Jumlah & hitung harian → Tambah cepat',
+        'Jumlah harian → Tambah cepat',
         'Masukkan nama, kategori dan jumlah, misalnya 12 Pengunjung pada Figuran. Klik Simpan kebutuhan. Pilih nama lama bila tersedia supaya total dapat dibandingkan antaradegan.',
       ],
       [
-        'Detail pemakaian elemen → pilih elemen',
+        'Pemakaian elemen → pilih elemen',
         'Tandai apakah elemen dipakai pada adegan ini. Isi jumlah dan waktu persiapan yang relevan. Untuk sebuah kunci, pilih pemakai Nara atau Bersama. Isi divisi dan kondisi barang untuk menjaga kesinambungan.',
       ],
       [
@@ -266,7 +266,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Lainnya atau klik kanan strip → Aksi strip',
-        'Lainnya berisi tindakan yang belum tampil di bilah Papan. Klik kanan baris untuk menu lengkap. Periksa nomor adegan atau jumlah terpilih. Di ponsel gunakan ikon tiga titik di sebelah pencarian. Pilih Fungsi tombol untuk menemukan letak dan kegunaan setiap kontrol di layar.',
+        'Lainnya berisi tindakan yang belum tampil di bilah Papan. Klik kanan baris untuk menu lengkap. Periksa nomor adegan atau jumlah terpilih. Di ponsel gunakan ikon tiga titik di sebelah pencarian.',
       ],
       [
         'Cari atau Ctrl/Cmd + K',
@@ -472,7 +472,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Jika naskah direvisi → Kelola papan dan Cadangkan proyek',
-        'Simpan pembanding sebelum mengubah naskah. Cek nomor, halaman, perubahan lokasi dan adegan tambahan. Gunakan Edit untuk koreksi, Pecah untuk sisa pekerjaan, dan impor hanya untuk adegan baru.',
+        'Simpan pembanding sebelum mengubah naskah. Cek nomor, halaman, perubahan lokasi dan adegan tambahan. Gunakan Edit untuk koreksi dan impor hanya untuk adegan baru.',
       ],
     ],
     check:
@@ -645,7 +645,7 @@ export const workflow: Chapter[] = [
       ],
       [
         'Panduan dan Tanya HongFilms',
-        'Buka Fungsi tombol untuk melihat kegunaan dan letak tombol. Asisten memahami perintah lokal seperti “kapan syuting adegan 1?”, “ubah durasi adegan 1 jadi 1 jam 30 menit”, “pindahkan adegan 2 ke hari 1”, “cek bentrok” dan “unduh PDF hari kerja”. Periksa usulan sebelum menerapkannya.',
+        'Buka Panduan untuk membaca alur kerja. Asisten memahami perintah lokal seperti “kapan syuting adegan 1?”, “ubah durasi adegan 1 jadi 1 jam 30 menit”, “pindahkan adegan 2 ke hari 1”, “cek bentrok” dan “unduh PDF hari kerja”. Periksa usulan sebelum menerapkannya.',
       ],
     ],
     check: 'Proyek dapat dibuka kembali, cadangan aman, dan tim menggunakan revisi yang sama.',

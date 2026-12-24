@@ -76,7 +76,7 @@ export const sceneFlow = [
     task: 'Tentukan siapa yang memakai barang dan berapa lama persiapannya.',
     steps: [
       [
-        'Detail pemakaian elemen → Elemen bersama',
+        'Pemakaian elemen → Elemen bersama',
         'Pilih satu nama. Tanda • berarti sudah dipakai, + berarti tersedia untuk ditambahkan. Centang Gunakan rincian ini di adegan tersebut. Melepas centang lalu menyimpan akan mengeluarkan elemen dari adegan ini.',
         'Pemakaian elemen',
       ],
@@ -85,8 +85,8 @@ export const sceneFlow = [
         'Isi rincian satu elemen. Pilih karakter jika persiapan khusus baginya, atau Bersama untuk kebutuhan umum. Tambahkan kondisi seperti “baju basah” agar tim menjaga kesinambungan. Jumlah dan centang hari tersinkron dengan daftar jumlah harian. Klik Simpan pemakaian sebelum berpindah elemen.',
       ],
       [
-        'Jumlah & hitung harian',
-        'Gunakan daftar ini untuk mengubah beberapa elemen sekaligus atau menambah nama baru. Jumlah dan centang harian tersinkron dengan Detail pemakaian elemen. Cek ulang setelah hari syuting terbentuk.',
+        'Jumlah harian',
+        'Gunakan daftar ini untuk mengubah beberapa elemen sekaligus atau menambah nama baru. Jumlah dan centang harian tersinkron dengan Pemakaian elemen. Cek ulang setelah hari syuting terbentuk.',
         'Jumlah harian',
       ],
     ],
@@ -252,7 +252,7 @@ export const sceneFlow = [
         8,
       ],
       [
-        'Breakdown → Jumlah & hitung harian',
+        'Breakdown → Jumlah harian',
         'Biarkan jumlah yang benar di tiap adegan. Jika barang yang sama dipakai ulang, matikan centang di pemakaian berikutnya yang sudah terhitung. Klik Simpan kebutuhan. Barang tetap ada di adegan. Jika pindah hari, periksa centang di kedua hari.',
         'Jumlah harian',
       ],

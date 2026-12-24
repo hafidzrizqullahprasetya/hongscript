@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { LoadingRows } from '../../components/layout/Loading';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { LinkSimple, ShareNetwork } from '@phosphor-icons/react';
@@ -166,11 +167,11 @@ function Invitations({ config, scope }: { config: Sharing; scope: Scope }) {
           </label>
           <label>
             Izin
-            <select
+            <Choice
               aria-label="Izin"
               value={role}
-              onChange={(e) => {
-                pick(e.target.value as Role);
+              onValueChange={(nextValue) => {
+                pick(nextValue as Role);
                 select('');
                 say('');
               }}
@@ -182,7 +183,7 @@ function Invitations({ config, scope }: { config: Sharing; scope: Scope }) {
                 Editor departemen
               </option>
               <option value="editor">Editor proyek</option>
-            </select>
+            </Choice>
           </label>
           {role !== 'editor' && !scope.archive ? (
             <p className="desc">

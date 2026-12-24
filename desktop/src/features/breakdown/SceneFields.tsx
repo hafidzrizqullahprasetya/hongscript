@@ -1,3 +1,5 @@
+import { SuggestionInput } from '../../components/ui/suggestion-input';
+import { Choice } from '../../components/ui/select';
 import { SceneSchedule } from './SceneSchedule';
 import { SceneElements } from './SceneElements';
 import { ShootDuration } from './ShootDuration';
@@ -64,7 +66,7 @@ export function SceneFields({
         <span className="hs-control">
           {k === 'set' && <FilmStrip />}
           {k === 'location' && <MapPin />}
-          <input
+          <SuggestionInput
             data-example={example}
             aria-description={dimensionHelp[k]}
             name={k}
@@ -72,18 +74,11 @@ export function SceneFields({
             required={k === 'set'}
             pattern={k === 'set' ? '.*\\S.*' : undefined}
             defaultValue={seed?.[k] ?? initial}
-            onChange={k === 'set' ? (e) => setPlace(e.target.value) : undefined}
+            onValueChange={k === 'set' ? setPlace : undefined}
             placeholder={example}
-            list={options.size ? groupId + k : undefined}
+            items={Array.from(options)}
           />
         </span>
-        {!!options.size && (
-          <datalist id={groupId + k}>
-            {Array.from(options, (value) => (
-              <option key={value} value={value} />
-            ))}
-          </datalist>
-        )}
       </label>
     );
   }
@@ -143,7 +138,7 @@ export function SceneFields({
               required
               defaultValue={Math.floor(eighths / 8)}
             />
-            <select
+            <Choice
               data-example="4/8 untuk setengah halaman"
               aria-description="Pilih sisa panjang adegan setelah halaman penuh. Jika pas satu halaman, pilih 0/8."
               aria-label="Pecahan halaman"
@@ -155,7 +150,7 @@ export function SceneFields({
                   {i}/8
                 </option>
               ))}
-            </select>
+            </Choice>
           </div>
         </div>
       </div>
@@ -167,7 +162,7 @@ export function SceneFields({
             <p className="desc">
               {editing
                 ? 'Durasi belum diisi. Isi di atas sebelum menjadwalkan adegan.'
-                : 'Adegan ditambahkan tanpa jadwal. Isi durasi lewat Breakdown → Edit sebelum menjadwalkannya.'}
+                : 'Isi durasi lewat Edit adegan untuk menjadwalkannya.'}
             </p>
           )}
           <SceneElements p={p} scene={scene} seed={seed?.players} />

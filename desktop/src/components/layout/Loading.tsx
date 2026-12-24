@@ -3,7 +3,7 @@ import { Skeleton } from '../ui/skeleton';
 export function LoadingRows({ label, rows = 3 }: { label: string; rows?: number }) {
   return (
     <div className="grid w-full gap-3 py-1" role="status">
-      <span className="sr-only">{label}</span>
+      <LoadingStatus label={label} />
       {Array.from({ length: rows }, (_, index) => (
         <div className="flex items-center gap-3" key={index}>
           <Skeleton className="size-9 shrink-0 rounded-lg" />
@@ -49,4 +49,24 @@ export function WorkspaceSkeleton() {
       </div>
     </main>
   );
+}
+
+export function LoadingStatus({ label }: { label: string }) {
+  return (
+    <div role="status" className="flex items-center justify-center gap-2 py-3 text-sm font-medium">
+      <span
+        aria-hidden="true"
+        className="size-4 shrink-0 rounded-full border-2 border-[var(--sk-accent-edge)] border-t-[var(--sk-accent)] motion-safe:animate-spin"
+      />
+      {label}
+    </div>
+  );
+}
+
+// Give the WebView a paint before starting the next chunk of CPU work.
+export function yieldToScreen() {
+  return new Promise<void>((done) => {
+    if (document.hidden) setTimeout(done, 0);
+    else requestAnimationFrame(() => setTimeout(done, 0));
+  });
 }

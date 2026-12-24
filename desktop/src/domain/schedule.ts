@@ -341,6 +341,7 @@ export function conflicts(p: Doc, day: number, unit = '') {
 // Offline HTML uses shooting days only. The desktop also reads calendar events via Rust.
 export function dailyWork(p: Doc, selected?: string[], unit = '') {
   const list = days(p).list;
+  const byId = new Map(sheets(p).map((s) => [s.id, s]));
   const actors = selected ?? [...new Set(sheets(p).flatMap((s) => castIds(p, s)))];
   const work = actors.map((id) => {
     const el = p.contents.element[id],
@@ -348,7 +349,7 @@ export function dailyWork(p: Doc, selected?: string[], unit = '') {
     const rule = prod(p).dayRules?.[id];
     const jobs = list.map((d) =>
       d.ids.some((sid) => {
-        const sh = sheet(p, sid);
+        const sh = byId.get(sid)!;
         return (
           (!unit || unit === sh.unit) &&
           (!!sh.elements[id] ||

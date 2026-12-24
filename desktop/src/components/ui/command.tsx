@@ -87,7 +87,7 @@ export function CommandItem({
     <CommandPrimitive.Item
       className={cn(
         'flex min-h-10 cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm text-[var(--sk-ink)] outline-none sm:min-h-9',
-        'data-[selected=true]:bg-[var(--sk-accent-tint)] data-[selected=true]:text-[var(--sk-accent-bot)] data-[selected=true]:font-semibold',
+        'data-[selected=true]:bg-[var(--sk-well)] data-[selected=true]:font-semibold',
         className,
       )}
       {...props}

@@ -17,7 +17,7 @@ export const screensForTools = {
   'Foto acuan': 'Elemen',
   'Kode dan urutan DOOD': 'DOOD',
 } as const;
-export const tabs: Screen[] = ['Breakdown', 'Elemen', 'Papan', 'Kalender', 'DOOD', 'Laporan'];
+export const tabs: Screen[] = ['Breakdown', 'Papan', 'Elemen', 'Kalender', 'DOOD', 'Laporan'];
 export const forms = [
   'Menu proyek',
   'Proyek lokal',
@@ -45,7 +45,6 @@ export const forms = [
   'Kendala jadwal',
   'Tambah adegan',
   'Edit adegan',
-  'Pecah adegan',
   'Tambah elemen',
   'Pemakaian elemen',
   'Jumlah harian',

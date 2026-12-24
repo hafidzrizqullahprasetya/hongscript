@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { useState, type RefObject } from 'react';
 import {
   CaretRight,
@@ -50,13 +51,13 @@ export function BreakdownView({
           <FilmSlate /> Daftar adegan <small>{matchesInScript.length}</small>
         </h2>
         {episodes.size > 1 && (
-          <select
+          <Choice
             aria-label="Filter episode"
             data-example="Episode 8"
             aria-description="Tampilkan satu episode atau seluruh naskah tanpa mengubah urutan adegan."
             value={activeEpisode}
-            onChange={(event) => {
-              const episode = event.target.value;
+            onValueChange={(nextValue) => {
+              const episode = nextValue;
               setFilter(episode);
               search('');
               const first = episodes.get(episode);
@@ -69,7 +70,7 @@ export function BreakdownView({
                 {ep}
               </option>
             ))}
-          </select>
+          </Choice>
         )}
         <div className="hs-line">
           <input
@@ -95,12 +96,12 @@ export function BreakdownView({
         </div>
         <div className="hs-scene-select">
           {matchesInScript.length ? (
-            <select
+            <Choice
               data-example="Adegan 12A"
               aria-description="Buka rincian adegan pilihan. Ubah pencarian untuk memperluas daftar."
               aria-label="Pilih adegan"
               value={matchesInScript.some((r) => r.id === s.id) ? s.id : ''}
-              onChange={(e) => choose(e.target.value)}
+              onValueChange={choose}
             >
               <option disabled value="">
                 Pilih dari {matchesInScript.length} adegan
@@ -110,7 +111,7 @@ export function BreakdownView({
                   {sceneCode(r)} · {label(r)} · {dayKey(r)}
                 </option>
               ))}
-            </select>
+            </Choice>
           ) : (
             <button
               aria-description="Hapus kata pencarian dan tampilkan daftar adegan lagi."
@@ -175,7 +176,6 @@ export function BreakdownView({
           <small>Adegan {sceneCode(s)}</small>
           <h2>Kebutuhan produksi</h2>
         </div>
-        <p>Gunakan nama elemen yang sama agar jumlahnya akurat.</p>
         <div className="hs-line wrap">
           <button
             aria-description="Pilih atau buat kebutuhan untuk adegan ini. Cari nama yang sudah ada lebih dahulu."
@@ -190,13 +190,13 @@ export function BreakdownView({
             className="lined"
             onClick={() => dialog('Jumlah harian')}
           >
-            <Hash /> Jumlah & hitung harian
+            <Hash /> Jumlah harian
           </button>
         </div>
         <div className="hs-groups">
           {!s.groups.length && (
             <p className="hs-hint">
-              Pilih Tambah elemen untuk mencatat pemain atau properti pertama.
+              Belum ada elemen.
             </p>
           )}
           {s.groups.map((g) => (
@@ -218,7 +218,7 @@ export function BreakdownView({
             onClick={() => open('Pemakaian elemen')}
           >
             <ListChecks />
-            Detail pemakaian elemen
+            Pemakaian elemen
             <CaretRight />
           </button>
           <button

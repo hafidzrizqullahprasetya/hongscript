@@ -2,8 +2,6 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Check, Plus, WarningCircle, X } from '@phosphor-icons/react';
 import { useBackGuard } from '../../lib/useAddress';
-import { FieldGuide } from '../guide/FieldGuide';
-import { ControlHelp } from './ControlHelp';
 import { toolInfo } from './Tools';
 
 export function FormActions({
@@ -65,7 +63,7 @@ export function Modal({
     formRef.current?.scrollTo(0, 0);
     return true;
   });
-  const [Icon, section] = toolInfo(name);
+  const [Icon] = toolInfo(name);
   const isWide = [
     'Papan jadwal · Stripboard',
     'Ekspor',
@@ -115,57 +113,36 @@ export function Modal({
             formRef.current
           }
         >
-          <div className="line sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-[var(--studio-line)] bg-white p-4 sm:gap-3 sm:px-6 sm:py-5">
+          <div className="line sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-[var(--studio-line)] bg-white p-4 sm:gap-2.5 sm:px-6">
             <span
-              className="hs-form-icon hidden size-11 sm:inline-grid shrink-0 place-items-center rounded-[13px] bg-[var(--sk-accent-tint)] text-[var(--hf-rec)]"
+              className="hidden shrink-0 text-[var(--sk-muted)] sm:inline-flex"
               aria-hidden="true"
             >
-              <Icon size={24} weight="duotone" />
+              <Icon size={22} weight="regular" />
             </span>
             <div className="hs-dialog-title min-w-0 flex-1">
-              <small className="mb-0.5 block truncate text-[10px] font-semibold tracking-[0.13em] text-slate-600 uppercase">
-                {project && guard ? project : section}
-              </small>
-              <Dialog.Title className="text-[19px] leading-tight wrap-anywhere font-bold tracking-[-0.025em] text-slate-950 sm:text-[22px]">
+              {project && guard && name !== 'Proyek baru' && (
+                <small className="block truncate text-xs text-[var(--sk-muted)]">{project}</small>
+              )}
+              <Dialog.Title className="text-[19px] leading-tight wrap-anywhere font-bold tracking-[-0.025em] text-slate-950 sm:text-xl">
                 {name === 'Cari perintah atau scene'
                   ? 'Cari perintah atau adegan'
                   : name === 'Tutup hari'
                     ? 'Akhiri hari syuting'
-                    : name === 'Jumlah harian'
-                      ? 'Jumlah & hitung harian'
-                      : name === 'Informasi tambahan'
-                        ? 'Info layar & cahaya'
-                        : name === 'Pemakaian elemen'
-                          ? 'Detail pemakaian elemen'
-                          : name}
+                    : name === 'Informasi tambahan'
+                      ? 'Info layar & cahaya'
+                      : name}
               </Dialog.Title>
             </div>
-            <ControlHelp compact context={name} />
             <Dialog.Close
               aria-description="Tutup jendela ini dan kembali ke layar sebelumnya."
               aria-label="Tutup"
-              className="inline-grid size-10 shrink-0 place-items-center rounded-[9px] bg-[var(--studio-ground)] text-[var(--sk-muted)] transition hover:bg-[var(--sk-divider)] sm:size-9"
+              className="inline-grid size-10 shrink-0 place-items-center rounded-[9px] bg-[var(--studio-ground)] text-[var(--sk-muted)] transition sm:size-9"
             >
               <X size={18} />
             </Dialog.Close>
           </div>
           <div className="hs-dialog-body">
-            {![
-              'Alur kerja HongScript',
-              'Alur adegan',
-              'Panduan penjadwalan',
-              'Cari perintah atau scene',
-              'Proyek lokal',
-              'Aksi strip',
-              'Ruang kerja',
-              'Menu proyek',
-              'Menu produksi',
-              'Arsip revisi',
-              'Tampilan strip',
-              'Tim produksi',
-              'Bagikan proyek',
-              'Cadangkan proyek',
-            ].includes(name) && <FieldGuide />}
             {leaving && (
               <div
                 className="summary rounded-xl border border-[var(--sk-warning-edge)] bg-[var(--sk-warning-bg)] p-3.5 text-sm text-[var(--sk-warning)]"

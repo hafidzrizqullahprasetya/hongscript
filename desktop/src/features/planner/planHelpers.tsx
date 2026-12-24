@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import type { Doc } from '../../domain/model';
 import { categoryIds, values } from '../../domain/planning';
 
@@ -10,20 +11,27 @@ export const now = () => {
 
 export const weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
-export function Categories({ p, value, set }: { p: Doc; value: string; set: (id: string) => void }) {
+export function Categories({ p, value, set, create }: {
+  p: Doc;
+  value: string;
+  set: (id: string) => void;
+  create?: (title: string) => void;
+}) {
   return (
-    <select
+    <Choice
       data-example="Pemain"
       aria-description="Pilih kelompok yang akan diperiksa, misalnya Pemain atau Properti."
       aria-label="Kategori"
       value={value}
-      onChange={(e) => set(e.target.value)}
+      onValueChange={set}
+      onCreate={create}
+      existingNames={Object.values(p.contents.category).map((c) => c.name)}
     >
       {categoryIds(p).map((id) => (
         <option value={id} key={id}>
           {p.contents.category[id].name} ({values(p, id).length})
         </option>
       ))}
-    </select>
+    </Choice>
   );
 }

@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { useState, useLayoutEffect, useRef } from 'react';
 import { name, prod, sheet, type Doc } from '../../domain/model';
 import { days, board, conflicts } from '../../domain/schedule';
@@ -266,12 +267,14 @@ export function Board({
       {d && (
         <>
           <div className="actions">
-            <select
+            <Choice
+          data-example="Hari 1"
+          aria-description="Pilih hari syuting untuk revisi."
               aria-label="Hari revisi"
               value={day}
-              onChange={(e) => {
-                choose(+e.target.value);
-                date(calendar.list[+e.target.value - 1].date);
+              onValueChange={(nextValue) => {
+                choose(+nextValue);
+                date(calendar.list[+nextValue - 1].date);
               }}
             >
               {calendar.list.map((x) => (
@@ -279,7 +282,7 @@ export function Board({
                   Hari {x.day} · {formatDate(x.date)}
                 </option>
               ))}
-            </select>
+            </Choice>
             <input
               aria-label="Tanggal baru"
               type="date"

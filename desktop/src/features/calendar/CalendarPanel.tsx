@@ -1,3 +1,5 @@
+import { IconButton } from '../../components/ui/icon-button';
+import { Choice } from '../../components/ui/select';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowCounterClockwise,
@@ -201,13 +203,13 @@ export function CalendarPanel({
             Hari aktif
           </button>
           {!compactView && (
-            <select
+            <Choice
               data-example="Nara"
               aria-description="Tampilkan kegiatan untuk satu pemain atau kebutuhan tertentu."
               aria-label="Filter elemen kalender"
               style={{ maxWidth: 165 }}
               value={person}
-              onChange={(e) => setPerson(e.target.value)}
+              onValueChange={setPerson}
             >
               <option value="">Semua elemen</option>
               {categoryIds(p).map((id) => (
@@ -219,21 +221,21 @@ export function CalendarPanel({
                   ))}
                 </optgroup>
               ))}
-            </select>
+            </Choice>
           )}
           {!compactView && (
-            <select
+            <Choice
               data-example="Kendala untuk mencari bentrok"
               aria-description="Saring isi kalender menurut jenis kegiatan."
               aria-label="Filter kalender"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onValueChange={setFilter}
             >
               <option value="all">Semua kegiatan</option>
               <option value="shoot">Syuting</option>
               <option value="extra">Agenda</option>
               <option value="alert">Kendala</option>
-            </select>
+            </Choice>
           )}
         </div>
         {period === 'Bulan' ? (
@@ -463,7 +465,8 @@ export function CalendarPanel({
                     {f.note}
                   </span>
                   <EditEvent p={p} editing={{ flag: key }} change={change} select={select} />
-                  <button
+                  <IconButton
+                    icon={Trash} destructive
                     aria-description="Cabut larangan pada tanggal terkait. Periksa lagi kendala di Papan."
                     aria-label="Hapus batas"
                     onClick={() =>
@@ -471,9 +474,7 @@ export function CalendarPanel({
                         delete q.contents.redflag[key];
                       })
                     }
-                  >
-                    <Trash />
-                  </button>
+                  />
                 </div>
               ))}
             {['all', 'extra'].includes(filter) &&
@@ -490,7 +491,8 @@ export function CalendarPanel({
                     change={change}
                     select={select}
                   />
-                  <button
+                  <IconButton
+                    icon={Trash} destructive
                     aria-description="Keluarkan kegiatan ini dari kalender. Gunakan Urungkan jika salah."
                     aria-label="Hapus agenda"
                     onClick={() =>
@@ -498,9 +500,7 @@ export function CalendarPanel({
                         board(q).main.calendar.events.splice(cal.events.indexOf(e), 1);
                       })
                     }
-                  >
-                    <Trash />
-                  </button>
+                  />
                 </div>
               ))}
             {d &&
@@ -567,7 +567,7 @@ export function CalendarPanel({
               </label>
               <label>
                 {calendarDate(date)}
-                <select
+                <Choice
                   data-example="Kerja jika hari libur ini tetap dipakai syuting"
                   aria-description="Tetapkan pengecualian pada tanggal ini atau ikuti jadwal mingguan."
                   name="kind"
@@ -583,7 +583,7 @@ export function CalendarPanel({
                       {title}
                     </option>
                   ))}
-                </select>
+                </Choice>
               </label>
               <p>Libur setiap minggu</p>
               <div className="hs-days-off">
@@ -793,16 +793,12 @@ export function EditEvent({
   useAddress({ modal: label, event }, open);
   return (
     <>
-      <button
-        type="button"
-        className="hs-event-edit"
+      <IconButton
+        icon={PencilSimple}
         aria-label={label}
-        title={label}
         aria-description="Perbarui tanggal, elemen terkait atau catatan untuk seluruh rentang kegiatan ini."
         onClick={() => show(true)}
-      >
-        <PencilSimple />
-      </button>
+      />
       {open && (
         <Modal name={label} close={() => show(false)}>
           <EventForm
@@ -881,12 +877,12 @@ export function EventForm({
     >
       <label>
         Jenis
-        <select
+        <Choice
           data-example="Red Flag saat pemeran berhalangan"
           aria-description="Pilih jenis kegiatan. Gunakan Red Flag saat pemain atau barang tidak tersedia."
           data-initial=""
           value={kind}
-          onChange={(e) => set(e.target.value)}
+          onValueChange={set}
         >
           <option value="flag">Batas ketersediaan · Red Flag</option>
           {event && !Object.hasOwn(eventNames, event.type) && (
@@ -897,7 +893,7 @@ export function EventForm({
               {n}
             </option>
           ))}
-        </select>
+        </Choice>
       </label>
       {kind !== 'flag' && <AgendaColor initial={event?.color} />}
       <div className="grid2">

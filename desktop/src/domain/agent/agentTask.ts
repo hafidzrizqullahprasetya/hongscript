@@ -18,7 +18,6 @@ export const destinationFor: Record<Operation, Screen> = {
   tutup_hari: 'Papan',
   pindah_strip: 'Papan',
   duplikat: 'Breakdown',
-  pecah: 'Breakdown',
   info: 'Breakdown',
   ganti_teks: 'Breakdown',
   buat_elemen: 'Elemen',

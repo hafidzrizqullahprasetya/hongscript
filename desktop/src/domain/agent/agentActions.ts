@@ -79,7 +79,6 @@ export const operations = {
     { kolom: 'name untuk nama, work untuk terbanyak bekerja, hold untuk terbanyak menunggu' },
   ],
   duplikat: ['Duplikat adegan', { adegan, nomor: 'Nomor baru, kosong bila otomatis' }],
-  pecah: ['Pecah adegan menjadi tiga bagian sama rata', { adegan }],
   info: [
     'Isi informasi tambahan adegan',
     {
@@ -94,7 +93,7 @@ export type Call = {
   [K in Operation]: { name: K } & Record<keyof (typeof operations)[K][1], string>;
 }[Operation];
 export function validateCall(op: Operation, data: unknown): asserts data is Call {
-  if (!data || typeof data !== 'object' || !('name' in data) || data.name !== op)
+  if (!Object.hasOwn(operations, op) || !data || typeof data !== 'object' || !('name' in data) || data.name !== op)
     throw Error('Alat yang dipilih tidak sesuai perintah.');
   const fields = Object.keys(operations[op][1]);
   if (
@@ -139,7 +138,7 @@ export function actionFor(
       return 'buat_elemen';
     intent = last.question + ' ' + last.reply;
   } else if (
-    !/^(?:(?:halo|bisa|boleh|kamu|tolong|coba|mohon|bantu|saya|aku|mau|lu|langsung|sekalian|ya|oke|sekarang)\s+)*(?:pakai|pulihkan|pindah\w*|cari|buat\w*|tambah\w*|nambah\w*|bikin\w*|masuk\w*|catat\w*|pasang\w*|taut\w*|hubung\w*|atur\w*|setel\w*|setting|isi\w*|gabung\w*|urut\w*|ubah\w*|ganti\w*|edit\w*|ngedit|revisi|perbarui|update|duplikat\w*|salin\w*|pecah\w*|tutup\w*|nomori|simpan|jadikan|tandai)\b/i.test(
+    !/^(?:(?:halo|bisa|boleh|kamu|tolong|coba|mohon|bantu|saya|aku|mau|lu|langsung|sekalian|ya|oke|sekarang)\s+)*(?:pakai|pulihkan|pindah\w*|cari|buat\w*|tambah\w*|nambah\w*|bikin\w*|masuk\w*|catat\w*|pasang\w*|taut\w*|hubung\w*|atur\w*|setel\w*|setting|isi\w*|gabung\w*|urut\w*|ubah\w*|ganti\w*|edit\w*|ngedit|revisi|perbarui|update|duplikat\w*|salin\w*|tutup\w*|nomori|simpan|jadikan|tandai)\b/i.test(
       intent,
     ) ||
     /\b(?:apa|cara|gimana|bagaimana|kenapa|apakah|jelas\w*|ide|saran|rekomendasi|jangan|tidak usah|belum perlu)\b/i.test(
@@ -160,7 +159,6 @@ export function actionFor(
     return 'pindah_strip';
   if (has(/(?:pakai|pulihkan) papan/i)) return 'pulihkan_papan';
   if (has(/\b(?:duplikat\w*|salin) (?:scene|adegan)/i)) return 'duplikat';
-  if (has(/pecah\w* (?:scene|adegan)/i)) return 'pecah';
   if (has(/tutup\w* hari/i)) return 'tutup_hari';
   if (has(/\b(?:informasi tambahan|sunrise|sunset|durasi layar)\b/i)) return 'info';
   if (has(/\b(?:subpapan|sub papan)\b/i)) return 'buat_subpapan';

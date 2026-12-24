@@ -1,12 +1,9 @@
 import {
-  castIds,
   category,
-  minutes,
   prod,
   setUse,
   sheet,
   sheets,
-  split,
   update,
   type Doc,
 } from '../model.ts';
@@ -297,24 +294,6 @@ export function execute(p: Doc, sid: string | undefined, call: Call) {
           const no = call.nomor || nextNumber(q);
           created = duplicateSheet(q, row().id, no);
           note += ' ' + row().scenes + ' → ' + no;
-          break;
-        }
-        case 'pecah': {
-          const r = row(),
-            duration = minutes(r);
-          const part = (n: number, i: number) => Math.floor(n / 3) + Number(i < n % 3);
-          split(
-            q,
-            r.id,
-            ['A', 'B', 'C'].map((letter, i) => ({
-              no: r.scenes + letter,
-              eighths: part(r.eigths, i),
-              minutes: part(duration, i),
-              set: r.set,
-              cast: castIds(q, r),
-            })),
-          );
-          note += ' · ' + r.scenes;
           break;
         }
         case 'info': {

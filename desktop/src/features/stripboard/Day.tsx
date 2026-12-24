@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { useState } from 'react';
 import { type EditorProps } from '../breakdown/Editor';
 import {
@@ -98,12 +99,12 @@ export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: num
         </label>
         <label>
           Zona produksi
-          <select name="zone" required defaultValue={prod(p).zone || ''}>
+          <Choice data-example="WIB" aria-description="Pilih zona waktu produksi." name="zone" required defaultValue={prod(p).zone || ''}>
             <option value="">Konfirmasi zona</option>
             <option>WIB</option>
             <option>WITA</option>
             <option>WIT</option>
-          </select>
+          </Choice>
         </label>
         {input('Persiapan', 'prep')}
         {input('Pindah set', 'move')}
@@ -135,11 +136,11 @@ export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: num
               </label>
               <label>
                 Hari kalender
-                <select name={'offset' + i} defaultValue={Math.floor((at ?? 0) / 1440)}>
+                <Choice data-example="Hari syuting" aria-description="Pilih hari kalender untuk panggilan divisi." name={'offset' + i} defaultValue={Math.floor((at ?? 0) / 1440)}>
                   <option value="-1">Sehari sebelumnya</option>
                   <option value="0">Hari syuting</option>
                   <option value="1">Besoknya</option>
-                </select>
+                </Choice>
               </label>
             </div>
           );
@@ -152,13 +153,13 @@ export function DayForm({ p, day, change }: Omit<EditorProps, 'id'> & { day: num
       <h3>Ketersediaan pemain dan alat</h3>
       <label>
         Pilih elemen
-        <select value={id} onChange={(e) => pick(e.target.value)}>
+        <Choice data-example="Nara" aria-description="Pilih pemain atau alat untuk memeriksa ketersediaan." value={id} onValueChange={pick}>
           {ids.map((k) => (
             <option key={k} value={k}>
               {name(p, k)}
             </option>
           ))}
-        </select>
+        </Choice>
       </label>
       <div className="grid2" key={id}>
         <label>
@@ -217,18 +218,20 @@ function TimeInput({
       </label>
       <label>
         Hari kalender
-        <select
+        <Choice
+          data-example="Hari syuting"
+          aria-description="Pilih tanggal relatif terhadap hari syuting."
           aria-label={'Hari kalender · ' + label}
           value={offset}
           disabled={value == null}
-          onChange={(e) => onChange(value! + (+e.target.value - offset) * 1440)}
+          onValueChange={(nextValue) => onChange(value! + (+nextValue - offset) * 1440)}
         >
           {[...new Set([-1, 0, 1, offset])].map((n) => (
             <option key={n} value={n}>
               {n === 0 ? 'Hari syuting' : n > 0 ? '+' + n + ' hari' : n + ' hari'}
             </option>
           ))}
-        </select>
+        </Choice>
       </label>
     </div>
   );
@@ -453,26 +456,26 @@ export function CueForm({ p, id, change }: EditorProps) {
     >
       <label>
         Acuan sebelumnya
-        <select value={from} onChange={(e) => pick(e.target.value)}>
+        <Choice data-example="Mulai atribut baru" aria-description="Pilih acuan kontinuitas sebelumnya." value={from} onValueChange={pick}>
           <option value="">Mulai atribut baru</option>
           {available.map((c) => (
             <option key={c.id} value={c.id}>
               Sc. {sheet(p, c.scene).scenes} · {name(p, c.subject)} · {c.attribute}
             </option>
           ))}
-        </select>
+        </Choice>
       </label>
       {!src && (
         <>
           <label>
             Subjek
-            <select required name="subject">
+            <Choice data-example="Kostum" aria-description="Pilih subjek untuk acuan baru." required name="subject">
               {members(sh).map((k) => (
                 <option key={k} value={k}>
                   {name(p, k)}
                 </option>
               ))}
-            </select>
+            </Choice>
           </label>
           <div className="grid2">
             <label>
@@ -544,14 +547,14 @@ export function ActualForm({ p, id, change, cue }: EditorProps & { cue: Cue }) {
       </h3>
       <label>
         Berkas kamera
-        <select value={file} onChange={(e) => pick(e.target.value)}>
+        <Choice data-example="Shot 2" aria-description="Pilih berkas atau catat pengambilan secara manual." value={file} onValueChange={pick}>
           <option value="">Catat take manual</option>
           {takes.map((t) => (
             <option key={t.file_name} value={t.file_name}>
               Shot {t.shot} · Take {t.take} · {t.file_name}
             </option>
           ))}
-        </select>
+        </Choice>
       </label>
       <div className="grid2" key={file}>
         <label>
@@ -733,34 +736,34 @@ export function Department({ v, s, go }: PanelProps) {
       <div className="grid3">
         <label>
           Cakupan
-          <select value={scope} onChange={(e) => set(+e.target.value)}>
+          <Choice data-example="Seluruh proyek" aria-description="Pilih cakupan daftar kebutuhan." value={scope} onValueChange={(nextValue) => set(+nextValue)}>
             <option value={0}>Seluruh proyek</option>
             {days(p).list.map((d) => (
               <option key={d.day} value={d.day}>
                 Hari {d.day}
               </option>
             ))}
-          </select>
+          </Choice>
         </label>
         <label>
           Unit
-          <select value={unit} onChange={(e) => pick(e.target.value)}>
+          <Choice data-example="Semua unit" aria-description="Batasi kebutuhan menurut unit." value={unit} onValueChange={pick}>
             <option value="">Semua unit</option>
             {[...new Set(sheets(p).map((x) => x.unit))].map((id) => (
               <option key={id} value={id}>
                 {name(p, id)}
               </option>
             ))}
-          </select>
+          </Choice>
         </label>
         <label>
           Divisi
-          <select value={dept} onChange={(e) => choose(e.target.value)}>
+          <Choice data-example="Semua divisi" aria-description="Batasi kebutuhan menurut divisi." value={dept} onValueChange={choose}>
             <option value="">Semua divisi</option>
             {[...new Set(inventory(p).map((g) => g.department))].sort().map((d) => (
               <option key={d}>{d}</option>
             ))}
-          </select>
+          </Choice>
         </label>
       </div>
       {common.map((sh) => (
@@ -863,14 +866,14 @@ export function CallSheet({
           {rows.length} adegan ·{' '}
           {locations.size ? locations.size + ' lokasi syuting' : 'Lokasi belum diisi'}
         </p>
-        <select value={unit} aria-label="Pilih unit" onChange={(e) => pick(e.target.value)}>
+        <Choice data-example="Semua unit" aria-description="Pilih unit untuk melihat jadwal hari ini." value={unit} aria-label="Pilih unit" onValueChange={pick}>
           <option value="">Semua unit</option>
           {[...new Set(plan.timed.map((x) => x.s.unit))].filter(Boolean).map((id) => (
             <option key={id} value={id}>
               {name(p, id)}
             </option>
           ))}
-        </select>
+        </Choice>
       </div>
       <div className="shift-times">
         <div>

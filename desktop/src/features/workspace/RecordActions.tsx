@@ -1,3 +1,4 @@
+import { IconButton } from '../../components/ui/icon-button';
 import { useAddress, useRouteState } from '../../lib/useAddress';
 import { useState } from 'react';
 import { PencilSimple, Trash, SlidersHorizontal } from '@phosphor-icons/react';
@@ -40,24 +41,26 @@ export function RecordActions({
   }
   return (
     <>
-      <button
-        type="button"
-        className={'lined hs-manage' + (compact ? ' hs-icon-only' : '')}
-        aria-label={label}
-        title={label + ' · ' + name}
-        aria-description={
-          rename
-            ? 'Ubah nama ' +
-              kind +
-              ' ini.' +
-              (remove ? ' Untuk menghapus, periksa dampaknya terlebih dahulu.' : '')
-            : 'Periksa dampaknya sebelum menghapus ' + kind + ' ini dari draf.'
-        }
-        onClick={() => show(rename ? 'edit' : 'delete')}
-      >
-        <Icon />
-        {!compact && label}
-      </button>
+      {compact || !rename ? (
+        <IconButton
+          icon={Icon}
+          destructive={!rename}
+          aria-label={label}
+          aria-description={
+            rename ? 'Kelola ' + name + '.' : 'Periksa dampak penghapusan ' + name + '.'
+          }
+          onClick={() => show(rename ? 'edit' : 'delete')}
+        />
+      ) : (
+        <button
+          type="button"
+          className="lined hs-manage"
+          aria-description={'Ubah nama ' + kind + ' ini.'}
+          onClick={() => show('edit')}
+        >
+          <Icon /> {label}
+        </button>
+      )}
       {mode && (
         <Modal name={mode === 'delete' ? 'Hapus ' + kind + '?' : label} close={() => show('')}>
           <div className="hs-manage-body">

@@ -1,3 +1,5 @@
+import { IconButton } from '../../components/ui/icon-button';
+import { Choice } from '../../components/ui/select';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -24,8 +26,8 @@ import { manageCategory, removeElement } from '../../domain/manage';
 import { category, name, prod, sheet, sheets, type Doc } from '../../domain/model';
 import { castGroup, shortDate } from '../../domain/planReports';
 import { assigned, attach, categoryIds, iso, values } from '../../domain/planning';
-import { element } from '../../domain/projects';
-import { ElementPicker, elementGroups } from '../breakdown/ElementPicker';
+import { addCategory, element } from '../../domain/projects';
+import { useElementPicker } from '../breakdown/ElementPicker';
 import { EditEvent, EventForm } from '../calendar/CalendarPanel';
 import { Modal } from '../workspace/Modal';
 import { RecordActions } from '../workspace/RecordActions';
@@ -70,16 +72,13 @@ function PropertyFields({ properties }: { properties: Record<string, string> }) 
               onChange={(e) => set(rows.map((pair, j) => (i === j ? [key, e.target.value] : pair)))}
             />
           </label>
-          <button
-            type="button"
-            className="lined"
+          <IconButton
+            icon={Trash} destructive
             aria-label={'Hapus properti ' + (key || String(i + 1))}
             aria-description="Keluarkan baris ini dari isian. Perubahan berlaku setelah menekan Simpan. Tutup formulir untuk membatalkan."
             disabled={!key && !value && rows.length === 1}
             onClick={() => set(rows.length === 1 ? [['', '']] : rows.filter((_, j) => j !== i))}
-          >
-            <Trash />
-          </button>
+          />
         </div>
       ))}
       <button
@@ -167,20 +166,24 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
           <Categories
             p={p}
             value={cid}
+            create={(title) => {
+              apply((q) => {
+                set(addCategory(q, title));
+                search('');
+              });
+            }}
             set={(k) => {
               set(k);
               search('');
             }}
           />
-          <button
+          <IconButton
+            icon={Plus}
             aria-label="Kategori baru"
             aria-description="Buat kelompok kebutuhan baru untuk divisi yang belum tersedia."
-            className="lined"
             data-agent-tool="Kategori baru"
             onClick={() => popup('Kategori baru')}
-          >
-            <Plus /> Kategori
-          </button>
+          />
           {!group.code && (
             <RecordActions
               compact
@@ -204,15 +207,13 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
             value={query}
             onChange={(e) => search(e.target.value)}
           />
-          <button
+          <IconButton
+            icon={Plus}
             aria-label="Elemen baru"
             aria-description="Buat nama baru di kategori terpilih. Hubungkan ke adegan yang memerlukannya."
-            className="primary"
             data-agent-tool="Elemen baru"
             onClick={() => popup('Elemen baru')}
-          >
-            <Plus /> Elemen
-          </button>
+          />
         </div>
         <div className="hs-list" ref={listRef}>
           {list.map((e) => (
@@ -262,14 +263,13 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
                 {s.no}
               </button>
             )}
-            <button
+            <IconButton
+              icon={PencilSimple}
+              aria-label="Edit elemen"
               aria-description="Ubah nama, pemeran atau sifat elemen pada semua adegan yang memakainya."
-              className="lined"
               data-agent-tool="Edit elemen"
               onClick={() => popup('Edit elemen')}
-            >
-              <PencilSimple /> Edit
-            </button>
+            />
             <button
               aria-description="Tandai kapan elemen tidak tersedia agar bentrok bisa ditemukan di Papan."
               data-hint="flag"
@@ -330,7 +330,8 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
           {(pr.links?.[id] || []).map((x) => (
             <div className="hs-row" key={x}>
               {name(p, x)}
-              <button
+              <IconButton
+                icon={Trash} destructive
                 aria-description="Putuskan hubungan otomatis antara kedua kebutuhan ini."
                 aria-label="Lepas tautan"
                 onClick={() =>
@@ -338,9 +339,7 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
                     prod(q).links![id] = pr.links![id].filter((k) => k !== x);
                   })
                 }
-              >
-                <Trash />
-              </button>
+              />
             </div>
           ))}
           {pr.references?.[id] &&
@@ -353,7 +352,8 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
               <div className="hs-row" key={k}>
                 <Warning /> {iso(f.startDate)} – {iso(f.endDate)} · {f.note}
                 <EditEvent p={p} editing={{ flag: k }} change={change} />
-                <button
+                <IconButton
+                  icon={Trash} destructive
                   aria-description="Cabut batas ketersediaan ini lalu cek kembali kendala jadwal."
                   aria-label="Hapus batas"
                   onClick={() =>
@@ -361,9 +361,7 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
                       delete q.contents.redflag[k];
                     })
                   }
-                >
-                  <Trash />
-                </button>
+                />
               </div>
             ))}
           <h3 className="hs-subhead">
@@ -497,7 +495,7 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
               </p>
               <label>
                 Gabungkan {item.name} ke
-                <select
+                <Choice
                   data-example="Pertahankan Nara saat menggabungkan NARA dan Nara."
                   aria-description="Pilih nama yang dipertahankan. Periksa ejaan dan kategori keduanya sebelum melanjutkan."
                   name="target"
@@ -512,7 +510,7 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
                         {x.boardId} · {x.name}
                       </option>
                     ))}
-                </select>
+                </Choice>
               </label>
               <button
                 aria-description="Alihkan pemakaian ke nama tujuan dan satukan entri ganda di draf."
@@ -565,41 +563,7 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
               )}
             </>
           ) : modal === 'Tautkan kebutuhan' ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const target = String(new FormData(e.currentTarget).get('target'));
-                apply((q) => {
-                  const links = (prod(q).links ??= {});
-                  links[id] = [...new Set([...(links[id] || []), target])];
-                  for (const sh of sheets(q)) if (sh.elements[id]) attach(q, sh.id, target);
-                });
-              }}
-            >
-              <p>
-                Tambahkan kebutuhan ini ke semua adegan yang memakai {item.name} dan setiap kali
-                elemen ini ditambahkan ke adegan baru.
-              </p>
-              <ElementPicker
-                p={p}
-                ids={Object.values(p.contents.element)
-                  .filter((e) => e.id !== id && !category(p, e.id).code)
-                  .map((e) => e.id)}
-                label="Elemen pendamping"
-                fieldName="target"
-              />
-              <button
-                aria-description="Hubungkan kebutuhan dan tambahkan ke adegan yang memakai elemen utama."
-                className="solid"
-                disabled={
-                  !Object.values(p.contents.element).some(
-                    (e) => e.id !== id && !category(p, e.id).code,
-                  )
-                }
-              >
-                Tautkan ke adegan
-              </button>
-            </form>
+            <LinkElement p={p} id={id} apply={apply} />
           ) : (
             <form
               onSubmit={(e) => {
@@ -642,13 +606,7 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
                 }
                 apply((q) => {
                   if (isCat) {
-                    const k = crypto.randomUUID();
-                    q.contents.category[k] = {
-                      name: text,
-                      sortOrder: categoryIds(q).length + 1,
-                      id: k,
-                    };
-                    set(k);
+                    set(addCategory(q, text));
                   } else if (editing) {
                     const el = q.contents.element[id];
                     el.name = text;
@@ -708,5 +666,37 @@ export function ElementsView({ v, s, change, pick, show, focus }: PlannerProps &
         </Modal>
       )}
     </div>
+  );
+}
+
+function LinkElement({ p, id, apply }: {
+  p: Doc;
+  id: string;
+  apply: (fn: (q: Doc) => void) => void;
+}) {
+  const { fields, key, resolve } = useElementPicker(p, { exclude: id });
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!key) return;
+        apply((q) => {
+          const target = resolve(q, key);
+          const links = (prod(q).links ??= {});
+          links[id] = [...new Set([...(links[id] || []), target])];
+          for (const sh of sheets(q)) if (sh.elements[id]) attach(q, sh.id, target);
+        });
+      }}
+    >
+      <p>Elemen pendamping akan mengikuti {name(p, id)} di semua adegan.</p>
+      {fields}
+      <button
+        aria-description="Hubungkan kebutuhan dan tambahkan ke adegan yang memakai elemen utama."
+        className="solid"
+        disabled={!key}
+      >
+        Tautkan ke adegan
+      </button>
+    </form>
   );
 }

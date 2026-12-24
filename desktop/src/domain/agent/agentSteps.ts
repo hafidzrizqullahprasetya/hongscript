@@ -62,7 +62,7 @@ export async function runSteps(
       restricted.test(cmd) ||
       parts.length !== 1 ||
       /\b(?:unduh|download|buka|simpan|ekspor|export|cetak)\b/i.test(cmd) ||
-      !/^(?:tambah\w*|ubah|ganti|buat\w*|jadwalkan|pindahkan|cek|periksa|siapkan|atur|tautkan|pasang|duplikat|tutup|urutkan|isi|pecah|gabungkan|nomori)\b/i.test(
+      !/^(?:tambah\w*|ubah|ganti|buat\w*|jadwalkan|pindahkan|cek|periksa|siapkan|atur|tautkan|pasang|duplikat|tutup|urutkan|isi|gabungkan|nomori)\b/i.test(
         cmd,
       ) ||
       (isReport(cmd) && !reportFormats(cmd).some((fmt) => reportFormats(goal).includes(fmt)))

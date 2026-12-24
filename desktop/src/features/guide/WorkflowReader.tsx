@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import {useAddress,useRouteState} from '../../lib/useAddress';
 import { useEffect, useState, useRef } from 'react';
 import { ArrowRight, CaretLeft, CaretRight, CheckCircle, BookOpen } from '@phosphor-icons/react';
@@ -54,19 +55,19 @@ export function WorkflowReader({
           value={query}
           onChange={(e) => search(e.target.value)}
         />
-        <select
+        <Choice
           data-example="Bab 16 untuk laporan pemain"
           aria-description="Pilih bab yang ingin dibaca. Nomornya mengikuti urutan kerja produksi."
           aria-label="Pilih bab"
           value={chapter}
-          onChange={(e) => go(+e.target.value)}
+          onValueChange={(nextValue) => go(+nextValue)}
         >
           {workflow.map((c, i) => (
             <option key={c.title} value={i}>
               {i + 1}. {c.title}
             </option>
           ))}
-        </select>
+        </Choice>
         <div className="hf-index" ref={index} data-search={!!term || undefined}>
           {term ? (
             !matches.length ? (

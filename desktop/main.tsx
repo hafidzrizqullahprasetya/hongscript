@@ -1,19 +1,20 @@
+import { IconButton } from './src/components/ui/icon-button';
 import { Notification,Notifications,SaveProgress } from './src/components/layout/Notification';
-import { WorkspaceSkeleton } from './src/components/layout/Loading';
-import { DesktopLogin, DeviceApproval } from './src/features/account/DeviceLogin';
+import { WorkspaceSkeleton, yieldToScreen } from './src/components/layout/Loading';
+import { DesktopLogin } from './src/features/account/DesktopLogin';
 import { currentAddress, useAddress, useBack, useBackGuard, useRouteState } from './src/lib/useAddress';
 import { workspaceModal, type Address } from './src/domain/routes';
-import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
+import { FilmSlate, Plus, FileArrowUp, ArrowUpRight, Trash, ArrowUUpLeft, ClockCounterClockwise, FileArrowDown } from '@phosphor-icons/react';
 import { findInstructions, workflow } from './src/domain/workflow';
 import { toolHelp, toolInfo } from './src/features/workspace/Tools';
 import { NewScene, NewProject, Bank } from './src/features/workspace/Workspace';
 import { dot } from './src/domain/schedule';
 import { addScene, type SceneSpec } from './src/domain/projects';
-import { CloudProjects, bindProject, useProjectSync, visibleTo } from './src/features/account/cloud';
+import { CloudProjects, bindProject, projectOwner, useProjectSync, visibleTo } from './src/features/account/cloud';
 import { SharedEntry, type SharedDraft } from './src/features/production/SharedEntry';
 import { SharingContext } from './src/features/production/ShareProject';
 import { post, revisionKey, AccountMenu, accountOwner, requireGoogle, served, signIn, useAccount, platformDev } from './src/features/account/Account';
-import { Split, Details, SceneEdit } from './src/features/breakdown/Editor';
+import { Details, SceneEdit } from './src/features/breakdown/Editor';
 import type { Action } from './src/features/workspace/Documents';
 import { update, prod } from './src/domain/model';
 import { reflect, hydrate } from './src/domain/view';
@@ -49,13 +50,11 @@ import { Planner } from './src/features/planner/Planner';
 import { ScriptImport } from './src/features/breakdown/ScriptImport';
 import { Home } from './src/features/home/Home';
 import { GoogleGate } from './src/features/home/GoogleGate';
-import { installChoices } from './src/lib/choice';
 import { AgentAccess } from './src/features/assistant/AgentPanel';
 import type { Result } from './src/domain/agent/agentPlan';
 import type { Fill } from './src/domain/agent/hongAgent';
 
 function mountWorkspace() {
-  installChoices();
   if (native) configureDesktop();
   else configureWeb();
   if (
@@ -97,13 +96,15 @@ export function App() {
     remember('offline-account', owner ?? '');
   }, [account]);
   const owner = offline ? last : accountOwner(account);
-  const [local,workLocally]=useState(false);
-  if (requireGoogle && !owner && !(native && (local || offline)))
-    return <GoogleGate cloudChat={!!account?.ai} onLocal={native ? ()=>workLocally(true):undefined} checking={!offline && !account} failed={new URL(location.href).searchParams.get('login') === 'failed'}
-      login={account?.providers.includes('google') ? () => signIn('google') : undefined}
-      retry={refresh} />;
-  if(!native && location.pathname==='/perangkat' && account?.googleAccount)
-    return <DeviceApproval email={account.email??''}/>;
+  if (requireGoogle && !owner && !(native && offline))
+    return (
+      <GoogleGate
+        checking={!offline && !account}
+        failed={new URL(location.href).searchParams.get('login') === 'failed'}
+        login={account?.providers.includes('google') ? () => signIn('google') : undefined}
+        retry={refresh}
+      />
+    );
   const grant = /^\/akses\/([a-f0-9-]{36})\/?$/i.exec(location.pathname)?.[1];
   if(grant) return <SharedEntry key={JSON.stringify([owner,grant])} id={grant} account={account}
     editor={shared=><Workspace auth={auth} owner={owner} shared={shared} revisit={()=>location.reload()}/>}/>;
@@ -225,6 +226,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
     wait(true);
     warn('');
     try {
+      await yieldToScreen();
       await fn();
     } catch (e) {
       warn(errors(e));
@@ -323,9 +325,10 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
     try {
       const next=reflect(v,update(v.source,fn));
       commit(next);
-      if (note) notify(note,next);
+      notify(note || (dialog === 'Edit scene' ? 'Adegan diperbarui.' : 'Perubahan diterapkan ke draf.'), next);
     } catch (e) {
       warn(errors(e));
+      return errors(e);
     }
   };
   function commit(next: View) {
@@ -425,7 +428,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
-      if ((!e.metaKey && !e.ctrlKey) || document.querySelector('.hc-sheet')) return;
+      if (!e.metaKey && !e.ctrlKey) return;
       const key = e.key.toLowerCase();
       if (dialog || !v || !s || document.querySelector('.popup, .hai-panel')) return;
       if (key === 'k') {
@@ -522,7 +525,6 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
           {
             'Tambah scene': 'Tambah adegan',
             'Edit scene': 'Edit adegan',
-            'Pecah scene': 'Pecah adegan',
             'Element Manager': 'Tambah elemen',
           } as Record<string, string>
         )[dialog] || dialog
@@ -534,7 +536,10 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
           p={v.source}
           apply={(fn) =>
             run(async () => {
-              const next = reflect(v, update(v.source, fn));
+              const draft = update(v.source, () => {});
+              await fn(draft);
+              await yieldToScreen();
+              const next = reflect(v, draft);
               await persist(next);
               activate(next, true);
               notify('Adegan hasil impor tersimpan.');
@@ -546,16 +551,15 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
         <NewProject
           title={seed?.kind === 'project' ? seed.title : undefined}
           busy={busy}
-          create={(p) => run(async () => activate(await load(await create(JSON.stringify(p)))))}
+          create={(p) => run(async () => {
+            activate(await load(await create(JSON.stringify(p))));
+            notify('Proyek baru dibuat.');
+          })}
         />
       )}
       {dialog === 'Proyek lokal' && (
         <>
           {anyChanges}
-          <p className="desc">
-            {user ? 'Buka salinan dari akun atau lanjutkan draf di perangkat ini.' :
-              'Cadangkan JSON sebelum berganti perangkat atau membersihkan data browser.'}
-          </p>
           <fieldset className="hs-open-project" disabled={busy || (dirty && !!v)}>
             <div className="actions">
               <button
@@ -574,7 +578,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
                 <FilmSlate /> Contoh serial
               </button>
               <label className="file">
-                <FileArrowUp /> Buka cadangan (.json / .mmsj)
+                <FileArrowUp /> Buka cadangan
                 <input
                   data-example="Senja-di-Glodok.json"
                   aria-description="Pilih berkas .json atau .mmsj. Periksa isinya sebelum membuat salinan lokal."
@@ -595,10 +599,6 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
                 {incoming.summary.map((t) => (
                   <p key={t}>{t}</p>
                 ))}
-                <p className="desc">
-                  Nomor memakai teks. Episode mengikuti sequence. Strip dan elemen tetap tertaut
-                  lewat ID.
-                </p>
                 {incoming.issues.map((t, i) => (
                   <p className="alert" key={i}>
                     {t}
@@ -666,7 +666,11 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
                       </span>
                       <span>
                         <b>{c.name}</b>
-                        <small>Salinan lokal · {c.key.slice(0, 6)}</small>
+                        <small>
+                          {user && projectOwner(c.key) === user
+                            ? read('pending.' + c.key) ? 'Menunggu sinkronisasi' : 'Terhubung ke akun'
+                            : 'Salinan lokal'} · {c.key.slice(0, 6)}
+                        </small>
                       </span>
                       <ArrowUpRight />
                     </button>
@@ -689,33 +693,32 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
                             aria-description="Sembunyikan salinan ini beserta draf dan cadangannya hingga dipulihkan."
                             onClick={() => moveCopy(c.key, true)}
                           >
-                            Ya, pindahkan
+                            Pindahkan ke Sampah
                           </button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
+                        <IconButton
+                          icon={Trash} destructive
+                          aria-label={'Pindahkan ke Sampah · ' + c.name}
                           aria-description="Keluarkan proyek dari daftar lokal. Kamu bisa memulihkannya melalui Sampah."
                           onClick={() => confirmRemove(c.key)}
-                        >
-                          Pindahkan ke Sampah
-                        </button>
+                        />
                       ))}
                     {c.draft && (
-                      <button
+                      <IconButton
+                        icon={FileArrowDown}
+                        aria-label={'Pulihkan draf · ' + c.name}
                         aria-description="Buka draf pemulihan sebagai salinan terpisah agar proyek saat ini tetap utuh."
                         onClick={() => run(async () => activate(await load(c.key, 'draft')))}
-                      >
-                        Pulihkan draf
-                      </button>
+                      />
                     )}
                     {c.backup && (
-                      <button
+                      <IconButton
+                        icon={ClockCounterClockwise}
+                        aria-label={'Pulihkan versi sebelumnya · ' + c.name}
                         aria-description="Buka versi cadangan yang tersimpan di perangkat ini."
                         onClick={() => run(async () => activate(await load(c.key, 'bak')))}
-                      >
-                        Pulihkan versi sebelumnya
-                      </button>
+                      />
                     )}
                   </div>
                 ))}
@@ -731,13 +734,12 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
                           <br />
                           Salinan lokal · {c.key.slice(0, 6)}
                         </span>
-                        <button
-                          type="button"
+                        <IconButton
+                          icon={ArrowUUpLeft}
+                          aria-label={'Pulihkan proyek · ' + c.name}
                           aria-description="Kembalikan proyek, draf dan cadangan ke daftar lokal."
                           onClick={() => moveCopy(c.key, false)}
-                        >
-                          Pulihkan proyek
-                        </button>
+                        />
                       </div>
                     ))}
                   </details>
@@ -922,7 +924,6 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
       {v && s && (
         <>
           {dialog === 'Edit scene' && <SceneEdit p={v.source} id={id} change={change} />}
-          {dialog === 'Pecah scene' && <Split p={v.source} id={id} change={change} />}
           {dialog === 'Pemakaian elemen' && <Details p={v.source} id={id} change={change} />}
           {dialog === 'Element Manager' && <Bank v={v} s={s} change={change} open={open} go={go} />}
           {dialog === 'Ruang kerja' && (
@@ -990,13 +991,15 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
   const previous = history.at(-1);
   const canUndoNotice = v && message?.target===v && previous?.scenes.length &&
     (prod(previous.source).archives?.length??0)===(prod(v.source).archives?.length??0);
-  const feedback = !dialog && <>
+  const feedback = busy ? (
+    <Notification kind="loading" title={dialog || 'HongScript'} detail="Sedang memproses…"/>
+  ) : !dialog && <>
     <SaveProgress saving={saving} cloud={cloud.status==='Menyimpan ke akun…'} failed={!!failedSave}/>
     {error ? <Notification kind="error" title="Tindakan gagal" detail={error} close={()=>warn('')}/> :
      failedSave && v ? <Notification kind="error" title={saveError?'Draf belum tersimpan':'Akun belum tersinkron'} detail={failedSave}
        action={{label:'Coba lagi',run:()=>saveError?autosave(v):cloud.saved(v)}}
        secondary={saveError?{label:'Unduh salinan',run:()=>open('Cadangkan proyek')}:{label:'Buka salinan akun',run:()=>void run(library)}}/> :
-     info ? <Notification kind={fileNotice?'file':'info'} title={fileNotice?'Cadangan proyek':v?.name || 'HongScript'} detail={info}
+     info ? <Notification kind={fileNotice?'file':message?.target?'success':'info'} title={fileNotice?'Cadangan proyek':v?.name || 'HongScript'} detail={info}
        action={canUndoNotice?{label:'Urungkan',run:()=>revert(false)}:undefined}
        close={()=>notify('')}/> : null}
   </>;
@@ -1004,7 +1007,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
     return (
       <AgentAccess.Provider value={agent}>
         <Home
-          signed={!!user}
+          account={user ? account : undefined}
           provider={account?.providers.find(p => p === 'google')}
           prepare={prepare}
           busy={busy}
@@ -1040,7 +1043,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
         shared={!!shared}
         prepare={prepare}
         key={v.key}
-        accountName={user ? account?.name || account?.email || "Akun Google" : undefined}
+        account={user ? account : undefined}
         v={v}
         s={s}
         dirty={dirty}

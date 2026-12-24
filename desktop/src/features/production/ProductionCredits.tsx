@@ -1,3 +1,4 @@
+import { IconButton } from '../../components/ui/icon-button';
 import { useState } from 'react';
 import { UsersThree, Plus, X } from '@phosphor-icons/react';
 import { Button } from '../../components/ui/button';
@@ -76,25 +77,19 @@ export function ProductionCredits({
                         }
                       />
                       {i === 0 ? (
-                        <Button
-                          type="button"
-                          size="icon"
+                        <IconButton
+                          icon={Plus}
                           aria-label={'Tambah ' + role}
                           aria-description="Tambahkan satu nama lagi untuk jabatan ini."
                           onClick={() => update([...names, ''])}
-                        >
-                          <Plus />
-                        </Button>
+                        />
                       ) : (
-                        <Button
-                          type="button"
-                          size="icon"
+                        <IconButton
+                          icon={X}
                           aria-label={'Hapus ' + role + ' ' + (i + 1)}
                           aria-description="Lepas nama ini dari tim produksi."
                           onClick={() => update(names.filter((_, j) => i !== j))}
-                        >
-                          <X />
-                        </Button>
+                        />
                       )}
                     </div>
                   ))}

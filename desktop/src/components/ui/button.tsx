@@ -9,14 +9,13 @@ const buttonVariants = cva(
       variant: {
         default: 'tactile-control text-[var(--sk-ink)]',
         primary: 'tactile-primary text-white',
-        secondary:
-          'tactile-well text-[var(--sk-ink)] hover:bg-[var(--sk-well-deep)] active:translate-y-px',
+        secondary: 'tactile-well text-[var(--sk-ink)]',
         ghost:
-          'border border-transparent bg-transparent text-[var(--sk-muted)] hover:bg-[var(--sk-well)] hover:text-[var(--sk-ink)] active:bg-[var(--sk-well-deep)]',
+          'border border-transparent bg-transparent text-[var(--sk-muted)]',
         destructive:
-          'border border-[var(--sk-danger-edge)] bg-[var(--sk-danger-bg)] text-[var(--sk-danger)] shadow-[var(--sk-shadow-control)] hover:bg-[#fae2e5] active:translate-y-px',
+          'border border-[var(--sk-danger-edge)] bg-[var(--sk-danger-bg)] text-[var(--sk-danger)] shadow-[var(--sk-shadow-control)]',
         outline:
-          'border border-[var(--sk-control-border)] bg-white text-[var(--sk-ink)] shadow-[var(--sk-shadow-control)] hover:bg-[var(--sk-surface-bot)] active:translate-y-px',
+          'border border-[var(--sk-control-border)] bg-white text-[var(--sk-ink)] shadow-[var(--sk-shadow-control)]',
       },
       size: {
         sm: 'min-h-11 px-3 text-xs sm:min-h-8 sm:h-8',

@@ -63,7 +63,11 @@ flowchart TB
 
 ### Login dan umpan balik
 
-`GoogleGate` menampilkan halaman Ruang produksi. Login browser menggunakan Google. Dalam mode pengembangan Linux, Google dibuka melalui browser sistem dan pemilik akun menyetujui perangkat dengan mencocokkan kode. [Konfigurasi lokal](backend-integration.md) menjelaskan kedua port dan penyimpanan akun bersama.
+`GoogleGate` menampilkan halaman Ruang produksi. Login browser menggunakan Google. Dalam mode pengembangan Linux, aplikasi membuka pemilihan akun Google di browser sistem dan menerima sesi secara otomatis setelah login berhasil. [Konfigurasi lokal](backend-integration.md) menjelaskan kedua port dan penyimpanan akun bersama.
+
+Setelah masuk, klik foto atau inisial di kanan atas beranda atau editor untuk melihat nama, email, **Proyek saya** dan **Keluar**. Di editor, **Ruang kerja** membuka pengaturan sinkronisasi dan cadangan. Nama depan disembunyikan di layar sempit.
+
+Di beranda dan tahap pengisian naskah, logo pada bilah navigasi menjadi pintasan ke beranda. Saat penunjuk berada di atas tombol, latar berubah sedikit sementara warna teks dan ikon tetap. Tombol nonaktif tidak menampilkan efek ini.
 
 `Loading.tsx` memakai skeleton untuk konten yang belum tersedia. Tombol yang sedang memproses tindakan mempertahankan label status. `Notification.tsx` memakai Sonner untuk pesan proyek, kegagalan, dan proses penyimpanan yang berlangsung lebih dari 750 ms. Notifikasi dapat ditutup tanpa membatalkan pekerjaan. Pilihan **Urungkan** hanya tersedia selama perubahan terkait masih menjadi draf saat ini.
 
@@ -74,21 +78,23 @@ Komponen `AppShell` dipakai beranda dan editor. Tujuh tujuan editor mengikuti `e
 | Urutan | Tab | Slug URL (`routes.ts`) | Komponen Utama | Alur & Fitur Aktif |
 |---|---|---|---|---|
 | 1 | **Dasbor** | `/proyek/<key>/dasbor` | `Dashboard.tsx` | Produser dan astrada memilih hari, memeriksa adegan, jumlah panggilan, jam kru, perkiraan wrap dan jadwal yang terkendala. Sebelum ada hari, tampilan berisi adegan dan kelengkapan durasi. |
-| 2 | **Breakdown** | `/proyek/<key>/breakdown` | `BreakdownView.tsx`, `SceneInspector.tsx`, `Editor.tsx`, `ScriptImport.tsx` | Tampilan 3 kolom berurutan naskah: daftar adegan + pencarian + `Impor naskah`; inspektor adegan (sinopsis, set, lokasi, INT/EXT, waktu, halaman per-8, durasi syuting, `Edit`, `Salin`, `Pecah` menjadi 3 bagian, `Hapus adegan`); panel `Kebutuhan produksi` (`Tambah elemen`, `Jumlah & hitung harian`, `Detail pemakaian elemen`, `Info layar & cahaya`). |
-| 3 | **Elemen** | `/proyek/<key>/elemen` | `ElementsView.tsx` | Katalog kategori & elemen: tambah/ubah/hapus kategori kustom, cari elemen, tautkan ke adegan aktif, edit nama/pemain/properti kustom, atur `Red Flag` ketersediaan, tautkan elemen pendamping (`Tautkan`), unggah foto referensi (JPG/PNG/WebP ≤ 1 MB), `Kelola ID` (kunci & urut ulang `boardId`), `Gabungkan elemen` lintas papan, hapus dengan cek integritas, dan daftar kemunculan adegan. |
-| 4 | **Papan** | `/proyek/<key>/papan` | `StripboardView.tsx`, `Board.tsx`, `LanePanel.tsx`, `StripSortPreview.tsx` | Stripboard seret-dan-lepas + multi-seleksi: header hari syuting (`boardRows`), wadah `Belum terjadwal` & `Cadangan` (boneyard), banner jadwal & banner unit, filter pencarian/hari/unit, 4 mode tata letak (`Rincian`, `Kalender`, `Dua papan`, `Papan penuh`), 3 palet warna (`Warna lembut`, `Kontras`, `Monokrom`), mode ringkas 1 baris, 7 kolom yang bisa dipilih, pengurutan 1-3 aturan dengan pratinjau langsung (`StripSortPreview`), bagi hari otomatis (`menit`/`halaman`/`durasi layar`), papan alternatif, dan manajemen subpapan (`LanePanel`). |
+| 2 | **Breakdown** | `/proyek/<key>/breakdown` | `BreakdownView.tsx`, `SceneInspector.tsx`, `Editor.tsx`, `ScriptImport.tsx` | Tampilan 3 kolom berurutan naskah: daftar adegan + pencarian + `Impor naskah`; inspektor adegan (sinopsis, set, lokasi, INT/EXT, waktu, halaman per-8, durasi syuting, `Edit`, `Salin`, `Hapus adegan`); panel `Kebutuhan produksi` (`Tambah elemen`, `Jumlah harian`, `Pemakaian elemen`, `Info layar & cahaya`). |
+| 3 | **Papan** | `/proyek/<key>/papan` | `StripboardView.tsx`, `Board.tsx`, `LanePanel.tsx`, `StripSortPreview.tsx` | Stripboard seret-dan-lepas + multi-seleksi: header hari syuting (`boardRows`), wadah `Belum terjadwal` & `Cadangan` (boneyard), banner jadwal & banner unit, filter pencarian/hari/unit, 4 mode tata letak (`Rincian`, `Kalender`, `Dua papan`, `Papan penuh`), 3 palet warna (`Warna lembut`, `Kontras`, `Monokrom`), mode ringkas 1 baris, 7 kolom yang bisa dipilih, pengurutan 1-3 aturan dengan pratinjau langsung (`StripSortPreview`), bagi hari otomatis (`menit`/`halaman`/`durasi layar`), papan alternatif, dan manajemen subpapan (`LanePanel`). |
+| 4 | **Elemen** | `/proyek/<key>/elemen` | `ElementsView.tsx` | Katalog kategori & elemen: tambah/ubah/hapus kategori kustom, cari elemen, tautkan ke adegan aktif, edit nama/pemain/properti kustom, atur `Red Flag` ketersediaan, tautkan elemen pendamping (`Tautkan`), unggah foto referensi (JPG/PNG/WebP ≤ 1 MB), `Kelola ID` (kunci & urut ulang `boardId`), `Gabungkan elemen` lintas papan, hapus dengan cek integritas, dan daftar kemunculan adegan. |
 | 5 | **Kalender** | `/proyek/<key>/kalender` | `CalendarPanel.tsx` | Agenda per hari atau minggu, serta grid kalender bulanan dengan seret-lepas strip ke tanggal syuting, filter jenis (`all`/`shoot`/`extra`/`alert`) & elemen, `Atur kalender` (tanggal mulai, bitmask hari libur mingguan, pengecualian `specialDays`: hari kerja/libur/perjalanan/tunda), `Tambah/Edit agenda` (`fitting`, `rehearsal`, `travel`, `meeting`, `unavailable`, `other` + warna + Red Flag), dan panel rincian hari terpilih (konflik, agenda, jadwal adegan bertanda waktu). |
 | 6 | **DOOD** | `/proyek/<key>/dood` | `WorkView.tsx` | Matriks *Day Out of Days* per unit & kategori: urutan multi-kunci (`name`, `work`, `id`, `first` + 3 pemecah seri), kustomisasi kode (`S`/`W`/`F`), balik sumbu tabel (`Tanggal di kiri` / `Tanggal di atas`), klik sel langsung melompat ke adegan terkait di `Papan`, indikator konflik/tidak tersedia (`X`), dan modal `Aturan kerja` per elemen (`hold`, `drop`, `gap`). |
-| 7 | **Call Sheet** | `/proyek/<key>/call-sheet` | `CallSheet.tsx`, `ReaderSheet` | Pilih hari, pratinjau draf, lalu tetapkan revisi setelah kendala diselesaikan. Pilih penerima untuk menyalin lembar dari revisi yang sudah ditetapkan. |
+| 7 | **Call Sheet** | `/proyek/<key>/call-sheet` | `CallSheet.tsx`, `SheetTemplate.tsx`, `ReaderSheet` | Pilih hari di bilah samping. Klik isian pada lembar lengkap untuk mengubah draf. Pemilik bisa menetapkan revisi setelah kendala terselesaikan. Pilih penerima untuk menyalin lembar dari revisi yang sudah ditetapkan. |
 | Menu proyek | **Ekspor PDF, Excel & CSV** | `/proyek/<key>/laporan` | `ReportView.tsx`, `Documents.tsx` | Pemilih 12 laporan perencanaan dengan filter rentang tanggal, unit, kategori, departemen, dan opsi khusus tiap laporan; pratinjau tabel HTML langsung; ekspor **PDF**, **Excel (`.xlsx`)**, **CSV**, dan **Pratinjau cetak** (web). |
+
+Daftar pilihan memakai `Choice` dengan pencarian. Kolom yang menerima nama bebas seperti set, lokasi, episode, divisi dan unit memakai `SuggestionInput`. Ketik nama baru lalu pilih **Tambah**. Di formulir adegan, kategori baru tersimpan bersama elemen saat formulir disimpan. Di tab Elemen, kategori langsung masuk ke draf proyek. Filter, pilihan baku dan referensi yang harus sudah ada hanya menampilkan nilai yang valid.
 
 #### Dari naskah ke hari syuting
 
 1. Buat proyek, isi nama dan zona waktu. Tanggal mulai boleh menyusul. Masukkan nama publik lewat **Tim produksi**. Tombol tambah mendukung beberapa orang dalam satu jabatan. Daftar kontak privat tetap terpisah.
 2. Pilih **Impor naskah → Film** untuk mempertahankan nomor lengkap atau **Serial** untuk memisahkan episode. Nomor seperti `2.17A` menyarankan Episode 2 dan adegan 17A. Pilihan tersimpan setelah impor. Koreksi episode sebelum menyimpan. Jika semua baris bernomor lintas episode, awalan setiap baris menentukan episode. Periksa nomor dan pemain. Baris OMITTED dilewati. PDF membutuhkan teks yang bisa dipilih dan nomor adegan di margin.
-3. Periksa durasi dan elemen tiap adegan. Untuk proyek dengan lebih dari satu episode, gunakan filter di Breakdown atau cari nomor lengkap. Simpan perbedaan versi naskah dan breakdown saat sebuah adegan dipecah. Impor tidak mengganti adegan yang sudah ada.
-4. Susun Papan, tentukan batas hari lalu periksa Kalender dan DOOD. Lebar panel diubah dengan menyeret pemisah. **Lainnya → Tampilan strip** mengatur kolom, warna dan kepadatan. Ekspor tersedia di Menu proyek.
-5. Pilih hari di Call Sheet dan selesaikan kendala. Sesudah pemilik menetapkan revisi, perubahan draf tidak mengubah lembar terbit. Nama dari Tim produksi ikut tersimpan dalam revisi itu.
+3. Periksa durasi dan elemen tiap adegan. Untuk proyek dengan lebih dari satu episode, gunakan filter di Breakdown atau cari nomor lengkap. Gunakan satu nomor per adegan dalam setiap episode. Nomor sisipan dari naskah seperti 3A tetap berdiri sendiri. Impor tidak mengganti adegan yang sudah ada.
+4. Susun Papan, tentukan batas hari lalu periksa Kalender dan DOOD. Seret isi baris ke kiri atau kanan untuk melihat kolom lain. Seret gagang titik di awal baris untuk memindahkan strip. Lebar panel diubah dengan menyeret pemisah. **Lainnya → Tampilan strip** mengatur kolom, warna dan kepadatan. Ekspor tersedia di Menu proyek.
+5. Pilih hari di Call Sheet dan selesaikan kendala. Klik jam kru, nama petugas, deskripsi adegan, jam hadir divisi atau kebutuhan pada lembar untuk memperbarui sumber datanya. Jam kamera mengikuti durasi persiapan dan jadwal. Di menu **Lembar**, pilih departemen atau pemain untuk memeriksa lembar penerima. Sesudah pemilik menetapkan revisi, perubahan draf tidak mengubah lembar terbit. Nama dari Tim produksi ikut tersimpan dalam revisi itu.
 
 **Tanya AI** membuka halaman tersendiri di `/tanya` atau `/proyek/<key>/tanya?asal=<halaman>`. Pada mode lokal, perintah yang dikenali seperti membuka kalender dan mengubah durasi berjalan di perangkat. Periksa pratinjau sebelum menerapkan perubahan.
 
@@ -108,7 +114,11 @@ Komponen `AppShell` dipakai beranda dan editor. Tujuh tujuan editor mengikuti `e
 - `Ctrl/Cmd + K`: pencarian perintah, adegan, dan bab panduan.
 - `Ctrl/Cmd + Z` / `Ctrl/Cmd + Shift + Z`: Urungkan / Terapkan kembali (hingga 80 snapshot, menolak menghapus `Archive` yang sudah diterbitkan).
 - `Ctrl/Cmd + S`: coba ulang simpan lokal bila ada `saveError`.
-- `Fungsi tombol` (`ControlHelp.tsx`) & petunjuk formulir langsung (`FieldGuide.tsx`): membaca atribut `aria-description` dan `data-example` langsung dari DOM aktif.
+- Buka **Panduan** dari navigasi untuk membaca alur kerja. Formulir menampilkan label dan memeriksa isian saat dikirim. Deskripsi kontrol dan contoh tetap tersedia sebagai atribut `aria-description` dan `data-example`.
+- Dropdown di editor dan formulir memakai Select dari Base UI. Klik untuk membuka, lalu klik pilihan. Gunakan tombol panah dan Enter untuk memilih lewat papan ketik atau Esc untuk membatalkan. Kolom dengan saran tetap menerima teks bebas.
+
+- Buka **Alur adegan** lewat bilah bawah saat diperlukan. Di halaman Tanya HongFilms, tombol riwayat membuka atau menutup daftar percakapan tanpa menutup obrolan. Tekan Esc atau pilih halaman lain untuk keluar.
+- Indikator pemuatan muncul saat membuka proyek, mengimpor naskah atau menyiapkan lembar. Konfirmasi perubahan muncul di kanan bawah melalui komponen bersama `Notification`.
 
 ### 1.3 Alur Impor Naskah
 
@@ -118,7 +128,7 @@ Ditangani oleh `ScriptImport.tsx`, `scriptReader.ts`, dan `scriptPdfReader.ts`:
    - **Final Draft `.fdx`**: parser XML aman (menolak `<!DOCTYPE`/`<!ENTITY>`), mengekstrak `Scene Heading` dan `Character`.
    - **Fountain `.fountain` / Teks `.txt` / Tempel langsung**: mengenali `INT`, `EXT`, `INT/EXT`, `I/E`, `DALAM`, `LUAR`, `#no#`, serta `OMITTED`.
 2. **Normalisasi episode**: `completeScript()` otomatis memisahkan prefiks seragam `<ep>.<scene>` (contoh `8.1` → Episode `8`, adegan `1`).
-3. **Pratinjau & masuk draf**: pengguna memeriksa daftar adegan dan karakter sebelum menyimpan ke proyek sebagai adegan `Belum terjadwal` (durasi awal 0 menit tetap aman di wadah belum terjadwal).
+3. **Pratinjau dan simpan**. Periksa karakter dan adegan. Durasi awal opsional berlaku untuk semua baris yang dipilih. Jika dikosongkan, durasi tetap nol hingga diisi lewat Breakdown. Impor menampilkan kemajuan per 20 adegan dan menerapkan seluruh perubahan sekaligus.
 
 ---
 
@@ -133,6 +143,7 @@ Dokumen proyek berbentuk JSON dengan `schemaVersion: 1` dan blok `contents.produ
   - `stripboard`: papan strip (`"Papan Utama"` + alternatif) berisi `Segment` (`lanes` paralel per subpapan dengan `laneId`/`title`/`crewState` + satu `boneyard` untuk `Cadangan`), masing-masing berisi `Calendar` (`prodStart`, `daysOff` bitmask Senin=1..Minggu=64, `specialDays`, `events`) dan urutan `Strip` (`breakdown`, `day`, `banner`).
   - `meta` & `takes`: metadata produksi/hari/kontak dan log take DaVinci Resolve (`Take`).
 - **Blok produksi (`contents.production`, `version: 1`)**:
+  - `sheetDefaults` menyimpan judul cetak, identitas produksi dan aturan di set. `sheetDays` menyimpan data harian berdasarkan ID batas hari. `archives[].master` menyimpan lembar lengkap yang dibekukan pada saat penetapan. Arsip lama tetap memakai lembar penerima yang sudah tersimpan. Undangan departemen dan pemain hanya mengakses proyeksi sesuai penerima.
   - `revision`, `zone` (`WIB`/`WITA`/`WIT`), `activeLane`, `lockedIds`, `codes`, `doodSort`, `boards`, `references` (foto elemen), `links` (elemen pendamping), `dayRules`, `sceneInfo`, `example`, `preparing`, `meeting`, `divisionCalls`, `documents`, `bookings` (lintas unit), `camera` (tautan take `PRINT`/`HOLD`/`NG`), `decisions`, `archives` (paket harian terbit yang tidak bisa dihapus), `applied` & `markers`, `details` (per adegan: `uses`, `checks`, `shared`, `private`, `parent`), `settings` (jam kru/persiapan/istirahat per hari), `transport` (jemput/perjalanan/buffer/datang sendiri per pemain), `cues` (acuan continuity), `observations` (catatan aktual di set), `availability`, `contacts`, `template`.
 - **Aturan mutasi (`update()` di `model.ts`)**: setiap perubahan berjalan pada salinan `structuredClone`, menaikkan `production.revision`, dan menegakkan nomor adegan tidak kosong serta unik per episode.
 
@@ -184,7 +195,8 @@ Dokumen proyek berbentuk JSON dengan `schemaVersion: 1` dan blok `contents.produ
 | Format | Web PWA | Tauri 2 Native (`desktop/src-tauri/src/lib.rs`) | CLI Rust (`src/main.rs`) |
 |---|---|---|---|
 | **PDF 12 Laporan** | `reportPdf.ts` (`pdf-lib`, A4/Letter, auto-landscape ≥ 6 kolom, pecah 8 kolom, fallback canvas non-WinAnsi) + `window.print()` | `invoke('download', { format: 'pdf' })` → `src/pdf/daily.rs` (simpan ke `download_dir` / iOS `document_dir`) | `--render-report [A4\|Letter]` (via biner Tauri) |
-| **PDF Call Sheet & Stripboard & Breakdown & DIT** | Via `reportPdf.ts` dari struktur `Report` | `invoke('export', { format: 'pdf' })` → `src/pdf/breakdown.rs` | `hongscript --export-pdf <dir>` → `src/callsheet.rs`, `src/pdf.rs`, `src/pdf/breakdown.rs`, `src/reports.rs` |
+| **Call Sheet lengkap** | `callSheet.ts` dan `callSheetPdf.ts` menghasilkan A4. PDF.js menampilkan byte yang sama dengan unduhan. Halaman tambahan menampung rincian panjang. | `invoke('save_call_sheet', { bytes })` menyimpan PDF tersebut di folder unduhan atau dokumen iOS. | — |
+| **Ekspor lama Stripboard, Breakdown, Call Sheet dan DIT** | Via `reportPdf.ts` dari struktur `Report` | `invoke('export', { format: 'pdf' })` → `src/pdf/breakdown.rs` | `hongscript --export-pdf <dir>` → `src/callsheet.rs`, `src/pdf.rs`, `src/pdf/breakdown.rs`, `src/reports.rs` |
 | **Excel (`.xlsx`)** | `workbook.ts` (OOXML murni `t="inlineStr"`, tanpa rumus) | `workbook.ts` (unduh Blob) | Round-trip terpisah via `scripts/worksheet.py` (`openpyxl`) |
 | **CSV & TXT** | `outputs.ts` `csv()` (UTF-8 BOM, cegah formula injection `=+@-`) | `invoke('download', { format: 'csv'\|'txt' })` | `src/reports.rs` `breakdown_csv`, `src/davinci.rs` 14 kolom |
 | **Cadangan Proyek** | Unduh Blob `.json` (`HongScript-draf-<rev>.json`) | `invoke('export', { format: 'json' })` / `recovery_json` | `hongscript --write-demo <file.json>` |
@@ -202,7 +214,7 @@ flowchart LR
   ROUTE["2. Router & Memori Aman (agentPlan + agentMemory + conversation)"]
   CALC["3a. Baca / Hitung Deterministik Lokal (agentDay + schedule + assistant)"]
   RAG["3b. RAG Hibrida + Verifikasi Kutipan (evidence + server/rag + server/qwen)"]
-  OPS["3c. Eksekusi 25 Operasi / Rencana Multi-Langkah (agentLoop + agentSteps + agentExecute)"]
+  OPS["3c. Eksekusi 24 Operasi / Rencana Multi-Langkah (agentLoop + agentSteps + agentExecute)"]
   DIFF["4. Pratinjau Diff & Konfirmasi (agentChanges + AgentResultCard)"]
   APPLY["5. Terapkan ke Draf + Undo (main.tsx commit)"]
 
@@ -265,8 +277,8 @@ Bagian ini mencatat kode yang sudah ada di repo tetapi belum terpasang ke alur l
 
 | Suite | Perintah | Hal yang Dijaga |
 |---|---|---|
-| **Domain & Agen AI** (`test.mjs`, 85+ uji) | `pnpm --dir desktop run test` | Pecah/hapus/duplikat adegan, elemen & tautan, stripboard/kalender/auto-break/sort, kalkulasi panggilan & Makeup FX, continuity & inventaris, revisi & arsip, isolasi subpapan, privasi `field.ts`, 12 laporan, RAG fallback & verifikasi kutipan, dan seluruh pipeline 25 operasi Tanya HongFilms. |
-| **Kontrak Kontrol UI** (`testControls.mjs`) | `pnpm --dir desktop run test` | Menelusuri AST dari `desktop/main.tsx` ke seluruh `.tsx` aktif: wajib `aria-description` tidak kosong pada semua `<button>`, `<summary>`, `<input>` (selain `hidden`), `<select>`, `<textarea>`, `<Dialog.Close>`, serta `data-example` pada semua `<input>`, `<select>`, `<textarea>`. |
+| **Domain & Agen AI** (`test.mjs`, 85+ uji) | `pnpm --dir desktop run test` | Tambah/hapus/duplikat adegan, elemen & tautan, stripboard/kalender/auto-break/sort, kalkulasi panggilan & Makeup FX, continuity & inventaris, revisi & arsip, isolasi subpapan, privasi `field.ts`, 12 laporan, RAG fallback & verifikasi kutipan, dan seluruh pipeline 24 operasi Tanya HongFilms. |
+| **Kontrak Kontrol UI** (`testControls.mjs`) | `pnpm --dir desktop run test` | Pemeriksaan dari `desktop/main.tsx` memastikan kontrol memiliki `aria-description`, tombol ikon memiliki `aria-label`, dan isian termasuk `Choice` serta `SuggestionInput` memiliki `data-example`. Daftar pilihan bawaan `select` dan `datalist` tidak digunakan. |
 | **Uji PDF Web** (`testPdf.mjs`) | `pnpm --dir desktop run test` & `web` | Verifikasi seluruh 12 laporan `reportPdf()` valid di `pdf-lib`, auto-landscape matriks lebar, pembagian halaman teks panjang, dan penolakan laporan kosong. |
 | **Uji QC Penjadwalan** (`testPlanningQc.mjs`) | `pnpm --dir desktop run test` | DOOD & Red Flag di tanggal non-syuting (`X`), rentang lintas tahun, aturan Drop/Pickup tanpa hold, persistensi kode DOOD, pindah multi-strip, dan pemulihan papan alternatif. |
 | **Mesin Inti Rust** (`src/*`) | `cargo test --release --all-targets --locked` | Round-trip model/project/review ketat (tolak kehilangan field/duplikat/ID asing), kalender & Makeup FX Zona Merah, CSV DaVinci & breakdown, layout/overflow PDF, serta atomic save + `.bak`. |

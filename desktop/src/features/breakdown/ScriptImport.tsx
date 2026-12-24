@@ -1,4 +1,5 @@
-import { LoadingRows } from '../../components/layout/Loading';
+import { Choice } from '../../components/ui/select';
+import { LoadingRows, LoadingStatus, yieldToScreen } from '../../components/layout/Loading';
 import { useState } from 'react';
 import { FileArrowUp, ArrowRight } from '@phosphor-icons/react';
 import { type Doc, sheets, name, prod } from '../../domain/model';
@@ -12,7 +13,15 @@ import {
   type ParsedScript,
   type ScriptDraft,
 } from '../../domain/scriptReader';
-export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => void) => void }) {
+export function ScriptImport({
+  p,
+  apply,
+}: {
+  p: Doc;
+  apply: (fn: (doc: Doc) => Promise<void>) => Promise<void>;
+}) {
+  const [progress, progressTo] = useState<number>();
+  const [duration, setDuration] = useState('');
   const [fileName, setFileName] = useState('');
   const [loading, setLoading] = useState(false);
   const [source, setSource] = useState(''),
@@ -47,6 +56,7 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
   async function readFile(file: File) {
     if (loading) return;
     setLoading(true);
+    await yieldToScreen();
     setFileName(file.name);
     setRows([]);
     omit(0);
@@ -87,6 +97,8 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
     keys.add(key);
   });
   const count = rows.filter((r) => r.selected).length;
+  const invalidDuration =
+    !!duration && (!Number.isInteger(+duration) || +duration < 1 || +duration > 1440);
   return (
     <div className="hs-import">
       <ol aria-label="Tahapan impor" className="import-phases">
@@ -180,7 +192,9 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
         </p>
       )}
 
-      {loading ? (
+      {progress != null ? (
+        <LoadingStatus label={'Menambahkan adegan ' + progress + ' dari ' + count + '…'} />
+      ) : loading ? (
         <LoadingRows label="Membaca naskah…" />
       ) : !rows.length ? (
         <>
@@ -213,22 +227,34 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
           <div>
             <label>
               Tujuan
-              <select
+              <Choice
                 data-example="Belum terjadwal untuk proyek baru"
                 aria-label="Tujuan"
                 aria-description="Pilih Belum terjadwal untuk segera menyusun jadwal, atau Cadangan untuk menyisihkan adegan."
                 value={Number(parking)}
-                onChange={(e) => park(!!+e.target.value)}
+                onValueChange={(nextValue) => park(!!+nextValue)}
               >
                 <option value={1}>Cadangan</option>
                 <option value={0}>Belum terjadwal</option>
-              </select>
+              </Choice>
             </label>
           </div>
-          <p className="desc">
-            Periksa kepala adegan dan pemain, termasuk tokoh tanpa dialog. Isi durasi di Breakdown
-            sebelum menjadwalkan.
-          </p>
+          <label>
+            Durasi awal per adegan (menit)
+            <input
+              type="number"
+              min={1}
+              max={1440}
+              step={1}
+              value={duration}
+              placeholder="Opsional"
+              aria-description="Berlaku untuk semua adegan terpilih. Sesuaikan tiap durasi di Breakdown."
+              data-example="30"
+              onChange={(e) => setDuration(e.target.value)}
+            />
+          </label>
+          {invalidDuration && <p role="alert">Isi 1 sampai 1440 menit atau kosongkan durasi.</p>}
+          <p className="desc">Periksa lokasi dan pemain, termasuk tokoh tanpa dialog.</p>
           {missingEpisode && <p role="alert">Isi episode sebelum menambahkan adegan serial.</p>}
           {omitted > 0 && (
             <p className="desc" role="status">
@@ -312,34 +338,44 @@ export function ScriptImport({ p, apply }: { p: Doc; apply: (fn: (doc: Doc) => v
             <button
               aria-description="Masukkan baris yang dicentang. Perbaiki semua baris merah agar tombol aktif."
               className="solid"
-              disabled={!!bad.size || !count || missingEpisode}
-              onClick={() =>
-                apply((doc) => {
-                  prod(doc).scriptFormat = series ? 'series' : 'film';
-                  for (const r of rows)
-                    if (r.selected) {
-                      const id = addScene(
-                        doc,
-                        {
-                          no: scriptNumber(r, series),
-                          sequence: sequence(r),
-                          players: r.players,
-                          set: r.set,
-                          dayNight: r.time,
-                          intExt: r.ie,
-                          location: '',
-                          scriptDay: '',
-                          unit: '',
-                          synopsis: r.synopsis,
-                          minutes: 0,
-                          pages: 0,
-                        },
-                        0,
-                      );
-                      if (parking) move(doc, id, '', true);
-                    }
-                })
-              }
+              disabled={!!bad.size || !count || missingEpisode || invalidDuration}
+              onClick={async () => {
+                progressTo(0);
+                let imported = 0;
+                try {
+                  await apply(async (doc) => {
+                    prod(doc).scriptFormat = series ? 'series' : 'film';
+                    for (const r of rows)
+                      if (r.selected) {
+                        const id = addScene(
+                          doc,
+                          {
+                            no: scriptNumber(r, series),
+                            sequence: sequence(r),
+                            players: r.players,
+                            set: r.set,
+                            dayNight: r.time,
+                            intExt: r.ie,
+                            location: '',
+                            scriptDay: '',
+                            unit: '',
+                            synopsis: r.synopsis,
+                            minutes: Number(duration),
+                            pages: 0,
+                          },
+                          0,
+                        );
+                        if (parking) move(doc, id, '', true);
+                        if (++imported % 20 === 0) {
+                          progressTo(imported);
+                          await yieldToScreen();
+                        }
+                      }
+                  });
+                } finally {
+                  progressTo(undefined);
+                }
+              }}
             >
               Tambahkan {count} adegan
             </button>

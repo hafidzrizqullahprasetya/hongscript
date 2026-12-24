@@ -115,7 +115,7 @@ export function clarify(
     /^(?:buat\w*|bikin\w*|tambah\w*|nambah\w*|masuk\w*|simpan|salin)\s+(?:satu |1 )?(?:elemen|properti|kostum|karakter|pemain|kendaraan|figuran|kategori|kategori elemen|papan|unit|subpapan|agenda|banner)(?: baru)?$/i;
   if (
     bare.test(goal) ||
-    /^(?:tautkan elemen|(?:ubah|edit|ngedit|ganti) (?:nama )?elemen|(?:ubah|edit|ngedit|ganti) kode dood|atur batas ketersediaan|duplikat adegan|pecah adegan|tutup hari|urutkan strip|urutkan dood|atur jumlah elemen|pindahkan strip|gabungkan elemen|tautkan kebutuhan|pulihkan papan|pakai papan|isi informasi tambahan|cari dan ganti|nomori ulang id)$/i.test(
+    /^(?:tautkan elemen|(?:ubah|edit|ngedit|ganti) (?:nama )?elemen|(?:ubah|edit|ngedit|ganti) kode dood|atur batas ketersediaan|duplikat adegan|tutup hari|urutkan strip|urutkan dood|atur jumlah elemen|pindahkan strip|gabungkan elemen|tautkan kebutuhan|pulihkan papan|pakai papan|isi informasi tambahan|cari dan ganti|nomori ulang id)$/i.test(
       goal,
     )
   )

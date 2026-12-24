@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { useContext, useState, useTransition, type ReactNode } from 'react';
 import {
   Sparkle,
   List,
@@ -14,7 +14,7 @@ import { Button, type ButtonProps } from '../ui/button';
 import logo from '../../../../assets/app-icon.png';
 import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from '../ui/drawer';
 import { AgentAccess } from '../../features/assistant/AgentPanel';
-import { screens } from '../../features/workspace/ControlHelp';
+import { screens } from './screens';
 
 const sections = {
   ...screens,
@@ -42,7 +42,7 @@ function RailButton({ className = '', ...props }: ButtonProps) {
     <Button
       variant="ghost"
       className={
-        'flex-col gap-1 h-auto sm:h-auto min-h-[50px] sm:min-h-[52px] px-0 py-1 text-[10.5px] font-medium rounded-xl text-[#e4e6ef] border-0 hover:bg-[#383a44] hover:text-white aria-[current=page]:bg-white aria-[current=page]:text-[var(--hf-text)] ' +
+        'flex-col gap-1 h-auto sm:h-auto min-h-[50px] sm:min-h-[52px] px-0 py-1 text-[10.5px] font-medium rounded-xl text-[#e4e6ef] border-0 aria-[current=page]:bg-white aria-[current=page]:text-[var(--hf-text)] ' +
         className
       }
       {...props}
@@ -63,6 +63,7 @@ export function AppShell({
   next,
 }: ShellProps) {
   const [menu, setMenu] = useState(false);
+  const [switching, startSwitch] = useTransition();
   const { visible: chat, setVisible } = useContext(AgentAccess);
   function visit(action?: () => void) {
     setMenu(false);
@@ -76,6 +77,12 @@ export function AppShell({
       data-screen={chat ? 'Tanya HongFilms' : (page ?? 'Beranda')}
       data-assistant={chat || undefined}
     >
+      {switching && (
+        <div role="status" className="pointer-events-none fixed inset-x-0 top-0 z-[90] h-1 overflow-hidden">
+          <span className="sr-only">Membuka halaman…</span>
+          <div className="hs-progress-line h-full w-1/3 bg-[var(--sk-accent)]" />
+        </div>
+      )}
       <nav className="studio-rail hp-nav" aria-label={page ? 'Penjadwalan' : 'Ruang produksi'}>
         <RailButton
           className="studio-mark max-md:hidden"
@@ -98,7 +105,7 @@ export function AppShell({
                 aria-current={!chat && page === tab ? 'page' : undefined}
                 aria-description={purpose}
                 data-next={next === tab || undefined}
-                onClick={() => visit(() => navigate(tab))}
+                onClick={() => visit(() => startSwitch(() => navigate(tab)))}
               >
                 <Icon weight={!chat && page === tab ? 'fill' : 'regular'} />
                 <span>{tab}</span>
@@ -186,7 +193,7 @@ export function AppShell({
                         aria-description={purpose}
                         variant={!chat && page === tab ? 'primary' : 'default'}
                         onClick={() => {
-                          visit(() => navigate(tab));
+                          visit(() => startSwitch(() => navigate(tab)));
                         }}
                       >
                         <Icon />

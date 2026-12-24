@@ -102,7 +102,7 @@ test('Alternatif lama mengembalikan subpapan yang sudah tidak ada', () => {
 
 test('Rute editor memisahkan dasbor, Call Sheet dan ekspor lama', async () => {
   const { editorPages, parseAddress, pathFor } = await import('../routes.ts');
-  assert.deepEqual(editorPages, ['Dasbor', 'Breakdown', 'Elemen', 'Papan', 'Kalender', 'DOOD', 'Call Sheet']);
+  assert.deepEqual(editorPages, ['Dasbor', 'Breakdown', 'Papan', 'Elemen', 'Kalender', 'DOOD', 'Call Sheet']);
   for (const page of editorPages) {
     const date = ['Dasbor', 'Call Sheet'].includes(page) ? '2026-10-26' : undefined;
     const url = new URL(pathFor({ key: 'film', page, date }), 'https://localhost');
@@ -212,4 +212,48 @@ test('Nomor film bertitik tetap utuh dan serial bisa memisahkan beberapa episode
   const movie=parseScriptText('17A INT. RUMAH - DAY');
   assert.equal(movie.episode,undefined);
   assert.equal(scriptNumber(movie.rows[0],false),'17A');
+});
+
+test('Call Sheet mengikuti jam astrada, data kostum dan pemeran tanpa mengubah revisi terbit', async () => {
+  const { masterSheet, editSheet } = await import('../callSheet.ts');
+  const { publish } = await import('../revisions.ts');
+  const { fieldCopy } = await import('../field.ts');
+  const { reports } = await import('../outputs.ts');
+  const { slots } = await import('../schedule.ts');
+  const { reviewImport } = await import('../projects.ts');
+  const p = initialize(raw);
+  const before = masterSheet(p, 1);
+  const need = before.needs.find((x) => x.team === 'Kostum' && x.edit);
+  const id = before.scenes[0].id;
+  prod(p).details[id].private = 'CATATAN_HANYA_EDITOR';
+  p.contents.meta.contacts.push({ role: 'Producer', name: 'PRIVAT', phone: 'NO_RAHASIA' });
+  editSheet(p, 1, { kind: 'credit', role: 'Producer' }, { value: 'Aruna' });
+  editSheet(p, 1, { kind: 'info', key: 'notice' }, { value: 'Bawa payung' });
+  editSheet(p, 1, { kind: 'info', key: 'rules' }, { value: 'Ponsel senyap' });
+  editSheet(p, 1, { kind: 'meeting' }, { value: 'Studio Utara' });
+  editSheet(p, 1, { kind: 'attendance', team: 'Kostum' }, { value: '05:15', offset: '0' });
+  editSheet(p, 1, need.edit, { quantity: '2', condition: 'Jas hujan kuning', minutes:'0' });
+  const current = masterSheet(p, 1);
+  assert.ok(current.needs.some(n=>n.text.includes('Jas hujan kuning')));
+  assert.equal(current.attendance.find(a=>a.team==='Kostum').at,315);
+  assert.equal(current.info.notice,'Bawa payung');
+  assert.equal(masterSheet(p,2).info.notice,undefined);
+  assert.equal(masterSheet(p,2).info.rules,'Ponsel senyap');
+  const published = publish(p,1);
+  const archive = prod(published).archives.at(-1);
+  assert.equal(archive.master.published,true);
+  assert.equal(archive.master.meeting,'Studio Utara');
+  assert.doesNotMatch(JSON.stringify(archive.master),/CATATAN_HANYA_EDITOR|NO_RAHASIA/);
+  const team = fieldCopy(archive.docs, 'Kostum')[0];
+  assert.match(JSON.stringify(team),/Jas hujan kuning/);
+  assert.doesNotMatch(JSON.stringify(fieldCopy(archive.docs,'Pembaca')), /Jas hujan kuning/);
+  editSheet(published,1,{ kind:'meeting' },{value:'Studio Barat'});
+  editSheet(published,1,{ kind:'crew' },{value:'08:10'});
+  editSheet(published,1,{ kind:'prep' },{value:'75'});
+  assert.equal(slots(published,1).cfg.crew,490);
+  assert.equal(masterSheet(published,1).first,slots(published,1).timed[0].start);
+  assert.equal(reports(published,1)[0].crew.meeting,'Studio Barat');
+  assert.equal(archive.master.meeting,'Studio Utara');
+  assert.throws(()=>editSheet(published,1,{kind:'crew'},{value:'25:00'}));
+  assert.equal(reviewImport(JSON.parse(JSON.stringify(published))).issues.length,0);
 });

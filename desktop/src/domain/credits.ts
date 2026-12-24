@@ -11,6 +11,15 @@ export const productionRoles = [
   '1st AD',
   '2nd AD',
   'Director of Photography',
+  'Art Director',
+  '3rd AD',
+  '4th AD',
+  'Casting Director',
+  'Stunt Coordinator',
+  'Make Up Artist',
+  'Make Up FX',
+  'Wardrobe',
+  'Production Sound Mixer',
 ] as const;
 
 export type ProductionRole = (typeof productionRoles)[number];

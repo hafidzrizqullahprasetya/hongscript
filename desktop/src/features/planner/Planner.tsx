@@ -1,5 +1,6 @@
+import { Choice } from '../../components/ui/select';
 import { Notification } from '../../components/layout/Notification';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowClockwise,
   ArrowCounterClockwise,
@@ -31,10 +32,9 @@ import type { Focus } from '../../domain/agent/agentExecute';
 import type { Intent } from '../../domain/agent/hongAgent';
 import { board, days, laneKey, laneTitle, planningIssues } from '../../domain/schedule';
 import { type Operation, type Proposal, propose } from '../../domain/revisions';
-import { nextAction } from '../../domain/nextAction';
 import { sceneFlow, type Destination } from '../../domain/sceneFlow';
 import { workflow } from '../../domain/workflow';
-import { served } from '../account/Account';
+import { ProfileMenu, served } from '../account/Account';
 import { HongAgent } from '../assistant/AgentPanel';
 import { BreakdownView } from '../breakdown/BreakdownView';
 import { CalendarPanel } from '../calendar/CalendarPanel';
@@ -43,7 +43,7 @@ import { ReportView } from '../reports/ReportView';
 import { WorkView } from '../schedule/WorkView';
 import { BoardPreferences } from '../stripboard/BoardPreferences';
 import { StripboardView } from '../stripboard/StripboardView';
-import { ControlHelp, screens } from '../workspace/ControlHelp';
+import { screens } from '../../components/layout/screens';
 import { PlannerModals } from './PlannerModals';
 import { fields, type Page, type PlannerBaseProps as Props, type PlannerProps } from './types';
 
@@ -70,7 +70,7 @@ export function Planner(props: Props) {
     props;
   const p = v.source;
   const pr = prod(p);
-  const calendar = days(p);
+  const calendar = useMemo(() => days(p), [p]);
   const { main, reserve, lanes } = board(p);
   const activeIds = new Set(
     [...main.strips, ...reserve.strips].flatMap((st) => (st.sheet ? [st.sheet] : [])),
@@ -110,7 +110,6 @@ export function Planner(props: Props) {
   const [selected, select] = useState<string[]>([]);
   const [op, preview] = useState<Proposal>();
   const [tip, setTip] = useState(-1);
-  const [showFlow, pinFlow] = useState(props.firstScenes);
   const [flowStep, setFlowStep] = useState(() => {
     const saved = props.firstScenes ? null : read('flow-' + v.key);
     return Math.max(
@@ -179,27 +178,16 @@ export function Planner(props: Props) {
   );
   const ids = new Set(filtered.map((x) => x.id));
   const waiting = calendar.unscheduled.filter((id) => ids.has(id));
+  const byId = useMemo(() => new Map(v.scenes.map(scene => [scene.id, scene])), [v.scenes]);
   const matchesInScript =
     page === 'Breakdown'
       ? sheets(p)
-          .map((x) => v.scenes.find((r) => r.id === x.id)!)
+          .map((x) => byId.get(x.id)!)
           .filter((r) => matches(r, query))
       : [];
-  const issueList = calendar.list.flatMap((d) =>
+  const issueList = useMemo(() => calendar.list.flatMap((d) =>
     planningIssues(p, d.day).map((issue) => ({ d, issue })),
-  );
-  const next = nextAction({
-    page: summary ? 'Papan' : page,
-    active: activeIds.has(s.id),
-    reserve: !!s.reserve,
-    scene: s.no,
-    day: s.slot?.day,
-    hasNeeds: s.groups.length > 0,
-    days: calendar.list.length,
-    pending: calendar.unscheduled.length,
-    issues: issueList.length,
-  });
-
+  ), [calendar, p]);
   const show = (tab: Page) => {
     if (tab !== 'Elemen') focusCatalog(undefined);
     if (tab !== 'Kalender') focusCalendar(undefined);
@@ -293,7 +281,6 @@ export function Planner(props: Props) {
   const currentStep = chapter?.steps[lesson];
   const nextTip = (n: number, index = 0) => {
     close();
-    pinFlow(false);
     const targetChapter = workflow[n];
     if (!targetChapter) {
       setTip(-1);
@@ -328,7 +315,6 @@ export function Planner(props: Props) {
   const navigate = (tab: EditorPage) => {
     if (tab === 'Dasbor' || tab === 'Call Sheet') {
       setTip(-1);
-      pinFlow(false);
       clear();
       setPage(tab);
       return;
@@ -359,16 +345,9 @@ export function Planner(props: Props) {
   function startFlow() {
     setTip(-1);
     selectFlow(0);
-    pinFlow(read('hideFlow-' + v.key) !== 'yes');
-  }
-  function hideFlow() {
-    remember('hideFlow-' + v.key, 'yes');
-    pinFlow(false);
   }
   function readFlow() {
-    remember('hideFlow-' + v.key, '');
     setTip(-1);
-    pinFlow(true);
     dialog('Alur adegan');
   }
   function schedule() {
@@ -417,7 +396,6 @@ export function Planner(props: Props) {
         const editor = new Map([
           ['Edit adegan', 'Edit scene'],
           ['Tambah adegan', 'Tambah scene'],
-          ['Pecah adegan', 'Pecah scene'],
           ['Tambah elemen', 'Element Manager'],
           ['Pemakaian elemen', 'Pemakaian elemen'],
         ]).get(key);
@@ -546,12 +524,12 @@ export function Planner(props: Props) {
   }, [pendingTool]);
 
   const unitChoice = (
-    <select
+    <Choice
       data-example="Unit utama"
       aria-description="Batasi tampilan pada satu tim syuting. Pilih Semua unit untuk melihat tim lain."
       aria-label="Filter unit"
       value={unit}
-      onChange={(e) => filter(e.target.value)}
+      onValueChange={filter}
     >
       <option value="">Semua unit</option>
       {[...new Set(v.scenes.map((x) => x.unit).filter(Boolean))].map((k) => (
@@ -559,23 +537,23 @@ export function Planner(props: Props) {
           {name(p, k)}
         </option>
       ))}
-    </select>
+    </Choice>
   );
 
   const layoutChoice = (
-    <select
+    <Choice
       data-example="Dua papan untuk membandingkan alternatif"
       aria-description="Pilih panel di samping papan, bandingkan dua susunan atau buka papan penuh."
       value={layout}
       aria-label="Susunan panel"
-      onChange={(e) => switchLayout(e.target.value)}
+      onValueChange={switchLayout}
     >
       {stages.map((t, i) => (
         <option key={t} value={t}>
           {['Papan + breakdown', 'Papan + kalender', 'Dua papan', 'Papan penuh'][i]}
         </option>
       ))}
-    </select>
+    </Choice>
   );
 
   const suggestedReport = tip === 14 ? lesson : tip === 15 ? lesson + 5 : undefined;
@@ -593,8 +571,6 @@ export function Planner(props: Props) {
     calendar,
     main,
     reserve,
-    showFlow,
-    next,
     choose,
     open,
     dialog,
@@ -710,21 +686,6 @@ export function Planner(props: Props) {
               <span>Impor naskah</span>
             </button>
           )}
-          {served && !props.shared && (
-            <button
-              type="button"
-              aria-label={props.accountName ? 'Akun saya' : 'Akun dan login'}
-              aria-description="Kelola akun dan salinan proyek."
-              onClick={() => request('Ruang kerja')}
-              className="hp-account"
-            >
-              {props.accountName ? (
-                <b>{Array.from(props.accountName)[0].toUpperCase()}</b>
-              ) : (
-                <UserCircle />
-              )}
-            </button>
-          )}
           <button
             aria-description="Buka perintah proyek, templat, pencadangan dan pilihan untuk menutup proyek."
             aria-label="Menu proyek"
@@ -732,38 +693,27 @@ export function Planner(props: Props) {
           >
             <DotsThree weight="bold" />
           </button>
+          {served && !props.shared && (props.account ? (
+            <ProfileMenu
+              account={props.account}
+              locked={busy || dirty || storageStatus === 'Menyimpan ke akun…'}
+              library={() => request('Proyek lokal')}
+              workspace={() => request('Ruang kerja')}
+            />
+          ) : (
+            <button
+              type="button"
+              aria-label="Akun dan login"
+              aria-description="Kelola akun dan salinan proyek."
+              onClick={() => request('Ruang kerja')}
+              className="hp-account"
+            >
+              <UserCircle />
+            </button>
+          ))}
         </>
       }
     >
-      {!summary && showFlow && next && !modal && (
-        <div className="hs-task hf-route">
-          <button
-            aria-label="Alur adegan"
-            aria-description="Baca cara memakai fitur pada adegan ini, dampaknya dan langkah berikutnya."
-            onClick={readFlow}
-          >
-            <ListChecks weight="bold" /> Alur adegan
-          </button>
-          <div>
-            <strong>{next.title}</strong>
-            <p>{next.detail}</p>
-          </div>
-          <button
-            className="hf-read"
-            aria-description={next.detail}
-            onClick={() => launchFlow(next.target)}
-          >
-            {next.label} <ArrowRight />
-          </button>
-          <button
-            aria-label="Tutup petunjuk"
-            aria-description="Sembunyikan petunjuk. Alur adegan tetap bisa dibuka di bilah bawah."
-            onClick={hideFlow}
-          >
-            <X />
-          </button>
-        </div>
-      )}
       {!modal && currentStep && (
         <div className="hs-task hf-task">
           <button
@@ -837,7 +787,7 @@ export function Planner(props: Props) {
                 {page === 'Dasbor' && <ShareProject />}
                 <ProductionCredits p={p} change={saveChange} disabled={busy || dirty} />
               </div>
-              {shootDay && (
+              {page === 'Dasbor' && shootDay && (
                 <DayPicker
                   list={calendar.list}
                   day={shootDay}
@@ -919,6 +869,7 @@ export function Planner(props: Props) {
                 key={shootDay.boundary}
                 p={p}
                 day={shootDay.day}
+                chooseDay={setShootDate}
                 apply={props.apply}
                 busy={busy || dirty}
                 board={() => navigate('Papan')}
@@ -1067,7 +1018,6 @@ export function Planner(props: Props) {
             Pindah
           </button>
         )}
-        {(!showFlow || !next) && (
           <button
             className="hf-open-flow"
             aria-label="Alur adegan"
@@ -1076,8 +1026,6 @@ export function Planner(props: Props) {
           >
             <ListChecks /> <span>Alur adegan</span>
           </button>
-        )}
-        <ControlHelp context={page} />
         <button
           aria-description="Kembali ke beranda setelah menyimpan pekerjaan di perangkat."
           className="hs-exit"
@@ -1159,7 +1107,6 @@ export function Planner(props: Props) {
         switchLayout={switchLayout}
         compare={compare}
         startFlow={startFlow}
-        hideFlow={hideFlow}
         selectFlow={selectFlow}
         launchFlow={launchFlow}
         nextTip={nextTip}

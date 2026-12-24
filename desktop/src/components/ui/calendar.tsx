@@ -30,9 +30,9 @@ export function Calendar({ className, classNames, ...props }: DayPickerProps) {
         week: 'grid grid-cols-7 gap-1',
         day: 'p-0 text-center',
         day_button:
-          'inline-flex h-9 w-9 items-center justify-center rounded-lg text-xs font-medium text-[var(--sk-ink)] tabular-code hover:bg-[var(--sk-well)]',
+          'inline-flex h-9 w-9 items-center justify-center rounded-lg text-xs font-medium text-[var(--sk-ink)] tabular-code',
         selected:
-          '[&>button]:tactile-primary [&>button]:font-semibold [&>button]:text-white [&>button]:hover:brightness-105',
+          '[&>button]:tactile-primary [&>button]:font-semibold [&>button]:text-white',
         today:
           '[&>button]:border [&>button]:border-[var(--sk-accent-edge)] [&>button]:bg-[var(--sk-accent-tint)] [&>button]:font-semibold [&>button]:text-[var(--sk-accent-bot)]',
         outside: '[&>button]:text-[var(--sk-subtle)] [&>button]:opacity-50',

@@ -44,21 +44,22 @@ function SampleBoard() {
 
 export function GoogleGate({
   checking,
-  onLocal,
-  cloudChat,
   login,
   retry,
   failed,
 }: {
   checking: boolean;
-  onLocal?: () => void;
-  cloudChat: boolean;
   login?: () => Promise<void>;
   retry: () => Promise<void>;
   failed: boolean;
 }) {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
+  const message = error || (!login
+    ? 'Koneksi ke layanan akun belum tersedia.'
+    : failed
+      ? 'Login dibatalkan atau gagal. Silakan coba lagi.'
+      : '');
 
   async function start() {
     setOpening(true);
@@ -89,12 +90,9 @@ export function GoogleGate({
             HongFilms.
           </p>
           {checking ? (
-            <div role="status" className="mt-[31px] grid gap-2">
+            <div role="status" className="mt-[31px]">
               <span className="sr-only">Memeriksa akun…</span>
-              <Skeleton className="mb-3 h-[50px] w-[221px] max-w-full rounded-xl" />
-              <Skeleton className="h-3 w-[260px] max-w-full" />
-              <Skeleton className="h-3 w-[245px] max-w-full" />
-              <Skeleton className="h-3 w-[187px] max-w-full" />
+              <Skeleton className="h-[50px] w-[221px] max-w-full rounded-xl" />
             </div>
           ) : (
             <>
@@ -119,26 +117,7 @@ export function GoogleGate({
                     ? 'Masuk dengan Google'
                     : 'Coba lagi'}
               </Button>
-              <small role="status">
-                {error ||
-                  (!login
-                    ? 'Koneksi ke layanan akun belum tersedia.'
-                    : failed
-                      ? 'Login dibatalkan atau gagal. Silakan coba lagi.'
-                      : cloudChat
-                        ? 'Proyek baru, termasuk catatan dan foto, serta riwayat chat otomatis tersimpan di akun. AI hanya memproses pesan yang kamu kirim.'
-                        : 'Proyek baru, termasuk catatan dan foto, tersimpan otomatis di akun. Riwayat chat tetap di perangkat ini.')}
-              </small>
-              {onLocal && (
-                <Button
-                  variant="ghost"
-                  className="mt-4 text-white hover:bg-white/10 hover:text-white"
-                  aria-description="Bekerja dengan berkas lokal tanpa masuk ke akun."
-                  onClick={onLocal}
-                >
-                  Lanjutkan secara lokal
-                </Button>
-              )}
+              {message && <small role="status">{message}</small>}
             </>
           )}
         </div>

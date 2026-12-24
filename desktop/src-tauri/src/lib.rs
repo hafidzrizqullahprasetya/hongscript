@@ -267,6 +267,18 @@ fn export(
     project::publish(&dest, &bytes, true).map_err(err)?;
     Ok(dest.display().to_string())
 }
+// The on-screen Call Sheet and the downloaded document share one PDF renderer.
+// The WebView never chooses a path or overwrites an existing file.
+#[tauri::command]
+fn save_call_sheet(app: AppHandle, bytes: Vec<u8>) -> Result<String> {
+    if bytes.len() > 32 * 1024 * 1024 || !bytes.starts_with(b"%PDF-") {
+        return Err("Berkas Call Sheet tidak valid atau lebih dari 32 MB.".into());
+    }
+    let dest = export_dir(&app)?.join(format!("HongScript-Call-Sheet-{}.pdf", &new_id()[..8]));
+    project::publish(&dest, &bytes, true).map_err(err)?;
+    Ok(dest.display().to_string())
+}
+
 #[tauri::command]
 fn download(
     app: AppHandle,
@@ -361,20 +373,37 @@ fn window_icons(icon: &tauri::image::Image<'_>) -> Vec<gtk::gdk_pixbuf::Pixbuf> 
     icons
 }
 
-// The development WebView opens only the local verification page in the system browser.
-#[tauri::command]
-fn open_device_login(code: String) -> Result<()> {
-    if !cfg!(all(target_os = "linux", debug_assertions))
-        || code.len() != 8
-        || !code.bytes().all(|c| c.is_ascii_alphanumeric())
-    {
-        return Err("Kode perangkat tidak tersedia.".into());
+// Only launch the fixed local redirect. The WebView cannot supply a URL.
+fn google_login_url(ticket: &str) -> Result<String> {
+    let id = uuid::Uuid::parse_str(ticket).map_err(err)?;
+    if id.to_string() != ticket || id.get_version_num() != 4 {
+        return Err("Permintaan masuk tidak valid.".into());
     }
-    std::process::Command::new("xdg-open")
-        .arg(format!("http://localhost:5174/perangkat?user_code={code}"))
-        .spawn()
-        .map_err(err)?;
+    Ok(format!("http://localhost:5174/api/desktop/open?ticket={id}"))
+}
+
+#[tauri::command]
+async fn open_google_login(ticket: String) -> Result<()> {
+    if !cfg!(all(target_os = "linux", debug_assertions)) {
+        return Err("Login desktop tidak tersedia.".into());
+    }
+    let url = google_login_url(&ticket)?;
+    let status = tauri::async_runtime::spawn_blocking(move || {
+        std::process::Command::new("xdg-open").arg(url).status()
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)?;
+    if !status.success() {
+        return Err("Browser tidak dapat dibuka.".into());
+    }
     Ok(())
+}
+
+#[tauri::command]
+fn focus_desktop(window: tauri::WebviewWindow) -> Result<()> {
+    window.unminimize().map_err(err)?;
+    window.set_focus().map_err(err)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -403,7 +432,8 @@ pub fn run() {
     });
     builder
         .invoke_handler(tauri::generate_handler![
-            open_device_login,
+            open_google_login,
+            focus_desktop,
             list,
             preview,
             duplicate,
@@ -413,6 +443,7 @@ pub fn run() {
             export,
             work,
             download,
+            save_call_sheet,
             local_assistant,
             ask_local
         ])
@@ -423,6 +454,19 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn login_opens_only_a_local_ticket() {
+        let ticket = uuid::Uuid::new_v4().to_string();
+        assert_eq!(
+            google_login_url(&ticket).unwrap(),
+            format!("http://localhost:5174/api/desktop/open?ticket={ticket}")
+        );
+        assert!(google_login_url("https://example.com").is_err());
+        assert!(google_login_url(&format!("{ticket}&extra=1")).is_err());
+        assert!(google_login_url(&uuid::Uuid::nil().to_string()).is_err());
+    }
+
     #[cfg(target_os = "linux")]
     #[test]
     fn linux_icon_set_includes_panel_and_high_resolution_sizes() {

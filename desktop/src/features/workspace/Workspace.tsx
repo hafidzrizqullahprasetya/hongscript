@@ -1,3 +1,7 @@
+import { IconButton } from '../../components/ui/icon-button';
+import { useSceneCategories, readCategory } from '../breakdown/SceneCategory';
+import { SuggestionInput } from '../../components/ui/suggestion-input';
+import { Choice } from '../../components/ui/select';
 import { readDuration } from '../breakdown/ShootDuration';
 import { useState } from 'react';
 import { FormActions } from './Modal';
@@ -25,6 +29,7 @@ import template from '../../domain/fixtures/zona.json' with { type: 'json' };
 import { date, label } from '../../lib/data';
 import {
   MagnifyingGlass,
+  Trash,
   CheckCircle,
   ArrowUpRight,
   CalendarBlank,
@@ -132,7 +137,7 @@ export function NewProject({
         <div className="hs-field-grid">
           <label>
             Zona waktu produksi
-            <select
+            <Choice
               data-example="WITA untuk syuting di Bali"
               aria-description="Gunakan zona waktu lokasi syuting untuk membaca jam kerja kru."
               name="zone"
@@ -140,7 +145,7 @@ export function NewProject({
               <option value="WIB">WIB (UTC+7)</option>
               <option value="WITA">WITA (UTC+8)</option>
               <option value="WIT">WIT (UTC+9)</option>
-            </select>
+            </Choice>
           </label>
           <label>
             <span>
@@ -222,7 +227,7 @@ export function NewScene({
         {!first && (
           <label>
             Urutan cerita
-            <select
+            <Choice
               data-example="Setelah 12 untuk menyisipkan 12A"
               aria-description="Tentukan posisi di naskah, misalnya sesudah adegan yang sedang dibuka."
               name="after"
@@ -234,7 +239,7 @@ export function NewScene({
                   Setelah {[name(p, x.sequence), x.scenes].filter(Boolean).join(' · ')}
                 </option>
               ))}
-            </select>
+            </Choice>
           </label>
         )}
         {error && <p role="alert">{error}</p>}
@@ -250,6 +255,8 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
   const [newName, editName] = useState<string>();
   const [newGroup, editGroup] = useState<string>();
   const cats = sceneCategories(p);
+  const { picker } = useSceneCategories(p);
+  const target = newGroup || group || cats.find(([, c]) => c.code === 'castMember')?.[0] || cats[0]?.[0] || '';
   const items = Object.values(p.contents.element)
     .filter(
       (x) =>
@@ -273,12 +280,12 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
             onChange={(e) => find(e.target.value)}
           />
         </label>
-        <select
+        <Choice
           data-example="Pemain"
           aria-description="Batasi pencarian ke satu kelompok, misalnya Pemain."
           aria-label="Kategori"
           value={group}
-          onChange={(e) => filter(e.target.value)}
+          onValueChange={filter}
         >
           <option value="">Semua kategori</option>
           {cats.map(([k, c]) => (
@@ -286,7 +293,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
               {c.name}
             </option>
           ))}
-        </select>
+        </Choice>
       </div>
       <details className="hs-bank-new" open={!items.length || undefined}>
         <summary aria-description="Buka formulir jika kebutuhan belum ditemukan di daftar.">
@@ -300,7 +307,7 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
             change((next) => {
               const id = element(
                 next,
-                String(data.get('group')),
+                readCategory(next, data, 'group'),
                 String(data.get('label')),
                 String(data.get('actor') || '').trim(),
               );
@@ -311,38 +318,20 @@ export function Bank({ v, s, go, change }: { change: Action } & PanelProps) {
         >
           <label>
             Nama elemen atau karakter
-            <input
+            <SuggestionInput
+              items={Object.values(p.contents.element).filter((e) => e.category_id === target).map((e) => e.name)}
               data-example="Nara atau sepeda merah"
               aria-description="Pakai nama karakter untuk pemain atau nama barang yang dikenal kru."
               name="label"
               required
               value={newName ?? q}
-              onChange={(e) => editName(e.target.value)}
+              onValueChange={editName}
               placeholder="Nama baru"
             />
           </label>
           <label>
             Kategori
-            <select
-              data-example="Pemain untuk Nara"
-              aria-description="Kelompokkan kebutuhan agar muncul di laporan divisi yang sesuai."
-              name="group"
-              onChange={(e) => editGroup(e.target.value)}
-              required
-              value={
-                newGroup ||
-                group ||
-                cats.find(([, c]) => c.code === 'castMember')?.[0] ||
-                cats[0]?.[0] ||
-                ''
-              }
-            >
-              {cats.map(([k, c]) => (
-                <option key={k} value={k}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            {picker('group', target, editGroup)}
           </label>
           <label>
             Nama pemeran bila ada
@@ -630,17 +619,18 @@ export function Contacts({ p, change }: { p: Doc; change: Action }) {
             <br />
             {prod(p).contacts.includes(c.role + '|' + c.name) ? 'Boleh dicetak' : 'Privat'}
           </span>
-          <button
-            className="text"
+          <IconButton
+            icon={Trash}
+            destructive
+            aria-label={'Hapus kontak ' + c.name}
+            aria-description="Hapus kontak ini dari daftar produksi."
             onClick={() =>
               change((q) => {
                 q.contents.meta.contacts.splice(i, 1);
                 prod(q).contacts = prod(q).contacts.filter((k) => k !== c.role + '|' + c.name);
               })
             }
-          >
-            Hapus
-          </button>
+          />
         </div>
       ))}
     </>

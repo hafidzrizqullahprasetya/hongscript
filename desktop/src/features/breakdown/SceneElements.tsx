@@ -1,7 +1,9 @@
-import { useId, useRef, useState } from 'react';
+import { SuggestionInput } from '../../components/ui/suggestion-input';
+import { useSceneCategories } from './SceneCategory';
+import { useRef, useState } from 'react';
 import { Plus, X } from '@phosphor-icons/react';
 import { members, type Doc, type Sheet } from '../../domain/model';
-import { defaultSceneElementCategory, sceneCategories, type SceneElement } from '../../domain/projects';
+import { defaultSceneElementCategory, type SceneElement } from '../../domain/projects';
 
 const normalize = (text: string) => text.trim().toLowerCase();
 
@@ -28,11 +30,15 @@ export function readSceneElements(p: Doc, data: FormData): SceneElement[] {
     entries,
     String(data.get('elementCategory')),
     String(data.get('elementName') ?? ''),
-  );
+  ).map((entry) => {
+    const title = data.get('category-' + entry.category);
+    return title ? { ...entry, newCategory: String(title) } : entry;
+  });
 }
 
 export function SceneElements({ p, scene, seed }: { p: Doc; scene?: Sheet; seed?: string }) {
-  const categories = sceneCategories(p);
+  const { picker, pending, categories } = useSceneCategories(p);
+  const categoryName = (id: string) => pending[id] ?? p.contents.category[id].name;
   const cast = categories.find(([, c]) => c.code === 'castMember')?.[0];
   const firstGroup = defaultSceneElementCategory(p);
   const hasCast =
@@ -51,15 +57,14 @@ export function SceneElements({ p, scene, seed }: { p: Doc; scene?: Sheet; seed?
         ? include(p, [], cast, seed)
         : [],
   );
-  const list = useId();
   const input = useRef<HTMLInputElement>(null);
   const [message, say] = useState('');
   const available = Object.values(p.contents.element)
     .filter((e) => e.category_id === group && !entries.some((item) => item.id === e.id))
     .sort((a, b) => a.name.localeCompare(b.name, 'id'));
-  function add() {
-    if (!value.trim()) return;
-    const next = include(p, entries, group, value);
+  function add(text = value) {
+    if (!text.trim()) return;
+    const next = include(p, entries, group, text);
     say(next.length === entries.length ? 'Nama ini sudah ada di adegan.' : '');
     setEntries(next);
     type('');
@@ -74,16 +79,14 @@ export function SceneElements({ p, scene, seed }: { p: Doc; scene?: Sheet; seed?
         <div className="hs-scene-tags">
           {Array.from(new Set(entries.map((e) => e.category)), (category) => (
             <div key={category}>
-              <strong>{p.contents.category[category].name}</strong>
+              <strong>{categoryName(category)}</strong>
               {entries
                 .filter((e) => e.category === category)
                 .map((entry) => (
                   <button
                     key={entry.id || entry.name}
                     type="button"
-                    aria-label={
-                      'Lepas ' + entry.name + ' dari ' + p.contents.category[category].name
-                    }
+                    aria-label={'Lepas ' + entry.name + ' dari ' + categoryName(category)}
                     aria-description="Lepas elemen dari adegan ini saja. Elemen di proyek tetap tersedia."
                     onClick={() => {
                       setEntries(entries.filter((e) => e !== entry));
@@ -105,28 +108,15 @@ export function SceneElements({ p, scene, seed }: { p: Doc; scene?: Sheet; seed?
       <div className="hs-scene-pick">
         <label>
           Kategori / divisi
-          <select
-            aria-label="Kategori elemen"
-            aria-description="Pilih Pemain untuk karakter, atau pilih divisi lain untuk menambahkan kebutuhan adegan."
-            data-example="Properti untuk payung merah"
-            name="elementCategory"
-            value={group}
-            onChange={(e) => {
-              add();
-              select(e.target.value);
-              say('');
-            }}
-          >
-            {categories.map(([id, c]) => (
-              <option value={id} key={id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          {picker('elementCategory', group, (id) => {
+            add();
+            select(id);
+            say('');
+          })}
         </label>
         <label>
           Nama elemen
-          <input
+          <SuggestionInput
             ref={input}
             name="elementName"
             aria-label="Nama elemen"
@@ -136,15 +126,19 @@ export function SceneElements({ p, scene, seed }: { p: Doc; scene?: Sheet; seed?
                 : 'Pilih elemen yang ada atau ketik satu nama baru untuk divisi ini.'
             }
             data-example={group === cast ? 'Nara, Bima' : 'Payung merah'}
-            list={available.length ? list : undefined}
-            autoComplete="off"
+            items={available.map((e) => e.name)}
             value={value}
-            onChange={(e) => {
-              type(e.target.value);
+            onPick={add}
+            onValueChange={(text) => {
+              type(text);
               say('');
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              if (
+                e.key === 'Enter' &&
+                !e.nativeEvent.isComposing &&
+                !e.currentTarget.hasAttribute('aria-activedescendant')
+              ) {
                 e.preventDefault();
                 add();
               }
@@ -152,11 +146,6 @@ export function SceneElements({ p, scene, seed }: { p: Doc; scene?: Sheet; seed?
             placeholder={group === cast ? 'Nara, Bima' : 'Pilih atau ketik nama'}
           />
         </label>
-        <datalist id={list}>
-          {available.map((e) => (
-            <option key={e.id} value={e.name} />
-          ))}
-        </datalist>
         <button
           type="button"
           className="lined"
@@ -171,10 +160,7 @@ export function SceneElements({ p, scene, seed }: { p: Doc; scene?: Sheet; seed?
           <Plus weight="bold" />
         </button>
       </div>
-      <small role="status">
-        {message ||
-          'Pilih nama atau ketik yang baru. Tekan + untuk menambah lagi. Nama terakhir ikut tersimpan.'}
-      </small>
+      {message && <small role="status">{message}</small>}
     </section>
   );
 }

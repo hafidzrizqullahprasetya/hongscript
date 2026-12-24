@@ -109,9 +109,6 @@
     font-size: 14px;
     font-weight: 650;
   }
-  .hai-examples button:hover {
-    border-color: var(--hf-rec);
-  }
   .hai-examples svg {
     width: 24px;
     height: 24px;
@@ -234,9 +231,6 @@
     border: none;
     box-shadow: none;
   }
-  .hai-sessions button:hover:enabled {
-    background: var(--hf-terik-surface);
-  }
   .hai-sessions button span {
     overflow: hidden;
     white-space: nowrap;
@@ -268,43 +262,45 @@
     background: var(--hf-terik-surface);
     font-weight: 600;
   }
-  .hai-history-head .hai-toggle {
-    display: none;
+  .studio-root > .hai-panel:not([data-history]) {
+    grid-template-columns: minmax(0, 1fr);
   }
+  .hai-sessions[hidden] { display: none; }
+  .hai-panel .hai-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .hai-heading > div:nth-child(2) {
+    min-width: 0;
+    flex: 1;
+  }
+  .hai-heading h2 { font-weight: 700; font-size: 17px; }
+  .hai-heading p { color: var(--sk-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hai-heading button, .hai-brand-badge {
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 10px;
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+  }
+  .hai-panel .hs-chat {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .hai-scroll { flex: 1; min-height: 0; overflow: auto; }
+  .hai-dock form { display: flex; gap: 10px; border: 1px solid; }
+  .hai-dock textarea { resize: none; flex: 1; min-width: 0; }
+  .hai-dock form button { display: grid; place-items: center; }
+  .hai-empty { display: grid; }
   @media (max-width: 1040px) {
-    .studio-root > .hai-panel {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto auto minmax(0, 1fr);
-      gap: 4px;
-    }
-    .hai-sessions {
-      grid-area: 2 / 1;
-      padding: 0;
-      background: transparent;
-    }
-    .hai-history-head h3 {
-      display: none;
-    }
-    .hai-history-head .hai-toggle {
-      display: inline-flex;
-    }
-    .hai-history-head button {
-      background: white;
-    }
-    .hai-sessions:not([data-expanded]) .hai-history-body {
-      display: none;
-    }
-    .hai-sessions[data-expanded] {
-      grid-row: 2/4;
-      background: white;
-      padding: 12px;
-    }
-    .hai-sessions[data-expanded] + .hs-chat {
-      display: none;
-    }
-    .hai-panel .hs-chat {
-      grid-row: 3;
-    }
+    .studio-root > .hai-panel { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .hai-sessions { grid-area: 2 / 1; }
+    .hai-panel[data-history] .hs-chat { display: none; }
   }
   @media (max-width: 767px) {
     .studio-root > .hai-panel {

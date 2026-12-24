@@ -38,7 +38,20 @@ export type SceneSpec = Record<(typeof dimensions)[number], string> & {
   newDay?: NewDay;
 };
 export type NewDay = { date: string; crew: number; prep: number };
-export type SceneElement = { category: string; name: string; id?: string };
+export type SceneElement = { category: string; name: string; id?: string; newCategory?: string };
+
+export function addCategory(p: Doc, title: string) {
+  const groups = Object.values(p.contents.category);
+  const name = title.trim();
+  if (!name || name.length > 100) throw Error('Isi nama kategori hingga 100 karakter.');
+  if (groups.some((c) => c.name.trim().toLowerCase() === name.toLowerCase()))
+    throw Error('Nama kategori sudah digunakan.');
+  const id = crypto.randomUUID();
+  const sortOrder = Math.max(0, ...groups.map((c) => c.sortOrder)) + 1;
+  p.contents.category[id] = { id, name, sortOrder };
+  return id;
+}
+
 export function sceneCategories(p: Doc) {
   return Object.entries(p.contents.category)
     .filter(([, c]) => !c.code || c.code === 'castMember')
@@ -104,18 +117,25 @@ export function setSceneCast(p: Doc, row: Sheet, names: string) {
   for (const key of current) if (!wanted.has(key)) detach(p, row, key);
   for (const key of wanted) if (!row.elements[key]) setUse(p, row.id, key, defaultUse(p, key));
 }
-// Keep existing usage details when the selection is edited. New elements are
-// created in the same draft transaction as the scene.
-export function setSceneElements(p: Doc, row: Sheet, entries: SceneElement[]) {
-  const wanted = new Set<string>();
-  for (const entry of entries) {
-    if (!p.contents.category[entry.category] || !entry.name.trim())
-      throw Error('Periksa kategori dan nama elemen.');
-    const existing = entry.id && p.contents.element[entry.id];
-    if (entry.id && (!existing || existing.category_id !== entry.category))
-      throw Error('Elemen tidak ditemukan dalam kategori ini.');
-    wanted.add(existing ? existing.id : element(p, entry.category, entry.name));
+// Reuse one category ID across all new elements saved by the same form.
+export function resolveSceneElement(p: Doc, entry: SceneElement, created: Map<string, string>) {
+  if (!entry.name.trim()) throw Error('Periksa kategori dan nama elemen.');
+  let group = entry.category;
+  if (entry.newCategory) {
+    group = created.get(entry.newCategory) ?? addCategory(p, entry.newCategory);
+    created.set(entry.newCategory, group);
   }
+  if (!p.contents.category[group]) throw Error('Periksa kategori dan nama elemen.');
+  if (!entry.id) return element(p, group, entry.name);
+  if (p.contents.element[entry.id]?.category_id !== group)
+    throw Error('Elemen tidak ditemukan dalam kategori ini.');
+  return entry.id;
+}
+
+// Keep existing usage details when the selection is edited.
+export function setSceneElements(p: Doc, row: Sheet, entries: SceneElement[]) {
+  const created = new Map<string, string>();
+  const wanted = new Set(entries.map((entry) => resolveSceneElement(p, entry, created)));
   // Remove an assigned item before its wearer when both were deselected.
   const cast = new Set(castIds(p, row));
   const removed = members(row).filter((id) => !wanted.has(id));

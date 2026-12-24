@@ -49,7 +49,7 @@ export function DrawerContent({
           )}
           <BaseDrawer.Close
             aria-label="Tutup panel"
-            className="tactile-control absolute top-3 right-3 z-10 inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[var(--sk-muted)] hover:text-[var(--sk-ink)] sm:min-h-8 sm:min-w-8 sm:h-8 sm:w-8"
+            className="tactile-control absolute top-3 right-3 z-10 inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[var(--sk-muted)] sm:min-h-8 sm:min-w-8 sm:h-8 sm:w-8"
           >
             <X size={16} weight="bold" aria-hidden="true" />
           </BaseDrawer.Close>

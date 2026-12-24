@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Notification } from '../../components/layout/Notification';
-import { Sparkle, X } from '@phosphor-icons/react';
+import { Sparkle, SidebarSimple } from '@phosphor-icons/react';
 import { post } from '../account/Account';
 import { AgentTrail, activityTrail, type Activity } from './AgentTrail';
 import {
@@ -18,7 +18,6 @@ import {
 } from './AgentViews';
 import { ChatAnswer } from './ChatAnswer';
 import { ChatSessions, sessionKey } from './ChatSessions';
-import { ControlHelp } from '../workspace/ControlHelp';
 import { destinationName, navigationTerm } from '../../domain/agent/agentDispatch';
 import type { Focus } from '../../domain/agent/agentExecute';
 import {
@@ -150,6 +149,11 @@ function AgentSession({
   const panel = useRef<HTMLElement>(null);
 
   const latest = useRef<HTMLDivElement>(null);
+  const [sessionsOpen, toggleSessions] = useState(() => {
+    if (!matchMedia('(min-width: 1041px)').matches) return false;
+    try { return sessionStorage.getItem('hs-history') !== 'closed'; }
+    catch { return true; }
+  });
   const [query, type] = useState('');
   const localKey = sessionKey(scope, session);
   const [writes, setWrites] = useState(0);
@@ -319,15 +323,6 @@ function AgentSession({
     } else if (draft.destination && draft.original)
       go({ kind: 'page', page: draft.destination, date: draft.date });
   }
-  function closeHelp() {
-    const button = panel.current?.querySelector<HTMLButtonElement>(
-      '.hc-sheet [aria-label="Tutup bantuan"]',
-    );
-    if (!button) return false;
-    button.click();
-    return true;
-  }
-
   const active = p && sid ? sheet(p, sid).scenes : '';
   const examples = buildAgentExamples(p, sid);
 
@@ -608,13 +603,13 @@ function AgentSession({
           ref={panel}
           id="tanya-hongfilms"
           className="hai-panel"
+          data-history={sessionsOpen || undefined}
           aria-labelledby="hai-title"
           onKeyDown={(e) => {
-            if ((e.target as HTMLElement).closest('.hc-sheet')) return;
             e.stopPropagation();
             if (e.key === 'Escape') {
               e.preventDefault();
-              if (!closeHelp()) close();
+              close();
             }
           }}
         >
@@ -630,17 +625,25 @@ function AgentSession({
                   : 'Beranda HongScript'}
               </p>
             </div>
-            <ControlHelp context="Tanya HongFilms" compact />
             <button
               type="button"
-              aria-label="Kembali dari Tanya HongFilms"
-              aria-description="Kembali ke layar sebelumnya. Percakapan tetap tersimpan."
-              onClick={close}
+              aria-label={sessionsOpen ? 'Tutup riwayat percakapan' : 'Buka riwayat percakapan'}
+              title="Riwayat percakapan"
+              aria-description="Tampilkan atau sembunyikan riwayat tanpa meninggalkan percakapan."
+              aria-controls="hs-history"
+              aria-expanded={sessionsOpen}
+              onClick={() => {
+                toggleSessions(!sessionsOpen);
+                if (matchMedia('(min-width: 1041px)').matches)
+                  try { sessionStorage.setItem('hs-history', sessionsOpen ? 'closed' : 'open'); } catch { /* This tab still toggles. */ }
+              }}
             >
-              <X aria-hidden="true" />
+              <SidebarSimple aria-hidden="true" />
             </button>
           </div>
           <ChatSessions
+            open={sessionsOpen}
+            hide={() => toggleSessions(false)}
             user={user}
             scope={scope}
             session={session}

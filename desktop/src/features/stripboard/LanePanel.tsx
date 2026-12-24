@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { RecordActions } from '../workspace/RecordActions';
 import { manageLane } from '../../domain/manage';
 import { useState } from 'react';
@@ -80,12 +81,12 @@ export function LanePanel({
           <p className="desc">Asal · {from ? laneTitle(from) : 'Cadangan'}</p>
           <label>
             Tujuan
-            <select
+            <Choice
               data-example="Unit kedua"
               aria-description="Pilih jadwal tim yang akan menerima adegan terpilih."
               value={target}
-              onChange={(e) => {
-                set(e.target.value);
+              onValueChange={(nextValue) => {
+                set(nextValue);
                 place('new');
               }}
             >
@@ -98,16 +99,16 @@ export function LanePanel({
                   </option>
                 ))}
               {ids.every((id) => laneOf(p, id)) && <option value="reserve">Cadangan</option>}
-            </select>
+            </Choice>
           </label>
           {dest && (
             <label>
               Jadwal tujuan
-              <select
+              <Choice
                 data-example="Belum terjadwal"
                 aria-description="Tentukan posisi adegan di subpapan tujuan."
                 value={to}
-                onChange={(e) => place(e.target.value)}
+                onValueChange={place}
               >
                 <option value="new">Akhiri hari baru bersama strip yang belum terjadwal</option>
                 <option value="">Belum terjadwal</option>
@@ -116,7 +117,7 @@ export function LanePanel({
                     Hari {d.day} · {calendarDate(d.date)}
                   </option>
                 ))}
-              </select>
+              </Choice>
             </label>
           )}
           {target && (

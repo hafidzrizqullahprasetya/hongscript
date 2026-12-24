@@ -10,7 +10,6 @@ import {
   edit,
   minutes,
   castIds,
-  split,
   name,
   prod,
   setUse,
@@ -18,41 +17,14 @@ import {
 } from '../model.ts';
 const p = initialize(raw);
 const scene = (no, doc = p) => sheets(doc).find((s) => s.scenes === no);
-test('01 split in script and both boards, cancel and rename', () => {
-  const s = scene('3'),
-    i = sheets(p).indexOf(s);
-  const parts = ['3', '3A', '3B'].map((no, i) => ({
-    no,
-    eighths: i === 0 ? 4 : 2,
-    minutes: 30,
-    cast: castIds(p, s),
-    set: s.set,
-  }));
-  const a = update(p, (q) => split(q, s.id, parts));
-  assert.equal(sheets(p).length, 16);
-  const group = sheets(a).slice(i, i + 3);
-  assert.deepEqual(
-    group.map((sh) => sh.scenes),
-    ['3', '3A', '3B'],
-  );
-  for (const board of Object.values(a.contents.stripboard)) {
-    const ids = board.segments.flatMap((g) => g.strips.map((st) => st.sheet));
-    assert.deepEqual(
-      ids.slice(ids.indexOf(s.id), ids.indexOf(s.id) + 3),
-      group.map((sh) => sh.id),
-    );
-  }
-  assert.equal(
-    group.reduce((n, r) => n + minutes(r), 0),
-    minutes(s),
-  );
-  assert.equal(
-    group.reduce((n, r) => n + r.eigths, 0),
-    s.eigths,
-  );
-  const b = update(a, (q) => edit(q, scene('29B').id, '003', 'tes', ''));
-  assert.ok(b.contents.takes.some((t) => t.scene === '003' && t.episode === '4'));
-  assert.throws(() => update(a, (q) => split(q, s.id, parts)));
+test('Satu nomor per episode dan perubahan nomor hanya memengaruhi adegan terpilih', () => {
+  const id = scene('29B').id;
+  const next = update(p, (q) => edit(q, id, '003', 'tes', ''));
+  assert.ok(next.contents.takes.some((t) => t.scene === '003' && t.episode === '4'));
+  assert.equal(sheets(next).length, sheets(p).length);
+  assert.equal(scene('29C', next).id, scene('29C').id);
+  assert.throws(() => update(p, (q) => edit(q, id, '29c', '', '')), /ganda/);
+  assert.equal(sheet(p, id).scenes, '29B');
 });
 test('02–03 user links are exact, scoped and reviewable', () => {
   const s = scene('29B'),
@@ -323,7 +295,7 @@ test('M6 retrieval, local guidance, permission, proposal and suggestions', () =>
     );
   const ask = (q) => answer(a, s.id, 'scene', q);
   assert.equal(ask('DOOD di mana?').guide, 'DOOD');
-  assert.equal(ask('Cara sisip 3A?').guide, 'Pecah scene');
+  assert.equal(ask('Cara sisip 3A?').guide, 'Tambah adegan');
   assert.equal(ask('Geser tanggal besok').proposal, undefined);
   assert.equal(ask('Geser hari 3 ke 31 Februari').proposal, undefined);
   assert.equal(ask('Pindahkan hari 3 ke 30 Oktober').proposal.op.date, '2026-10-30');
@@ -381,7 +353,7 @@ test('demo publik hanya menyertakan take simulasi dan kontak anonim', () => {
   assert.ok(raw.contents.meta.contacts.every((c) => c.phone === '—' && c.name.startsWith('Kru ')));
 });
 import {
-  newProject, reviewImport, addScene, detach, previewSceneTime, setSceneElements, sceneCategories,
+  newProject, reviewImport, addScene, detach, previewSceneTime, setSceneElements, sceneCategories, addCategory,
 } from '../projects.ts';
 import { fieldCopy } from '../field.ts';
 import { records } from '../evidence.ts';
@@ -1254,7 +1226,7 @@ test('Penjelasan fitur merujuk ke bab yang sesuai tanpa data proyek', () => {
   for (const [question, chapter] of [
     ['kenapa ada fitur banner?', 7],
     ['apa itu banner?', 7],
-    ['kenapa ada fitur pecah?', 3],
+    ['apa fungsi informasi layar?', 3],
     ['apa itu Boneyard?', 1],
     ['apa itu Subpapan?', 8],
     ['apa gunanya subpapan?', 8],
@@ -1988,9 +1960,9 @@ test('Semua alat produksi menjalankan operasi pada salinan, termasuk jadwal yang
     urutkan: ['Urutkan strip menurut durasi',{kolom:'minutes',arah:'asc'}],
     dood: ['Urutkan DOOD dari nama',{kolom:'name'}],
     duplikat: ['Duplikat adegan 1',{adegan:'1',nomor:'55'}],
-    pecah: ['Pecah adegan 1',{adegan:'1'}],
     info: ['Isi durasi layar adegan 1',{adegan:'1',kolom:'screen',nilai:'01:25'}],
   };
+  assert.equal(actionFor('Pecah adegan 1'), undefined);
   assert.deepEqual(Object.keys(cases),Object.keys(operations));
   for (const [name,[text,args]] of Object.entries(cases)) {
     assert.equal(actionFor(text),name,text);
@@ -2263,6 +2235,25 @@ test('Pratinjau menghitung banner, pergantian dan pindah set seperti urutan syut
   const last = slots(q, 1).timed.at(-1);
   assert.deepEqual([last.s.id, last.start, last.end], [id, moved.start, moved.end]);
   assert.deepEqual(days(q).unscheduled, [waiting]);
+});
+
+test('Kategori baru dibuat sekali bersama elemen adegan dan tidak mengubah proyek awal', () => {
+  const original = newProject(raw, 'Tes', '');
+  const elements = ['Bus', 'Motor', ' bus '].map((name) => ({
+    category: 'pending',
+    newCategory: 'Armada khusus',
+    name,
+  }));
+  const next = update(original, (q) => addScene(q, { ...spec, players: '', elements }, 0));
+  const matches = (p) => sceneCategories(p).filter(([, c]) => c.name === 'Armada khusus');
+  assert.equal(matches(original).length, 0);
+  assert.equal(matches(next).length, 1);
+  const [id] = matches(next)[0];
+  const keys = Object.keys(sheets(next)[0].elements);
+  assert.equal(keys.length, 2);
+  assert.ok(keys.every((k) => next.contents.element[k].category_id === id));
+  assert.throws(() => addCategory(next, '  armada KHUSUS '), /sudah digunakan/);
+  assert.throws(() => addCategory(next, '  '), /nama kategori/);
 });
 
 test('Elemen satu adegan memakai ID per kategori, menjaga rincian dan melindungi pemakai', () => {

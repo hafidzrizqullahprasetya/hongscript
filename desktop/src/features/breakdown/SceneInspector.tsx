@@ -1,3 +1,4 @@
+import { IconButton } from '../../components/ui/icon-button';
 import {
   ArrowRight,
   CaretLeft,
@@ -6,7 +7,6 @@ import {
   FilmSlate,
   PencilSimple,
   Plus,
-  Scissors,
 } from '@phosphor-icons/react';
 import { type Scene, duration, dayKey, label, sceneCode } from '../../lib/data';
 import { type Doc, members, prod, sheet, sheets } from '../../domain/model';
@@ -16,13 +16,7 @@ import { dot, laneTitle } from '../../domain/schedule';
 import { shortDate } from '../../domain/planReports';
 import type { Destination } from '../../domain/sceneFlow';
 import { RecordActions } from '../workspace/RecordActions';
-import {
-  type BoardLane,
-  type CalendarData,
-  type NextActionItem,
-  type Page,
-  when,
-} from '../planner/types';
+import { type BoardLane, type CalendarData, type Page, when } from '../planner/types';
 
 export type SceneInspectorProps = {
   p: Doc;
@@ -33,8 +27,6 @@ export type SceneInspectorProps = {
   calendar: CalendarData;
   main: BoardLane;
   reserve: BoardLane;
-  showFlow: boolean;
-  next: NextActionItem;
   choose: (id: string) => void;
   open: (key: string) => void;
   dialog: (key: string) => void;
@@ -53,8 +45,6 @@ export function SceneInspector({
   calendar,
   main,
   reserve,
-  showFlow,
-  next,
   choose,
   open,
   dialog,
@@ -160,13 +150,13 @@ export function SceneInspector({
           <div className="hs-line">
             <h3>Rincian adegan</h3>
             <div className="hs-grow" />
-            <button
+            <IconButton
+              icon={PencilSimple}
+              aria-label="Edit adegan"
               aria-description="Perbarui rincian adegan seperti tempat, sinopsis dan perkiraan waktu syuting."
               data-hint="edit"
               onClick={() => open('Edit scene')}
-            >
-              <PencilSimple /> Edit
-            </button>
+            />
           </div>
           <div className="hp-meta">
             <span>Lokasi</span>
@@ -193,7 +183,7 @@ export function SceneInspector({
               </>
             )}
           </div>
-          <p>{scene.synopsis || 'Tambahkan sinopsis lewat Edit.'}</p>
+          <p>{scene.synopsis || 'Belum ada sinopsis.'}</p>
           {data && (
             <small>
               {[
@@ -206,41 +196,35 @@ export function SceneInspector({
             </small>
           )}
         </div>
-        <div className="hp-copy">
-          <div className="hs-line">
-            <h3>
-              Kebutuhan <small>{members(sh).length}</small>
-            </h3>
-            <div className="hs-grow" />
-            <button
-              aria-description="Pilih atau buat kebutuhan yang dipakai di adegan aktif, seperti pemain dan properti."
-              onClick={() => open('Element Manager')}
-            >
-              <Plus /> Tambah elemen
-            </button>
-          </div>
-          {scene.groups.map((g) => (
-            <div className="hp-need" key={g.label}>
-              <span>{g.label}</span>
-              <b>{g.items.join(', ')}</b>
+        {onBoard && (
+          <div className="hp-copy">
+            <div className="hs-line">
+              <h3>
+                Kebutuhan <small>{members(sh).length}</small>
+              </h3>
+              <div className="hs-grow" />
+              <button
+                aria-description="Pilih atau buat kebutuhan yang dipakai di adegan aktif, seperti pemain dan properti."
+                onClick={() => open('Element Manager')}
+              >
+                <Plus /> Tambah elemen
+              </button>
             </div>
-          ))}
-        </div>
+            {scene.groups.map((g) => (
+              <div className="hp-need" key={g.label}>
+                <span>{g.label}</span>
+                <b>{g.items.join(', ')}</b>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="hs-line wrap">
-          <button
+          <IconButton
+            icon={Copy}
+            aria-label="Salin adegan"
             aria-description="Buat salinan dengan nomor baru ketika rincian sebagian besar sama."
-            className="lined"
             onClick={() => dialog('Duplikat adegan')}
-          >
-            <Copy /> Salin
-          </button>
-          <button
-            aria-description="Bagi adegan menjadi tiga bagian. Atur durasi dan pemain masing-masing."
-            className="lined"
-            onClick={() => open('Pecah scene')}
-          >
-            <Scissors /> Pecah
-          </button>
+          />
           <RecordActions
             kind="adegan"
             name={'Adegan ' + scene.no + ' · ' + label(scene)}
@@ -250,38 +234,29 @@ export function SceneInspector({
           />
         </div>
       </div>
-      {!(
-        showFlow &&
-        next &&
-        (next.target === 'Tutup hari' ||
-          next.target === 'Pindahkan strip' ||
-          next.target === 'Bagi hari otomatis' ||
-          next.target === 'Kalender')
-      ) && (
-        <button
-          aria-description={
-            scene.slot
-              ? 'Buka tanggal syuting adegan ini untuk melihat agenda dan kendala.'
-              : 'Pilih posisi atau hari syuting. Jika belum ada hari, buat batas hari pertama.'
-          }
-          className="hp-call"
-          onClick={() => {
-            if (scene.slot) navigate('Kalender');
-            else if (!activeIds.has(scene.id)) dialog('Subpapan');
-            else if (!scene.reserve && !calendar.list.length) {
-              if (calendar.unscheduled.length === 1) launchFlow('Tutup hari');
-              else schedule();
-            } else launchFlow('Pindahkan strip');
-          }}
-        >
-          {scene.slot
-            ? 'Lihat kalender · Hari ' + scene.slot.day
-            : !activeIds.has(scene.id)
-              ? 'Buka subpapan'
-              : 'Masukkan ke jadwal'}
-          <ArrowRight />
-        </button>
-      )}
+      <button
+        aria-description={
+          scene.slot
+            ? 'Buka tanggal syuting adegan ini untuk melihat agenda dan kendala.'
+            : 'Pilih posisi atau hari syuting. Jika belum ada hari, buat batas hari pertama.'
+        }
+        className="hp-call"
+        onClick={() => {
+          if (scene.slot) navigate('Kalender');
+          else if (!activeIds.has(scene.id)) dialog('Subpapan');
+          else if (!scene.reserve && !calendar.list.length) {
+            if (calendar.unscheduled.length === 1) launchFlow('Tutup hari');
+            else schedule();
+          } else launchFlow('Pindahkan strip');
+        }}
+      >
+        {scene.slot
+          ? 'Lihat kalender · Hari ' + scene.slot.day
+          : !activeIds.has(scene.id)
+            ? 'Buka subpapan'
+            : 'Masukkan ke jadwal'}
+        <ArrowRight />
+      </button>
     </div>
   );
 }

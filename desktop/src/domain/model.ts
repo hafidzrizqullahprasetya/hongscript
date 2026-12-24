@@ -123,6 +123,8 @@ export type Details = {
 export type Template = { paper: 'A4' | 'Letter'; compact: boolean; columns: string[] };
 export type Production = {
   scriptFormat?: 'film' | 'series';
+  sheetDefaults?: import('./callSheet.ts').DayInfo;
+  sheetDays?: Record<string, import('./callSheet.ts').DayInfo>;
   credits?: import('./credits.ts').Credits;
   zone?: Zone;
   activeLane?: string;
@@ -265,65 +267,6 @@ export function edit(p: Doc, id: string, no: string, synopsis: string, comments:
   for (const t of p.contents.takes) if (takeMatch(p, s, t)) t.scene = no;
   Object.assign(s, { scenes: no, synopsis, comments });
 }
-export type Part = { no: string; eighths: number; minutes: number; set: string; cast: string[] };
-export function split(p: Doc, id: string, parts: Part[]) {
-  if (
-    parts.length !== 3 ||
-    parts.some(
-      (row) =>
-        !Number.isSafeInteger(row.eighths) ||
-        row.eighths < 0 ||
-        !Number.isSafeInteger(row.minutes) ||
-        row.minutes < 1,
-    )
-  )
-    throw Error('Periksa halaman dan durasi ketiga bagian.');
-  const old = sheet(p, id),
-    cast = castIds(p, old);
-  const children = parts.map((row, i) => {
-    if (!p.contents.element[row.set] || row.cast.some((c) => !cast.includes(c)))
-      throw Error('Periksa kembali set dan pemain.');
-    const sh = {
-      ...old,
-      id: i ? crypto.randomUUID() : id,
-      scenes: row.no.trim(),
-      set: row.set,
-      eigths: row.eighths,
-      estHours: Math.floor(row.minutes / 60),
-      estMinutes: row.minutes % 60,
-      elements: { ...old.elements },
-    };
-    for (const c of cast) if (!row.cast.includes(c)) delete sh.elements[c];
-    const d = structuredClone(prod(p).details[id]);
-    if (i) {
-      d.parent = id;
-      d.checks = {};
-      d.private = '';
-    }
-    for (const [key, use] of Object.entries(d.uses)) {
-      if (!sh.elements[key]) delete d.uses[key];
-      else if (use.user && !sh.elements[use.user]) use.user = '';
-    }
-    return { sh, d };
-  });
-  edit(p, id, children[0].sh.scenes, old.synopsis, old.comments);
-  const list = sheets(p);
-  list.splice(list.indexOf(old), 1, ...children.map((c) => c.sh));
-  for (const { sh, d } of children) prod(p).details[sh.id] = d;
-  for (const b of Object.values(p.contents.stripboard))
-    for (const g of b.segments) {
-      g.strips = g.strips.flatMap((st) =>
-        st.sheet === id
-          ? [
-              st,
-              ...children
-                .slice(1)
-                .map(({ sh }) => ({ id: crypto.randomUUID(), type: 'breakdown', sheet: sh.id })),
-            ]
-          : [st],
-      );
-    }
-}
 export function category(p: Project, id: string) {
   return p.contents.category[p.contents.element[id]?.category_id];
 }
@@ -412,6 +355,7 @@ export function initialize(raw: Project): Doc {
   return p;
 }
 export type Archive = {
+  master?: import('./callSheet.ts').MasterSheet;
   id: string;
   at: string;
   day: number;

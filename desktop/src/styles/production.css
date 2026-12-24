@@ -84,7 +84,6 @@
     width: 21px;
     height: 21px;
   }
-  .studio-rail button:hover,
   .studio-rail button:focus-visible {
     background: #34353d;
     color: white;
@@ -122,14 +121,9 @@
   .studio-top > * {
     flex-shrink: 0;
   }
-  .studio-name {
-    font-size: 21px;
-    letter-spacing: -0.04em;
-  }
   .studio-top button,
   .studio-top button.hs-agent,
-  .studio-top .hs-route,
-  .studio-top .hc-help {
+  .studio-top .hs-route {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -144,11 +138,6 @@
     white-space: nowrap;
     font-weight: 550;
     font-size: 13px;
-  }
-  .studio-top button:hover:not(:disabled),
-  .studio-top button.hs-agent:hover:not(:disabled) {
-    color: var(--sk-accent);
-    background: var(--sk-accent-tint);
   }
   .studio-top button svg,
   .local-label svg,
@@ -274,8 +263,8 @@
     border-radius: 12px;
     max-width: 100%;
   }
-  .studio-root .day-picker select,
-  .studio-root .panel-title select {
+  .studio-root .day-picker .hs-choice,
+  .studio-root .panel-title .hs-choice {
     width: auto;
     min-width: 0;
     background: #fff;
@@ -287,13 +276,13 @@
     padding: 6px 3px;
     color: var(--hf-text);
   }
-  .studio-root .panel-title select {
+  .studio-root .panel-title .hs-choice {
     border: 1px solid var(--studio-line);
     padding: 5px 9px;
     font-size: 12px;
     min-height: 32px;
   }
-  .day-picker button {
+  .day-picker button:not(.hs-choice) {
     color: var(--hf-text-secondary);
     min-width: 34px;
   }
@@ -330,7 +319,7 @@
     gap: 4px;
     margin-bottom: 13px;
   }
-  .panel-title button {
+  .panel-title button:not(.hs-choice) {
     color: var(--sk-accent);
     font-size: 12px;
     padding-inline: 5px;
@@ -515,10 +504,6 @@
   .cast-heading {
     padding-top: 0;
   }
-  .dash-panel button:hover:not(:disabled) {
-    color: var(--sk-accent);
-    background: var(--sk-accent-tint);
-  }
   .dash-panel :is(.scene-line, .cast-row, button):last-child {
     border-bottom: 0;
   }
@@ -631,7 +616,7 @@
     margin: 16px 0 6px;
     color: var(--sk-muted);
   }
-  .recipient-panel select {
+  .recipient-panel .hs-choice {
     width: 100%;
     min-width: 0;
   }
@@ -792,8 +777,7 @@
       padding: 4px;
     }
     .studio-top button,
-    .studio-top button.hs-agent,
-    .studio-top button.hc-help {
+    .studio-top button.hs-agent {
       min-width: 40px;
       min-height: 42px;
       padding: 7px;
@@ -896,7 +880,7 @@
     .day-picker {
       width: 100%;
     }
-    .day-picker select {
+    .day-picker .hs-choice {
       flex: 1;
       text-align: center;
     }
@@ -1217,8 +1201,8 @@
     .hs-import-row:has([role='alert']) p {
       grid-column: 1/-1;
     }
-    .recipient-panel select,
-    .day-picker select {
+    .recipient-panel .hs-choice,
+    .day-picker .hs-choice {
       min-height: 44px;
     }
   }
@@ -1264,7 +1248,7 @@
     font-weight: 500;
   }
 
-  .studio-root .day-picker select:not(:focus) {
+  .studio-root .day-picker .hs-choice:not(:focus) {
     border-color: transparent;
     box-shadow: none;
   }
@@ -1525,10 +1509,6 @@
 .hs-notification div.flex {
   margin-top: 9px;
 }
-.hs-notification button:hover {
-  text-decoration: underline;
-  color: white;
-}
 .hs-notification button:focus-visible {
   outline: 2px solid white;
 }
@@ -1547,5 +1527,125 @@
   }
   .hs-notification > button {
     min-width: 40px;
+  }
+}
+
+@layer components {
+  .studio-top button.hs-profile {
+    padding: 3px 9px 3px 3px;
+    min-height: 40px;
+    border-radius: 999px;
+    gap: 8px;
+  }
+  .studio-top button.hs-profile svg {
+    width: 14px;
+    height: 14px;
+  }
+  .studio-top button.hs-profile[aria-expanded='true'] {
+    border-color: var(--sk-control-border);
+  }
+  @media (max-width: 639px) {
+    .studio-top button.hs-profile {
+      padding: 4px;
+      min-width: 42px;
+    }
+  }
+}
+
+@layer components {
+  .call-layout {
+    grid-template-columns: clamp(188px, 18vw, 238px) minmax(0,1fr);
+    gap:14px;
+  }
+  .sheet-days {
+    background:white;
+    border:1px solid var(--studio-line);
+    border-radius:14px;
+    padding:12px;
+    position:sticky;
+    top:0;
+    max-height:calc(100dvh - 204px);
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .sheet-days h2 { padding:4px 7px; font-size:15px; font-weight:650; }
+  .sheet-day-list {
+    overflow:auto;
+    position:relative;
+    display:grid;
+    gap:4px;
+    scrollbar-width:thin;
+  }
+  .sheet-day-list button {
+    display:grid;
+    grid-template-columns:1fr auto;
+    align-items:center;
+    gap:3px;
+    font-size:14px;
+    text-align:left;
+    padding:9px;
+    border-radius:9px;
+    border:1px solid transparent;
+  }
+  .sheet-day-list button[aria-pressed="true"] {
+    color:var(--sk-accent);
+    background:var(--sk-accent-tint);
+    border-color:var(--sk-accent-edge);
+  }
+  .sheet-day-list span, .sheet-day-list small, .sheet-options {
+    color:var(--sk-muted);
+    font-size:12px;
+  }
+  .sheet-day-list span {grid-column:1/-1}
+  .call-paper { min-width:0; padding:14px; }
+  .sheet-filters, .sheet-options {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .sheet-filters label {
+    display:grid;
+    gap:4px;
+    flex:1 1 160px;
+    min-width:0;
+    font-size:12px;
+    color:var(--sk-muted);
+  }
+  .call-paper .call-tools { padding:12px 0; margin-bottom:8px; gap:8px;}
+  .sheet-options { margin:6px 0 12px; font-variant-numeric:tabular-nums; }
+  .sheet-options small {flex:1 1 150px;font-size:12px}
+  .sheet-viewport {overflow:auto; background:#ebedf1; border-radius:8px; padding:10px;}
+  .sheet-stack { position:relative; min-width:600px; }
+  .sheet-pages, .sheet-layers { display:grid; gap:12px; }
+  .sheet-layers {position:absolute; inset:0;}
+  .sheet-layers > div, .sheet-pages canvas {
+    width:100%; aspect-ratio:595/842; display:block; position:relative;
+  }
+  .sheet-layers button {
+    position:absolute;
+    background:transparent;
+    border:none;
+    padding:0;
+    cursor:text;
+    min-height:0;
+    border-radius:0;
+  }
+  .sheet-layers button:is(:hover,:focus-visible) {
+    outline:2px solid var(--sk-accent);
+    outline-offset:-1px;
+    background:rgb(218 12 47 / 8%);
+    z-index:1;
+  }
+  @media(max-width: 900px) {
+    .call-layout {display:flex;flex-direction:column;}
+    .sheet-days {width:100%; position:static; padding:5px;}
+    .sheet-days h2 {display:none;}
+    .sheet-day-list {display:flex;}
+    .sheet-day-list button {flex:none; min-width:158px;}
+    .call-paper {width:100%;padding:10px;}
+    .sheet-options small {flex-basis:100%;}
   }
 }

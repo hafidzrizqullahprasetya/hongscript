@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
@@ -39,19 +40,19 @@ export function DayPicker({
       >
         <CaretLeft />
       </Button>
-      <select
+      <Choice
         aria-label="Hari syuting"
         aria-description="Pilih tanggal untuk melihat jadwal dan panggilan."
         data-example="Hari 3"
         value={i}
-        onChange={(e) => choose(list[Number(e.target.value)])}
+        onValueChange={(nextValue) => choose(list[Number(nextValue)])}
       >
         {list.map((d, index) => (
           <option key={d.boundary} value={index}>
             Hari {d.day} · {calendarDate(d.date)}
           </option>
         ))}
-      </select>
+      </Choice>
       <Button
         variant="ghost"
         size="icon"
@@ -191,7 +192,7 @@ export function Dashboard({
           {seeBoard && (
             <Button
               variant="ghost"
-              className="bg-white text-[var(--hf-text)] hover:bg-[var(--sk-accent-tint)]"
+              className="bg-white text-[var(--hf-text)]"
               aria-description="Susun hari syuting pertama di papan."
               onClick={seeBoard}
             >
@@ -281,7 +282,7 @@ export function Dashboard({
         )}
         {action && (
           <Button
-            className="call-open bg-white text-[var(--hf-text)] justify-between hover:bg-[var(--sk-accent-tint)]"
+            className="call-open bg-white text-[var(--hf-text)] justify-between"
             variant="ghost"
             aria-description="Periksa jam hadir, adegan, dan lembar tiap penerima."
             onClick={action}
@@ -353,16 +354,16 @@ export function Dashboard({
       <section className="dash-panel dash-load">
         <div className="panel-title">
           <h2>Beban syuting</h2>
-          <select
+          <Choice
             aria-description="Bandingkan perkiraan kerja kru atau jumlah adegan per hari."
             aria-label="Ukuran beban syuting"
             data-example="Jumlah adegan"
             value={metric}
-            onChange={(e) => setMetric(e.target.value)}
+            onValueChange={setMetric}
           >
             <option>Jam kerja</option>
             <option>Jumlah adegan</option>
-          </select>
+          </Choice>
         </div>
         {data.length ? (
           <div className="load-chart">

@@ -1,6 +1,9 @@
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
+import { Button } from '../../components/ui/button';
 import { LoadingRows } from '../../components/layout/Loading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  CaretDown,
   CloudArrowDown,
   CloudArrowUp,
   GoogleLogo,
@@ -27,6 +30,7 @@ export type Account = {
   googleAccount?: boolean;
   name: string | null;
   email: string | null;
+  image?: string | null;
   account: string | null;
   providers: string[];
 };
@@ -119,6 +123,107 @@ export function useAccount() {
     };
   }, [refresh]);
   return { account, offline, refresh };
+}
+
+function AccountAvatar({ account, large = false }: { account: Account; large?: boolean }) {
+  const [broken, setBroken] = useState<string>();
+  const image = account.image;
+  const name = account.name?.trim() || account.email || 'Google';
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join('');
+  return (
+    <span
+      aria-hidden="true"
+      className={'inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--hf-set-raised)] font-bold text-white ' +
+        (large ? 'size-11 text-sm' : 'size-8 text-xs')}
+    >
+      {image && image !== broken && /^https:\/\/lh\d+\.googleusercontent\.com\//i.test(image) ? (
+        <img
+          src={image}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="size-full object-cover"
+          onError={() => setBroken(image)}
+        />
+      ) : initials.toUpperCase()}
+    </span>
+  );
+}
+
+export function ProfileMenu({ account, locked, library, workspace }: {
+  account: Account;
+  locked: boolean;
+  library: () => void;
+  workspace?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [error, setError] = useState('');
+  const name = account.name?.trim() || 'Akun Google';
+  async function leave() {
+    setError('');
+    setLeaving(true);
+    try {
+      await signOut();
+    } catch {
+      setError('Tidak bisa keluar. Periksa koneksi dan coba lagi.');
+      setLeaving(false);
+    }
+  }
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        aria-label={'Profil ' + name}
+        aria-description="Lihat profil Google, buka proyek akun atau keluar."
+        className="hs-profile"
+      >
+        <AccountAvatar account={account} />
+        <span className="hidden max-w-28 truncate sm:block">{name.split(/\s+/)[0]}</span>
+        <CaretDown className="hidden sm:block" aria-hidden />
+      </PopoverTrigger>
+      <PopoverContent align="end" aria-label="Profil Google" className="w-[min(320px,calc(100vw-24px))] p-2">
+        <div className="flex items-center gap-3 px-2 py-3">
+          <AccountAvatar account={account} large />
+          <div className="min-w-0 break-words">
+            <strong className="block text-[var(--sk-ink)]">{name}</strong>
+            <span className="text-[13px] text-[var(--sk-muted)]">{account.email}</span>
+          </div>
+        </div>
+        <div className="grid gap-1 border-t border-[var(--sk-divider)] pt-2">
+          <Button
+            variant="ghost"
+            className="justify-start px-3"
+            disabled={leaving}
+            aria-description="Buka daftar proyek akun dan salinan lokal."
+            onClick={() => { setOpen(false); library(); }}
+          >
+            <FolderOpen size={18} /> Proyek saya
+          </Button>
+          {workspace && (
+            <Button
+              variant="ghost"
+              className="justify-start px-3"
+              disabled={leaving}
+              aria-description="Periksa sinkronisasi dan cadangan proyek aktif."
+              onClick={() => { setOpen(false); workspace(); }}
+            >
+              <CloudArrowUp size={18} /> Ruang kerja
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            className="justify-start px-3 text-[var(--sk-danger)]"
+            disabled={leaving || locked}
+            aria-description="Keluar dari akun di perangkat ini setelah perubahan tersimpan."
+            onClick={leave}
+          >
+            <SignOut size={18} /> {leaving ? 'Keluar…' : 'Keluar'}
+          </Button>
+          {locked && <p className="px-3 pb-2 text-xs">Selesaikan penyimpanan sebelum keluar.</p>}
+          {error && <p className="px-3 pb-2 text-xs text-[var(--sk-danger)]" role="alert">{error}</p>}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 export const revisionKey = (user: string, id: string, key: string) =>
@@ -280,7 +385,7 @@ export function AccountMenu({
           <button
             type="button"
             aria-description="Gunakan salinan lokal meskipun layanan daring belum tersedia."
-            className="local-choice inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold text-[var(--sk-muted)] hover:bg-[var(--sk-well)] hover:text-[var(--sk-ink)]"
+            className="local-choice inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold text-[var(--sk-muted)]"
             onClick={() => open('')}
           >
             Lanjutkan di perangkat ini <ArrowRight size={16} aria-hidden="true" />
@@ -289,9 +394,7 @@ export function AccountMenu({
       ) : (
         <>
           <div className="identity tactile-surface flex items-center gap-3 rounded-xl p-3.5">
-            <b className="inline-grid size-10 shrink-0 place-items-center rounded-full bg-[var(--sk-ink)] text-sm font-bold text-white">
-              {(account?.name || account?.email || 'H').slice(0, 1).toUpperCase()}
-            </b>
+            <AccountAvatar account={account} large />
             <div className="min-w-0 flex-1">
               <strong className="block truncate text-sm font-bold text-[var(--sk-ink)]">
                 {account?.name}

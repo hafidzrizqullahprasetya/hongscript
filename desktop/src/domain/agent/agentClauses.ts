@@ -17,7 +17,7 @@ export const restricted =
   /\b(?:hapus\w*|reset|kirim\w*|unggah|publikasikan|bagikan|pribadi|private|rahasia|batalkan|jangan|tidak|nggak|gak|jgn|delete|timp[ao]|email|whatsapp)\b/i;
 export const create = /^(?:buat(?:kan)?|bikin(?:kan)?|mulai|tambah)\s+(?:proyek|projek|film)\b/i;
 export const brainstorm =
-  /^(?:buat(?:kan)?|bikin(?:kan)?|tulis(?:kan)?|susun(?:kan)?|rancang(?:kan)?|generate|karangkan|pecah(?:kan)?|ubah)\s+(?:(?:ide|contoh|draf)\s+)?(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan)\s+(?:adegan|scene)\b/i;
+  /^(?:buat(?:kan)?|bikin(?:kan)?|tulis(?:kan)?|susun(?:kan)?|rancang(?:kan)?|generate|karangkan|ubah)\s+(?:(?:ide|contoh|draf)\s+)?(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan)\s+(?:adegan|scene)\b/i;
 export const numbers = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan'];
 export const namedScene =
   /^(?:(?:tambah(?:kan|in)?|isi|buat(?:kan)?|bikin|masukkan|input)\s+)?(?:adegan|scene)\b/i;
@@ -56,7 +56,7 @@ function groupReportFormats(parts: string[]) {
 // Split only at another task, preserving names (Nara dan Bima) and field lists.
 export function clauses(text: string) {
   const verb =
-    '(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan|in)?|nambah(?:kan|in)?|masukkan|input|jadwal(?:kan|in)|mulai syuting|syuting mulai|susun jadwal|atur jadwal|bagi hari|cek|periksa|lihat(?:kan|in)?|unduh|download|cetak|ekspor|export|tampilkan|siapkan|ubah|ganti|edit|ngedit|revisi|perbarui|update|setel|pindah(?:kan|in)?|geser|switch|alih(?:kan)?|pergi|masuk|menuju|balik|kembali|urutkan|tulis(?:kan)?|karangkan|rancang|generate|simpan|hapus|kirim|buka(?:kan|in)?|tautkan|pasang|hubungkan|duplikat|pecah|tutup|atur|catat|gabungkan|salin|(?:adegan|scene)\\s*#?\\d+|(?:pdf|csv|excel)\\b)';
+    '(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan|in)?|nambah(?:kan|in)?|masukkan|input|jadwal(?:kan|in)|mulai syuting|syuting mulai|susun jadwal|atur jadwal|bagi hari|cek|periksa|lihat(?:kan|in)?|unduh|download|cetak|ekspor|export|tampilkan|siapkan|ubah|ganti|edit|ngedit|revisi|perbarui|update|setel|pindah(?:kan|in)?|geser|switch|alih(?:kan)?|pergi|masuk|menuju|balik|kembali|urutkan|tulis(?:kan)?|karangkan|rancang|generate|simpan|hapus|kirim|buka(?:kan|in)?|tautkan|pasang|hubungkan|duplikat|tutup|atur|catat|gabungkan|salin|(?:adegan|scene)\\s*#?\\d+|(?:pdf|csv|excel)\\b)';
   const boundary = new RegExp(
     '(?:[,.:]+\\s*|\\s+(?:(?:lalu|kemudian|dan|terus|sekalian|setelah itu|selanjutnya)\\s+)+)(?=(?:(?:lalu|kemudian|dan|terus|sekalian|selanjutnya)\\s+)*' +
       verb +

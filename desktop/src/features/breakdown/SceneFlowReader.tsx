@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { useEffect, useRef } from 'react';
 import {
   ArrowRight,
@@ -246,19 +247,19 @@ export function SceneFlow(props: Props) {
           <ListChecks />
           Dari adegan ke laporan
         </label>
-        <select
+        <Choice
           aria-label="Pilih langkah alur"
           data-example="Cek jumlah harian"
           aria-description="Pindah ke langkah yang ingin dibaca. Data proyek tetap sama."
           value={step}
-          onChange={(e) => select(Number(e.target.value))}
+          onValueChange={(nextValue) => select(Number(nextValue))}
         >
           {sceneFlow.map((part, i) => (
             <option key={part.id} value={i}>
               {i + 1}. {part.title}
             </option>
           ))}
-        </select>
+        </Choice>
         <div className="hf-index" ref={index}>
           {sceneFlow.map((part, i) => (
             <button

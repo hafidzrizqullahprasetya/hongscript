@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { useState } from 'react';
 import { Clock } from '@phosphor-icons/react';
 import { parse, prod, time, type Doc, type Sheet } from '../../domain/model';
@@ -66,13 +67,13 @@ export function SceneSchedule({
       {!scene && (
         <label>
           Hari syuting
-          <select
+          <Choice
             name="day"
             aria-label="Hari syuting"
             data-example="Hari baru untuk memulai jadwal"
             aria-description="Pilih hari yang sudah ada untuk menambah adegan di akhir hari itu. Hari baru mengikuti kalender kerja."
             value={day}
-            onChange={(e) => select(Number(e.target.value))}
+            onValueChange={(nextValue) => select(Number(nextValue))}
           >
             <option value="0">Belum terjadwal</option>
             {calendar.list.map((d) => (
@@ -81,7 +82,7 @@ export function SceneSchedule({
               </option>
             ))}
             <option value="-1">Hari baru · Hari {next}</option>
-          </select>
+          </Choice>
         </label>
       )}
       {newDay && (

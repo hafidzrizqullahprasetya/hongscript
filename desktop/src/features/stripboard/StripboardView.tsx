@@ -1,11 +1,18 @@
-import { Fragment, type CSSProperties, type MutableRefObject, type ReactNode, type RefObject } from 'react';
+import { Choice } from '../../components/ui/select';
+import {
+  Fragment,
+  useRef,
+  type CSSProperties,
+  type MutableRefObject,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   Archive,
   ArrowRight,
   CalendarBlank,
   CalendarPlus,
   CaretDown,
-  Columns,
   Copy,
   DotsSixVertical,
   DotsThree,
@@ -17,7 +24,15 @@ import {
   Warning,
   X,
 } from '@phosphor-icons/react';
-import { type Scene, type View, dayKey, duration, label, sceneCode, remember } from '../../lib/data';
+import {
+  type Scene,
+  type View,
+  dayKey,
+  duration,
+  label,
+  sceneCode,
+  remember,
+} from '../../lib/data';
 import {
   type Doc,
   type Strip,
@@ -181,12 +196,12 @@ export function StripboardView({
   inspectorProps,
 }: StripboardViewProps) {
   const pr = prod(p);
+  const pan = useRef<{ x: number; left: number; pointer: number } | null>(null);
   const proposals = pr.boards || [];
   const allowed = visible.filter((x) => fields.includes(x));
   const standard = allowed.join('|') === fields.slice(0, 5).join('|');
   const formGrid =
-    '25px 24px 58px minmax(165px,1.5fr) ' +
-    allowed.map((x) => widths[fields.indexOf(x)]).join(' ');
+    '25px 24px 58px minmax(270px,1.5fr) ' + allowed.map((x) => widths[fields.indexOf(x)]).join(' ');
   const narrowWidths = [
     '44px',
     '54px',
@@ -197,13 +212,13 @@ export function StripboardView({
     'minmax(90px,1fr)',
   ];
   const narrowCols =
-    '17px 19px 54px minmax(112px,1.5fr) ' +
+    '17px 19px 54px minmax(176px,1.5fr) ' +
     allowed.map((x) => narrowWidths[fields.indexOf(x)]).join(' ');
   const minimum = (base: number, tracks: string[]) =>
     base +
     allowed.reduce((a, x) => a + Number(tracks[fields.indexOf(x)].match(/\d+/)?.[0] || 0), 0);
-  const min = minimum(296, widths);
-  const narrowMin = minimum(204, narrowWidths);
+  const min = minimum(401, widths);
+  const narrowMin = minimum(288, narrowWidths);
 
   const swap = (e: React.DragEvent, target: string, before = '') => {
     e.preventDefault();
@@ -339,13 +354,8 @@ export function StripboardView({
       <div
         className={'hp-strip ' + (color === 'Monokrom' ? 'hp-day' : tone(scene))}
         key={st.id}
-        draggable
         data-active={scene.id === s.id}
         data-checked={multi.includes(scene.id)}
-        onDragStart={(e) => {
-          e.dataTransfer.setData('application/x-hongscript', scene.id);
-          e.dataTransfer.effectAllowed = 'move';
-        }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => onDrop(e, st.id, parking)}
         onContextMenu={(e) => {
@@ -363,7 +373,17 @@ export function StripboardView({
           choose(scene.id);
         }}
       >
-        <DotsSixVertical className="hp-grip" weight="bold" />
+        <div
+          className="hp-grip"
+          draggable
+          title="Seret untuk memindahkan adegan"
+          onDragStart={(e) => {
+            e.dataTransfer.setData('application/x-hongscript', scene.id);
+            e.dataTransfer.effectAllowed = 'move';
+          }}
+        >
+          <DotsSixVertical weight="bold" />
+        </div>
         <input
           data-example="Pilih dua adegan untuk dipindahkan bersama."
           aria-description="Centang satu atau beberapa baris untuk memindahkannya atau mengatur unit bersama."
@@ -404,7 +424,9 @@ export function StripboardView({
           <span
             key={k}
             className={
-              k === 'Jam syuting' && scene.slot && scene.slot.end >= 1440 ? 'hs-overnight' : undefined
+              k === 'Jam syuting' && scene.slot && scene.slot.end >= 1440
+                ? 'hs-overnight'
+                : undefined
             }
             title={
               k === 'Durasi' && !scene.minutes
@@ -478,12 +500,12 @@ export function StripboardView({
             Papan utama
             <CaretDown />
           </button>
-          <select
+          <Choice
             data-example="Belum terjadwal"
             aria-description="Tampilkan satu hari, semua hari, adegan belum terjadwal atau cadangan."
             aria-label="Bagian papan"
             value={scope}
-            onChange={(e) => scopeSet(e.target.value)}
+            onValueChange={scopeSet}
           >
             {[
               'Semua',
@@ -497,7 +519,7 @@ export function StripboardView({
                 {k === 'Semua' ? 'Semua hari' : k}
               </option>
             ))}
-          </select>
+          </Choice>
           {unit && (
             <button
               className="lined"
@@ -518,10 +540,7 @@ export function StripboardView({
               <Warning weight="fill" /> {issueList.length} kendala
             </button>
           )}
-          <div className="hp-layout">
-            <Columns />
-            {layoutChoice}
-          </div>
+          {layoutChoice}
         </div>
         <div className="hp-toolbar">
           <div className="hp-search">
@@ -553,8 +572,11 @@ export function StripboardView({
             Akhiri hari
           </button>
           {marked && (
-            <button className="hp-bulk" aria-description="Pindahkan semua strip yang dipilih."
-              onClick={() => dialog('Pindahkan strip')}>
+            <button
+              className="hp-bulk"
+              aria-description="Pindahkan semua strip yang dipilih."
+              onClick={() => dialog('Pindahkan strip')}
+            >
               <ArrowRight /> Pindah ({group.length})
             </button>
           )}
@@ -571,7 +593,7 @@ export function StripboardView({
               } else setMobilePanel(!mobilePanel);
             }}
           >
-            <Columns /> Panel
+            {mobilePanel && layout !== 'Papan penuh' ? 'Tutup panel' : 'Buka panel'}
           </button>
           <button
             aria-description="Atur adegan, jadwal dan tim. Klik kanan baris juga membuka menu ini."
@@ -592,7 +614,50 @@ export function StripboardView({
         data-mobile-panel={(mobilePanel && layout !== 'Papan penuh') || undefined}
         style={{ '--hp-detail-width': span + '%' } as CSSProperties}
       >
-        <div className="hp-table" ref={listRef} tabIndex={0} aria-label="Strip jadwal" role="region">
+        <div
+          className="hp-table"
+          ref={listRef}
+          tabIndex={0}
+          aria-label="Strip jadwal"
+          aria-description="Seret baris ke kiri atau kanan untuk melihat kolom. Pindahkan adegan dengan gagang titik atau Alt dan panah atas atau bawah pada nomor."
+          role="region"
+          onPointerDown={(e) => {
+            if (
+              e.button !== 0 ||
+              e.pointerType === 'touch' ||
+              (e.target as HTMLElement).closest('input,button,.hp-grip,[draggable=true]')
+            )
+              return;
+            const el = e.currentTarget;
+            if (
+              el.scrollWidth > el.clientWidth &&
+              e.clientY < el.getBoundingClientRect().top + el.clientHeight
+            )
+              pan.current = { x: e.clientX, left: el.scrollLeft, pointer: e.pointerId };
+          }}
+          onPointerMove={(e) => {
+            const start = pan.current;
+            if (!start || start.pointer !== e.pointerId || !(e.buttons & 1)) return;
+            const el = e.currentTarget;
+            const delta = e.clientX - start.x;
+            if (!el.hasPointerCapture(e.pointerId)) {
+              if (Math.abs(delta) < 5) return;
+              el.setPointerCapture(e.pointerId);
+              el.dataset.panning = 'true';
+            }
+            el.scrollLeft = start.left - delta;
+          }}
+          onPointerUp={() => {
+            pan.current = null;
+          }}
+          onPointerCancel={() => {
+            pan.current = null;
+          }}
+          onLostPointerCapture={(e) => {
+            delete e.currentTarget.dataset.panning;
+            pan.current = null;
+          }}
+        >
           <div
             className={
               'hp-strips' +
@@ -741,12 +806,12 @@ export function StripboardView({
         {layout === 'Dua papan' && (
           <div className="hp-compare" ref={selectionRef} aria-label="Papan pembanding">
             <div className="hs-line">
-              <select
+              <Choice
                 data-example="Rencana hujan"
                 aria-description="Urutan syuting mengikuti hari dan filter di kiri. Pilih Urutan naskah untuk membandingkan urutan cerita."
                 aria-label="Bandingkan papan"
                 value={comparison}
-                onChange={(e) => compare(e.target.value)}
+                onValueChange={compare}
               >
                 <option value="schedule">Urutan syuting</option>
                 <option value="script">Urutan naskah</option>
@@ -763,7 +828,7 @@ export function StripboardView({
                     {a.title}
                   </option>
                 ))}
-              </select>
+              </Choice>
               <button
                 aria-description="Buat alternatif untuk dibandingkan dengan jadwal utama."
                 className="lined"

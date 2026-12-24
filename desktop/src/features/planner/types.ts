@@ -1,24 +1,23 @@
+import type { Account } from '../account/Account';
 import type * as React from 'react';
 import type { Scene, View } from '../../lib/data';
 import type { Doc } from '../../domain/model';
 import type { Operation } from '../../domain/revisions';
 import type { Fill } from '../../domain/agent/hongAgent';
 import type { board, days, planningIssues } from '../../domain/schedule';
-import type { nextAction } from '../../domain/nextAction';
 import type { Action } from '../workspace/Documents';
-import type { screens } from '../workspace/ControlHelp';
+import type { Screen } from '../../domain/workflow';
 import { timeName } from '../../domain/planReports';
 
 export type BoardLane = ReturnType<typeof board>['main'];
 export type CalendarData = ReturnType<typeof days>;
 export type ShootDay = CalendarData['list'][number];
 export type ScheduleIssue = ReturnType<typeof planningIssues>[number];
-export type NextActionItem = ReturnType<typeof nextAction>;
 
-export type Page = keyof typeof screens;
+export type Page = Screen;
 
 export type PlannerBaseProps = {
-  accountName?: string;
+  account?: Account;
   shared?: boolean;
   prepare: (seed: Fill) => void;
   v: View;

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Choice } from '../../components/ui/select';
+import { useMemo, useState } from 'react';
 import {
   ArrowsCounterClockwise,
   ArrowsLeftRight,
@@ -39,7 +40,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
   const rule = prod(p).dayRules?.[id],
     el = p.contents.element[id],
     cat = p.contents.category[cid];
-  const g = grid(p, cid, unit);
+  const g = useMemo(() => grid(p, cid, unit), [p, cid, unit]);
   const [custom, configure] = useRouteState((r) => r.modal === 'Kode dan urutan DOOD');
   useAddress({
     category: cid,
@@ -149,13 +150,13 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
         </h2>
         {unitChoice}
         <Categories p={p} value={cid} set={set} />
-        <select
+        <Choice
           data-example="Terbanyak bekerja"
           aria-description="Urutkan daftar nama untuk membaca tabel sesuai keperluan divisi."
           aria-label="Urutan DOOD"
           value={order}
-          onChange={(e) => {
-            const primary = e.target.value;
+          onValueChange={(nextValue) => {
+            const primary = nextValue;
             change((q) => {
               prod(q).doodSort = [primary, ...extra];
             });
@@ -166,7 +167,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
               {title}
             </option>
           ))}
-        </select>
+        </Choice>
         <button
           data-agent-tool="Kode dan urutan DOOD"
           aria-description="Tentukan arti singkatan yang dipakai kru dan urutan tambahan bila nilainya sama."
@@ -207,7 +208,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
               {extra.map((key, i) => (
                 <label key={i}>
                   Urutan {i + 2}
-                  <select
+                  <Choice
                     data-example="Nama A–Z setelah jumlah hari kerja"
                     aria-description="Pilih pembanding tambahan bila aturan urutan sebelumnya menghasilkan nilai sama."
                     name={'sort' + (i + 1)}
@@ -219,7 +220,7 @@ export function WorkView({ v, pick, change, show, unit, unitChoice }: PlannerPro
                         {title}
                       </option>
                     ))}
-                  </select>
+                  </Choice>
                 </label>
               ))}
               <strong>Kode proyek</strong>

@@ -1,3 +1,4 @@
+import { masterSheet } from './callSheet.ts';
 import { applyPlan, type PlanOp } from './planning.ts';
 import { checkDate } from './projects.ts';
 export { blockers } from './schedule.ts';
@@ -290,7 +291,7 @@ export function publish(p: Doc, day: number) {
   return update(p, (q) => {
     prod(q).archives = [
       ...(prod(p).archives ?? []),
-      { id: crypto.randomUUID(), day, revision, docs, units, at },
+      { id: crypto.randomUUID(), day, revision, docs, units, at, master: masterSheet(p, day, true) },
     ];
   });
 }

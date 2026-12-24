@@ -25,7 +25,6 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
       data-slot="tabs-trigger"
       className={cn(
         'inline-flex min-h-10 flex-1 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] px-2.5 py-1.5 text-xs font-semibold text-[var(--sk-muted)] transition-all sm:min-h-8 sm:flex-initial sm:px-3.5 sm:text-[13px]',
-        'hover:text-[var(--sk-ink)]',
         'data-[active]:border data-[active]:border-[var(--sk-divider)] data-[active]:bg-gradient-to-b data-[active]:from-white data-[active]:to-[var(--sk-surface-bot)] data-[active]:text-[var(--sk-ink)] data-[active]:shadow-[var(--sk-bevel),var(--sk-shadow-control)]',
         'disabled:pointer-events-none disabled:opacity-50',
         className,

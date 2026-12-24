@@ -16,7 +16,18 @@ test('Setiap kontrol di antarmuka penjadwalan memiliki penjelasan', (t) => {
     target: ts.ScriptTarget.ESNext,
   });
   const checker = program.getTypeChecker();
-  const controls = new Set(['button', 'summary', 'input', 'select', 'textarea', 'Dialog.Close']);
+  const controls = new Set([
+    'button',
+    'IconButton',
+    'datalist',
+    'summary',
+    'input',
+    'select',
+    'Choice',
+    'SuggestionInput',
+    'textarea',
+    'Dialog.Close',
+  ]);
   const counts = new Map();
   const missing = [];
   const seen = new Set();
@@ -40,11 +51,15 @@ test('Setiap kontrol di antarmuka penjadwalan memiliki penjelasan', (t) => {
           node.attributes.properties.find((p) => p.name?.getText() === key)?.initializer?.getText();
         if (attr('type') !== '"hidden"') {
           counts.set(tag, (counts.get(tag) || 0) + 1);
-          if (['input', 'textarea', 'select'].includes(tag) && !attr('data-example')) {
+          if (
+            ['input', 'textarea', 'select', 'Choice', 'SuggestionInput'].includes(tag) &&
+            !attr('data-example')
+          ) {
             missing.push(
               node.getSourceFile().fileName.slice(base.length) + ' ' + tag + ' tanpa contoh',
             );
           }
+          if (tag === 'IconButton' && !attr('aria-label')) missing.push('Ikon tanpa nama');
           if (!attr('aria-description') || /^["']\s*["']$/.test(attr('aria-description'))) {
             const src = node.getSourceFile();
             missing.push(
@@ -62,6 +77,9 @@ test('Setiap kontrol di antarmuka penjadwalan memiliki penjelasan', (t) => {
   }
   visit(program.getSourceFile(file));
   t.diagnostic([...counts].map(([tag, n]) => tag + ' ' + n).join(', '));
-  assert.ok(counts.has('button') && counts.has('select') && counts.has('Dialog.Close'));
+  assert.ok(counts.has('button') && counts.has('Choice') && counts.has('Dialog.Close'));
+  assert.ok(counts.has('SuggestionInput') && counts.has('IconButton'));
+  assert.ok(!counts.has('datalist'), 'Gunakan SuggestionInput untuk saran isian');
+  assert.ok(!counts.has('select'), 'Gunakan Choice untuk semua daftar pilihan');
   assert.deepEqual(missing, []);
 });

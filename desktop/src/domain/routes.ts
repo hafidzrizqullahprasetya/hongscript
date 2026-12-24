@@ -6,8 +6,8 @@ import { checkDate } from './projects.ts';
 export const editorPages = [
   'Dasbor',
   'Breakdown',
-  'Elemen',
   'Papan',
+  'Elemen',
   'Kalender',
   'DOOD',
   'Call Sheet',
@@ -36,7 +36,6 @@ const workspace = [
   ...home,
   'Tambah scene',
   'Edit scene',
-  'Pecah scene',
   'Element Manager',
   'Cari perintah atau scene',
   'Pemakaian elemen',
@@ -55,7 +54,6 @@ export const plannerModal = (r: Address) =>
 const aliases: Record<string, string> = {
   'Tambah scene': 'Tambah adegan',
   'Edit scene': 'Edit adegan',
-  'Pecah scene': 'Pecah adegan',
   'Element Manager': 'Tambah elemen',
   'Cari perintah atau scene': 'Cari perintah atau adegan',
 };

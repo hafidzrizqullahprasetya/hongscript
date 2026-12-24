@@ -1,3 +1,4 @@
+import { Choice } from '../../components/ui/select';
 import { useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { native } from '../../lib/data';
@@ -137,11 +138,13 @@ export function Documents({
     <>
       <style>{'@page{size:' + template.paper + ';margin:23mm 14mm 14mm}'}</style>
       <div className="actions">
-        <select
+        <Choice
+          data-example="Hari 1"
+          aria-description="Pilih hari syuting untuk laporan."
           aria-label="Pilih hari laporan"
           value={day}
-          onChange={(e) => {
-            pick(+e.target.value);
+          onValueChange={(nextValue) => {
+            pick(+nextValue);
             select('');
           }}
         >
@@ -150,23 +153,25 @@ export function Documents({
               Hari {d.day} · {calendarDate(d.date)}
             </option>
           ))}
-        </select>
-        <select aria-label="Unit laporan" value={unit} onChange={(e) => select(e.target.value)}>
+        </Choice>
+        <Choice data-example="Semua unit" aria-description="Pilih unit produksi untuk laporan." aria-label="Unit laporan" value={unit} onValueChange={select}>
           <option value="">Semua unit</option>
           {units.map((id) => (
             <option value={id} key={id}>
               {name(p, id)}
             </option>
           ))}
-        </select>
-        <select
+        </Choice>
+        <Choice
+          data-example="A4"
+          aria-description="Pilih ukuran kertas untuk PDF."
           aria-label="Ukuran kertas"
           value={template.paper}
-          onChange={(e) => config({ ...template, paper: e.target.value as Template['paper'] })}
+          onValueChange={(nextValue) => config({ ...template, paper: nextValue as Template['paper'] })}
         >
           <option>A4</option>
           <option>Letter</option>
-        </select>
+        </Choice>
         <label className="hs-check">
           <input
             type="checkbox"

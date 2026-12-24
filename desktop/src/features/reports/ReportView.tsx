@@ -1,3 +1,5 @@
+import { LoadingStatus, yieldToScreen } from '../../components/layout/Loading';
+import { Choice } from '../../components/ui/select';
 import { useEffect, useState } from 'react';
 import {
   ArrowCounterClockwise,
@@ -83,6 +85,7 @@ export function ReportView({
   const hasData = doc.sections.some((s) => s.rows.length);
   async function download() {
     busy(true);
+    await yieldToScreen();
     fail(false);
     say('');
     try {
@@ -133,14 +136,14 @@ export function ReportView({
         <h2 className="hs-list-title">
           <FileText /> Laporan produksi <small>{reportNames.length}</small>
         </h2>
-        <select
+        <Choice
           data-example={reportNames[which][0]}
           aria-description={reportHints[which]}
           aria-label="Jenis laporan"
           className="hs-report-picker"
           value={which}
-          onChange={(e) => {
-            selectReport(+e.target.value);
+          onValueChange={(nextValue) => {
+            selectReport(+nextValue);
             say('');
           }}
         >
@@ -149,7 +152,7 @@ export function ReportView({
               {title} · {reportUses[i]}
             </option>
           ))}
-        </select>
+        </Choice>
         <div className="hs-list">
           {reportNames.map(([label], i) => (
             <button
@@ -206,12 +209,12 @@ export function ReportView({
             </label>
           )}
           {(which === 2 || which === 3) && (
-            <select
+            <Choice
               data-example="Properti untuk tim artistik"
               aria-description="Pilih kategori kebutuhan untuk laporan divisi tertentu."
               aria-label="Filter kebutuhan"
               value={department}
-              onChange={(e) => limit(e.target.value)}
+              onValueChange={limit}
             >
               <option value="">Semua kebutuhan</option>
               {categoryIds(p).map((id) => (
@@ -219,7 +222,7 @@ export function ReportView({
                   {p.contents.category[id].name}
                 </option>
               ))}
-            </select>
+            </Choice>
           )}
           {which === 3 && (
             <label className="hs-switch">
@@ -315,6 +318,7 @@ export function ReportView({
               </button>
             )}
           </p>
+          {working && <LoadingStatus label="Menyiapkan laporan…"/>}
           {msg && <p role={failed ? 'alert' : 'status'}>{msg}</p>}
           {pending > 0 && (
             <div>

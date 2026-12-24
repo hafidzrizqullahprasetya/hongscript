@@ -50,7 +50,7 @@ export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTable
     <tr
       data-slot="table-row"
       className={cn(
-        'border-b border-[var(--sk-divider)]/75 bg-white/80 transition-colors hover:bg-[var(--sk-accent-tint)]/45 data-[selected=true]:bg-[var(--sk-accent-tint)]',
+        'border-b border-[var(--sk-divider)]/75 bg-white/80 transition-colors hover:bg-[var(--sk-well)] data-[selected=true]:bg-[var(--sk-accent-tint)]',
         className,
       )}
       {...props}

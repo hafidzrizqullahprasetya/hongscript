@@ -1,8 +1,13 @@
+import { IconButton } from '../../components/ui/icon-button';
+import { readCategory } from '../breakdown/SceneCategory';
+import { SuggestionInput } from '../../components/ui/suggestion-input';
+import { Choice } from '../../components/ui/select';
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, Flag, MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
 import { type Scene, type View, label, mod } from '../../lib/data';
 import {
   type Doc,
+  update,
   defaultUse,
   members,
   name,
@@ -96,7 +101,6 @@ export type PlannerModalsProps = {
   switchLayout: (key: string) => void;
   compare: (plan: string) => void;
   startFlow: () => void;
-  hideFlow: () => void;
   selectFlow: (index: number) => void;
   launchFlow: (target: Destination | 'Tutup hari') => void;
   nextTip: (n: number, index?: number) => void;
@@ -159,7 +163,6 @@ export function PlannerModals({
   switchLayout,
   compare,
   startFlow,
-  hideFlow,
   selectFlow,
   launchFlow,
   nextTip,
@@ -244,7 +247,7 @@ export function PlannerModals({
               }
               const title = String(f.get('name') || '').trim();
               if (title) {
-                const id = element(q, String(f.get('category')), title);
+                const id = element(q, readCategory(q, f, 'category'), title);
                 if (sheet(q, s.id).elements[id])
                   throw Error('Elemen sudah ada. Ubah jumlah pada barisnya.');
                 setUse(q, s.id, id, { ...defaultUse(q, id), quantity: Number(f.get('qty')) });
@@ -252,11 +255,7 @@ export function PlannerModals({
             }, 'Kebutuhan adegan disimpan.');
           }}
         >
-          <p className="desc">
-            Adegan {s.no} · Ubah jumlah dan centang hitung harian di sini. Untuk mengubah beberapa
-            elemen sekaligus, gunakan daftar ini; untuk rincian satu elemen, buka Detail pemakaian
-            elemen. Total harian tersedia di Menu proyek → Ekspor PDF, Excel & CSV → Total per kategori.
-          </p>
+          <p className="desc">Centang elemen yang masuk hitungan harian.</p>
           <div className="hs-quantity">
             {elementGroups(p, members(sheet(p, s.id))).map((g, index) => (
               <details key={g.id} className="hp-quantity-group" open={index === 0 || undefined}>
@@ -348,19 +347,21 @@ export function PlannerModals({
       {modal === 'Impor naskah' && (
         <ScriptImport
           p={p}
-          apply={(fn) => {
-            let first = '';
-            const err = saveChange((q) => {
-              const existing = new Set(sheets(q).map((row) => row.id));
-              fn(q);
-              first = sheets(q).find((row) => !existing.has(row.id))?.id || '';
-            });
-            if (!err) {
+          apply={async (fn) => {
+            try {
+              const existing = new Set(sheets(p).map((row) => row.id));
+              const q = update(p, () => {});
+              await fn(q);
+              const added = sheets(q).filter((row) => !existing.has(row.id));
+              apply(q, added.length + ' adegan ditambahkan.');
+              close();
               clear();
-              if (first) {
-                pick(first);
+              if (added[0]) {
+                pick(added[0].id);
                 startFlow();
               }
+            } catch (err) {
+              say((err as Error).message);
             }
           }}
         />
@@ -440,7 +441,6 @@ export function PlannerModals({
           launch={launchFlow}
           finish={() => {
             close();
-            hideFlow();
             selectFlow(0);
           }}
         />
@@ -528,22 +528,17 @@ export function PlannerModals({
           </p>
           <label>
             Unit produksi
-            <input
+            <SuggestionInput
               data-example="Unit kedua"
               aria-description="Pilih atau ketik nama tim yang akan mengerjakan adegan terpilih."
               name="unit"
               required
               maxLength={100}
-              list="hp-units"
+              items={[...new Set(v.scenes.map((sh) => sh.unit).filter(Boolean))].map((id) => name(p, id))}
               placeholder="Unit kedua"
               defaultValue={name(p, s.unit)}
             />
           </label>
-          <datalist id="hp-units">
-            {[...new Set(v.scenes.map((sh) => sh.unit).filter(Boolean))].map((id) => (
-              <option key={id} value={name(p, id)} />
-            ))}
-          </datalist>
           <button
             aria-description="Tetapkan tim untuk adegan yang dipilih lalu periksa filter unit di papan."
             className="solid"
@@ -561,12 +556,12 @@ export function PlannerModals({
           <div className="hp-commands">
             <label>
               Sebelum adegan
-              <select
+              <Choice
                 data-example="Pilih adegan 12 agar pilihan berada sebelum 12."
                 aria-description="Tempatkan pilihan tepat di atas baris tujuan lalu tinjau jadwalnya."
                 defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) move(e.target.value);
+                onValueChange={(nextValue) => {
+                  if (nextValue) move(nextValue);
                 }}
               >
                 <option value="">Pilih strip tujuan</option>
@@ -577,7 +572,7 @@ export function PlannerModals({
                       {sheet(p, st.sheet!).scenes} · {name(p, sheet(p, st.sheet!).set)}
                     </option>
                   ))}
-              </select>
+              </Choice>
             </label>
             {calendar.list.map((d) =>
               destination('Hari ' + d.day + ' · ' + calendarDate(d.date), d.boundary),
@@ -765,12 +760,12 @@ export function PlannerModals({
               <h3>1. Pilih bagian Papan</h3>
               <label>
                 Cakupan
-                <select
+                <Choice
                   data-example="Belum terjadwal untuk menjaga hari yang sudah ada"
                   aria-description="Pilih bagian yang akan diurutkan. Susun dari awal juga menghapus batas hari dan penanda unit."
                   name="range"
                   value={sortRange}
-                  onChange={(e) => setSortRange(e.target.value)}
+                  onValueChange={setSortRange}
                 >
                   {calendar.list.map((d) => (
                     <option key={d.day} value={'day:' + d.day}>
@@ -780,7 +775,7 @@ export function PlannerModals({
                   <option value="all">Semua hari syuting</option>
                   <option value="free">Belum terjadwal</option>
                   <option value="regroup">Susun dari awal · hapus batas & banner unit</option>
-                </select>
+                </Choice>
               </label>
               <h3>2. Pilih aturan urutan</h3>
               <p className="desc">
@@ -823,16 +818,16 @@ export function PlannerModals({
               {sorts.map((r, i) => (
                 <div className="hs-line hs-sort-rule" key={i}>
                   <b>{i + 1}</b>
-                  <select
+                  <Choice
                     data-example="Lokasi, lalu waktu cerita"
                     aria-description="Tentukan kolom pembanding. Aturan berikutnya dipakai jika nilainya sama."
                     data-help-group="Aturan urutan"
                     aria-label={'Aturan ' + (i + 1)}
                     value={r.key}
-                    onChange={(e) =>
+                    onValueChange={(nextValue) =>
                       rules(
                         sorts.map((x, j) =>
-                          i === j ? { ...x, key: e.target.value as SortRule['key'] } : x,
+                          i === j ? { ...x, key: nextValue as SortRule['key'] } : x,
                         ),
                       )
                     }
@@ -846,17 +841,17 @@ export function PlannerModals({
                         {val}
                       </option>
                     ))}
-                  </select>
-                  <select
+                  </Choice>
+                  <Choice
                     data-example="A–Z untuk lokasi, Tersingkat untuk durasi"
                     aria-description="Pilih nilai yang ingin ditampilkan lebih dulu."
                     data-help-group="Arah urutan"
                     aria-label={'Urutan ' + (i + 1)}
                     value={Number(r.desc)}
-                    onChange={(e) =>
+                    onValueChange={(nextValue) =>
                       rules(
                         sorts.map((x, j) =>
-                          i === j ? { ...x, desc: e.target.value === '1' } : x,
+                          i === j ? { ...x, desc: nextValue === '1' } : x,
                         ),
                       )
                     }
@@ -866,16 +861,14 @@ export function PlannerModals({
                         {direction}
                       </option>
                     ))}
-                  </select>
+                  </Choice>
                   {i > 0 && (
-                    <button
+                    <IconButton
+                      icon={X}
                       aria-description="Buang satu kriteria pengurutan."
-                      type="button"
                       aria-label="Hapus aturan"
                       onClick={() => rules(sorts.filter((_, j) => i !== j))}
-                    >
-                      <X />
-                    </button>
+                    />
                   )}
                 </div>
               ))}
@@ -953,7 +946,7 @@ export function PlannerModals({
             <>
               <label>
                 Jenis penanda
-                <select
+                <Choice
                   data-example={
                     bannerType === 'unit'
                       ? 'Unit kedua untuk merangkum kelompok adegan'
@@ -965,11 +958,11 @@ export function PlannerModals({
                       : 'Pilih Jadwal untuk menambah waktu atau Unit untuk mengelompokkan adegan.'
                   }
                   value={bannerType}
-                  onChange={(e) => setBannerType(e.target.value as typeof bannerType)}
+                  onValueChange={(nextValue) => setBannerType(nextValue as typeof bannerType)}
                 >
                   <option value="schedule">Jadwal · tambah waktu</option>
                   <option value="unit">Unit · rekap strip di bawah</option>
-                </select>
+                </Choice>
               </label>
               {bannerType === 'schedule' ? (
                 <label>
@@ -1065,16 +1058,16 @@ export function PlannerModals({
             <>
               <label>
                 Kolom
-                <select
+                <Choice
                   data-example="Sinopsis"
                   aria-description="Pilih bagian teks yang akan diperbarui pada adegan terpilih."
                   value={field}
-                  onChange={(e) => setField(e.target.value as typeof field)}
+                  onValueChange={(nextValue) => setField(nextValue as typeof field)}
                 >
                   <option value="synopsis">Sinopsis</option>
                   <option value="location">Lokasi</option>
                   <option value="set">Set</option>
-                </select>
+                </Choice>
               </label>
               <label>
                 Cari dalam {group.length} adegan
@@ -1127,16 +1120,16 @@ export function PlannerModals({
                 <>
                   <label>
                     Patokan pembagian
-                    <select
+                    <Choice
                       data-example="Waktu syuting untuk membatasi jam kerja"
                       aria-description="Pilih dasar pembagian hari, misalnya lama syuting atau panjang naskah."
                       value={basis}
-                      onChange={(e) => setBasis(e.target.value as typeof basis)}
+                      onValueChange={(nextValue) => setBasis(nextValue as typeof basis)}
                     >
                       <option value="minutes">Waktu syuting</option>
                       <option value="pages">Panjang naskah</option>
                       <option value="screen">Durasi layar</option>
-                    </select>
+                    </Choice>
                   </label>
                   {basis === 'minutes' ? (
                     <ShootDuration title="Target syuting per hari" daily initial={360} />

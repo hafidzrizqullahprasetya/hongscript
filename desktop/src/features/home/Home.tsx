@@ -24,17 +24,16 @@ import {
 import type { Fill } from '../../domain/agent/hongAgent';
 import { read, type Copy, type View } from '../../lib/data';
 import { useAddress, useRouteState } from '../../lib/useAddress';
-import { signIn, signOut as endSession } from '../account/Account';
+import { signIn, ProfileMenu, type Account } from '../account/Account';
 import { HongAgent } from '../assistant/AgentPanel';
 import { WorkflowReader } from '../guide/WorkflowReader';
-import { ControlHelp } from '../workspace/ControlHelp';
 import type { Action } from '../workspace/Documents';
 import { Modal } from '../workspace/Modal';
 import { RecordActions } from '../workspace/RecordActions';
 
 type HomeProps = {
   sample: () => void;
-  signed: boolean;
+  account?: Account;
   provider?: string;
   prepare: (fill: Fill) => void;
   project?: View;
@@ -51,7 +50,7 @@ type HomeProps = {
 
 export function Home({
   sample,
-  signed,
+  account,
   provider,
   change,
   undo,
@@ -67,29 +66,14 @@ export function Home({
 }: HomeProps) {
   const [steps, show] = useRouteState((r) => r.modal === 'Alur kerja HongScript');
   useAddress({ modal: 'Alur kerja HongScript' }, steps);
-  const [signOutError, warn] = useState('');
+  const [loginError, warn] = useState('');
 
-  async function signOut() {
-    try {
-      await endSession();
-    } catch {
-      warn('Tidak bisa keluar. Periksa koneksi dan coba lagi.');
-    }
-  }
-
-  const accountControl = signed ? (
-    <button
-      className="hs-route"
-      type="button"
-      aria-description="Keluar dari akun di perangkat ini."
-      aria-label="Keluar"
-      disabled={
-        busy || storageStatus.startsWith('Menyimpan') || storageStatus === 'Gagal tersimpan'
-      }
-      onClick={signOut}
-    >
-      Keluar
-    </button>
+  const accountControl = account ? (
+    <ProfileMenu
+      account={account}
+      locked={busy || storageStatus.startsWith('Menyimpan') || storageStatus === 'Gagal tersimpan'}
+      library={library}
+    />
   ) : provider ? (
     <button
       className="hs-route"
@@ -156,12 +140,10 @@ export function Home({
         assistant={agent}
         header={
           <>
-            <strong className="studio-name">HongScript</strong>
             <span className="hs-grow" />
             <small role="status" className="hidden text-xs sm:inline">
               {storageStatus}
             </small>
-            <div className="hidden sm:flex">{accountControl}</div>
             <Button
               aria-description="Kembali ke beranda setelah proyek tersimpan otomatis."
               onClick={leave}
@@ -169,6 +151,7 @@ export function Home({
             >
               <ArrowLeft /> Tutup proyek
             </Button>
+            {accountControl}
           </>
         }
       >
@@ -176,12 +159,12 @@ export function Home({
           <div className="studio-scroll">
             {book}
             <div className="hs-setup-inner mx-auto grid max-w-[820px] gap-5 px-4 py-6 sm:px-6 sm:py-10">
-              {signOutError && (
+              {loginError && (
                 <p
                   role="alert"
                   className="rounded-xl border border-[var(--sk-danger-edge)] bg-[var(--sk-danger-bg)] px-4 py-3 text-sm font-medium text-[var(--sk-danger)]"
                 >
-                  {signOutError}
+                  {loginError}
                 </p>
               )}
               <div
@@ -265,12 +248,12 @@ export function Home({
                       aria-label="Ketik adegan"
                       onClick={() => open('Tambah scene')}
                       disabled={busy}
-                      className="tactile-control group flex min-h-[120px] flex-col items-start gap-2 rounded-xl p-4 text-left"
+                      className="tactile-control flex min-h-[120px] flex-col items-start gap-2 rounded-xl p-4 text-left"
                     >
                       <span className="inline-grid size-10 place-items-center rounded-lg border border-[var(--sk-accent-edge)] bg-[var(--sk-accent-tint)] text-[var(--sk-accent-bot)]">
                         <PencilLine size={20} weight="duotone" aria-hidden="true" />
                       </span>
-                      <strong className="flex w-full items-center justify-between text-[15px] font-bold text-[var(--sk-ink)] group-hover:text-[var(--sk-accent-bot)]">
+                      <strong className="flex w-full items-center justify-between text-[15px] font-bold text-[var(--sk-ink)]">
                         Ketik adegan
                         <ArrowRight size={16} aria-hidden="true" />
                       </strong>
@@ -284,12 +267,12 @@ export function Home({
                       aria-label="Impor naskah"
                       onClick={() => open('Impor naskah')}
                       disabled={busy}
-                      className="tactile-control group flex min-h-[120px] flex-col items-start gap-2 rounded-xl p-4 text-left"
+                      className="tactile-control flex min-h-[120px] flex-col items-start gap-2 rounded-xl p-4 text-left"
                     >
                       <span className="inline-grid size-10 place-items-center rounded-lg border border-[var(--sk-divider)] bg-[var(--sk-well)] text-[var(--sk-ink)]">
                         <FileArrowUp size={20} weight="duotone" aria-hidden="true" />
                       </span>
-                      <strong className="flex w-full items-center justify-between text-[15px] font-bold text-[var(--sk-ink)] group-hover:text-[var(--sk-accent-bot)]">
+                      <strong className="flex w-full items-center justify-between text-[15px] font-bold text-[var(--sk-ink)]">
                         Impor naskah
                         <ArrowRight size={16} aria-hidden="true" />
                       </strong>
@@ -316,7 +299,6 @@ export function Home({
                 >
                   Alur kerja lengkap
                 </button>
-                <ControlHelp context="Isi naskah" />
               </div>
             </div>
           </div>
@@ -333,9 +315,7 @@ export function Home({
       guide={() => show(true)}
       header={
         <>
-          <strong className="studio-name">HongScript</strong>
           <span className="hs-grow" />
-          <ControlHelp compact context="Beranda" />
           {accountControl ?? (
             <span className="local-label">
               <FloppyDisk />
@@ -348,7 +328,7 @@ export function Home({
       {book}
       <main className="hp-space">
         <div className="studio-scroll">
-          {signOutError && <p role="alert">{signOutError}</p>}
+          {loginError && <p role="alert">{loginError}</p>}
           <div className="studio-heading">
             <div>
               <h1>Ruang produksi</h1>
