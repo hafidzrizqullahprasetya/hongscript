@@ -1,8 +1,8 @@
-FROM node:24-alpine AS builder
+FROM node:26.15.1-alpine AS builder
 WORKDIR /app
 RUN npm install --global pnpm@12.21.0 --no-audit --no-fund
 COPY desktop/package.json desktop/pnpm-lock.yaml desktop/pnpm-workspace.yaml desktop/
-RUN pnpm --dir desktop install --frozen-lockfile
+RUN pnpm --dir desktop install --frozen-lockfile --no-runtime
 COPY assets/app-icon.png assets/app-icon.png
 COPY assets/fonts/Cousine-Regular.ttf assets/fonts/
 COPY desktop/ desktop/

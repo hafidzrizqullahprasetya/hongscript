@@ -1,0 +1,192 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { Dialog } from '@base-ui/react/dialog';
+import { Check, Plus, WarningCircle, X } from '@phosphor-icons/react';
+import { useBackGuard } from '../../lib/useAddress';
+import { toolInfo } from './Tools';
+
+export function FormActions({
+  label,
+  busy = false,
+  edit = false,
+}: {
+  label: string;
+  busy?: boolean;
+  edit?: boolean;
+}) {
+  return (
+    <div className="hs-form-actions mt-1 flex flex-col-reverse gap-2 border-t border-[var(--sk-divider)] pt-4 sm:flex-row sm:justify-end">
+      <Dialog.Close
+        aria-description="Batalkan isian. Jika ada perubahan, tentukan apakah akan disimpan atau dibuang."
+        type="button"
+        disabled={busy}
+        className="tactile-control inline-flex min-h-11 items-center justify-center rounded-[9px] px-4 text-sm font-semibold text-[var(--sk-ink)] sm:min-h-10"
+      >
+        Batal
+      </Dialog.Close>
+      <button
+        aria-description={
+          edit
+            ? 'Perbarui rincian adegan di draf. Periksa hasilnya sebelum menyimpan proyek.'
+            : label === 'Buat proyek'
+              ? 'Buat proyek lokal lalu pilih cara memasukkan naskah.'
+              : 'Tambahkan adegan ke posisi yang dipilih lalu periksa rincian dan kebutuhannya.'
+        }
+        type="submit"
+        className="solid tactile-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] px-4 text-sm font-semibold text-white sm:min-h-10"
+        disabled={busy}
+      >
+        {edit ? <Check size={16} weight="bold" aria-hidden="true" /> : <Plus size={16} weight="bold" aria-hidden="true" />}
+        {label}
+      </button>
+    </div>
+  );
+}
+
+export function Modal({
+  name,
+  project,
+  children,
+  close,
+}: {
+  name: string;
+  project?: string;
+  children: ReactNode;
+  close: () => void;
+}) {
+  const formRef = useRef<HTMLDivElement>(null);
+  const touched = useRef(false);
+  const [leaving, confirmLeave] = useState(false);
+  const guard = ['Proyek baru', 'Tambah adegan', 'Edit adegan', 'Tim produksi'].includes(name);
+  useBackGuard(() => {
+    if (!guard || !touched.current) return false;
+    confirmLeave(true);
+    formRef.current?.scrollTo(0, 0);
+    return true;
+  });
+  const [Icon] = toolInfo(name);
+  const isWide = [
+    'Papan jadwal · Stripboard',
+    'Ekspor',
+    'Arsip revisi',
+    'Menu produksi',
+    'Impor naskah',
+    'Tinjau jadwal',
+    'Alur adegan',
+    'Panduan penjadwalan',
+    'Alur kerja HongScript',
+    'Pratinjau laporan',
+    'Simulasi penerima',
+  ].includes(name);
+
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(o) => {
+        if (o) return;
+        if (guard && touched.current) {
+          confirmLeave(true);
+          formRef.current?.scrollTo(0, 0);
+        } else close();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop className="veil fixed inset-0 z-40 bg-[#14151b]/45 backdrop-blur-[2px]" />
+        <Dialog.Popup
+          ref={formRef}
+          onInput={() => {
+            touched.current = true;
+          }}
+          data-compose={guard || undefined}
+          data-tool={name}
+          data-library={
+            ['Menu proyek', 'Aksi strip', 'Tambah elemen', 'Tampilan strip'].includes(name) ||
+            undefined
+          }
+          className={
+            'popup tactile-floating fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-2xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[88dvh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl ' +
+            (isWide ? 'wide sm:w-[min(900px,calc(100vw-32px))]' : 'sm:w-[min(560px,calc(100vw-32px))]')
+          }
+          initialFocus={() =>
+            formRef.current?.querySelector<HTMLElement>('.hf-reader-body') ??
+            formRef.current?.querySelector<HTMLElement>(
+              '[data-initial],input[name=title],input[name=no],input[type=search],textarea',
+            ) ??
+            formRef.current
+          }
+        >
+          <div className="line sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-[var(--studio-line)] bg-white p-4 sm:gap-2.5 sm:px-6">
+            <span
+              className="hidden shrink-0 text-[var(--sk-muted)] sm:inline-flex"
+              aria-hidden="true"
+            >
+              <Icon size={22} weight="regular" />
+            </span>
+            <div className="hs-dialog-title min-w-0 flex-1">
+              {project && guard && name !== 'Proyek baru' && (
+                <small className="block truncate text-xs text-[var(--sk-muted)]">{project}</small>
+              )}
+              <Dialog.Title className="text-[19px] leading-tight wrap-anywhere font-bold tracking-[-0.025em] text-slate-950 sm:text-xl">
+                {name === 'Cari perintah atau scene'
+                  ? 'Cari perintah atau adegan'
+                  : name === 'Tutup hari'
+                    ? 'Akhiri hari syuting'
+                    : name === 'Informasi tambahan'
+                      ? 'Info layar & cahaya'
+                      : name}
+              </Dialog.Title>
+            </div>
+            <Dialog.Close
+              aria-description="Tutup jendela ini dan kembali ke layar sebelumnya."
+              aria-label="Tutup"
+              className="inline-grid size-10 shrink-0 place-items-center rounded-[9px] bg-[var(--studio-ground)] text-[var(--sk-muted)] transition sm:size-9"
+            >
+              <X size={18} />
+            </Dialog.Close>
+          </div>
+          <div className="hs-dialog-body">
+            {leaving && (
+              <div
+                className="summary rounded-xl border border-[var(--sk-warning-edge)] bg-[var(--sk-warning-bg)] p-3.5 text-sm text-[var(--sk-warning)]"
+                role="alert"
+              >
+                <p className="mb-2.5 flex items-center gap-2 font-semibold">
+                  <WarningCircle size={18} weight="fill" aria-hidden="true" />
+                  Perubahan belum disimpan.
+                </p>
+                <div className="actions flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-description="Kirim isian sekarang. Lengkapi kolom yang ditandai jika belum bisa disimpan."
+                    className="solid"
+                    onClick={() => {
+                      confirmLeave(false);
+                      formRef.current?.querySelector('form')?.requestSubmit();
+                    }}
+                  >
+                    Simpan
+                  </button>
+                  <button
+                    type="button"
+                    aria-description="Kembali ke formulir dengan semua isian yang sudah diketik."
+                    autoFocus
+                    onClick={() => confirmLeave(false)}
+                  >
+                    Lanjutkan mengedit
+                  </button>
+                  <button
+                    type="button"
+                    aria-description="Tutup formulir dan abaikan perubahan yang belum disimpan."
+                    onClick={close}
+                  >
+                    Buang perubahan
+                  </button>
+                </div>
+              </div>
+            )}
+            {children}
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

@@ -1,0 +1,194 @@
+/* HongFilms Terik workspace with Set navigation. Production strip colors are independent. */
+@font-face {
+  font-family: 'Cousine';
+  src: url('../../../assets/fonts/Cousine-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --hf-rec: #c8102e;
+  --hf-set: #0e0e12;
+  --hf-set-surface: #17181e;
+  --hf-set-raised: #202129;
+  --hf-terik: #ffffff;
+  --hf-terik-surface: #f2f2f4;
+  --hf-text: #0b0b0f;
+  --hf-text-secondary: #45474f;
+  --hf-line: #d4d5db;
+  --hf-control: #6e707c;
+  --hf-pressed: #e4e5e9;
+  --hf-print: #0b7a2e;
+  --hf-hold: #8a5a00;
+
+  /* Shared controls and surfaces */
+  --sk-chassis-top: var(--hf-terik-surface);
+  --sk-chassis-bot: var(--hf-terik-surface);
+  --sk-surface-top: var(--hf-terik);
+  --sk-surface-bot: var(--hf-terik);
+  --sk-hover: rgb(14 14 18 / 6%);
+  --sk-hover-inverse: rgb(255 255 255 / 11%);
+  --sk-pressed: rgb(14 14 18 / 11%);
+  --sk-pressed-inverse: rgb(255 255 255 / 18%);
+  --sk-well: var(--hf-terik-surface);
+  --sk-well-deep: var(--hf-pressed);
+  --sk-well-focus: #ffffff;
+
+  /* Separate control outlines from decorative dividers. */
+  --sk-divider: var(--hf-line);
+  --sk-control-border: var(--hf-control);
+  --sk-control-border-hover: var(--hf-text-secondary);
+
+  /* Typography inks (all >= 5.6:1 on surfaces & wells) */
+  --sk-ink: var(--hf-text);
+  --sk-muted: var(--hf-text-secondary);
+  --sk-subtle: #555760;
+
+  /* HongFilms REC */
+  --sk-accent: var(--hf-rec);
+  --sk-accent-top: var(--hf-rec);
+  --sk-accent-bot: #ab1029;
+  --sk-accent-border: #ab1029;
+  --sk-accent-tint: #fff1f3;
+  --sk-accent-edge: #eabbc4;
+
+  /* Semantic statuses (always paired with icon + text) */
+  --sk-success: var(--hf-print);
+  --sk-success-bg: #eef8f3;
+  --sk-success-edge: #9fd1ba;
+  --sk-warning: var(--hf-hold);
+  --sk-warning-bg: #fef7e8;
+  --sk-warning-edge: #e4c17a;
+  --sk-danger: #9e172a;
+  --sk-danger-bg: #fdf1f2;
+  --sk-danger-edge: #e5aeb6;
+
+  /* Tactile lighting, bevels & elevation markers */
+  --sk-bevel: none;
+  --sk-shadow-control: 0 1px 3px #17181e08;
+  --sk-shadow-card: 0 3px 12px #16161f06;
+  --sk-shadow-floating: 0 8px 24px rgba(20, 22, 32, 0.14), 0 2px 6px rgba(20, 22, 32, 0.08);
+  --sk-shadow-inset: none;
+  --sk-shadow-primary: 0 2px 5px #73061c15;
+  --sk-ring: 0 0 0 3px #c8102e30;
+
+  /* shadcn/ui semantic CSS variables mapped to HongScript tactile tokens */
+  --background: var(--sk-chassis-top);
+  --foreground: var(--sk-ink);
+  --card: var(--sk-surface-top);
+  --card-foreground: var(--sk-ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--sk-ink);
+  --primary: var(--sk-accent);
+  --primary-foreground: #ffffff;
+  --secondary: var(--sk-well);
+  --secondary-foreground: var(--sk-ink);
+  --muted: var(--sk-well);
+  --muted-foreground: var(--sk-muted);
+  --accent: var(--sk-accent-tint);
+  --accent-foreground: var(--sk-accent-bot);
+  --destructive: var(--sk-danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--sk-divider);
+  --input: var(--sk-control-border);
+  --ring: var(--sk-accent);
+  --radius: 0.5625rem;
+}
+
+/* Tactile physical surface classes used by src/components/ui/* primitives */
+.tactile-chassis {
+  background: linear-gradient(180deg, var(--sk-chassis-top) 0%, var(--sk-chassis-bot) 100%);
+  color: var(--sk-ink);
+}
+
+.tactile-surface {
+  background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+  border: 1px solid var(--sk-divider);
+  box-shadow: var(--sk-bevel), var(--sk-shadow-card);
+}
+
+.tactile-well {
+  background: var(--sk-well);
+  border: 1px solid var(--sk-divider);
+  box-shadow: var(--sk-shadow-inset);
+}
+
+.tactile-control {
+  background: linear-gradient(180deg, var(--sk-surface-top) 0%, var(--sk-surface-bot) 100%);
+  border: 1px solid var(--sk-control-border);
+  box-shadow: var(--sk-bevel), var(--sk-shadow-control);
+  color: var(--sk-ink);
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.tactile-primary {
+  background: linear-gradient(180deg, var(--sk-accent-top) 0%, var(--sk-accent-bot) 100%);
+  border: 1px solid var(--sk-accent-border);
+  box-shadow: var(--sk-shadow-primary);
+  color: #ffffff;
+  transition: box-shadow 140ms ease;
+}
+
+.tactile-field {
+  background: var(--sk-well-focus);
+  border: 1px solid var(--sk-control-border);
+  color: var(--sk-ink);
+  box-shadow: inset 0 1px 2px rgba(20, 22, 32, 0.08);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+@media (hover: hover) {
+  :is(.tactile-field, .hs-choice):hover:enabled:not(:focus) {
+    border-color: var(--sk-control-border-hover);
+  }
+}
+
+.tactile-field:focus,
+.tactile-field:focus-visible {
+  outline: none;
+  border-color: var(--sk-accent);
+  box-shadow: var(--sk-ring);
+}
+
+.tactile-floating {
+  background: #ffffff;
+  border: 1px solid var(--sk-divider);
+  box-shadow: var(--sk-bevel), var(--sk-shadow-floating);
+}
+
+@keyframes tactile-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.tactile-skeleton {
+  background: linear-gradient(90deg, #e2e6ef 25%, #f3f5f9 50%, #e2e6ef 75%);
+  background-size: 200% 100%;
+  box-shadow: inset 0 1px 1.5px rgba(20, 22, 32, 0.08);
+  animation: tactile-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tactile-control,
+  .tactile-primary,
+  .tactile-field {
+    transition: none;
+  }
+  .tactile-skeleton {
+    animation: none;
+    background: #e5e8f0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hs-progress-line { animation: hs-loading 950ms ease-in-out infinite; }
+}
+@keyframes hs-loading {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}

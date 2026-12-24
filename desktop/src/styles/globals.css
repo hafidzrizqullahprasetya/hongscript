@@ -1,0 +1,145 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./tactile.css";
+@import "./studio.css";
+@import "./production.css";
+@import "./login.css";
+@import "./assistant.css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.5625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Cousine", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    background: linear-gradient(180deg, var(--sk-chassis-top) 0%, var(--sk-chassis-bot) 100%);
+    color: var(--sk-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    min-height: 100dvh;
+  }
+
+  /* Native app cursor affordances (WCAG & antislop R-39) */
+  button:not(:disabled),
+  a[href],
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* High-contrast focus ring everywhere (R-32) */
+  :focus-visible {
+    outline: 2px solid var(--sk-accent);
+    outline-offset: 2px;
+  }
+
+  /* The same surface responds to hover and press without moving the hit target. */
+  :where(
+    button, summary, a[href], [role="button"], [role="tab"], [role="switch"],
+    .hp-strip, .hp-panel-resize,
+    label:is(.file, .hs-file-picker, .hs-reference-picker, .hs-check, .hs-switch)
+  ):where(:not(:disabled, [aria-disabled="true"], [data-disabled], label:has(:disabled))) {
+    position: relative;
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: inherit;
+      background-color: transparent;
+      transition: background-color 140ms ease-out;
+    }
+
+    @media (hover: hover) {
+      &:hover::before {
+        background-color: var(--hover-layer, var(--sk-hover));
+      }
+    }
+
+    &:active::before {
+      background-color: var(--press-layer, var(--sk-pressed));
+      transition-duration: 0s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::before {
+        transition: none;
+      }
+    }
+  }
+
+  :where(
+    .studio-rail button:not([aria-current]), .hs-notification button,
+    .hp-banner, .hp-break button, .period-date[aria-pressed="true"]
+  ) {
+    --hover-layer: var(--sk-hover-inverse);
+    --press-layer: var(--sk-pressed-inverse);
+  }
+}
+
+/* Native safe-area helpers for Tauri 2 iOS / iPadOS / Android */
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.tabular-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

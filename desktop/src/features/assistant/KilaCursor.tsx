@@ -1,0 +1,278 @@
+// Freefall-inspired 60fps AI cursor overlay:
+// Direct DOM transform + HiDPI canvas comet trail (zero React re-renders during flight),
+// upright floating badge, click ripple, target highlight callout, confirm pill, and mobile HUD.
+
+import { useEffect, useRef, useState } from 'react';
+import { Sparkle, Stop, ChatCircleText, Check, X } from '@phosphor-icons/react';
+import { kilaCursor, type CursorUiState, type FramePose } from './kilaCursorStore';
+
+export function KilaCursorOverlay() {
+  const [state, setState] = useState<CursorUiState>({
+    active: false,
+    running: false,
+    thinking: false,
+    pressing: false,
+    caption: '',
+    hudText: '',
+    ripple: null,
+    highlight: null,
+    confirm: null,
+  });
+
+  const pointerRef = useRef<HTMLDivElement>(null);
+  const arrowRef = useRef<SVGSVGElement>(null);
+  const badgeRef = useRef<HTMLSpanElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const lastPoseRef = useRef<FramePose>({
+    x: 400,
+    y: 300,
+    tilt: 0,
+    scale: 1,
+    pressing: false,
+    trail: [],
+  });
+
+  useEffect(() => kilaCursor.subscribeState(setState), []);
+
+  const showOverlay = state.active || state.running || !!state.highlight || !!state.confirm;
+
+  useEffect(() => {
+    if (!showOverlay) return;
+    const syncCanvasSize = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    syncCanvasSize();
+    window.addEventListener('resize', syncCanvasSize);
+
+    const applyFrame = (frame: FramePose) => {
+      lastPoseRef.current = frame;
+      const pointer = pointerRef.current;
+      if (pointer) {
+        pointer.style.transform = `translate3d(${frame.x}px, ${frame.y}px, 0)`;
+      }
+      const arrow = arrowRef.current;
+      if (arrow) {
+        arrow.style.transform = `scale(${frame.scale}) rotate(${frame.tilt}deg)`;
+      }
+      const badge = badgeRef.current;
+      if (badge) {
+        const nearRight = frame.x > window.innerWidth - 230;
+        const nearBottom = frame.y > window.innerHeight - 68;
+        badge.style.left = nearRight ? 'auto' : '22px';
+        badge.style.right = nearRight ? '14px' : 'auto';
+        badge.style.top = nearBottom ? 'auto' : '18px';
+        badge.style.bottom = nearBottom ? '20px' : 'auto';
+      }
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (canvas && ctx) {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        if (frame.trail.length > 1) {
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (let i = 0; i < frame.trail.length - 1; i++) {
+            const a = frame.trail[i];
+            const b = frame.trail[i + 1];
+            const ratio = 1 - i / frame.trail.length;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = `rgba(200, 29, 61, ${(a.alpha * 0.42).toFixed(3)})`;
+            ctx.lineWidth = Math.max(1.2, 5.5 * ratio);
+            ctx.stroke();
+          }
+        }
+      }
+    };
+
+    const unsub = kilaCursor.subscribeFrame(applyFrame);
+    applyFrame(lastPoseRef.current);
+    return () => {
+      unsub();
+      window.removeEventListener('resize', syncCanvasSize);
+    };
+  }, [showOverlay, state.active]);
+
+  useEffect(() => {
+    if (!state.running && !state.confirm && !state.highlight?.persistent) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (state.running || state.confirm) {
+        event.preventDefault();
+        event.stopPropagation();
+        kilaCursor.stop();
+      } else if (state.highlight?.persistent) {
+        kilaCursor.clearHighlight();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [state.running, state.confirm, state.highlight?.persistent]);
+
+  if (!showOverlay) return null;
+
+  const confirmLeft = state.confirm
+    ? Math.max(16, Math.min(window.innerWidth - 296, state.confirm.rect.left))
+    : 16;
+  const confirmBottom = state.confirm ? state.confirm.rect.top + state.confirm.rect.height : 16;
+  const confirmTop = state.confirm
+    ? confirmBottom + 76 < window.innerHeight
+      ? confirmBottom + 12
+      : Math.max(16, state.confirm.rect.top - 72)
+    : 16;
+
+  return (
+    <div id="kila-cursor-overlay" className="kila-overlay" aria-live="polite">
+      <canvas ref={canvasRef} className="kila-trail-canvas" aria-hidden="true" />
+
+      {state.highlight && (
+        <div
+          className="kila-highlight-box"
+          style={{
+            left: Math.max(2, state.highlight.rect.left - 4),
+            top: Math.max(2, state.highlight.rect.top - 4),
+            width: state.highlight.rect.width + 8,
+            height: state.highlight.rect.height + 8,
+          }}
+        >
+          {state.highlight.label && state.highlight.persistent && (
+            <div
+              className="kila-callout-tag"
+              style={
+                state.highlight.rect.left > window.innerWidth * 0.45
+                  ? { left: 'auto', right: 0 }
+                  : undefined
+              }
+            >
+              <Sparkle weight="fill" size={13} />
+              <span>{state.highlight.label}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {state.ripple && (
+        <span
+          key={state.ripple.key}
+          className="kila-ripple"
+          style={{ left: state.ripple.x, top: state.ripple.y }}
+        />
+      )}
+
+      {state.active && (
+        <div
+          ref={pointerRef}
+          className="kila-pointer"
+          data-thinking={state.thinking || undefined}
+          data-pressing={state.pressing || undefined}
+        >
+          {state.thinking && <span className="kila-thinking-ring" aria-hidden="true" />}
+          <svg
+            ref={arrowRef}
+            width="28"
+            height="28"
+            viewBox="0 0 28 28"
+            fill="none"
+            className="kila-pointer-svg"
+            aria-hidden="true"
+          >
+            <path
+              d="M4.5 3.5L22.5 11.4L14.5 14.3L11.6 22.3L4.5 3.5Z"
+              fill="#17171c"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {!(state.highlight?.persistent && state.highlight.label) && (
+            <span ref={badgeRef} className="kila-pointer-badge">
+              <Sparkle weight="fill" size={11} />
+              <span>{state.caption || 'Kila'}</span>
+            </span>
+          )}
+        </div>
+      )}
+
+      {state.confirm && (
+        <div
+          className="kila-confirm-pill"
+          role="alertdialog"
+          aria-label="Konfirmasi tindakan Kila"
+          style={{ left: confirmLeft, top: confirmTop }}
+        >
+          <div className="kila-confirm-text">
+            <Sparkle weight="fill" size={14} />
+            <span>Izinkan Kila: {state.confirm.label}?</span>
+          </div>
+          <div className="kila-confirm-actions">
+            <button
+              type="button"
+              className="kila-confirm-allow"
+              aria-description="Izinkan Kila melanjutkan klik tombol sensitif ini."
+              onClick={() => state.confirm?.resolve(true)}
+            >
+              <Check weight="bold" size={13} />
+              Izinkan
+            </button>
+            <button
+              type="button"
+              className="kila-confirm-deny"
+              aria-description="Tolak tindakan Kila ini tanpa menekan tombol target."
+              onClick={() => state.confirm?.resolve(false)}
+            >
+              <X weight="bold" size={13} />
+              Batal
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(state.running || state.hudText) && (
+        <div className="kila-hud-pill" role="status">
+          <span className="kila-hud-dot" aria-hidden="true">
+            <Sparkle weight="fill" size={14} />
+          </span>
+          <span className="kila-hud-text">{state.hudText || 'Kila sedang bekerja…'}</span>
+          <button
+            type="button"
+            className="kila-hud-btn"
+            aria-label="Buka panel Kila"
+            aria-description="Buka percakapan Kila AI untuk melihat ringkasan atau memberi perintah lanjutan."
+            onClick={() => kilaCursor.openChat()}
+          >
+            <ChatCircleText size={15} />
+            Chat
+          </button>
+          {state.running ? (
+            <button
+              type="button"
+              className="kila-hud-stop"
+              aria-label="Hentikan Kila"
+              aria-description="Hentikan gerakan kursor dan eksekusi Kila sekarang (Esc)."
+              onClick={() => kilaCursor.stop()}
+            >
+              <Stop weight="fill" size={13} />
+              Berhenti
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="kila-hud-btn"
+              aria-label="Tutup bilah Kila"
+              aria-description="Sembunyikan bilah status mengambang Kila."
+              onClick={() => kilaCursor.dismiss()}
+            >
+              <X weight="bold" size={13} />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

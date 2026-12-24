@@ -1,5 +1,5 @@
-import { workflow } from '../desktop/production/workflow.ts';
-import { inScope, scopeReply, unrelatedQuestion } from '../desktop/production/agentScope.ts';
+import { workflow } from '../desktop/src/domain/workflow.ts';
+import { inScope, scopeReply, unrelatedQuestion } from '../desktop/src/domain/agent/agentScope.ts';
 const clean = (text) => text.replace(/[<>\u0000｜]/gu, ' ').trim();
 const str = (maxLength) => ({ type: 'string', minLength: 1, maxLength });
 const object = (properties) => ({

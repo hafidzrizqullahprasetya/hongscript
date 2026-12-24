@@ -1,20 +1,27 @@
-import { currentAddress, useAddress, useBack, useBackGuard } from './production/useAddress';
-import { workspaceModal, type Address } from './production/routes';
-import { FilmSlate, Plus, FileArrowUp, ArrowUpRight } from '@phosphor-icons/react';
-import { findInstructions, workflow } from './production/workflow';
-import { toolHelp, toolInfo } from './production/Tools';
-import { NewScene, NewProject, Bank } from './production/Workspace';
-import { dot } from './production/schedule';
-import { addScene, type SceneSpec } from './production/projects';
-import { CloudProjects, bindProject, useProjectSync, visibleTo } from './production/cloud';
-import { AccountMenu, requireGoogle, served, signIn, useAccount } from './production/Account';
-import { Split, Details, SceneEdit } from './production/Editor';
-import type { Action } from './production/Documents';
-import { update, prod } from './production/model';
-import { reflect } from './production/view';
+import {Startup} from './src/features/account/Updates';
+import { IconButton } from './src/components/ui/icon-button';
+import { Notification,Notifications,SaveProgress } from './src/components/layout/Notification';
+import { WorkspaceSkeleton, yieldToScreen } from './src/components/layout/Loading';
+import { DesktopLogin } from './src/features/account/DesktopLogin';
+import { currentAddress, useAddress, useBack, useBackGuard, useRouteState } from './src/lib/useAddress';
+import { workspaceModal, type Address } from './src/domain/routes';
+import { FilmSlate, Plus, FileArrowUp, ArrowUpRight, Trash, ArrowUUpLeft, ClockCounterClockwise, FileArrowDown } from '@phosphor-icons/react';
+import { findInstructions, workflow } from './src/domain/workflow';
+import { toolHelp, toolInfo } from './src/features/workspace/Tools';
+import { NewScene, NewProject, Bank } from './src/features/workspace/Workspace';
+import { dot } from './src/domain/schedule';
+import { addScene, type SceneSpec } from './src/domain/projects';
+import { CloudProjects, bindProject, projectOwner, useProjectSync, visibleTo } from './src/features/account/cloud';
+import { SharedEntry, type SharedDraft } from './src/features/production/SharedEntry';
+import { SharingContext } from './src/features/production/ShareProject';
+import { post, revisionKey, AccountMenu, accountOwner, requireGoogle, served, signIn, useAccount, platformDev } from './src/features/account/Account';
+import { Details, SceneEdit } from './src/features/breakdown/Editor';
+import type { Action } from './src/features/workspace/Documents';
+import { update, prod } from './src/domain/model';
+import { reflect, hydrate } from './src/domain/view';
 import { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Modal } from './production/Modal';
+import { Modal } from './src/features/workspace/Modal';
 import { invoke } from '@tauri-apps/api/core';
 import {
   native,
@@ -33,43 +40,41 @@ import {
   type View,
   type Preview,
   type Copy,
-} from './data';
-import './workspace.css';
-import './studio.css';
-import './app.css';
-import './production.css';
+} from './src/lib/data';
+import './src/styles/globals.css';
 
 import { configureDesktop } from './src/desktop';
 import { configureWeb } from './src/web';
 import { configurePad } from './src/ipad';
-import './src/ipad/pad.css';
-import './modern.css';
-import './crew.css';
-import { Planner } from './production/Planner';
-import { ScriptImport } from './production/ScriptImport';
-import { GoogleGate, Home } from './production/Home';
-import './production/finish.css';
-import './production/interface.css';
-import './production/tools.css';
-import './production/journey.css';
-import './production/skeuomorphic.css';
-import './production/agentPanel.css';
-import './production/agentResults.css';
-import './production/controls.css';
-import './production/choice.css';
-import { installChoices } from './production/choice';
-import { AgentAccess } from './production/AgentPanel';
-import type { Result } from './production/agentPlan';
-import type { Fill } from './production/hongAgent';
+import { examplePreview } from './src/lib/data';
+import { Planner } from './src/features/planner/Planner';
+import { ScriptImport } from './src/features/breakdown/ScriptImport';
+import { Home } from './src/features/home/Home';
+import { GoogleGate } from './src/features/home/GoogleGate';
+import { projectMatches, type ProjectRequest } from './src/domain/agent/projectCommand';
+import {
+  AgentAccess,
+  type DynamicAgentRun,
+  type LiveAgentRun,
+} from './src/features/assistant/AgentContext';
+import { KilaCursorOverlay } from './src/features/assistant/KilaCursor';
+import { kilaCursor } from './src/features/assistant/kilaCursorStore';
+import { runKilaAgent, type ProjectListItem } from './src/features/assistant/kilaAgent';
+import { days } from './src/domain/schedule';
+import { sheets } from './src/domain/model';
+import type { Result } from './src/domain/agent/agentPlan';
+import type { Fill } from './src/domain/agent/hongAgent';
 
-installChoices();
-if (native) configureDesktop();
-else configureWeb();
-if (
-  /iPad/i.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-)
-  configurePad();
+function mountWorkspace() {
+  if (native) configureDesktop();
+  else configureWeb();
+  if (
+    /iPad/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  )
+    configurePad();
+  return createRoot(document.getElementById('root')!);
+}
 
 const commands = [
   ['Proyek lokal', 'Buka atau impor jadwal'],
@@ -90,35 +95,54 @@ const errors = (e: unknown) =>
     : e instanceof Error
       ? e.message
       : String(e);
-function App() {
+export function App() {
   const auth = useAccount();
   const [visit, revisit] = useState(0);
   const { account, offline, refresh } = auth;
   const [last, keep] = useState(() => navigator.onLine ? null : read('offline-account'));
   useEffect(() => {
     if (!account) return;
-    const owner = account.googleAccount ? account.account : '';
+    const owner = accountOwner(account) ?? '';
     keep(owner);
     remember('offline-account', owner ?? '');
   }, [account]);
-  const owner = account?.googleAccount ? account.account : offline ? last : null;
-  if (requireGoogle && !owner)
-    return <GoogleGate checking={!offline && !account} failed={new URL(location.href).searchParams.get('login') === 'failed'}
-      login={account?.providers.includes('google') ? () => signIn('google') : undefined}
-      retry={refresh} />;
+  const owner = offline ? last : accountOwner(account);
+  if (requireGoogle && !owner && !(native && offline))
+    return (
+      <GoogleGate
+        checking={!offline && !account}
+        failed={new URL(location.href).searchParams.get('login') === 'failed'}
+        login={account?.providers.includes('google') ? () => signIn('google') : undefined}
+        retry={refresh}
+      />
+    );
+  const grant = /^\/akses\/([a-f0-9-]{36})\/?$/i.exec(location.pathname)?.[1];
+  if(grant) return <SharedEntry key={JSON.stringify([owner,grant])} id={grant} account={account}
+    editor={shared=><Workspace auth={auth} owner={owner} shared={shared} revisit={()=>location.reload()}/>}/>;
   return <Workspace key={JSON.stringify([owner,visit])} auth={auth} owner={owner} revisit={()=>revisit(n=>n+1)} />;
 }
 
-function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnType<typeof useAccount>; owner: string | null }) {
+function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revisit:()=>void; auth: ReturnType<typeof useAccount>; owner: string | null }) {
   const [reveal, revealResult] = useState<{ scene: string; added?: boolean } | { chapter: number; step: number }>();
   const [firstScenes, introduce] = useState(false);
   const [ready, setReady] = useState(false);
   const [v, setView] = useState<View>(),
     [id, select] = useState(''),
-    [dialog, open] = useState(''),
-    [info, notify] = useState('');
+    [dialog, setDialog] = useState('');
+  const [message, setMessage] = useState<{text:string; target?: View}>();
+  const info = message?.text ?? '';
+  function notify(text:string, target?:View) {
+    setMessage(text ? {text,target} : undefined);
+  }
   const [history, undoStack] = useState<View[]>([]),
     [redo, redoStack] = useState<View[]>([]);
+  function open(name:string){
+    if(shared&&['Proyek lokal','Ruang kerja','Proyek baru'].includes(name)){
+      notify('Kembali ke beranda untuk membuka proyek atau akun lain.');
+      return;
+    }
+    setDialog(name);
+  }
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [projectSearch, setProjectSearch] = useState('');
@@ -131,10 +155,16 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
     [busy, wait] = useState(false);
   const [error, warn] = useState('');
   const { account, offline, refresh } = auth;
-  const user = account?.googleAccount ? account.account : null;
+  const user = accountOwner(account);
   const cloud = useProjectSync(v, user);
+  const [handoff,transfer] = useState<{project:string; command:string; original:string; session:string}>();
+  const [assistantOpen, showAssistant] = useRouteState(r => !!r.chat);
+  const [assistantDocked, setAssistantDocked] = useState(false);
+  const [liveAgentRun, setLiveAgentRun] = useState<LiveAgentRun | null>(null);
+  useAddress({ chat: assistantOpen }, ready);
   const list = async () => (await listLocal()).filter(c => visibleTo(c.key, owner));
   async function create(text?: string) {
+    if(shared)throw Error('Buat proyek baru dari beranda.');
     const key = await createLocal(text);
     if (owner) {
       bindProject(key, owner);
@@ -164,10 +194,39 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
   const saved = useRef(Promise.resolve());
   const writeId = useRef(0);
   const s = v?.scenes.find((sh) => sh.id === id) ?? v?.scenes[0];
+  const dynamicController = useRef<AbortController | null>(null);
+  const liveApp = useRef({ v, s, user, busy, dirty: false, cloudError: '', storageStatus: '' });
+  liveApp.current = {
+    v,
+    s,
+    user,
+    busy,
+    dirty: saving || !!saveError,
+    cloudError: cloud.error ?? '',
+    storageStatus:
+      v?.key === 'volatile'
+        ? 'Sementara'
+        : saveError
+          ? 'Gagal tersimpan'
+          : saving
+            ? 'Menyimpan…'
+            : shared
+              ? 'Editor proyek · Tersimpan'
+              : cloud.status,
+  };
+  useEffect(() => {
+    kilaCursor.bindCallbacks({
+      openChat: () => showAssistant(true),
+      stop: () => {
+        dynamicController.current?.abort();
+        dynamicController.current = null;
+      },
+    });
+  }, []);
   useAddress({ key:v?.key==='volatile'?undefined:v?.key, scene:s?.id, modal:dialog||undefined },ready);
   const dirty = saving || !!saveError;
   const storageStatus = v?.key === 'volatile' ? 'Sementara'
-    : saveError ? 'Gagal tersimpan' : saving ? 'Menyimpan…' : cloud.status;
+    : saveError ? 'Gagal tersimpan' : saving ? 'Menyimpan…' : shared?'Editor proyek · Tersimpan':cloud.status;
   const [seed, setSeed] = useState<Fill>();
   function prepare(fill: Fill) {
     setSeed(fill);
@@ -188,7 +247,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
   }
   function activate(view: View, first = false, scene?:string) {
     introduce(first);
-    remember('recent-project', view.key);
+    if(!shared)remember('recent-project', view.key);
     notify('');
     setView(view);
     writeId.current++;
@@ -210,6 +269,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
     wait(true);
     warn('');
     try {
+      await yieldToScreen();
       await fn();
     } catch (e) {
       warn(errors(e));
@@ -218,6 +278,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
     }
   }
   async function library() {
+    if(shared){leave();return}
     open('Proyek lokal');
     confirmRemove('');
     const files = await projectLibrary();
@@ -267,6 +328,12 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
   useEffect(() => {
     void run(async () => {
       try {
+        if(shared) {
+          const view=hydrate({...examplePreview(),key:'shared-'+shared.id,scenes:[]},shared.payload);
+          activate(view);
+          if(shared.pending)setSaveError('Draf editor sebelumnya belum terkirim. Coba simpan atau unduh salinan.');
+          return;
+        }
         const available = await list();
         setCopies(available);
         const route=currentAddress();
@@ -296,22 +363,20 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
     if (!v || !s) return;
     remember('scene-' + v.key, s.id);
   }, [v?.key, s?.id]);
-  useEffect(() => {
-    if (!info) return;
-    const t = setTimeout(() => notify(''), 3200);
-    return () => clearTimeout(t);
-  }, [info]);
   const change: Action = (fn, note) => {
     if (!v) return;
     try {
-      commit(reflect(v, update(v.source, fn)));
-      if (note) notify(note);
+      const next=reflect(v,update(v.source,fn));
+      commit(next);
+      notify(note || (dialog === 'Edit scene' ? 'Adegan diperbarui.' : 'Perubahan diterapkan ke draf.'), next);
     } catch (e) {
       warn(errors(e));
+      return errors(e);
     }
   };
   function commit(next: View) {
     if (!v) return;
+    notify('');
     undoStack([...history.slice(-79), v]);
     redoStack([]);
     const target = next.scenes.find((r) => r.id === id) ?? next.scenes[0];
@@ -348,8 +413,11 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
   // completion may report the state of the active project.
   function persist(view: View) {
     const result = saved.current.then(async () => {
-      await save(view);
-      cloud.saved(view);
+      if(shared)await shared.save(view.source);
+      else{
+        await save(view);
+        cloud.saved(view);
+      }
     });
     saved.current = result.catch(() => {});
     return result;
@@ -393,6 +461,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
       open('Cadangkan proyek');
       return;
     }
+    if(shared){location.assign('/');return;}
     void run(async () => {
       remember(native ? 'last' : 'last-web', '');
       setView(undefined);
@@ -402,9 +471,9 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
-      if ((!e.metaKey && !e.ctrlKey) || document.querySelector('.hc-sheet')) return;
+      if (!e.metaKey && !e.ctrlKey) return;
       const key = e.key.toLowerCase();
-      if (dialog || !v || !s || document.querySelector('.popup')) return;
+      if (dialog || !v || !s || document.querySelector('.popup, .hai-panel')) return;
       if (key === 'k') {
         e.preventDefault();
         open('Cari perintah atau scene');
@@ -499,7 +568,6 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
           {
             'Tambah scene': 'Tambah adegan',
             'Edit scene': 'Edit adegan',
-            'Pecah scene': 'Pecah adegan',
             'Element Manager': 'Tambah elemen',
           } as Record<string, string>
         )[dialog] || dialog
@@ -511,7 +579,10 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
           p={v.source}
           apply={(fn) =>
             run(async () => {
-              const next = reflect(v, update(v.source, fn));
+              const draft = update(v.source, () => {});
+              await fn(draft);
+              await yieldToScreen();
+              const next = reflect(v, draft);
               await persist(next);
               activate(next, true);
               notify('Adegan hasil impor tersimpan.');
@@ -523,16 +594,15 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
         <NewProject
           title={seed?.kind === 'project' ? seed.title : undefined}
           busy={busy}
-          create={(p) => run(async () => activate(await load(await create(JSON.stringify(p)))))}
+          create={(p) => run(async () => {
+            activate(await load(await create(JSON.stringify(p))));
+            notify('Proyek baru dibuat.');
+          })}
         />
       )}
       {dialog === 'Proyek lokal' && (
         <>
           {anyChanges}
-          <p className="desc">
-            {user ? 'Buka salinan dari akun atau lanjutkan draf di perangkat ini.' :
-              'Cadangkan JSON sebelum berganti perangkat atau membersihkan data browser.'}
-          </p>
           <fieldset className="hs-open-project" disabled={busy || (dirty && !!v)}>
             <div className="actions">
               <button
@@ -551,7 +621,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
                 <FilmSlate /> Contoh serial
               </button>
               <label className="file">
-                <FileArrowUp /> Buka cadangan (.json / .mmsj)
+                <FileArrowUp /> Buka cadangan
                 <input
                   data-example="Senja-di-Glodok.json"
                   aria-description="Pilih berkas .json atau .mmsj. Periksa isinya sebelum membuat salinan lokal."
@@ -572,10 +642,6 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
                 {incoming.summary.map((t) => (
                   <p key={t}>{t}</p>
                 ))}
-                <p className="desc">
-                  Nomor memakai teks. Episode mengikuti sequence. Strip dan elemen tetap tertaut
-                  lewat ID.
-                </p>
                 {incoming.issues.map((t, i) => (
                   <p className="alert" key={i}>
                     {t}
@@ -643,7 +709,11 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
                       </span>
                       <span>
                         <b>{c.name}</b>
-                        <small>Salinan lokal · {c.key.slice(0, 6)}</small>
+                        <small>
+                          {user && projectOwner(c.key) === user
+                            ? read('pending.' + c.key) ? 'Menunggu sinkronisasi' : 'Terhubung ke akun'
+                            : 'Salinan lokal'} · {c.key.slice(0, 6)}
+                        </small>
                       </span>
                       <ArrowUpRight />
                     </button>
@@ -666,33 +736,32 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
                             aria-description="Sembunyikan salinan ini beserta draf dan cadangannya hingga dipulihkan."
                             onClick={() => moveCopy(c.key, true)}
                           >
-                            Ya, pindahkan
+                            Pindahkan ke Sampah
                           </button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
+                        <IconButton
+                          icon={Trash} destructive
+                          aria-label={'Pindahkan ke Sampah · ' + c.name}
                           aria-description="Keluarkan proyek dari daftar lokal. Kamu bisa memulihkannya melalui Sampah."
                           onClick={() => confirmRemove(c.key)}
-                        >
-                          Pindahkan ke Sampah
-                        </button>
+                        />
                       ))}
                     {c.draft && (
-                      <button
+                      <IconButton
+                        icon={FileArrowDown}
+                        aria-label={'Pulihkan draf · ' + c.name}
                         aria-description="Buka draf pemulihan sebagai salinan terpisah agar proyek saat ini tetap utuh."
                         onClick={() => run(async () => activate(await load(c.key, 'draft')))}
-                      >
-                        Pulihkan draf
-                      </button>
+                      />
                     )}
                     {c.backup && (
-                      <button
+                      <IconButton
+                        icon={ClockCounterClockwise}
+                        aria-label={'Pulihkan versi sebelumnya · ' + c.name}
                         aria-description="Buka versi cadangan yang tersimpan di perangkat ini."
                         onClick={() => run(async () => activate(await load(c.key, 'bak')))}
-                      >
-                        Pulihkan versi sebelumnya
-                      </button>
+                      />
                     )}
                   </div>
                 ))}
@@ -708,13 +777,12 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
                           <br />
                           Salinan lokal · {c.key.slice(0, 6)}
                         </span>
-                        <button
-                          type="button"
+                        <IconButton
+                          icon={ArrowUUpLeft}
+                          aria-label={'Pulihkan proyek · ' + c.name}
                           aria-description="Kembalikan proyek, draf dan cadangan ke daftar lokal."
                           onClick={() => moveCopy(c.key, false)}
-                        >
-                          Pulihkan proyek
-                        </button>
+                        />
                       </div>
                     ))}
                   </details>
@@ -850,7 +918,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
               commit(next);
               go(added);
               revealResult({ scene: sid, added: true });
-              notify(result);
+              notify(result,next);
             } catch (e) {
               warn(errors(e));
             }
@@ -881,6 +949,7 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
                 } else {
                   const a = document.createElement('a');
                   a.download = 'HongScript-draf-' + prod(v.source).revision + '.json';
+                  notify('Unduhan dimulai · ' + a.download);
                   a.href = URL.createObjectURL(
                     new Blob([JSON.stringify(v.source)], { type: 'application/json' }),
                   );
@@ -898,7 +967,6 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
       {v && s && (
         <>
           {dialog === 'Edit scene' && <SceneEdit p={v.source} id={id} change={change} />}
-          {dialog === 'Pecah scene' && <Split p={v.source} id={id} change={change} />}
           {dialog === 'Pemakaian elemen' && <Details p={v.source} id={id} change={change} />}
           {dialog === 'Element Manager' && <Bank v={v} s={s} change={change} open={open} go={go} />}
           {dialog === 'Ruang kerja' && (
@@ -920,9 +988,268 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
       {error && <p role="alert">{error}</p>}
     </Modal>
   );
-  if (!ready) return <main>Membuka proyek…</main>;
+  if (!ready) return <WorkspaceSkeleton/>;
   const agent = {
-    user,
+    visible: assistantOpen,
+    docked: assistantDocked,
+    liveRun: liveAgentRun,
+    locked: busy || dirty || !!cloud.error || storageStatus==='Menyimpan ke akun…',
+    setVisible: showAssistant,
+    setDocked: setAssistantDocked,
+    localOwner: owner,
+    user: account?.googleAccount && account.chat && !shared ? user : null,
+    connected: !v || cloud.linked,
+    handoff,
+    consumed: () => transfer(undefined),
+    runDynamicAgent:
+      shared || !account?.googleAccount || !account?.ai || !(account?.agent ?? account?.chat)
+        ? undefined
+        : async (runSpec: DynamicAgentRun) => {
+            dynamicController.current?.abort();
+            const handle = new AbortController();
+            dynamicController.current = handle;
+            const liveUser = liveApp.current.user;
+            if (!liveUser) throw Error('Masuk ke akun HongScript lalu coba lagi.');
+            const listProjectsForKila = async (): Promise<ProjectListItem[]> => {
+              const localRows = await list();
+              const byKey = new Map<string, ProjectListItem>();
+              const activeKey = liveApp.current.v?.key;
+              const activeId = liveApp.current.v?.source.id;
+              for (const row of localRows) {
+                if (row.backup && !row.draft && row.key !== activeKey) continue;
+                byKey.set(row.key, {
+                  key: row.key,
+                  name: row.name,
+                  source: 'lokal',
+                  active: row.key === activeKey,
+                });
+              }
+              try {
+                const { projects: remoteRows } = (await post('project', {
+                  action: 'list',
+                  account: liveUser,
+                })) as { projects?: { key: string; name: string }[] };
+                for (const row of remoteRows ?? []) {
+                  const existing = [...byKey.values()].find(
+                    (item) =>
+                      item.key === row.key ||
+                      item.name.trim().toLowerCase() === row.name.trim().toLowerCase(),
+                  );
+                  if (existing) {
+                    existing.source = 'lokal+akun';
+                    if (row.key === activeId) existing.active = true;
+                  } else {
+                    byKey.set(row.key, {
+                      key: row.key,
+                      name: row.name,
+                      source: 'akun',
+                      active: row.key === activeId,
+                    });
+                  }
+                }
+              } catch {
+                /* Keep local list when offline. */
+              }
+              return [...byKey.values()];
+            };
+            const openProjectForKila = async (query: string, signal: AbortSignal) => {
+              const cur = liveApp.current;
+              if (cur.busy || cur.dirty || cur.cloudError || cur.storageStatus === 'Menyimpan ke akun…') {
+                return { ok: false, error: 'Tunggu sampai proyek tersimpan sebelum beralih.' };
+              }
+              const localRows = await list();
+              const needle = query.trim().toLowerCase();
+              let matched = projectMatches(localRows, query);
+              if (!matched.length) {
+                matched = localRows.filter(
+                  (row) => row.key === query || row.name.toLowerCase().includes(needle),
+                );
+              }
+              // When duplicate local copies share the exact same title, prefer active or most-recent copy.
+              if (matched.length > 1) {
+                const distinctNames = new Set(matched.map((m) => m.name.trim().toLowerCase()));
+                if (distinctNames.size === 1) {
+                  const recentKey = read('recent-project');
+                  const preferredCopy =
+                    matched.find((m) => m.key === cur.v?.key) ??
+                    matched.find((m) => m.key === recentKey) ??
+                    matched.find((m) => !m.backup) ??
+                    matched[0];
+                  matched = [preferredCopy];
+                } else {
+                  return {
+                    ok: false,
+                    error:
+                      'Ada beberapa proyek cocok: ' +
+                      matched
+                        .slice(0, 5)
+                        .map((m) => m.name)
+                        .join(', '),
+                  };
+                }
+              }
+              let next: View | undefined;
+              if (matched[0]) {
+                if (matched[0].key === cur.v?.key && cur.v) {
+                  return {
+                    ok: true,
+                    project: {
+                      id: cur.v.source.id,
+                      name: cur.v.name,
+                      scenes: sheets(cur.v.source).length,
+                      days: days(cur.v.source).list.length,
+                    },
+                  };
+                }
+                next = await load(matched[0].key);
+              } else {
+                const { projects: remoteRows } = (await post('project', {
+                  action: 'list',
+                  account: liveUser,
+                })) as { projects?: { key: string; name: string }[] };
+                const remotes = remoteRows ?? [];
+                let remoteMatch = projectMatches(remotes, query);
+                if (!remoteMatch.length) {
+                  remoteMatch = remotes.filter(
+                    (row) => row.key === query || row.name.toLowerCase().includes(needle),
+                  );
+                }
+                if (remoteMatch.length !== 1) {
+                  return {
+                    ok: false,
+                    error: remoteMatch.length
+                      ? 'Ada beberapa judul akun yang cocok. Sebutkan judul lengkap.'
+                      : 'Proyek "' + query + '" tidak ditemukan di perangkat maupun akun.',
+                  };
+                }
+                const doc = await post('project', {
+                  action: 'read',
+                  account: liveUser,
+                  key: remoteMatch[0].key,
+                });
+                signal.throwIfAborted();
+                if (doc.payload?.id !== remoteMatch[0].key)
+                  return { ok: false, error: 'Versi akun tidak sesuai.' };
+                next = await load(await createLocal(JSON.stringify(doc.payload)));
+                next.source.id = doc.payload.id;
+                await save(next);
+                cloud.link(next, doc.revision);
+              }
+              signal.throwIfAborted();
+              if (next.draft) return { ok: false, error: 'Proyek ini memiliki draf pemulihan. Tinjau di menu Proyek.' };
+              activate(next);
+              return {
+                ok: true,
+                project: {
+                  id: next.source.id,
+                  name: next.name,
+                  scenes: sheets(next.source).length,
+                  days: days(next.source).list.length,
+                },
+              };
+            };
+            try {
+              setLiveAgentRun({
+                question: runSpec.question,
+                status: 'thinking',
+                steps: ['Memeriksa permintaan'],
+              });
+              const outcome = await runKilaAgent(runSpec.question, {
+                account: liveUser,
+                scope: runSpec.scope,
+                signal: handle.signal,
+                retry: refresh,
+                history: runSpec.history,
+                getContext: () => ({
+                  doc: liveApp.current.v?.source,
+                  sid: liveApp.current.s?.id,
+                  screen: undefined,
+                }),
+                listProjects: listProjectsForKila,
+                openProject: openProjectForKila,
+                enterTakeover: () => {
+                  if (window.innerWidth >= 1024) {
+                    window.dispatchEvent(new Event('hongscript-kila-dock'));
+                    setAssistantDocked(true);
+                    showAssistant(true);
+                  } else {
+                    setAssistantDocked(false);
+                    showAssistant(false);
+                  }
+                },
+                revealChat: () => showAssistant(true),
+                onTrail: (step) => {
+                  runSpec.onTrail(step);
+                  setLiveAgentRun((cur) =>
+                    cur
+                      ? { ...cur, steps: cur.steps.at(-1) === step ? cur.steps : [...cur.steps, step] }
+                      : cur,
+                  );
+                },
+                onStatus: (st) => {
+                  runSpec.onStatus(st);
+                  setLiveAgentRun((cur) => (cur ? { ...cur, status: st } : cur));
+                },
+              });
+              const activeDoc = liveApp.current.v?.source;
+              void post('chat', {
+                account: liveUser,
+                scope: runSpec.scope,
+                session: runSpec.session,
+                action: 'append',
+                project: activeDoc?.id,
+                projectName: activeDoc?.name.slice(0, 160),
+                question: runSpec.question,
+                answer: outcome.answer,
+                recall: outcome.usedCursor ? 'Kila menyelesaikan aksi di layar.' : undefined,
+              })
+                .then(() => window.dispatchEvent(new Event('hongscript-chat-refresh')))
+                .catch(() => {});
+              return outcome;
+            } finally {
+              if (dynamicController.current === handle) {
+                dynamicController.current = null;
+                setLiveAgentRun(null);
+              }
+            }
+          },
+    stopDynamicAgent: () => {
+      dynamicController.current?.abort();
+      dynamicController.current = null;
+      kilaCursor.finish(true);
+    },
+    switchProject: shared ? undefined : async (request: ProjectRequest, original:string,session:string, signal:AbortSignal) => {
+      if (busy || dirty || cloud.error || storageStatus === 'Menyimpan ke akun…')
+        throw Error('Tunggu sampai proyek tersimpan sebelum beralih.');
+      const local = await list();
+      const match = projectMatches(local,request.title);
+      if (match.length>1) throw Error('Pilih satu judul lengkap di menu Proyek. Ada beberapa kecocokan, termasuk '+match.slice(0,3).map(c=>c.name).join(' dan ')+'.');
+      let next:View;
+      if (match[0]) {
+        if (match[0].key === v?.key) return 'active';
+        next = await load(match[0].key);
+      } else {
+        if (!request.explicit) return 'missing';
+        if (!user) throw Error('Proyek belum tersedia di perangkat ini.');
+        const {projects} = await post('project',{action:'list',account:user});
+        const remote = projectMatches(projects as {key:string;name:string}[],request.title);
+        if (remote.length!==1) throw Error(remote.length ? 'Ada beberapa judul yang cocok. Sebutkan judul lengkap.' : 'Judul tidak ditemukan di akun ini.');
+        const doc = await post('project',{action:'read',account:user,key:remote[0].key});
+        signal.throwIfAborted();
+        if (doc.payload?.id!==remote[0].key) throw Error('Versi akun tidak sesuai.');
+        next = await load(await createLocal(JSON.stringify(doc.payload)));
+        next.source.id=doc.payload.id;
+        await save(next);
+        cloud.link(next,doc.revision);
+      }
+      signal.throwIfAborted();
+      if (next.draft) throw Error('Tinjau draf pemulihan di menu Proyek dahulu.');
+      transfer({project:next.source.id,command:request.command,original,session});
+      activate(next);
+      showAssistant(true);
+      return 'opened';
+    },
+    profile: account?.name,
     hosted: !!account?.ai,
     loggedIn: !!account?.googleAccount,
     checking: served && !offline && !account,
@@ -940,46 +1267,46 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
       const next = reflect(v, update(v.source, p => { sid = addScene(p, spec, 0); }));
       commit(next);
       select(sid);
-      notify('Adegan ditambahkan ke bagian belum terjadwal.');
+      notify('Adegan ditambahkan ke bagian belum terjadwal.',next);
     },
     apply: (draft: Result) => {
       if (draft.original !== v?.source || busy || !draft.changed) return;
       if (!v) {
         void run(async () => {
           activate(await load(await create(JSON.stringify(draft.next))));
-          notify('Proyek dari HongFilms AI tersimpan di perangkat ini.');
+          notify('Proyek dari Kila sudah dibuat.');
         });
         return;
       }
       const next = reflect(v, draft.next);
       commit(next);
       if (draft.sceneIds.length) select(draft.sceneIds.at(-1)!);
-      notify('Usulan HongFilms AI diterapkan. Gunakan Urungkan untuk membatalkan.');
+      notify('Usulan Kila AI sudah diterapkan.',next);
     },
   };
-  const saveWarning = v && cloud.error && !saveError && !dialog ? (
-    <div role="alert" className="hs-save-warning">
-      <span><b>Tersimpan di perangkat.</b> {cloud.error}</span>
-      <button aria-description="Coba simpan perubahan di akun Google yang sama."
-        onClick={() => cloud.saved(v)}>Coba lagi</button>
-      <button aria-description="Bandingkan dengan versi di akun tanpa menimpa draf."
-        onClick={() => void run(library)}>Buka salinan akun</button>
-    </div>
-  ) : v && saveError && !dialog && (
-    <div role="alert" className="hs-save-warning">
-      <span><b>Belum tersimpan.</b> {saveError}</span>
-      {v.key !== 'volatile' && (
-        <button aria-description="Coba tulis kembali perubahan terbaru ke perangkat ini." onClick={() => autosave(v)}>Coba lagi</button>
-      )}
-      <button aria-description="Unduh proyek yang masih terbuka sebagai salinan JSON pribadi." onClick={() => open('Cadangkan proyek')}>Unduh salinan</button>
-    </div>
-  );
+  const failedSave = saveError || cloud.error;
+  const fileNotice = info.startsWith('Diekspor ke ') || info.startsWith('Unduhan dimulai');
+  const previous = history.at(-1);
+  const canUndoNotice = v && message?.target===v && previous?.scenes.length &&
+    (prod(previous.source).archives?.length??0)===(prod(v.source).archives?.length??0);
+  const feedback = busy ? (
+    <Notification kind="loading" title={dialog || 'HongScript'} detail="Sedang memproses…"/>
+  ) : !dialog && <>
+    <SaveProgress saving={saving} cloud={cloud.status==='Menyimpan ke akun…'} failed={!!failedSave}/>
+    {error ? <Notification kind="error" title="Tindakan gagal" detail={error} close={()=>warn('')}/> :
+     failedSave && v ? <Notification kind="error" title={saveError?'Draf belum tersimpan':'Akun belum tersinkron'} detail={failedSave}
+       action={{label:'Coba lagi',run:()=>saveError?autosave(v):cloud.saved(v)}}
+       secondary={saveError?{label:'Unduh salinan',run:()=>open('Cadangkan proyek')}:{label:'Buka salinan akun',run:()=>void run(library)}}/> :
+     info ? <Notification kind={fileNotice?'file':message?.target?'success':'info'} title={fileNotice?'Cadangan proyek':v?.name || 'HongScript'} detail={info}
+       action={canUndoNotice?{label:'Urungkan',run:()=>revert(false)}:undefined}
+       close={()=>notify('')}/> : null}
+  </>;
   if (!v || !s)
     return (
       <AgentAccess.Provider value={agent}>
         <Home
-          signed={!!user}
-          google={!!account?.providers.includes('google')}
+          account={user ? account : undefined}
+          provider={account?.providers.find(p => p === 'google')}
           prepare={prepare}
           busy={busy}
           copies={copies}
@@ -988,30 +1315,33 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
           undo={history.at(-1)?.scenes.length ? () => revert(false) : undefined}
           open={open}
           library={() => void run(library)}
-          start={(key) => void run(async () => activate(await load(key)))}
+          sample={() => void run(example)}
+          start={(key, scene) => void run(async () => activate(await load(key), false, scene))}
           leave={leave}
           storageStatus={storageStatus}
         />
         {popup}
-        {saveWarning}
-        {!dialog && error && (
-          <button
-            aria-description="Tutup pesan ini setelah membaca penyebabnya. Perubahan yang gagal belum diterapkan."
-            className="toast"
-            role="alert"
-            onClick={() => warn('')}
-          >
-            {error}
-          </button>
-        )}
+        {feedback}
       </AgentAccess.Provider>
     );
   return (
     <AgentAccess.Provider value={agent}>
+      <SharingContext.Provider value={shared?null:{
+        key:v.source.id,
+        linked:!!user&&cloud.linked,ready:!dirty&&!cloud.error&&storageStatus!=='Menyimpan ke akun…',
+        available:!!account?.collaboration,
+        revision:user?Number(read(revisionKey(user,v.source.id,v.key))||0):0,
+        connect:()=>open('Ruang kerja'),
+        refresh:async()=>{
+          const result=await post('project',{action:'read',key:v.source.id,account:user});
+          await restore(result.payload,result.revision);
+        }
+      }}>
       <Planner
+        shared={!!shared}
         prepare={prepare}
         key={v.key}
-        accountName={user ? account?.name || account?.email || "Akun Google" : undefined}
+        account={user ? account : undefined}
         v={v}
         s={s}
         dirty={dirty}
@@ -1024,7 +1354,6 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
         redo={() => revert(true)}
         firstScenes={firstScenes}
         reveal={reveal}
-        notice={info}
         open={(key) => {
           if (key === 'Proyek lokal') void run(library);
           else open(key);
@@ -1033,8 +1362,9 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
           void run(async () => activate(await load(await create(JSON.stringify(doc)))))
         }
         apply={(doc, note) => {
-          commit(reflect(v, doc));
-          notify(note || 'Perubahan diterapkan ke draf.');
+          const next=reflect(v,doc);
+          commit(next);
+          notify(note || 'Perubahan diterapkan ke draf.',next);
         }}
         pick={(sid) => {
           // An import may select a new scene in the same render as its draft.
@@ -1042,19 +1372,13 @@ function Workspace({ auth, owner, revisit }: { revisit:()=>void; auth: ReturnTyp
           close();
         }}
       />
+      </SharingContext.Provider>
       {popup}
-      {saveWarning}
-      {!dialog && error && (
-        <button
-          aria-description="Tutup pesan ini setelah membaca penyebabnya. Perubahan yang gagal belum diterapkan."
-          className="toast"
-          role="alert"
-          onClick={() => warn('')}
-        >
-          {error}
-        </button>
-      )}
+      {feedback}
     </AgentAccess.Provider>
   );
 }
-createRoot(document.getElementById('root')!).render(<App />);
+// Vite may evaluate this module again while the native WebView is still mounted.
+const root: ReturnType<typeof createRoot> = import.meta.hot?.data.root ?? mountWorkspace();
+if (import.meta.hot) import.meta.hot.data.root = root;
+root.render(<Startup><Notifications/><KilaCursorOverlay/><App />{native && platformDev && <DesktopLogin/>}</Startup>);

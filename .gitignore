@@ -1,4 +1,5 @@
 /target/
+/graphify-out/
 /shots/
 .DS_Store
 .env
@@ -6,5 +7,7 @@
 *.fdx
 *.fdxt
 *.fountain
+/docs/references/samples/
+/docs/references/ui/
 
 /.craft-origin/

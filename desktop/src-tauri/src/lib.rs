@@ -17,6 +17,8 @@ mod review;
 #[allow(dead_code)]
 #[path = "../../../src/sample.rs"]
 mod sample;
+mod updates;
+mod voice;
 use model::*;
 use review::Review;
 use serde_json::{Value, json};
@@ -267,6 +269,18 @@ fn export(
     project::publish(&dest, &bytes, true).map_err(err)?;
     Ok(dest.display().to_string())
 }
+// The on-screen Call Sheet and the downloaded document share one PDF renderer.
+// The WebView never chooses a path or overwrites an existing file.
+#[tauri::command]
+fn save_call_sheet(app: AppHandle, bytes: Vec<u8>) -> Result<String> {
+    if bytes.len() > 32 * 1024 * 1024 || !bytes.starts_with(b"%PDF-") {
+        return Err("Berkas Call Sheet tidak valid atau lebih dari 32 MB.".into());
+    }
+    let dest = export_dir(&app)?.join(format!("HongScript-Call-Sheet-{}.pdf", &new_id()[..8]));
+    project::publish(&dest, &bytes, true).map_err(err)?;
+    Ok(dest.display().to_string())
+}
+
 #[tauri::command]
 fn download(
     app: AppHandle,
@@ -284,56 +298,63 @@ fn download(
     project::publish(&dest, &bytes, true).map_err(err)?;
     Ok(dest.display().to_string())
 }
+
+// Cinnamon samples a 96px window icon even when the panel shows a smaller button.
+// Scale from the original for each size so the shell can pick the closest match.
 #[cfg(target_os = "linux")]
-fn local_socket() -> Result<PathBuf> {
-    let home = std::env::var_os("HOME").ok_or("Folder pengguna tidak tersedia.")?;
-    Ok(PathBuf::from(home).join(".local/share/hongscript/runtime/ask.sock"))
+fn window_icons(icon: &tauri::image::Image<'_>) -> Vec<gtk::gdk_pixbuf::Pixbuf> {
+    use gtk::gdk_pixbuf::{Colorspace, InterpType, Pixbuf};
+
+    let width = icon.width() as i32;
+    let source = Pixbuf::from_mut_slice(
+        icon.rgba().to_vec(),
+        Colorspace::Rgb,
+        true,
+        8,
+        width,
+        icon.height() as i32,
+        width * 4,
+    );
+    let mut icons: Vec<_> = [16, 24, 32, 48, 64, 96, 128]
+        .into_iter()
+        .filter(|&size| size < width)
+        .filter_map(|size| source.scale_simple(size, size, InterpType::Hyper))
+        .collect();
+    icons.push(source);
+    icons
 }
-#[tauri::command]
-fn local_assistant() -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        local_socket().is_ok_and(|p| p.exists())
+
+// Only launch the fixed local redirect. The WebView cannot supply a URL.
+fn google_login_url(ticket: &str) -> Result<String> {
+    let id = uuid::Uuid::parse_str(ticket).map_err(err)?;
+    if id.to_string() != ticket || id.get_version_num() != 4 {
+        return Err("Permintaan masuk tidak valid.".into());
     }
-    #[cfg(not(target_os = "linux"))]
-    {
-        false
-    }
+    Ok(format!("http://localhost:5174/api/desktop/open?ticket={id}"))
 }
+
 #[tauri::command]
-async fn ask_local(payload: Value) -> Result<Value> {
-    #[cfg(target_os = "linux")]
-    {
-        tauri::async_runtime::spawn_blocking(move || {
-            use std::{
-                io::{Read, Write},
-                net::Shutdown,
-                os::unix::net::UnixStream,
-                time::Duration,
-            };
-            if payload.get("consent").and_then(Value::as_bool) != Some(true) {
-                return Err("Periksa izin sumber dahulu.".to_owned());
-            }
-            let mut stream = UnixStream::connect(local_socket()?).map_err(err)?;
-            stream
-                .set_read_timeout(Some(Duration::from_secs(70)))
-                .map_err(err)?;
-            stream
-                .write_all(&serde_json::to_vec(&payload).map_err(err)?)
-                .map_err(err)?;
-            stream.shutdown(Shutdown::Write).map_err(err)?;
-            let mut bytes = Vec::new();
-            stream.take(64000).read_to_end(&mut bytes).map_err(err)?;
-            serde_json::from_slice(&bytes).map_err(err)
-        })
-        .await
-        .map_err(err)?
+async fn open_google_login(ticket: String) -> Result<()> {
+    if !cfg!(all(target_os = "linux", debug_assertions)) {
+        return Err("Login desktop tidak tersedia.".into());
     }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = payload;
-        Err("Layanan lokal tidak aktif.".into())
+    let url = google_login_url(&ticket)?;
+    let status = tauri::async_runtime::spawn_blocking(move || {
+        std::process::Command::new("xdg-open").arg(url).status()
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)?;
+    if !status.success() {
+        return Err("Browser tidak dapat dibuka.".into());
     }
+    Ok(())
+}
+
+#[tauri::command]
+fn focus_desktop(window: tauri::WebviewWindow) -> Result<()> {
+    window.unminimize().map_err(err)?;
+    window.set_focus().map_err(err)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -349,8 +370,29 @@ pub fn run() {
         println!("{}", snapshot(&sample::zona_merah()).unwrap());
         return;
     }
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = match (option_env!("HONGSCRIPT_UPDATE_URL"), option_env!("HONGSCRIPT_UPDATE_PUBKEY")) {
+        (Some(_), Some(key)) if !key.is_empty() => builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build()),
+        _ => builder,
+    };
+    #[cfg(target_os = "linux")]
+    let builder = builder.setup(|app| {
+        use gtk::prelude::GtkWindowExt;
+        if let (Some(window), Some(icon)) =
+            (app.get_webview_window("main"), app.default_window_icon())
+        {
+            window.gtk_window()?.set_icon_list(&window_icons(icon));
+        }
+        Ok(())
+    });
+    builder
         .invoke_handler(tauri::generate_handler![
+            open_google_login,
+            focus_desktop,
+            updates::app_update,
+            voice::voice_input,
+            voice::voice_stop,
             list,
             preview,
             duplicate,
@@ -360,8 +402,7 @@ pub fn run() {
             export,
             work,
             download,
-            local_assistant,
-            ask_local
+            save_call_sheet
         ])
         .run(tauri::generate_context!())
         .expect("Gagal menjalankan desktop HongScript");
@@ -370,6 +411,33 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn login_opens_only_a_local_ticket() {
+        let ticket = uuid::Uuid::new_v4().to_string();
+        assert_eq!(
+            google_login_url(&ticket).unwrap(),
+            format!("http://localhost:5174/api/desktop/open?ticket={ticket}")
+        );
+        assert!(google_login_url("https://example.com").is_err());
+        assert!(google_login_url(&format!("{ticket}&extra=1")).is_err());
+        assert!(google_login_url(&uuid::Uuid::nil().to_string()).is_err());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_icon_set_includes_panel_and_high_resolution_sizes() {
+        let context: tauri::Context<tauri::Wry> = tauri::generate_context!();
+        let icons = window_icons(context.default_window_icon().unwrap());
+        for icon in &icons {
+            assert_eq!(icon.width(), icon.height());
+            assert!(icon.has_alpha());
+        }
+        for size in [24, 96, 256] {
+            assert!(icons.iter().any(|i| i.width() == size));
+        }
+    }
+
     #[test]
     fn project_in_preparation_requires_an_explicit_flag() {
         let mut s = sample::zona_merah();
