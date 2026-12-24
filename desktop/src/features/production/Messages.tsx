@@ -242,6 +242,7 @@ function Room({
   const field = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
   const sending = useRef(false);
+  const reading = useRef(false);
   const follow = useRef(true);
   const latest = rows?.at(-1)?.id;
   const mentionsKila = /@kila\b/i.test(body);
@@ -259,7 +260,9 @@ function Room({
     return () => observer.disconnect();
   }, [latest]);
   async function update(send = false) {
-    if (sending.current || revoked) return;
+    // A read slower than the polling interval must not be invalidated by another read.
+    if (sending.current || revoked || (!send && reading.current)) return;
+    if (!send) reading.current = true;
     const id = ++seq.current;
     if (send) {
       sending.current = true;
@@ -299,6 +302,7 @@ function Room({
             : 'Koneksi terputus. Mencoba lagi…',
         );
     } finally {
+      if (!send) reading.current = false;
       if (send) {
         sending.current = false;
         wait(false);
@@ -309,12 +313,18 @@ function Room({
     if (revoked) return;
     void update();
 
-    const timer = setInterval(() => {
+    const refresh = () => {
       if (!document.hidden) void update();
-    }, 5000);
+    };
+    const timer = setInterval(refresh, 5000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
     return () => {
       seq.current++;
       clearInterval(timer);
+      reading.current = false;
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
     };
   }, [revoked]);
   return (

@@ -7,11 +7,11 @@ Dokumen ini menjadi acuan tunggal tech stack dan standarisasi UI HongScript untu
 ## Keputusan Arsitektur Utama
 
 1. **Satu UI untuk semua perangkat via Tauri 2 + Web PWA**: frontend React + Vite di `desktop/` melayani Web PWA, Desktop, Android (`tauri android`), dan iOS/iPadOS (`tauri ios`, butuh macOS + Xcode saat build). Mesin inti Rust (`src/`: `model`, `project`, `review`, `schedule`, `reports`, `pdf`, `callsheet`, `davinci`, `sample`) dipakai langsung sebagai backend native Tauri 2.
-2. **Backend & DB dipusatkan di `hongfilms-platform`**: autentikasi SSO (Better Auth), PostgreSQL 17 (Drizzle ORM), billing, file storage, dan proxy AI dipusatkan di repo saudara `hongfilms-platform` (All-in Dokploy). Folder `server/` di repo ini bersifat transisi dan dipensiunkan bertahap.
+2. **Backend & DB dipusatkan di `hongfilms-platform`**: autentikasi SSO (Better Auth), PostgreSQL 17 (Drizzle ORM), billing, file storage, dan proxy AI dipusatkan di repo saudara `hongfilms-platform` (All-in Dokploy).
 3. **Online-capable + Offline Backup**: saat online, aplikasi membaca/menulis ke `api.hongfilms.com` lewat Hono RPC + TanStack Query. Saat offline, cache & draf disimpan secara lokal (IndexedDB di Web PWA, penyimpanan lokal/JSON di Tauri) sebagai backup yang disinkronkan kembali saat koneksi pulih.
 4. **Runtime & TypeScript**. Gunakan [Node.js 26.15.1 LTS](https://nodejs.org/en/blog/release/v26.15.1), **pnpm 12.21.0**, `@types/node@26`, dan **TypeScript `~6.0.3`**. TypeScript tetap di 6.0.x karena `typescript-eslint@8.77.0` mensyaratkan `<6.1.0`.
 
-   CI membaca [`.node-version`](../.node-version). Di `desktop/` dan `server/`, [`devEngines.runtime`](https://pnpm.io/package_json#devenginesruntime) mengunci versi Node untuk skrip pnpm. Saat menaikkan versi, selaraskan kedua `package.json`, kedua lockfile, dan image Node di Dockerfile web serta API. Build web di Docker memakai `--no-runtime` karena image sudah menyediakan versi yang sesuai.
+   CI membaca [`.node-version`](../.node-version). Di `desktop/`, [`devEngines.runtime`](https://pnpm.io/package_json#devenginesruntime) mengunci versi Node untuk skrip pnpm. Saat menaikkan versi, selaraskan `desktop/package.json`, lockfile, dan image Node di Dockerfile web. Build web di Docker memakai `--no-runtime` karena image sudah menyediakan versi yang sesuai.
 
 ---
 
@@ -70,3 +70,7 @@ Prioritaskan kontras tema terang dan navigasi keyboard penuh; hindari efek kaca 
 - Linux menggunakan `arecord` dari alsa-utils dan `whisper-ctranslate2` 0.5.9 di PATH dengan model `small` yang sudah tersedia lokal. Perekaman dibatasi 15 detik. Berkas sementara dibersihkan saat perintah selesai. Browser yang mendukung SpeechRecognition memakai layanan suara browser.
 - Desktop menggunakan `tauri-plugin-updater` 2.14.1. Saluran rilis bertanda tangan dikonfigurasi di `desktop/src-tauri/tauri.release.conf.json` (kunci publik minisign, endpoint HTTPS `https://github.com/hafidzrizqullahprasetya/hongscript/releases/latest/download/latest.json`, dan `bundle.createUpdaterArtifacts: true`). Override saat kompilasi tetap didukung lewat `HONGSCRIPT_UPDATE_URL` dan `HONGSCRIPT_UPDATE_PUBKEY`. Kunci privat disimpan di GitHub Actions secret `TAURI_SIGNING_PRIVATE_KEY`, dan tag `v*` menerbitkan paket `.dmg`, `.app.tar.gz`, `.sig`, serta `latest.json` lewat `.github/workflows/release.yml`. Paket dev tanpa saluran rilis tetap dapat dibuka.
 - Pengaturan menyediakan pemeriksaan pembaruan. Desktop yang dikonfigurasi memeriksa dan memasang pembaruan saat aplikasi mulai sebelum editor dimuat. Web memakai service worker. Android dan iOS mengikuti pengaturan toko masing-masing.
+
+### Dikte dan jaringan Mac
+
+HongScript 0.1.2 mengompilasi adaptor Objective-C dengan crate build `cc` versi 1. Dikte langsung memakai Speech dan AVFoundation mulai macOS 10.15. Izin mikrofon dan pengenalan ucapan dijelaskan di `Info.plist`. Jalur HTTPS native menginisialisasi provider rustls dengan fitur ring meskipun updater tidak terpasang.

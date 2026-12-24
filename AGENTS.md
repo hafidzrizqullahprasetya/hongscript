@@ -6,7 +6,6 @@ Aplikasi breakdown naskah, penjadwalan produksi film, continuity, rekap departem
 
 - **Frontend & App Shell (repo ini)**: `desktop/` (React + Vite + Tailwind CSS v4 + shadcn/ui Base UI) dibungkus **Tauri 2** (`desktop/src-tauri/`) + mesin inti Rust (`src/`) untuk kalkulasi jadwal dan ekspor PDF native. UI desktop lama **`egui`/`eframe` dihapus/dipensiunkan**.
 - **Backend & Database bersama (`../hongfilms-platform`)**: seluruh autentikasi SSO (Better Auth), PostgreSQL 17 (Drizzle ORM), billing, storage berkas, dan proxy AI dipusatkan di repo **`hongfilms-platform`** (Dokploy + Docker Compose) agar reusable lintas HongScript, HongLog (`log.hongfilms.com`), dan Landing (`hongfilms.com`). Kontrak integrasi & migrasi lengkap ada di [docs/backend-integration.md](docs/backend-integration.md).
-- **Transisi**: folder `server/` di repo ini bersifat warisan dan dipensiunkan bertahap setelah endpoint `workspace`, `chat_history`, `field_access`, dan AI pindah penuh ke `hongfilms-platform`.
 - **Mode kerja data**: **online-capable** ke `api.hongfilms.com` (Hono RPC + TanStack Query) dengan **offline sebagai backup lokal** (IndexedDB di Web PWA, penyimpanan lokal/JSON di Tauri) agar draf tetap aman saat tidak ada sinyal di lokasi syuting.
 
 ## Tech Stack Standar (Terverifikasi Desember 2026)
@@ -76,14 +75,13 @@ hongscript/
 │   │   ├── styles/                    # globals.css (Tailwind v4), tactile.css, studio.css, production.css
 │   │   ├── web/, desktop/, ipad/      # Adaptor surface (IndexedDB + SW offline.mjs, Tauri drop guard, iPad viewport)
 │   └── src-tauri/                     # Backend Tauri 2 (src/lib.rs: 11 IPC command ke src/ Rust, icons/, tauri.conf.json)
-├── server/                            # (Warisan / transisi) API lokal sebelum pindah penuh ke ../hongfilms-platform
 ├── scripts/                           # Uji round-trip Excel aktif di CI (worksheet.py, test_worksheet.py)
-├── deploy/                            # Dockerfile web/api, web.conf, dan compose.yml Dokploy
+├── deploy/                            # Dockerfile web, web.conf, dan compose.yml Dokploy
 ├── assets/                            # app-icon.png (PDF & ikon) dan fonts/ (Cousine-Regular.ttf + OFL.txt)
 └── docs/                              # Dokumentasi aktif
     ├── README.md                      # Indeks dokumentasi
     ├── workflow.md                    # Arsitektur & alur kerja lengkap sesuai kode aktif
-    ├── backend-integration.md         # Kontrak integrasi FE -> hongfilms-platform & migrasi server/
+    ├── backend-integration.md         # Kontrak integrasi FE -> hongfilms-platform ke Platform
     ├── techstack.md                   # Standar pustaka & versi resmi
     ├── branches.md                    # Aturan branch & auto-deploy Dokploy
     ├── licenses/                      # Lisensi atribusi pihak ketiga
@@ -114,7 +112,7 @@ Mulai dari `origin/dev`. Nama dan cakupan branch kerja bebas (boleh satu branch 
 
 > Jalankan `pnpm --dir desktop install --frozen-lockfile` sekali sebelum mulai. Semua perintah di bawah dijalankan dari root repo.
 
-Skrip pnpm memakai Node.js yang dikunci lewat `devEngines.runtime`. Periksa dengan `pnpm --dir desktop exec node --version` atau `pnpm --dir server exec node --version` setelah instalasi paket terkait. Untuk perintah `node` langsung, ikuti [`.node-version`](.node-version) seperti CI.
+Skrip pnpm memakai Node.js yang dikunci lewat `devEngines.runtime`. Periksa dengan `pnpm --dir desktop exec node --version` setelah instalasi paket terkait. Untuk perintah `node` langsung, ikuti [`.node-version`](.node-version) seperti CI.
 
 ### 1. Dev & Live Reload
 
@@ -188,7 +186,7 @@ python3 -B scripts/test_worksheet.py
 ## Kontrak Penting
 
 - **Standarisasi UI**: jangan menambah pustaka komponen UI lain (misal MUI, Ant Design, Radix manual, Bootstrap) di luar tabel **Tech Stack Standar** di atas. Semua komponen baru mengikuti shadcn/ui (Base UI) + Tailwind CSS v4 + Phosphor Icons. Aturan gaya dasar di `studio.css` tetap dibungkus `@layer components` dengan spesifisitas rendah (`:where(...)`) agar utilitas Tailwind v4 selalu menang.
-- **Impor relatif di `desktop/src/domain/`**: seluruh impor antarberkas di dalam `desktop/src/domain/` wajib memakai jalur relatif dengan ekstensi eksplisit `.ts` / `.json` (jangan memakai alias `@/`) karena modul domain dijalankan langsung oleh `node --test` dan `server/*.mjs` tanpa bundler Vite.
+- **Impor relatif di `desktop/src/domain/`**: seluruh impor antarberkas di dalam `desktop/src/domain/` wajib memakai jalur relatif dengan ekstensi eksplisit `.ts` / `.json` (jangan memakai alias `@/`) karena modul domain dijalankan langsung oleh `node --test` tanpa bundler Vite.
 - **Kontrak aksesibilitas & petunjuk (`testControls.mjs`)**: setiap `<button>`, `<summary>`, `<input>` (selain `type="hidden"`), `<select>`, `<textarea>`, dan `<Dialog.Close>` yang terjangkau dari `desktop/main.tsx` wajib memiliki `aria-description` tidak kosong, dan setiap `<input>`, `<select>`, `<textarea>` wajib memiliki `data-example` agar `ControlHelp` & `FieldGuide` berfungsi.
 - **Offline backup & privasi**: selalu simpan draf lokal sebagai backup; catatan pribadi (`private`) tidak boleh masuk dokumen publik, ekspor call sheet, salinan lapangan, atau konteks pencarian AI. Folder referensi lokal `docs/references/ui/` dan `docs/references/samples/` tetap diabaikan di `.gitignore` agar berkas produksi rahasia tidak pernah ter-commit.
 - **Kendali pengguna di AI**: perubahan jadwal lewat Tanya HongFilms wajib melalui pratinjau & konfirmasi; hitungan jam kerja/panggilan selalu dihitung deterministik dari data aktif; kutipan RAG diverifikasi verbatim terhadap sumber yang disetujui.

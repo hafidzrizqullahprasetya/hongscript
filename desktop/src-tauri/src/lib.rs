@@ -21,6 +21,8 @@ mod sample;
 mod mac_login;
 mod updates;
 mod voice;
+#[cfg(target_os = "macos")]
+mod mac_voice;
 use model::*;
 use review::Review;
 use serde_json::{Value, json};
@@ -405,6 +407,10 @@ pub fn run() {
             updates::app_update,
             voice::voice_input,
             voice::voice_stop,
+            #[cfg(target_os = "macos")]
+            mac_voice::mac_listen,
+            #[cfg(target_os = "macos")]
+            mac_voice::mac_finish,
             list,
             preview,
             duplicate,
