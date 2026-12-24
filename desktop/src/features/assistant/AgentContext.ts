@@ -23,7 +23,11 @@ export type LiveAgentRun = {
   steps: string[];
 };
 
+export type VoiceMode = 'off' | 'active' | 'paused';
+
 export type AgentAccessValue = {
+  voiceMode: VoiceMode;
+  setVoiceMode: (mode: VoiceMode) => void;
   visible: boolean;
   docked: boolean;
   locked?: boolean;
@@ -54,6 +58,8 @@ export type AgentAccessValue = {
 };
 
 export const AgentAccess = createContext<AgentAccessValue>({
+  voiceMode: 'off',
+  setVoiceMode: () => {},
   visible: false,
   docked: false,
   setVisible: () => {},

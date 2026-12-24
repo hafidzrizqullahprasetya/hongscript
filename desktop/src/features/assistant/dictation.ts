@@ -29,3 +29,30 @@ export function dictation(
     },
   };
 }
+
+// Only a whole utterance controls the session. "Jeda makan siang" is a project request.
+export function liveCommand(text: string) {
+  const words = text.trim().toLowerCase().replace(/^[\s.,!?]+|[\s.,!?]+$/g, '')
+    .replace(/^kila[, ]+/, '');
+  if (!words || /^(?:\[.*\]|\(.*\))$/.test(words)) return 'silence';
+  if (/^(?:stop|berhenti|akhiri|matikan)(?: kila live| sesi| mikrofon)?$/.test(words)) return 'end';
+  if (/^(?:jeda|pause|jeda mikrofon)$/.test(words)) return 'pause';
+  return 'command';
+}
+
+// Every capture delivers at most one command. A stopped or replaced session
+// cannot submit a delayed result or restart the microphone.
+export function liveTurn(
+  preview: (text: string) => void,
+  command: (text: string) => void,
+  control: (action: 'pause' | 'end', error?: string) => void,
+  again: () => void,
+) {
+  return dictation(preview, (text, error) => {
+    if (error) return control('end', error);
+    const kind = liveCommand(text);
+    if (kind === 'pause' || kind === 'end') return control(kind);
+    if (kind === 'command') command(text);
+    again();
+  });
+}

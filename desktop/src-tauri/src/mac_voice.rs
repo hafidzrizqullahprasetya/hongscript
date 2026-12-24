@@ -77,6 +77,11 @@ impl Audio {
         if power > 0.004_f32.powi(2) * count as f32 {
             self.last_voice = self.pcm.len();
             self.speech += count;
+        } else if !self.spoken() && self.pcm.len() - self.last_voice > RATE / 2 {
+            // Keep a short lead-in, not minutes of silence before the next request.
+            self.pcm.drain(..self.pcm.len() - RATE / 2);
+            self.last_voice = 0;
+            self.speech = 0;
         }
     }
     fn spoken(&self) -> bool {
@@ -127,6 +132,7 @@ fn listen(
     // Suppress native debug logs that would otherwise expose decoded words.
     whisper_rs::install_logging_hooks();
     let start = Instant::now();
+    let mut last_buffer = start;
     let mut audio = Audio::default();
     let mut preview_at = RATE;
     let mut context = None;
@@ -136,7 +142,10 @@ fn listen(
         let mut next = rx.recv_timeout(Duration::from_millis(100));
         loop {
             match next {
-                Ok(Input::Audio(pcm, rate)) => audio.push(&pcm, rate),
+                Ok(Input::Audio(pcm, rate)) => {
+                    last_buffer = Instant::now();
+                    audio.push(&pcm, rate);
+                }
                 Ok(Input::Failed(e)) => return Err(e),
                 Ok(Input::Stop) => {
                     end = true;
@@ -151,11 +160,18 @@ fn listen(
             }
             next = rx.recv_timeout(Duration::ZERO);
         }
-        end |= start.elapsed() >= Duration::from_secs(15);
+        if last_buffer.elapsed() > Duration::from_secs(15) {
+            return Err("Mikrofon tidak merespons. Periksa perangkat input Mac.".into());
+        }
+        // Bound even an abandoned session. Never cut off speech at the idle rollover.
+        end |= !audio.spoken() && start.elapsed() >= Duration::from_secs(60);
         if end {
             unsafe { hs_finish(id) };
+            if audio.pcm.is_empty() {
+                return Err("Mikrofon tidak menerima audio. Periksa perangkat input Mac.".into());
+            }
             if !audio.spoken() {
-                return Err("Suara terlalu pelan. Dekatkan mikrofon dan coba lagi.".into());
+                return Ok(String::new());
             }
         } else if !audio.spoken() || audio.pcm.len() < preview_at {
             continue;
@@ -234,13 +250,25 @@ mod tests {
     fn silence_never_sends_and_a_pause_finishes_the_utterance() {
         let mut audio = Audio::default();
         audio.push(&[0.; 48000], 48000.);
-        assert_eq!(audio.pcm.len(), RATE);
+        assert_eq!(audio.pcm.len(), RATE / 2);
         assert!(!audio.spoken());
         audio.push(&[0.035; 44100], 44100.);
         assert!(audio.spoken());
         assert!(!audio.paused());
         audio.push(&[0.; 32000], 16000.);
         assert!(audio.paused());
+    }
+    #[test]
+    fn long_idle_keeps_only_lead_in_and_accepts_next_command() {
+        let mut audio = Audio::default();
+        for _ in 0..200 {
+            audio.push(&[0.; 1600], 16000.);
+        }
+        assert!(!audio.spoken());
+        assert!(audio.pcm.len() <= RATE / 2);
+        audio.push(&[0.05; 3200], 16000.);
+        assert!(audio.spoken());
+        assert!(!audio.paused());
     }
     #[test]
     #[ignore = "requires the local model and WHISPER_TEST_PCM, 16kHz mono signed 16-bit little endian"]
