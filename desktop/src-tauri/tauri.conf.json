@@ -1,6 +1,6 @@
 {
   "productName": "HongScript",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "identifier": "com.hongfilms.hongscript",
   "build": {
     "beforeDevCommand": "pnpm run dev",

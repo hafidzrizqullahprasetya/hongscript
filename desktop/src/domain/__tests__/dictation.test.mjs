@@ -54,3 +54,40 @@ test('Kila Live berhenti saat diminta, saat izin ditolak, atau saat sesi dibatal
   }
   assert.deepEqual(trace,['end','pause','end']);
 });
+
+test('Kursor Live siap sebelum aksi pertama, bertahan antaraksi dan bersih setelah sesi berakhir', async (t) => {
+  const { kilaCursor } = await import('../../features/assistant/kilaCursorStore.ts');
+  const original = globalThis.window;
+  globalThis.window = { innerWidth: 1280, innerHeight: 800, clearTimeout,
+    cancelAnimationFrame() {}, matchMedia: () => ({matches: true}) };
+  let ui, frame;
+  const off = kilaCursor.subscribeState(value => { ui = value; });
+  const detach = kilaCursor.subscribeFrame(value => { frame = value; });
+  t.after(() => {
+    kilaCursor.setLive(undefined);
+    off();
+    detach();
+    if (original === undefined) delete globalThis.window;
+    else globalThis.window = original;
+  });
+  const live = { status: 'Mendengarkan…', end: () => kilaCursor.setLive(undefined) };
+  kilaCursor.setLive(live);
+  assert.equal(ui.live, live);
+  assert.equal(ui.running, false);
+  const parked = frame.x;
+  assert.ok(parked > 0 && parked < window.innerWidth - 350);
+  kilaCursor.startRun('Memeriksa layar');
+  await kilaCursor.moveTo({ x: 112, y: 215 });
+  assert.equal(ui.running, true);
+  assert.equal(frame.x, 112);
+  kilaCursor.finish(false, 'Selesai');
+  assert.equal(ui.running, false);
+  assert.equal(ui.live, live);
+  assert.equal(frame.x, parked);
+  assert.equal(ui.hudText, '');
+  kilaCursor.highlightElement({ left: 1, top: 2, width: 3, height: 4 }, 'Papan');
+  ui.live.end();
+  assert.equal(ui.live, undefined);
+  assert.equal(ui.active, false);
+  assert.equal(ui.highlight, null);
+});
