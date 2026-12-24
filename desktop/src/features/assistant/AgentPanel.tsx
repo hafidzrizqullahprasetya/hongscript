@@ -1,3 +1,4 @@
+import { accountRequest } from '../../lib/accountRequest';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Notification } from '../../components/layout/Notification';
 import {
@@ -412,6 +413,7 @@ function AgentSession({
           );
         }
       : createThinkClient({
+          request: accountRequest,
           account: user,
           project: p?.id,
           scope,

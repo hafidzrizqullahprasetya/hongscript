@@ -1,3 +1,4 @@
+import { desktopPlugins } from './desktop.mjs';
 import { workspace, chat, initializeChat } from './workspace.mjs';
 import { team, initializeTeam } from './team.mjs';
 import { betterAuth } from 'better-auth';
@@ -42,6 +43,7 @@ for (const provider of ['google', 'apple']) {
 }
 const opts = {
   database: pool,
+  plugins: desktopPlugins(),
   secret: secret('auth'),
   baseURL: origin,
   trustedOrigins: [origin],
@@ -102,6 +104,7 @@ const server = createServer(async (req, res) => {
         account: user || null,
         ai: agent.enabled,
         googleAccount,
+        desktopLogin: !!providers.google,
       });
     const localExample =
       path === '/api/example' &&

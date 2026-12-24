@@ -1,3 +1,4 @@
+import { accountRequest } from '../../lib/accountRequest';
 // Hermes-inspired multi-turn dynamic ReAct agent loop for Kila.
 // Combines deterministic HongScript workspace reads/previews with Freefall live-cursor UI tools.
 
@@ -360,7 +361,7 @@ export async function runKilaAgent(
       rt.onStatus('thinking');
       const liveCtx = rt.getContext();
 
-      const response = await fetch('/api/hongfilms-ai', {
+      const response = await accountRequest('hongfilms-ai', {
         method: 'POST',
         signal: AbortSignal.any([rt.signal, AbortSignal.timeout(95000)]),
         headers: { 'Content-Type': 'application/json' },

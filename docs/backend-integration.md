@@ -6,6 +6,14 @@ Dokumen ini menjadi kontrak bersama antara frontend **HongScript** (repo ini, `d
 
 ---
 
+## Login macOS versi 0.1.1
+
+Rilis web dan API di `script.hongfilms.com` harus mendukung login perangkat sebelum DMG dibagikan. Pada startup, migrasi Better Auth menambah tabel `deviceCode`. Periksa bahwa `GET /api/account` mengembalikan `desktopLogin: true`. Jalankan `pnpm --dir server exec node --test desktop.test.mjs` untuk menguji alur dengan database sementara.
+
+Aplikasi meminta kode lewat `POST /api/auth/device/code` untuk `hongscript-macos`, lalu membuka `https://script.hongfilms.com/device` di browser sistem. Masuk dengan Google, ketik delapan karakter dari Mac sendiri dalam lima menit dan pilih **Izinkan akses**. Server memeriksa akun Google terverifikasi sebelum menukar kode perangkat sekali melalui `POST /api/auth/device/token`. Aplikasi menyimpan sesi terpisah di Keychain dan mengirimnya lewat Rust hanya ke endpoint yang diizinkan. Keluar dari aplikasi mencabut sesi tersebut. Menutup dialog menghentikan pemeriksaan kode.
+
+Beranda menunjukkan daftar akun secara terpisah dari salinan lokal. Contoh serial hanya dibuat di perangkat saat diminta. Perintah `status` pada `POST /api/project` memeriksa revisi milik akun yang masuk sebelum sinkronisasi, tanpa mengirim isi proyek. Revisi 0 berarti belum ada salinan daring.
+
 ## Login dan proyek di HongFilms Platform lokal
 
 [API HongFilms Platform](../../hongfilms-platform/apps/platform/README.md) melayani aplikasi melalui proksi `/api/` di dua port. Keduanya memakai akun Google dan satu database PostgreSQL. Sesi browser dan WebView berbeda.

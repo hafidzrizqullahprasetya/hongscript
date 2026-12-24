@@ -17,6 +17,8 @@ mod review;
 #[allow(dead_code)]
 #[path = "../../../src/sample.rs"]
 mod sample;
+#[cfg(all(target_os = "macos", feature = "custom-protocol"))]
+mod mac_login;
 mod updates;
 mod voice;
 use model::*;
@@ -335,12 +337,13 @@ fn google_login_url(ticket: &str) -> Result<String> {
 
 #[tauri::command]
 async fn open_google_login(ticket: String) -> Result<()> {
-    if !cfg!(all(target_os = "linux", debug_assertions)) {
+    if !cfg!(all(any(target_os = "linux", target_os = "macos"), debug_assertions)) {
         return Err("Login desktop tidak tersedia.".into());
     }
     let url = google_login_url(&ticket)?;
     let status = tauri::async_runtime::spawn_blocking(move || {
-        std::process::Command::new("xdg-open").arg(url).status()
+        let opener = if cfg!(target_os = "macos") { "/usr/bin/open" } else { "xdg-open" };
+        std::process::Command::new(opener).arg(url).status()
     })
     .await
     .map_err(err)?
@@ -391,6 +394,12 @@ pub fn run() {
     });
     builder
         .invoke_handler(tauri::generate_handler![
+            #[cfg(all(target_os = "macos", feature = "custom-protocol"))]
+            mac_login::mac_api,
+            #[cfg(all(target_os = "macos", feature = "custom-protocol"))]
+            mac_login::mac_login_start,
+            #[cfg(all(target_os = "macos", feature = "custom-protocol"))]
+            mac_login::mac_login_poll,
             open_google_login,
             focus_desktop,
             updates::app_update,
