@@ -205,7 +205,7 @@ Dokumen proyek berbentuk JSON dengan `schemaVersion: 1` dan blok `contents.produ
 
 ## 4. Alur Asisten AI — Kila
 
-React mengirim perintah ke HongFilms Platform melalui Hono. Alat dan pratinjau berada di `desktop/src/domain/agent/`. Model diakses melalui `apps/platform/src/kila.ts`. Dikte Mac dan Web Speech menampilkan teks sementara lalu meneruskan hasil final sekali. Di Mac, buka HongScript.app, tekan mikrofon dan izinkan akses saat diminta. Jeda sekitar 1,5 detik atau tekan **Selesai bicara** untuk mengakhiri perintah. Batas rekaman 15 detik. Transkripsi berjalan lokal. Permintaan ke model Kila tetap memerlukan koneksi.
+React mengirim perintah ke HongFilms Platform melalui Hono. Alat dan pratinjau berada di `desktop/src/domain/agent/`. Model diakses melalui `apps/platform/src/kila.ts`. Dikte Mac dan Web Speech menampilkan teks sementara lalu meneruskan hasil final sekali. Di HongScript.app di Mac, buka **Kila AI → Kila Live** dan izinkan mikrofon. Panel di kanan tetap aktif ketika berpindah menu. Saat tertulis **Mendengarkan**, ucapkan satu perintah lalu diam sekitar 1,5 detik. Batas tiap perintah 15 detik. Mikrofon menunggu saat Kila memproses atau membutuhkan peninjauan. Setelah selesai, panel kembali mendengarkan. Ucapkan “jeda” atau tekan tombol jeda untuk mematikan mikrofon sementara. Tekan lanjutkan untuk bicara lagi. Ucapkan “akhiri”, tekan **Akhiri**, atau tutup panel untuk mengakhiri sesi. Menyembunyikan dokumen menjeda sesi. Sesi tidak diaktifkan otomatis saat membuka aplikasi. Transkripsi berjalan lokal. Permintaan ke model Kila tetap memerlukan koneksi.
 
 ```mermaid
 flowchart LR

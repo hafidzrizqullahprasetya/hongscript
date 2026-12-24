@@ -1,5 +1,7 @@
-import { useLayoutEffect, useState } from 'react';
-import { VoiceInput } from './VoiceInput';
+import { useContext, useLayoutEffect, useState } from 'react';
+import { VoiceInput, macVoice } from './VoiceInput';
+import { KilaLive, LiveStart } from './KilaLive';
+import { AgentAccess } from './AgentContext';
 import { LoadingRows } from '../../components/layout/Loading';
 import type { ComponentType, RefObject } from 'react';
 import {
@@ -447,6 +449,8 @@ export function AgentResultCard({
 
 export function AgentComposer({
   fieldRef,
+  review,
+  pending,
   query,
   progress,
   typing,
@@ -458,6 +462,8 @@ export function AgentComposer({
   onVoice,
   onFinishTyping,
 }: {
+  review: boolean;
+  pending: boolean;
   fieldRef: RefObject<HTMLTextAreaElement | null>;
   query: string;
   progress: string;
@@ -471,7 +477,10 @@ export function AgentComposer({
   onFinishTyping: () => void;
 }) {
   const [dictated, setDictated] = useState<string>();
+  const { voiceMode } = useContext(AgentAccess);
   const speaking = dictated !== undefined;
+  const blocked = progress ? 'Kila memproses…' : pending ? 'Menunggu…'
+    : review ? 'Tinjau usulan' : query.trim() ? 'Periksa perintah' : '';
   useLayoutEffect(() => {
     const field = fieldRef.current;
     if (!field) return;
@@ -484,6 +493,9 @@ export function AgentComposer({
         <small role="status" className="hai-history-warn">
           {historyError}
         </small>
+      )}
+      {macVoice && (
+        <KilaLive blocked={blocked} preview={setDictated} submit={onVoice} stop={onStop} />
       )}
       <form
         onSubmit={(e) => {
@@ -499,7 +511,7 @@ export function AgentComposer({
           rows={1}
           maxLength={2400}
           disabled={!!progress || speaking}
-          placeholder={placeholder}
+          placeholder={speaking ? 'Ucapkan perintah…' : placeholder}
           aria-label="Perintah untuk asisten"
           value={progress ? '' : dictated ?? query}
           onChange={(e) => onChange(e.target.value)}
@@ -510,11 +522,13 @@ export function AgentComposer({
             }
           }}
         />
-        <VoiceInput
+        {macVoice ? (
+          voiceMode === 'off' && <LiveStart disabled={!!blocked} />
+        ) : <VoiceInput
           disabled={!!progress || !!query.trim()}
           onVoice={onVoice}
           change={(busy, text) => setDictated(busy ? text ?? '' : undefined)}
-        />
+        />}
         {progress ? (
           <button
             type="button"

@@ -70,7 +70,8 @@ export function AppShell({
   const [switching, startSwitch] = useTransition();
   const [settings, configure] = useState(false);
   const [messages, discuss] = useState(false);
-  const { visible: chat, docked, setVisible, setDocked, loggedIn, locked } = useContext(AgentAccess);
+  const { visible: chat, docked, voiceMode, setVisible, setDocked, loggedIn, locked } = useContext(AgentAccess);
+  const live = voiceMode !== 'off';
   const fullChat = chat && !docked;
   const dockedChat = chat && docked;
   function visit(action?: () => void) {
@@ -81,7 +82,7 @@ export function AppShell({
   useEffect(() => {
     const open = () => {
       if (!loggedIn) return;
-      if (docked) setVisible(false);
+      if (docked && !live) setVisible(false);
       discuss(true);
     };
     const onKilaDock = () => discuss(false);
@@ -91,12 +92,13 @@ export function AppShell({
       window.removeEventListener('hongscript-messages', open);
       window.removeEventListener('hongscript-kila-dock', onKilaDock);
     };
-  }, [loggedIn, docked, setVisible]);
+  }, [loggedIn, docked, live, setVisible]);
   const primary = ['Dasbor', 'Breakdown', 'Papan', 'Call Sheet'];
   return (
     <>
       <div
         data-messages={(messages && loggedIn) || undefined}
+        data-kila-live={live || undefined}
         data-kila-docked={dockedChat || undefined}
         className={'studio-root ' + (page ? 'hp-app' : 'hs-home')}
         data-screen={fullChat ? 'Kila AI' : (page ?? 'Beranda')}
@@ -175,7 +177,7 @@ export function AppShell({
             }}
           >
             <Sparkle weight={chat ? 'fill' : 'regular'} />
-            <span>Kila AI</span>
+            <span>{live ? 'Kila Live' : 'Kila AI'}</span>
           </RailButton>
           {loggedIn && (
             <RailButton
@@ -186,7 +188,7 @@ export function AppShell({
               aria-description="Buka atau tutup grup proyek dan divisi."
               onClick={() => {
                 const next = !messages;
-                if (next && dockedChat) setVisible(false);
+                if (next && dockedChat && !live) setVisible(false);
                 discuss(next);
               }}
             >

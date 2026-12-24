@@ -994,3 +994,51 @@
     background: #b11734;
   }
 }
+
+@layer components {
+  .hai-panel .hai-dock form .kila-live-start,
+  .hai-panel .kila-live-bar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    gap: 6px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--hf-terik-surface);
+    color: var(--hf-set);
+    width: auto;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .hai-panel .hai-dock form .kila-live-start { height: 40px; padding: 0 14px; }
+  .hai-panel .kila-live-start svg, .hai-panel .kila-live-bar svg { width: 17px; height: 17px; }
+  .hai-panel .kila-live-start svg { color: var(--hf-rec); }
+  .hai-panel .kila-live-bar {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+    padding: 6px 0;
+    font-size: 13px;
+  }
+  .kila-live-bar [role='status'] {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 6px;
+    color: var(--sk-muted);
+  }
+  .kila-live-bar[data-hearing] [role='status'] { color: var(--hf-rec); font-weight: 600; }
+  .hai-panel .kila-live-bar .kila-end { background: var(--hf-rec); color: white; }
+  .studio-root[data-kila-live][data-messages] > .hai-panel[data-docked] { right: var(--messages-width); }
+  @media (min-width: 1400px) {
+    .studio-root[data-kila-live][data-messages] {
+      width: calc(100% - var(--messages-width) - var(--kila-dock-width));
+    }
+  }
+}
