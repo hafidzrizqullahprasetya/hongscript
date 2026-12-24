@@ -370,10 +370,13 @@ pub fn run() {
         println!("{}", snapshot(&sample::zona_merah()).unwrap());
         return;
     }
+    let context = tauri::generate_context!();
     let builder = tauri::Builder::default();
     #[cfg(desktop)]
-    let builder = match (option_env!("HONGSCRIPT_UPDATE_URL"), option_env!("HONGSCRIPT_UPDATE_PUBKEY")) {
-        (Some(_), Some(key)) if !key.is_empty() => builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build()),
+    let builder = match updates::channel(context.config()) {
+        Some(Ok((_, key))) => {
+            builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build())
+        }
         _ => builder,
     };
     #[cfg(target_os = "linux")]
@@ -404,7 +407,7 @@ pub fn run() {
             download,
             save_call_sheet
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Gagal menjalankan desktop HongScript");
 }
 
