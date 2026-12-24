@@ -133,6 +133,8 @@ function AgentSession({
     runDynamicAgent,
     stopDynamicAgent,
   } = useContext(AgentAccess);
+  // Keep the voice controller mounted independently from chat visibility.
+  const mounted = visible || voiceMode !== 'off';
   const isOpen = useRef(visible);
   isOpen.current = visible;
   const panel = useRef<HTMLElement>(null);
@@ -214,7 +216,7 @@ function AgentSession({
   }, [user, scope, session]);
 
   useEffect(() => {
-    if (!visible || !user || loaded.current) return;
+    if (!mounted || !user || loaded.current) return;
     let active = true;
     setLoadingHistory(true);
     post('chat', { account: user, action: 'read', scope, session })
@@ -232,7 +234,7 @@ function AgentSession({
     return () => {
       active = false;
     };
-  }, [user, scope, session, visible]);
+  }, [user, scope, session, mounted]);
 
   const turn = message && {
     project: p?.id,
@@ -309,6 +311,7 @@ function AgentSession({
   }, [visible, progress, waiting]);
 
   function stop() {
+    if (voiceMode !== 'off' && controller.current) type('');
     stopDynamicAgent?.();
     controller.current?.abort();
     controller.current = null;
@@ -355,7 +358,7 @@ function AgentSession({
 
   useEffect(() => {
     if (
-      !visible ||
+      !mounted ||
       busy ||
       !p ||
       !handoff ||
@@ -367,7 +370,7 @@ function AgentSession({
     if (user && !loaded.current && !historyError) return;
     consumed?.();
     void send(handoff.original, handoff.command);
-  }, [visible, busy, p, handoff, session, user, historyError, history, loadingHistory]);
+  }, [mounted, busy, p, handoff, session, user, historyError, history, loadingHistory]);
 
   async function send(value: string, transferred?: string) {
     const original = value.trim();
@@ -640,7 +643,7 @@ function AgentSession({
       }
 
       if (downloaded) saveFile(files[0]);
-      if (!isOpen.current && !route.length)
+      if (voiceMode === 'off' && !isOpen.current && !route.length)
         notify(
           outcome.question
             ? outcome.question.prompt
@@ -689,7 +692,7 @@ function AgentSession({
           .finally(() => setWrites((count) => count - 1));
       }
     } catch (e) {
-      if (!signal.aborted && !isOpen.current) notify('Tugas terhenti. Periksa Kila AI.');
+      if (voiceMode === 'off' && !signal.aborted && !isOpen.current) notify('Tugas terhenti. Periksa Kila AI.');
       if (!signal.aborted)
         fail(
           e instanceof Error && !(e instanceof TypeError) && !(e instanceof DOMException)
@@ -718,7 +721,7 @@ function AgentSession({
 
   return (
     <>
-      {!visible && (notice || progress) && (
+      {!mounted && (notice || progress) && (
         <Notification
           title="Kila AI"
           kind={progress ? 'loading' : 'assistant'}
@@ -733,8 +736,9 @@ function AgentSession({
           close={() => notify('')}
         />
       )}
-      {visible && (
+      {mounted && (
         <main
+          hidden={!visible}
           ref={panel}
           id="tanya-hongfilms"
           className="hai-panel"
@@ -981,6 +985,9 @@ function AgentSession({
               />
             )}
             <AgentComposer
+              answerKey={answerKey}
+              reply={waiting?.prompt || message?.outcome.reply.text || ''}
+              failure={failure}
               fieldRef={field}
               review={!!result?.changed || !!message?.outcome.newScene}
               pending={busy || loadingHistory || !!handoff}
@@ -1001,7 +1008,7 @@ function AgentSession({
                   /^(?:unduh|ekspor|kirim|hapus)\b/i.test(command)
                 ) {
                   type(command);
-                  notify('Periksa perintah sebelum mengirim.');
+                  setVisible(true);
                 } else void send(command);
               }}
               onSubmit={() => void send(query)}

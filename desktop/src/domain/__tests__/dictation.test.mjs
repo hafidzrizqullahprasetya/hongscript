@@ -70,12 +70,16 @@ test('Kursor Live siap sebelum aksi pertama, bertahan antaraksi dan bersih setel
     if (original === undefined) delete globalThis.window;
     else globalThis.window = original;
   });
-  const live = { status: 'Mendengarkan…', end: () => kilaCursor.setLive(undefined) };
+  const live = { chat: false, status: 'Mendengarkan…', end: () => kilaCursor.setLive(undefined) };
   kilaCursor.setLive(live);
   assert.equal(ui.live, live);
   assert.equal(ui.running, false);
   const parked = frame.x;
-  assert.ok(parked > 0 && parked < window.innerWidth - 350);
+  assert.ok(parked > window.innerWidth - 350 && parked < window.innerWidth);
+  kilaCursor.setLive({ ...live, chat: true });
+  assert.ok(frame.x < window.innerWidth - 350);
+  kilaCursor.setLive(live);
+  assert.equal(frame.x, parked);
   kilaCursor.startRun('Memeriksa layar');
   await kilaCursor.moveTo({ x: 112, y: 215 });
   assert.equal(ui.running, true);

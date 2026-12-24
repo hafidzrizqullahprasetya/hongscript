@@ -1,6 +1,6 @@
 import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Channel, invoke } from '@tauri-apps/api/core';
-import { Microphone, Pause, Play, Stop } from '@phosphor-icons/react';
+import { Microphone } from '@phosphor-icons/react';
 import { AgentAccess } from './AgentContext';
 import { kilaCursor } from './kilaCursorStore';
 import { liveTurn } from './dictation';
@@ -8,13 +8,13 @@ import { liveTurn } from './dictation';
 type Event = { text: string; done: boolean; error?: boolean };
 
 export function LiveStart({ disabled }: { disabled: boolean }) {
-  const { setVoiceMode, setDocked } = useContext(AgentAccess);
+  const { setVoiceMode, setVisible } = useContext(AgentAccess);
   return (
     <button type="button" className="kila-live-start" disabled={disabled}
       aria-description="Mulai sesi mikrofon di Mac. Kila menampilkan ucapan dan memproses tiap perintah setelah jeda. Tekan Akhiri untuk berhenti."
       onClick={() => {
         window.dispatchEvent(new Event('hongscript-kila-dock'));
-        setDocked(true);
+        setVisible(false);
         setVoiceMode('active');
       }}>
       <Microphone weight="fill" aria-hidden="true" /> Kila Live
@@ -22,17 +22,36 @@ export function LiveStart({ disabled }: { disabled: boolean }) {
   );
 }
 
-export function KilaLive({ blocked, preview, submit, stop }: {
+export function KilaLive({ blocked, preview, submit, stop, transcript, review, answerKey, reply, failure }: {
+  transcript: string;
+  review: boolean;
+  answerKey: number;
+  reply: string;
+  failure: string;
   blocked: string;
   preview: (text?: string) => void;
   submit: (text: string) => void;
   stop: () => void;
 }) {
-  const { voiceMode, setVoiceMode } = useContext(AgentAccess);
+  const { voiceMode, setVoiceMode, visible, setVisible } = useContext(AgentAccess);
+  const [bubble, showBubble] = useState('');
+  const previous = useRef({ answerKey, failure });
+  useLayoutEffect(() => {
+    const last = previous.current;
+    previous.current = { answerKey, failure };
+    if (voiceMode !== 'active' || transcript) showBubble('');
+    else if (failure && failure !== last.failure) showBubble(failure);
+    else if (answerKey !== last.answerKey) showBubble(reply);
+  }, [answerKey, failure, reply, transcript, voiceMode]);
+  useLayoutEffect(() => {
+    if (!bubble) return;
+    const timer = setTimeout(() => showBubble(''), 10000);
+    return () => clearTimeout(timer);
+  }, [bubble]);
   const [error, warn] = useState('');
   const [hearing, hear] = useState(false);
-  const current = useRef({ preview, submit, stop });
-  useLayoutEffect(() => { current.current = { preview, submit, stop }; });
+  const current = useRef({ preview, submit, stop, setVisible });
+  useLayoutEffect(() => { current.current = { preview, submit, stop, setVisible }; });
 
   useLayoutEffect(() => {
     if (voiceMode === 'off') return;
@@ -62,7 +81,10 @@ export function KilaLive({ blocked, preview, submit, stop }: {
         (text) => current.current.preview(text),
         (text) => current.current.submit(text),
         (action, reason) => {
-          if (reason) warn(reason);
+          if (reason) {
+            warn(reason);
+            current.current.setVisible(true);
+          }
           setVoiceMode(action === 'pause' ? 'paused' : 'off');
         },
         () => { timer = setTimeout(listen, 220); },
@@ -103,41 +125,30 @@ export function KilaLive({ blocked, preview, submit, stop }: {
     };
   }, [voiceMode, blocked, setVoiceMode]);
 
-  const status = blocked || (hearing ? 'Mendengarkan…' : 'Menyiapkan…');
+  const enabled = voiceMode !== 'off';
+  const paused = voiceMode === 'paused';
+  const status = paused ? 'Mikrofon dijeda' : blocked || (hearing ? 'Mendengarkan…' : 'Menyiapkan…');
   const end = useCallback(() => {
     setVoiceMode('off');
     current.current.stop();
   }, [setVoiceMode]);
+  const togglePause = useCallback(() => {
+    if (!paused) current.current.stop();
+    setVoiceMode(paused ? 'active' : 'paused');
+  }, [paused, setVoiceMode]);
+  const toggleChat = useCallback(() => {
+    if (!visible) window.dispatchEvent(new Event('hongscript-kila-dock'));
+    setVisible(!visible);
+  }, [visible, setVisible]);
   useLayoutEffect(() => {
-    if (voiceMode !== 'active') return;
-    kilaCursor.setLive({ status, end });
-  }, [voiceMode, status, end]);
+    if (voiceMode === 'off') return;
+    kilaCursor.setLive({
+      status, paused, chat: visible, review, transcript, reply: bubble, togglePause, toggleChat, end,
+    });
+  }, [voiceMode, status, paused, visible, review, transcript, bubble, togglePause, toggleChat, end]);
   useLayoutEffect(() => {
-    if (voiceMode === 'active') return () => kilaCursor.setLive(undefined);
-  }, [voiceMode]);
+    if (enabled) return () => kilaCursor.setLive(undefined);
+  }, [enabled]);
 
-  if (voiceMode === 'off') return error ? <small role="alert">{error}</small> : null;
-  const paused = voiceMode === 'paused';
-  return (
-    <div className="kila-live-bar" data-hearing={hearing || undefined}>
-      <span role="status">
-        <Microphone weight="fill" aria-hidden="true" />
-        {paused ? 'Mikrofon dijeda' : status}
-      </span>
-      <button type="button" aria-label={paused ? 'Lanjutkan mikrofon' : 'Jeda mikrofon'}
-        title={paused ? 'Lanjutkan mikrofon' : 'Jeda mikrofon'}
-        aria-description="Jeda atau lanjutkan mikrofon tanpa menutup sesi Kila Live."
-        onClick={() => {
-          if (!paused) current.current.stop();
-          setVoiceMode(paused ? 'active' : 'paused');
-        }}>
-        {paused ? <Play weight="fill" /> : <Pause weight="fill" />}
-      </button>
-      <button type="button" className="kila-end"
-        aria-description="Matikan mikrofon, batalkan ucapan yang belum selesai dan hentikan tugas Kila."
-        onClick={end}>
-        <Stop weight="fill" aria-hidden="true" /> Akhiri
-      </button>
-    </div>
-  );
+  return voiceMode === 'off' && error ? <small role="alert">{error}</small> : null;
 }

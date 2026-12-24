@@ -1000,17 +1000,11 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
   const agent = {
     voiceMode,
     setVoiceMode,
-    visible: assistantOpen || voiceLive,
+    visible: assistantOpen,
     docked: assistantDocked || voiceLive,
     liveRun: liveAgentRun,
     locked: busy || dirty || !!cloud.error || storageStatus==='Menyimpan ke akun…',
-    setVisible: (value: boolean) => {
-      if (!value && voiceLive) {
-        kilaCursor.stop();
-        setVoiceMode('off');
-      }
-      showAssistant(value);
-    },
+    setVisible: showAssistant,
     setDocked: setAssistantDocked,
     localOwner: owner,
     user: account?.googleAccount && account.chat && !shared ? user : null,
@@ -1184,7 +1178,8 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
                 listProjects: listProjectsForKila,
                 openProject: openProjectForKila,
                 enterTakeover: () => {
-                  if (voiceLive || window.innerWidth >= 1024) {
+                  if (voiceLive) return;
+                  if (window.innerWidth >= 1024) {
                     window.dispatchEvent(new Event('hongscript-kila-dock'));
                     setAssistantDocked(true);
                     showAssistant(true);
@@ -1193,7 +1188,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
                     showAssistant(false);
                   }
                 },
-                revealChat: () => showAssistant(true),
+                revealChat: () => { if (!voiceLive) showAssistant(true); },
                 onTrail: (step) => {
                   runSpec.onTrail(step);
                   setLiveAgentRun((cur) =>
@@ -1263,7 +1258,7 @@ function Workspace({ auth, owner, revisit, shared }: { shared?:SharedDraft; revi
       if (next.draft) throw Error('Tinjau draf pemulihan di menu Proyek dahulu.');
       transfer({project:next.source.id,command:request.command,original,session});
       activate(next);
-      showAssistant(true);
+      if (!voiceLive) showAssistant(true);
       return 'opened';
     },
     profile: account?.name,

@@ -14,7 +14,17 @@ export type ConfirmPrompt = {
 };
 
 export type CursorUiState = {
-  live?: { status: string; end: () => void };
+  live?: {
+    status: string;
+    paused: boolean;
+    chat: boolean;
+    review: boolean;
+    transcript: string;
+    reply: string;
+    togglePause: () => void;
+    toggleChat: () => void;
+    end: () => void;
+  };
   active: boolean;
   running: boolean;
   thinking: boolean;
@@ -116,18 +126,16 @@ class KilaCursorController {
 
   // A Live session can span multiple independent tool runs.
   setLive(live: CursorUiState['live']) {
-    if (live && !this.ui.live && !this.ui.running) {
-      this.dismiss();
-      this.park();
-    }
-    if (!live && !this.ui.running) this.dismiss();
+    const reposition = live && (!this.ui.live || live.chat !== this.ui.live.chat);
+    if ((!live || !this.ui.live) && !this.ui.running) this.dismiss();
     this.emitState({ live });
+    if (reposition) this.park();
   }
 
   park() {
     if (this.ui.active || this.ui.running) return;
     // Same dock width as --kila-dock-width in production.css.
-    const dock = Math.min(430, Math.max(350, window.innerWidth * 0.29));
+    const dock = this.ui.live?.chat ? Math.min(430, Math.max(350, window.innerWidth * 0.29)) : 0;
     const x = Math.max(28, window.innerWidth - dock - 122);
     const y = Math.max(32, window.innerHeight * 0.72);
     this.emitFrame({ x, y, tilt: 0, scale: 1, pressing: false, trail: [] });
