@@ -78,6 +78,12 @@ jobs:
 
       - name: Build signed macOS app and DMG
         env:
+          # Avoid targeting only the build runner's CPU.
+          GGML_NATIVE: 'OFF'
+          GGML_AVX2: 'OFF'
+          GGML_FMA: 'OFF'
+          GGML_F16C: 'OFF'
+          GGML_AVX: 'OFF'
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
@@ -103,9 +109,8 @@ jobs:
               exit 1
             fi
           done
-          for permission in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
-            plutil -extract "$permission" raw "$BUNDLE_DIR/macos/HongScript.app/Contents/Info.plist" >/dev/null
-          done
+          test -s "$BUNDLE_DIR/macos/HongScript.app/Contents/Resources/models/ggml-base.bin"
+          plutil -extract NSMicrophoneUsageDescription raw "$BUNDLE_DIR/macos/HongScript.app/Contents/Info.plist" >/dev/null
           mkdir -p dist-release
 
           cp "$BUNDLE_DIR"/dmg/*.dmg dist-release/

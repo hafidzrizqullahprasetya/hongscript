@@ -1,0 +1,10 @@
+{
+  "build": {
+    "beforeBuildCommand": "pnpm exec node scripts/prepareVoice.ts && pnpm run build",
+    "beforeDevCommand": "pnpm exec node scripts/prepareVoice.ts && pnpm run dev"
+  },
+  "bundle": {
+    "macOS": { "minimumSystemVersion": "10.15" },
+    "resources": ["models/"]
+  }
+}
